@@ -1,3 +1,5 @@
+using Snip.RustRegex.Structure;
+
 namespace Snip.Ripgrep.Matcher;
 
 /// <summary>
@@ -7,17 +9,17 @@ namespace Snip.Ripgrep.Matcher;
 internal static class NamedTerminator
 {
     /// <summary>ripgrep's refusal of a pattern some part of which matches nothing but a line terminator.</summary>
-    /// <param name="atoms">The pattern's parts.</param>
+    /// <param name="root">The pattern.</param>
     /// <param name="terminator">What ends a line.</param>
     /// <returns>Its whole error text; null when the pattern is not refused.</returns>
-    public static string? Refusal(IReadOnlyCollection<PatternAtom> atoms, LineTerminator terminator)
+    public static string? Refuse(RustNode root, LineTerminator terminator)
     {
         string removed = string.Empty;
         foreach (char character in CharactersOf(terminator))
         {
             // ripgrep takes the characters out of every class one after the other, and refuses a class left empty.
             removed += character;
-            if (atoms.Any(atom => atom.MatchesOneOf(character.ToString()) && !atom.MatchesOneOf(EveryCharacterBut(removed))))
+            if (Names(root, character, removed))
             {
                 return ErrorText(character);
             }
@@ -25,6 +27,15 @@ internal static class NamedTerminator
 
         return null;
     }
+
+    /// <summary>ripgrep's refusal of a pattern some part of which matches nothing but a NUL, in files where one means that they are binary.</summary>
+    /// <param name="root">The pattern.</param>
+    /// <returns>Its whole error text; null when the pattern is not refused.</returns>
+    public static string? RefuseNul(RustNode root) => Names(root, '\0', "\0")
+        ? "rg: pattern contains \"\\0\" but it is impossible to match\n\n"
+            + "Consider enabling text mode with the --text flag (or -a for short). Otherwise,\n"
+            + "binary detection is enabled and matching a NUL byte is impossible.\n"
+        : null;
 
     /// <summary>Whether a match may hold the character that ends a line. As in ripgrep, any anchor counts as matching a line feed.</summary>
     /// <param name="atoms">The pattern's parts.</param>
@@ -35,10 +46,19 @@ internal static class NamedTerminator
         return atoms.Any(atom => atom.IsAnchor ? last == '\n' : atom.MatchesOneOf(last.ToString()));
     }
 
-    private static string EveryCharacterBut(string removed) =>
-        string.Concat(Enumerable.Range(0, char.MaxValue + 1).Select(code => (char)code).Except(removed));
+    // A class that matches nothing at all, such as [^\s\S], is not refused.
+    private static bool Names(RustNode node, char character, string removed) => node switch
+    {
+        RustLiteral literal => literal.Text.Contains(character, StringComparison.Ordinal),
 
-    private static string CharactersOf(LineTerminator terminator) => terminator switch
+        // Only a set of few ranges can be left empty, and a pattern can hold a large one very many times.
+        RustClass one => one.Set.Ranges.Count <= removed.Length && one.Set.Contains(character) && one.Set.Without(removed).IsEmpty,
+        _ => node.Parts.Any(part => Names(part, character, removed)),
+    };
+
+    /// <summary>The characters that end a line, in the order ripgrep takes them out of a pattern.</summary>
+    /// <param name="terminator">What ends a line.</param>
+    public static string CharactersOf(LineTerminator terminator) => terminator switch
     {
         LineTerminator.Nul => "\0",
         LineTerminator.CarriageReturnLineFeed => "\r\n",

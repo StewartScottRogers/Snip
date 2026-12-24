@@ -327,9 +327,9 @@ public sealed class RipgrepMatcherTests
     {
         RipgrepMatcher matcher = RipgrepMatcher.Build(Patterns("a"));
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => matcher.FindMatches(null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => matcher.FindCaptures(null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => matcher.SelectsLine(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => matcher.FindMatches((string)null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => matcher.FindCaptures((string)null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => matcher.SelectsLine((string)null!));
         Assert.IsEmpty(RipgrepMatcher.Build(Patterns()).FindCaptures("a"));
         Assert.ThrowsExactly<ArgumentNullException>(() => RipgrepMatcher.Build(null!));
     }

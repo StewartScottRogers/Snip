@@ -50,8 +50,8 @@ internal static class RipgrepInputAndSearchFlags
         Switch("null-data", null, s => s with { NullData = true, Crlf = false }),
         Valued("regex-size-limit", null, (s, v) => s with { RegexSizeLimit = RipgrepValueParsers.Size(v) }),
         Switch("stop-on-nonmatch", null, s => s with { StopOnNonmatch = true, Multiline = false }),
-        Switch("text", 'a', s => s with { Text = true }),
-        Switch("no-text", null, s => s with { Text = false }),
+        Switch("text", 'a', s => s with { Text = true, Binary = false }),
+        Switch("no-text", null, s => s with { Text = false, Binary = false }),
         Valued("threads", 'j', (s, v) => s with { Threads = RipgrepValueParsers.Number(v) }),
         Switch("word-regexp", 'w', s => s with { WordRegexp = true }),
     ];

@@ -9,7 +9,7 @@ internal static class ByteOffsets
     /// <summary>
     /// The byte offset of each character of the text .NET decodes <paramref name="bytes"/> to, and of its end.
     /// </summary>
-    /// <param name="bytes">The line's bytes. Any that are not UTF-8 decode to U+FFFD.</param>
+    /// <param name="bytes">The line's bytes. Any that are not UTF-8 decode to U+FFFF (<see cref="Matcher.SearchedText"/>).</param>
     /// <param name="textLength">The decoded text's length.</param>
     public static int[] Map(ReadOnlySpan<byte> bytes, int textLength)
     {

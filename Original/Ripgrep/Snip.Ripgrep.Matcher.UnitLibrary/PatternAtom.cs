@@ -9,18 +9,12 @@ namespace Snip.Ripgrep.Matcher;
 /// <param name="IsDotAll">Whether <c>.</c> matches a line feed where it stands.</param>
 internal readonly record struct PatternAtom(string Text, bool IsAnchor, bool IsWholeTextAnchor, bool IsDotAll)
 {
-    /// <summary>Whether it matches one of the characters of a text.</summary>
+    /// <summary>Whether it, which is no anchor, matches one of the characters of a text.</summary>
     /// <param name="characters">The characters.</param>
-    public bool MatchesOneOf(string characters)
-    {
-        if (IsAnchor)
-        {
-            return false;
-        }
+    public bool MatchesOneOf(string characters) =>
 
         // A match of no character is an assertion such as \B.
-        return Text.Length == 1 && Text != "."
+        Text.Length == 1 && Text != "."
             ? characters.Contains(Text, StringComparison.Ordinal)
             : Regex.Matches(characters, Text, RegexOptions.CultureInvariant | (IsDotAll ? RegexOptions.Singleline : RegexOptions.None)).Any(match => match.Length > 0);
-    }
 }

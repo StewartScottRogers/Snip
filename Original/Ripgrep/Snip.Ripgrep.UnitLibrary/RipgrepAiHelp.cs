@@ -84,8 +84,12 @@ internal static class RipgrepAiHelp
         - On several threads each file is printed whole when its search ends, `--line-buffered` or not. So is a file under `-U` whose
           matches may cross lines.
 
-        Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `--regex-size-limit`.
-        `--dfa-size-limit` and `--mmap` are accepted and change no results.
+        What a pattern may be:
+        - `--regex-size-limit <size>`: refuse patterns that rg would take more bytes for once compiled; a number, or one with `K`, `M` or `G`.
+          The default is 100M. The size is worked out rather than measured, so close to the limit rg can decide otherwise.
+          Not for `-P`. `--dfa-size-limit` and `--mmap` are accepted and change no results.
+        - A pattern that names a NUL byte, as `a\x00`, needs `-a`; it is refused without.
+        - Bytes that are not UTF-8 match nothing, also not `.` or `[^a]`, except with `--no-unicode`.
 
         Exit codes:
         - 0: something matched, and there was no error (with `-q`, whether or not there was one).

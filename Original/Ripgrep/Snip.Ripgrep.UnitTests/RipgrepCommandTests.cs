@@ -27,7 +27,7 @@ public sealed class RipgrepCommandTests : IDisposable
     }
 
     [TestMethod]
-    public void AiHelp_DescribesTheOptionsTheRefusedOnesAndTheExitCodes()
+    public void AiHelp_DescribesTheOptionsThePatternsRefusedAndTheExitCodes()
     {
         string help = new RipgrepCommand().AiHelp;
 
@@ -37,7 +37,8 @@ public sealed class RipgrepCommandTests : IDisposable
             StringAssert.Contains(help, option);
         }
 
-        StringAssert.Contains(help, "Not yet ported, refused with exit code 2");
+        Assert.IsFalse(help.Contains("not yet ported", StringComparison.OrdinalIgnoreCase));
+        StringAssert.Contains(help, "`--regex-size-limit <size>`");
         StringAssert.Contains(help, "Exit codes:");
     }
 

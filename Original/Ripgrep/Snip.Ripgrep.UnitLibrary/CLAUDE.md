@@ -6,8 +6,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Parts
 
-- `RipgrepCommand`: parses, answers `--help`, `--version`, `--generate` and `--type-list`, refuses what is not ported
-  (`RipgrepUnportedOptions`) and otherwise starts a `RipgrepRun`, which searches or lists files and gives the exit code.
+- `RipgrepCommand`: parses, answers `--help`, `--version`, `--generate` and `--type-list`, and otherwise starts a `RipgrepRun`,
+  which searches or lists files and gives the exit code.
 - `Selecting/`: which files. `HaystackWalk` visits, `EntryRules` decides, `WalkedIgnoreRules` holds the ignore rules.
 - `Searching/`: reading files (`FileSearcher`), printing each line as it is found (`MatchReporter`, `FilePrinter`), what comes between and
   after files (`ResultWriter`), and holding output back as rg does (`HeldOutputStream`, ADR-0317).
@@ -18,8 +18,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Rules (ADR-0176)
 
 - The shared walk gets no ignore rules, because `-g` and `-t` can keep what an ignore file skips. Leave `WalkOptions.Ignore` null.
-- An option whose part is missing is refused by name with exit 2, and `RipgrepAiHelp` says so. Never accept and ignore one.
-  When its part lands, remove it from both.
+- Every option of rg's is ported. Never accept one and ignore it, unless it changes no results in rg either (`--dfa-size-limit`).
 - With one thread (`-j1`, `--sort`, one file) rg words missing paths differently and separates files differently. Test both.
 - A write to standard output that fails is an `OutputGoneException`, never an `IOException`: lines are printed while the file is read.
 - Read the machine only through `RipgrepEnvironment`; tests replace it (`RipgrepFixture`).

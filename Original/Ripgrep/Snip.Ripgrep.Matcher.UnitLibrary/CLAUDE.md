@@ -10,6 +10,12 @@ rg's own error text. Default-engine patterns go through `Snip.RustRegex` (ADR-00
 .NET with only their capture groups rewritten (ADR-0034). `CaptureGroups` makes .NET number the groups in the order they open,
 as both of rg's engines do: .NET alone numbers unnamed groups first. Every expected match and error text in the tests is measured with rg 16.0.0.
 
+`PatternLimits` refuses what rg's engine does of a valid pattern: a NUL that no match can hold, what ends a line (`NamedTerminator`), parts
+too deep in one another, and a compiled size over `--regex-size-limit` (ADR-0352). It works on `Snip.RustRegex.Structure`, not on the
+expression, and before .NET compiles anything: a pattern can be hostile, so keep that order.
+
+Every text to match is a `SearchedText`. Bytes that are not UTF-8 are U+FFFF in it, and no pattern of characters matches them: for such
+text `InvalidTextRewriter` makes a second expression. The number of characters is what .NET's own decoding gives, on which byte offsets depend.
+
 `CompiledPattern` chooses between .NET's two regex engines and bounds the time (ADR-0301). Never take the position of a match from
-`RegexOptions.NonBacktracking` alone: it passes over some. `NamedTerminator` decides what line by line refuses and when `-U`
-searches a file as one text.
+`RegexOptions.NonBacktracking` alone: it passes over some. `NamedTerminator` also decides when `-U` searches a file as one text.

@@ -10,6 +10,9 @@ public sealed class NamedTerminatorTests
     [DataRow("[\\n]", LineTerminator.LineFeed, "\\n")]
     [DataRow("\\n*", LineTerminator.LineFeed, "\\n")]
     [DataRow("\\x0A", LineTerminator.LineFeed, "\\n")]
+    [DataRow("ab|\\n", LineTerminator.LineFeed, "\\n")]
+    [DataRow("[^\\x00-\\x09\\x0b-\\x{10ffff}]", LineTerminator.LineFeed, "\\n")]
+    [DataRow("[\\r]", LineTerminator.CarriageReturnLineFeed, "\\r")]
     [DataRow("(?x)a # b\n\\n", LineTerminator.LineFeed, "\\n")]
     [DataRow("[\\n\\r]", LineTerminator.CarriageReturnLineFeed, "\\n")]
     [DataRow("e\\r", LineTerminator.CarriageReturnLineFeed, "\\r")]
@@ -31,6 +34,12 @@ public sealed class NamedTerminatorTests
     [DataRow("(?s).", LineTerminator.LineFeed)]
     [DataRow("[\\x00a]", LineTerminator.Nul)]
     [DataRow("a\\nb", LineTerminator.Nul)]
+    [DataRow("a|\\n", LineTerminator.LineFeed)]
+    [DataRow("(a|\\n)", LineTerminator.LineFeed)]
+    [DataRow("[\\n]|[a]", LineTerminator.LineFeed)]
+    [DataRow("\\n{0}", LineTerminator.LineFeed)]
+    [DataRow("a|\\x00", LineTerminator.Nul)]
+    [DataRow("a|\\r", LineTerminator.CarriageReturnLineFeed)]
     public void Build_PatternThatMayMatchSomethingElse_IsNotRefused(string pattern, LineTerminator terminator) =>
         Assert.IsFalse(Build(pattern, terminator).SearchesAcrossLines);
 

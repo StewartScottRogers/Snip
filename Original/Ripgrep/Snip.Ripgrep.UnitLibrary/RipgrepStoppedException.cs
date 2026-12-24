@@ -7,8 +7,4 @@ internal sealed class RipgrepStoppedException(string message) : Exception(messag
     /// <summary>One of ripgrep's own errors.</summary>
     /// <param name="message">ripgrep's text after <c>rg: </c>.</param>
     public static RipgrepStoppedException FromRipgrep(string message) => new("rg: " + message);
-
-    /// <summary>A part of ripgrep that <c>snip search</c> refuses because it is not ported.</summary>
-    /// <param name="feature">The option or feature.</param>
-    public static RipgrepStoppedException NotYetPorted(string feature) => new($"snip search: {feature} is not yet ported from ripgrep.");
 }

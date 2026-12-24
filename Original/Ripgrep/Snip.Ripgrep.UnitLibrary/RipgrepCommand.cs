@@ -88,7 +88,6 @@ public sealed class RipgrepCommand : ISnipCommand
             return Success;
         }
 
-        RipgrepUnportedOptions.Refuse(settings);
         SearchEncoding encoding = settings.Encoding is string label ? SearchEncoding.FromLabel(label) : SearchEncoding.Auto;
         RipgrepMessages messages = MessagesFor(settings, invocation);
         RipgrepLog? log = StartLog(settings, messages, environment);
