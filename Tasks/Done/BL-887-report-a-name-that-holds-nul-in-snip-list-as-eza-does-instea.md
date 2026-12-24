@@ -31,7 +31,7 @@ Look too at names on standard input that end in CR LF, which Windows PowerShell 
 ## Notes
 
 - `touches` widened to the files the crash paths led to: the message, the directory reader (a name with spaces or dots after it listed another directory), the API test and the documents. No other task in Doing names them.
-- Decision and measurements: ADR-0388. Follow-ups: BL-906 (`--absolute` of prefixed and network paths), BL-907 (arguments that are not UTF-8 on Linux).
+- Decision and measurements: ADR-0388. Follow-ups: BL-927 (`--absolute` of prefixed and network paths), BL-926 (arguments that are not UTF-8 on Linux).
 
 ## Log
 

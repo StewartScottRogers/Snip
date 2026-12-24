@@ -1,5 +1,5 @@
 ---
-id: BL-906
+id: BL-927
 title: Print a network, prefixed or dotted path in snip list --absolute as eza does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-906 — Print a network, prefixed or dotted path in snip list --absolute as eza does
+# BL-927 — Print a network, prefixed or dotted path in snip list --absolute as eza does
 
 ## Goal
 

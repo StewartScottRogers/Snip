@@ -1,5 +1,5 @@
 ---
-id: BL-907
+id: BL-926
 title: List a FILE argument that is not valid UTF-8 in snip list on Linux
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-907 — List a FILE argument that is not valid UTF-8 in snip list on Linux
+# BL-926 — List a FILE argument that is not valid UTF-8 in snip list on Linux
 
 ## Goal
 
