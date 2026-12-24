@@ -34,3 +34,4 @@ Found by BL-726 (ADR-0172); only a database file whose rows already share a uniq
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 269f799b c368886a d3abd86d f50da238.
