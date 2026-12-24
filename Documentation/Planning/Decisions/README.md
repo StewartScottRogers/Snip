@@ -304,3 +304,4 @@ as one line.
 | [0338](ADR-0338-snip-find-lays-out-fds-help-as-clap-does-and-prints-fds-version.md) | snip find lays out fd's help as clap does, and prints fd's version | Accepted | 2026-12-23 |
 | [0343](ADR-0343-snip-disk-browses-bzip2-and-xz-tar-files-after-gdus-check-of-an-xz-files-dictionaries.md) | snip disk browses bzip2 and xz tar files, after gdu's check of an xz file's dictionaries | Accepted | 2026-12-23 |
 | [0341](ADR-0341-a-float-format-belongs-to-its-snip-data-run-and-has-a-longest-size.md) | A float format belongs to its snip data run, and has a longest size | Accepted | 2026-12-23 |
+| [0344](ADR-0344-snip-list-keeps-the-directorys-own-order-off-windows-for-entries-that-sort-alike.md) | snip list keeps the directory's own order off Windows for entries that sort alike | Accepted | 2026-12-23 |

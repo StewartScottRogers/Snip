@@ -2,7 +2,7 @@ namespace Snip.Eza.Tree;
 
 /// <summary>
 /// Walks one directory argument for eza 0.23.5's <c>--recurse</c> view: the argument's listing, then each listed
-/// directory's, depth first in listing order. Measured: <c>-L N</c> lists a directory at depth d only when
+/// directory's, depth first in the order <see cref="DirectoryWalk.InWalkOrder"/> gives. Measured: <c>-L N</c> lists a directory at depth d only when
 /// d + 2 &lt;= N, so <c>-L1</c> and <c>-L2</c> both list the argument alone.
 /// </summary>
 public sealed class EzaRecursionWalker
@@ -39,7 +39,7 @@ public sealed class EzaRecursionWalker
     {
         RecursionSection section = Section(directoryPath, depth);
         sections.Add(section);
-        foreach (Sorting.EzaEntry entry in section.Entries)
+        foreach (Sorting.EzaEntry entry in walk.InWalkOrder(section.Entries))
         {
             string path = Path.Join(directoryPath, entry.Name);
             // The entry is a directory at depth + 1, listed only when (depth + 1) + 2 <= -L.

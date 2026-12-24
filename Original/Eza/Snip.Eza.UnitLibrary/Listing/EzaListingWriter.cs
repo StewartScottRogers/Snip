@@ -58,7 +58,7 @@ internal sealed class EzaListingWriter
         source = new EzaGitIgnoreSource(disk, repositories);
         git = new EzaGitColumns(settings, repositories);
         filter = new EzaEntryFilter(settings.Filter, host.Windows, source.IsGitIgnored);
-        walkOptions = new EzaWalkOptions(filter, settings.Sort) { Level = settings.Level, FollowSymlinks = settings.FollowSymlinks };
+        walkOptions = new EzaWalkOptions(filter, settings.Sort) { Level = settings.Level, FollowSymlinks = settings.FollowSymlinks, ReversesTies = !host.Windows };
         listedEntries = new EzaListedEntries(settings.Render.Names, !settings.Dereference, host.LinkTargets, disk.IdentityOf, host.Windows);
         code = new CodeCounter(host.Metadata, host.ReadEnvironmentVariable, settings.Render.Colours?.Theme, host.Windows);
     }

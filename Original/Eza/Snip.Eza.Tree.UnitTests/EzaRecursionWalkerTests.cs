@@ -128,4 +128,18 @@ public sealed class EzaRecursionWalkerTests
 
         Assert.AreEqual("0 1 2 1", string.Join(" ", sections.Select(section => section.Depth)));
     }
+
+    [TestMethod]
+    public void Walk_ReversedTies_KeepEachListingsOrderAndReverseTheSections()
+    {
+        FakeDirectorySource source = new FakeDirectorySource()
+            .WithDirectory("r", FakeDirectorySource.Directory("b"), FakeDirectorySource.Directory("a"))
+            .WithDirectory(FakeDirectorySource.P("r", "a"), FakeDirectorySource.File("y"), FakeDirectorySource.File("x"))
+            .WithDirectory(FakeDirectorySource.P("r", "b"));
+        EzaWalkOptions options = Walks.Options() with { Sort = new EzaSortOptions { Field = SortField.None, Reverse = true }, ReversesTies = true };
+
+        IReadOnlyList<RecursionSection> sections = new EzaRecursionWalker(source, options).Walk("r");
+
+        Assert.AreEqual("b a|y x|", string.Join('|', sections.Select(section => string.Join(' ', section.Entries.Select(entry => entry.Name)))));
+    }
 }
