@@ -1,5 +1,5 @@
 ---
-id: BL-845
+id: BL-897
 title: Support backslash K and scripts such as p{Greek} in snip search -P patterns
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-845 — Support backslash K and scripts such as p{Greek} in snip search -P patterns
+# BL-897 — Support backslash K and scripts such as p{Greek} in snip search -P patterns
 
 ## Goal
 

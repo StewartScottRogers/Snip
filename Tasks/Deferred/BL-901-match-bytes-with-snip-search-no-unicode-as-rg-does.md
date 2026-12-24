@@ -1,5 +1,5 @@
 ---
-id: BL-847
+id: BL-901
 title: Match bytes with snip search --no-unicode as rg does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-847 — Match bytes with snip search --no-unicode as rg does
+# BL-901 — Match bytes with snip search --no-unicode as rg does
 
 ## Goal
 

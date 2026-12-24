@@ -34,12 +34,12 @@ Found in BL-486, measured on rg 16.0.0. ADR-0034 passes -P patterns to .NET, whi
   codes in criterion 1. No other task in `Doing` names their folders.
 - Compared with rg 16.0.0 (PCRE2 10.45, Windows) on 27,000 random command lines with the final code (seeds 1101 to 1103): 25,412 the same, 1,381
   refused as not supported, 207 different. By cause: 117 `-U -c` and 13 others with empty matches, which rg counts otherwise in non-ASCII text and on empty lines (BL-755), 29 `--no-unicode`
-  (BL-847), 24 `--crlf` with a line that ends in a line feed alone (BL-755 item 17), 24 recursion that rg stops at its JIT stack limit.
+  (BL-901), 24 `--crlf` with a line that ends in a line feed alone (BL-755 item 17), 24 recursion that rg stops at its JIT stack limit.
 - The same comparison found silent wrong matches that the task did not know of, all fixed: `\G` after an empty match, look-behinds of several lengths that
   see their end, `(?>a+){2}`, counted loops with empty turns, and four pairs of letters that .NET leaves out under `InvariantGlobalization`.
 - Case folding: no pair missing among 4,239 cased letters, and 82 of 84 class checks on every code point the same with the built snip; the two are `\X`, refused.
 - Differential tests of ripgrep: Windows 405 passed, 0 failed, 4 skipped; Linux 404 passed, 1 failed (BL-821), 4 skipped. The pinned rg has PCRE2 10.45 on both.
-- Follow-up: BL-845 (`\K` and scripts), BL-846, BL-847, BL-848 (an unhandled .NET exception that the default engine has too), BL-849 (letters the default engine does not fold).
+- Follow-up: BL-897 (`\K` and scripts), BL-900, BL-901, BL-898 (an unhandled .NET exception that the default engine has too), BL-899 (letters the default engine does not fold).
 
 ## Log
 

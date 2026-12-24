@@ -1,5 +1,5 @@
 ---
-id: BL-846
+id: BL-900
 title: Support the PCRE2 features snip search -P still refuses
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-846 — Support the PCRE2 features snip search -P still refuses
+# BL-900 — Support the PCRE2 features snip search -P still refuses
 
 ## Goal
 

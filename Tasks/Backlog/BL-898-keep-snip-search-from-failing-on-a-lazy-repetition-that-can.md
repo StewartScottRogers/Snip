@@ -1,5 +1,5 @@
 ---
-id: BL-848
+id: BL-898
 title: Match and never fail on repetitions of what can match no text in snip search
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-848 — Match and never fail on repetitions of what can match no text in snip search
+# BL-898 — Match and never fail on repetitions of what can match no text in snip search
 
 ## Goal
 

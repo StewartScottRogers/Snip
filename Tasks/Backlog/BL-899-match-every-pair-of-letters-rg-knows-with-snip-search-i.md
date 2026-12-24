@@ -1,5 +1,5 @@
 ---
-id: BL-849
+id: BL-899
 title: Match every pair of letters rg knows with snip search -i
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-849 — Match every pair of letters rg knows with snip search -i
+# BL-899 — Match every pair of letters rg knows with snip search -i
 
 ## Goal
 
