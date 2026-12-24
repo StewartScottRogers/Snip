@@ -31,3 +31,4 @@ Filed by BL-316. ADR-0211: the macOS answers (`JqAppleCLibrary`, `JqAppleStrftim
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 8778e255 190e7d01 6d58bb45.
