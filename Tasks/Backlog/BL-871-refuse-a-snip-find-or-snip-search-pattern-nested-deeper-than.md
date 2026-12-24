@@ -1,5 +1,5 @@
 ---
-id: BL-861
+id: BL-871
 title: Refuse a snip find or snip search pattern nested deeper than 250 as fd and ripgrep do
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-861 — Refuse a snip find or snip search pattern nested deeper than 250 as fd and ripgrep do
+# BL-871 — Refuse a snip find or snip search pattern nested deeper than 250 as fd and ripgrep do
 
 ## Goal
 

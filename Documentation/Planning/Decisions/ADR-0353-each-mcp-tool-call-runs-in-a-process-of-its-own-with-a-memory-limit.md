@@ -46,7 +46,7 @@ catches it can answer with less than it should. A stack overflow, which no code 
   some 6 GB free; it was not measured.
 - On the installed runtime in a small Linux container, a call that runs out of memory took 3 to 32 seconds to end, on a busy computer, and one
   ended by the runtime's own abort. Its error then gives the exit code instead of naming memory.
-- Commands that end a server no longer do, but still end `snip` itself (BL-861).
+- Commands that end a server no longer do, but still end `snip` itself (BL-871).
 - Not protected: memory outside the managed heap, such as thread stacks, is not counted. Other programs, or a second server, may take the
   memory after it was measured. In a Windows job the runtime sees the job's limit but not what the job's other processes use. When the
   whole computer has none left, the operating system decides which process fails.

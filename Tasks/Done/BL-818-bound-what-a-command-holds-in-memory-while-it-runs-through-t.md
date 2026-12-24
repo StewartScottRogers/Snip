@@ -31,11 +31,11 @@ One way to weigh first: a heap limit for the process (`System.GC.HeapHardLimit` 
 
 - Decided in ADR-0353: each call runs in a process of its own. `touches` widened from the host to all of `Hosts/Mcp`, whose tool library runs the calls, and to the ADRs this amends.
 - Also fixes BL-831, a test of BL-810 in the same project (`SnipToolCatalogueOutputLimitTests.cs`), at the coordinator's request. Shown by keeping the thread pool busy with 3,000 waiting items: the test failed after 66 s at the same assertion, its write still queued, and passes under that load with a thread of its own. Looking for the same in the product found that long calls could take every pool thread of the new server on Windows; each call now has its own thread, and an Integration test pins it.
-- Deep nesting was probed with 59 inputs of 100,000 levels. All were answered or refused but two of one kind, which ended the server before this change and now end their own call: BL-861.
+- Deep nesting was probed with 59 inputs of 100,000 levels. All were answered or refused but two of one kind, which ended the server before this change and now end their own call: BL-871.
 - Deep YAML (BL-667) through the running server: 9,990 levels are answered in full on one line, and indented they are an error, as an Integration test pins.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 8e649f53 45a3a303.
-- 2026-12-24: Doing -> Done. each tool call runs in a process of its own with a memory limit, and a call that needs too much ends alone (ADR-0353). The deep patterns are BL-861.
+- 2026-12-24: Doing -> Done. each tool call runs in a process of its own with a memory limit, and a call that needs too much ends alone (ADR-0353). The deep patterns are BL-871.
