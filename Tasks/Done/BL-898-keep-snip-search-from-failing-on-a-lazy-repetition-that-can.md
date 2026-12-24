@@ -35,7 +35,7 @@ A counted repetition also gives a wrong match without an error: `-o '(?:|a|aab){
 - 2026-12-24: 16,000 random patterns, 64,000 runs against rg 16.0.0: no unhandled exception, none refused, one difference, on which rg panics.
   9,193 of the patterns hold a lazy repetition of what can match no text.
 - 2026-12-24: `touches` widened by `FileSearcher.cs`: `PatternTimeoutException` is now `PatternSearchException`, since it also reports that .NET failed.
-- 2026-12-24: Also fixed `^?` and `$?` under `--crlf`, where the repetition held for half of the anchor. Filed BL-902 (`snip find`) and BL-903.
+- 2026-12-24: Also fixed `^?` and `$?` under `--crlf`, where the repetition held for half of the anchor. Filed BL-910 (`snip find`) and BL-911.
 
 ## Log
 

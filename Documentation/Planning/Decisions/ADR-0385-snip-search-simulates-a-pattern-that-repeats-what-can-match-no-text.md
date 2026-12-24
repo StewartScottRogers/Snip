@@ -51,4 +51,4 @@ explode, and refusing such patterns would refuse many, such as `(a|b*)*`, that w
 - Other patterns take the processor time they took, on 12 MB: `-c needle` 0.72 s (0.75 s before), `-o '(\w+)_(id)=(\d+)'` 2.61 s (2.52 s). A simulated one
   takes two to five times as long as with .NET: `-c '(?:|er){0,2}ror'` 2.64 s (1.17 s), and on 49 MB 14 s (3 s).
 - `-P` is not changed: PCRE2 is a backtracking engine with rules of its own, and lazy repetitions of what can match no text stay refused there.
-- `snip find` uses .NET alone, and has the wrong matches: BL-902.
+- `snip find` uses .NET alone, and has the wrong matches: BL-910.

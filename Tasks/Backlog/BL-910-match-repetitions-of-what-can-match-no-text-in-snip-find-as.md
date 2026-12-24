@@ -1,5 +1,5 @@
 ---
-id: BL-902
+id: BL-910
 title: Match repetitions of what can match no text in snip find as fd does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-902 — Match repetitions of what can match no text in snip find as fd does
+# BL-910 — Match repetitions of what can match no text in snip find as fd does
 
 ## Goal
 

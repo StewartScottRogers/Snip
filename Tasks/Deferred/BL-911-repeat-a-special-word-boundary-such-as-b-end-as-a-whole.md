@@ -1,5 +1,5 @@
 ---
-id: BL-903
+id: BL-911
 title: Repeat a special word boundary such as \b{end} as a whole
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-903 — Repeat a special word boundary such as \b{end} as a whole
+# BL-911 — Repeat a special word boundary such as \b{end} as a whole
 
 ## Goal
 
