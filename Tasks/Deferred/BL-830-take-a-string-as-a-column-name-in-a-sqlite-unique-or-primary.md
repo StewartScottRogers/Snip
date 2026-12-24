@@ -1,5 +1,5 @@
 ---
-id: BL-817
+id: BL-830
 title: Match SQLite on a string as a constraint column, quote() of a REAL of 2^63 and the affinity of excluded
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-817 — Match SQLite on a string as a constraint column, quote() of a REAL of 2^63 and the affinity of excluded
+# BL-830 — Match SQLite on a string as a constraint column, quote() of a REAL of 2^63 and the affinity of excluded
 
 ## Goal
 
