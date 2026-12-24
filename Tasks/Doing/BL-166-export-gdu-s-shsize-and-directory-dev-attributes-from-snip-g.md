@@ -37,3 +37,4 @@ BL-087 ported the export and import (ADR-0072) but left out `shsize` (the scanne
 - 2026-12-17: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-24: Deferred -> Backlog. Raised to Normal: five rows of Export_WholeOrCut_MatchesGdu fail on Linux for want of it, and a failed Integration test holds back every merge to master.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: f7cd6830 a6137751 e20cdb37 d6fccfa2.
