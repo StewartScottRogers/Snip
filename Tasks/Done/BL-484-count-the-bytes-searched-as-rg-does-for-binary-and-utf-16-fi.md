@@ -33,7 +33,7 @@ The searcher tells how many bytes it searched, so `--stats` and `--json` give rg
 - `touches` widened: the Matcher library, which now tells whether rg tests lines one by one (`-P`, `\A`, `\z`); the Ripgrep differential
   tests, whose BL-484 case now passes and moved to the ordinary ones; the ADR and its index. No other task in Doing names them.
 - Compared 29,624 command lines over 56 files with rg 16.0.0 (Windows). 283 differ only in the number, all with
-  `-v --stop-on-nonmatch`. 1,381 differ otherwise, from causes outside this task: BL-755 (items 9 to 11 are new) and BL-814.
+  `-v --stop-on-nonmatch`. 1,381 differ otherwise, from causes outside this task: BL-755 (items 9 to 11 are new) and BL-817.
 - `-z` and pipes: the same number unless a NUL byte or `-v -m` ends the search; then the size of the pipe's reads decides (ADR-0340, BL-755).
 - KnownDifferences.txt still has this task's line, because BL-703 holds the file. BL-799 removes it.
 
@@ -41,4 +41,4 @@ The searcher tells how many bytes it searched, so `--stats` and `--json` give rg
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 1f094ad6 b81cd524 db405df1.
-- 2026-12-23: Doing -> Done. snip search counts the bytes searched as rg 16.0.0 does (ADR-0340). Left over: -v --stop-on-nonmatch and -z reads (BL-755), characters past U+FFFF (BL-814).
+- 2026-12-23: Doing -> Done. snip search counts the bytes searched as rg 16.0.0 does (ADR-0340). Left over: -v --stop-on-nonmatch and -z reads (BL-755), characters past U+FFFF (BL-817).

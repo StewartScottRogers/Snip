@@ -1,5 +1,5 @@
 ---
-id: BL-814
+id: BL-817
 title: Match a character past U+FFFF as one character in snip search
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-814 — Match a character past U+FFFF as one character in snip search
+# BL-817 — Match a character past U+FFFF as one character in snip search
 
 ## Goal
 
