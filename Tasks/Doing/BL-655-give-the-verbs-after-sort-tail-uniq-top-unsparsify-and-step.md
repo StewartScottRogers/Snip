@@ -33,3 +33,4 @@ Measured with `then put '$n=NR'` on `k=a,x=3`, `k=b,x=1`, `k=a,x=2`, `k=b,x=2`: 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 9ddf7a54 8683a024 45a3a303.
