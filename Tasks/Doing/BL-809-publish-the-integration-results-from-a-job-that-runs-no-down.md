@@ -33,3 +33,4 @@ A separate job avoids that: `integration` gets `contents: read` and uploads its 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: ed7d59da 65cdd340 9c34f648.
