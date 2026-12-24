@@ -94,5 +94,5 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
         return Path.GetDirectoryName(path) is { Length: > 0 } ? WithPrefix(Path.Join(identityOf(Path.GetDirectoryName(absolute)!), Path.GetFileName(absolute))) : null;
     }
 
-    private string WithPrefix(string path) => windows ? WindowsExtendedPrefix + path : path;
+    private string WithPrefix(string path) => windows && !path.StartsWith(WindowsExtendedPrefix, StringComparison.Ordinal) ? WindowsExtendedPrefix + path : path;
 }

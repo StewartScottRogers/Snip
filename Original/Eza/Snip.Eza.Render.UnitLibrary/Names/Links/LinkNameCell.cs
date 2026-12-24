@@ -37,10 +37,9 @@ public static class LinkNameCell
         ArgumentNullException.ThrowIfNull(styles);
         GridCell name = NameCell.Render(link, settings with { Classify = false }, linkStyle, styles.Arrow, styles.TargetDirectory, styles.Escape);
         AnsiStyle arrowStyle = target.IsBroken ? styles.BrokenArrow : styles.Arrow;
-        string targetPath = LinkTargetPath.WithoutVerbatimPrefix(target.Path, flavour);
         GridCell shown = target.IsBroken
-            ? PaintedSpans.Join(ControlCharacters.Spans(NameQuoting.QuoteUnescaped(targetPath, settings.Quote), styles.BrokenTarget, styles.BrokenTargetEscape))
-            : ResolvingTarget(LinkTargetPath.Split(targetPath, flavour), settings, targetStyle, styles);
+            ? PaintedSpans.Join(ControlCharacters.Spans(NameQuoting.QuoteUnescaped(target.Path, settings.Quote), styles.BrokenTarget, styles.BrokenTargetEscape))
+            : ResolvingTarget(LinkTargetPath.Split(target.Path, flavour), settings, targetStyle, styles);
         string mark = settings.Classify && !target.IsBroken ? ClassifyMark.For(target.Kind, target.IsExecutable) : string.Empty;
         return new GridCell(
             $"{name.Text} {arrowStyle.Paint(Arrow)} {shown.Text}{mark}",

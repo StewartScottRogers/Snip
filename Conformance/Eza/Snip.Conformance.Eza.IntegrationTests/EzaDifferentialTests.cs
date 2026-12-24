@@ -234,6 +234,22 @@ public sealed class EzaDifferentialTests
         await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true, Links = SymbolicLinks }, arguments);
 
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("-l", "--no-time", ".")]
+    [DataRow("-1", "-F", "--color=always", ".")]
+    [DataRow("-T", "-l", ".")]
+    [DataRow("-l", "-X", ".")]
+    [DataRow("-1", "--group-directories-first", ".")]
+    [DataRow("-1", "gone junction")]
+    [DataRow("-l", "gone junction")]
+    [DataRow("-1", "whole")]
+    [DataRow("-l", "-d", "whole")]
+    public async Task JunctionsOnWindows_ShowSizeAndTarget_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(
+            new EzaRun { SharesOneTree = true, Junctions = [("whole", "src"), ("gone junction", "gone"), ("gone deep", @"no such\directory"), ("chain", "whole")] },
+            arguments);
+
+    [TestMethod]
     [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
     [DataRow("-1", "links/directory")]
     [DataRow("-R", "links/up")]
@@ -557,8 +573,19 @@ public sealed class EzaDifferentialTests
             File.CreateSymbolicLink(link, target);
         }
 
+        foreach ((string path, string target) in run.Junctions)
+        {
+            await CreateJunctionAsync(Path.Combine(tree.RootPath, path), Path.Combine(tree.RootPath, target));
+        }
+
         ProcessResult upstream = await RunAsync(eza, differentialCase.Arguments);
         ProcessResult snip = await RunAsync(SnipExecutablePath, [.. differentialCase.Subcommand, .. differentialCase.Arguments]);
+        foreach ((string path, _) in run.Junctions)
+        {
+            // The link alone, before the tree is deleted: a recursive delete fails on a junction that leads nowhere.
+            Directory.Delete(Path.Combine(tree.RootPath, path));
+        }
+
         return new DifferentialOutcome(upstream, snip, ProcessResultComparer.DescribeDifferences(upstream, snip));
 
         Task<ProcessResult> RunAsync(string executablePath, IReadOnlyList<string> arguments) =>
@@ -569,6 +596,14 @@ public sealed class EzaDifferentialTests
                     Environment = differentialCase.Environment,
                 },
                 TestContext.CancellationToken);
+    }
+
+    private async Task CreateJunctionAsync(string path, string target)
+    {
+        ProcessResult made = await new ChildProcessRunner().RunAsync(
+            new ProcessCommand("cmd.exe", ["/d", "/c", "mklink", "/J", path, target], Path.GetDirectoryName(path)!),
+            TestContext.CancellationToken);
+        Assert.AreEqual(0, made.ExitCode, Encoding.UTF8.GetString(made.StandardError.Span));
     }
 
     private sealed class EzaRun
@@ -582,6 +617,9 @@ public sealed class EzaDifferentialTests
 
         // Symbolic links added to that one tree.
         public IReadOnlyList<(string Path, string Target)> Links { get; init; } = [];
+
+        // Windows junctions added to that one tree, each to a path in it, which need not be there when the junction is listed.
+        public IReadOnlyList<(string Path, string Target)> Junctions { get; init; } = [];
 
         public Dictionary<string, string?> Environment { get; } = [];
     }

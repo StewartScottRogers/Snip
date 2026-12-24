@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Snip.Command.Abstractions;
+using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
 using Snip.Eza.Options;
 
@@ -336,6 +337,25 @@ public sealed class EzaCommandTests
         (_, string output, _) = fixture.Run("-1", source);
 
         Assert.AreEqual("main.rs\nsub\n", output);
+    }
+
+    // Measured: eza lists a junction or directory link whose target is gone as itself, and exits 0.
+    [TestMethod]
+    [DataRow("-1", "")]
+    [DataRow("-l", "l---- 0 ")]
+    public void Run_LinkToADirectoryThatIsGone_ListsTheLinkItself(string view, string cells)
+    {
+        using EzaFixture fixture = new() { Windows = true };
+        string link = fixture.PathOf("src", "dead");
+        Directory.CreateSymbolicLink(link, "gone");
+        fixture.Metadata[link] = new EntryMetadata(EntryKind.Symlink, 0) { WindowsAttributes = FileAttributes.ReparsePoint | FileAttributes.Directory };
+        fixture.LinkTexts[link] = "gone";
+
+        (int exitCode, string output, string error) = fixture.Run(view, "--no-time", "--no-quotes", link);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(string.Empty, error);
+        Assert.AreEqual($"{cells}{link} -> gone\n", output);
     }
 
     [TestMethod]

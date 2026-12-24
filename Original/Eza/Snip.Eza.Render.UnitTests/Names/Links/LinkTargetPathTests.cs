@@ -47,6 +47,10 @@ public sealed class LinkTargetPathTests
     [DataRow(@"\Windows", @"\", "", "Windows")]
     [DataRow("C:", null, @"\", "C:")]
     [DataRow(@"C:\Users\A B\x\a.txt", @"C:\Users\A B\x", @"\", "a.txt")]
+    [DataRow(@"\\?\Volume{0a}\", null, @"\", @"\")]
+    [DataRow(@"\\?\Volume{0a}\some\dir", @"\\?\Volume{0a}\some", @"\", "dir")]
+    [DataRow(@"\\?\C:\t\..\t1", @"\\?\C:\t\..", @"\", "t1")]
+    [DataRow(@"\\?\C:", null, @"\", @"\\?\C:")]
     public void Split_Windows_MatchesEzaOnWindows(string path, string? directory, string separator, string name)
     {
         LinkTargetParts parts = LinkTargetPath.Split(path, LinkPathFlavour.Windows);
@@ -55,26 +59,8 @@ public sealed class LinkTargetPathTests
     }
 
     [TestMethod]
-    [DataRow(@"\\?\C:\Windows", LinkPathFlavour.Windows, @"C:\Windows")]
-    [DataRow(@"\\?\C:\nothing\x", LinkPathFlavour.Windows, @"C:\nothing\x")]
-    [DataRow(@"\\?\C:\Windows", LinkPathFlavour.Unix, @"\\?\C:\Windows")]
-    [DataRow(@"\\?\UNC\server\share", LinkPathFlavour.Windows, @"\\?\UNC\server\share")]
-    [DataRow(@"\\?\C", LinkPathFlavour.Windows, @"\\?\C")]
-    [DataRow(@"C:\Windows", LinkPathFlavour.Windows, @"C:\Windows")]
-    public void WithoutVerbatimPrefix_DropsItBeforeAWindowsDriveOnly(string path, LinkPathFlavour flavour, string expected)
-    {
-        Assert.AreEqual(expected, LinkTargetPath.WithoutVerbatimPrefix(path, flavour));
-    }
-
-    [TestMethod]
     public void Split_NullPath_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => LinkTargetPath.Split(null!, LinkPathFlavour.Unix));
-    }
-
-    [TestMethod]
-    public void WithoutVerbatimPrefix_NullPath_Throws()
-    {
-        Assert.ThrowsExactly<ArgumentNullException>(() => LinkTargetPath.WithoutVerbatimPrefix(null!, LinkPathFlavour.Windows));
     }
 }

@@ -1,5 +1,6 @@
 using System.IO.Enumeration;
 using Snip.Eza.Metadata;
+using Snip.Eza.Metadata.Reading;
 using Snip.Eza.Sorting;
 
 namespace Snip.Eza.Tree;
@@ -86,7 +87,7 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
     private static (string Name, string Path, EntryKind Kind) NameAndKind(ref FileSystemEntry entry) =>
         (entry.FileName.ToString(), entry.ToFullPath(), KindOf(entry.Attributes));
 
-    private static bool LinksToDirectory(string path) => new FileInfo(path).LinkTarget is not null && Directory.Exists(path);
+    private static bool LinksToDirectory(string path) => SystemLinkTargetMetadataReader.TextOf(path) is not null && SystemLinkTargetMetadataReader.LeadsToDirectory(path);
 
     // Links that lead to each other have no end, so the one that is one too many is taken as it stands.
     private static string IdentityOf(string directoryPath, ref int linkCount)
@@ -95,7 +96,7 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
         string path = directory.Parent is { } parent
             ? Path.Join(IdentityOf(parent.FullName, ref linkCount), directory.Name)
             : directory.FullName;
-        string? target = new DirectoryInfo(path).LinkTarget;
+        string? target = SystemLinkTargetMetadataReader.FollowedTextOf(path);
         if (target is null || linkCount >= MaximumLinkCount)
         {
             return path;

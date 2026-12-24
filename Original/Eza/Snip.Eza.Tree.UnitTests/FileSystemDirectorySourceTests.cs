@@ -208,6 +208,24 @@ public sealed class FileSystemDirectorySourceTests
         Assert.AreEqual(Source().IdentityOf(R("b")), Source().IdentityOf(R("lb")));
     }
 
+    [TestMethod]
+    public void ReadEntries_ALinkToADirectoryThatIsGone_DoesNotLinkToADirectory()
+    {
+        CreateLinkOrSkip(R("lb"), "gone");
+
+        Assert.IsFalse(Source().ReadEntries(R()).Single(entry => entry.Name == "lb").LinksToDirectory);
+    }
+
+    // A target with .. in it after \\?\ is stored as it stands, and .NET leaves the .. there.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void IdentityOf_ALinkToAPathWithDotsAfterThePrefix_IsTheDirectorysOwnPath()
+    {
+        CreateLinkOrSkip(R("lb"), @"\\?\" + R("b", "..", "b"));
+
+        Assert.AreEqual(Source().IdentityOf(R("b")), Source().IdentityOf(R("lb")));
+    }
+
     private static void CreateLinkOrSkip(string path, string target)
     {
         try

@@ -48,7 +48,7 @@ internal static class WindowsEntryMetadataReader
         FileAttributes attributes = File.GetAttributes(path);
         bool isDirectory = attributes.HasFlag(FileAttributes.Directory);
         FileSystemInfo info = isDirectory ? new DirectoryInfo(path) : new FileInfo(path);
-        EntryKind kind = info.LinkTarget is not null ? EntryKind.Symlink : isDirectory ? EntryKind.Directory : EntryKind.File;
+        EntryKind kind = attributes.HasFlag(FileAttributes.ReparsePoint) && WindowsLink.ReadText(path) is not null ? EntryKind.Symlink : isDirectory ? EntryKind.Directory : EntryKind.File;
         long length = info is FileInfo file ? file.Length : 0;
         DateTimeOffset modified = info.LastWriteTimeUtc;
         return new EntryMetadata(kind, length)

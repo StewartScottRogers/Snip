@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Eza.Code;
 using Snip.Eza.Metadata;
+using Snip.Eza.Metadata.Reading;
 using Snip.Eza.Render.Names;
 using Snip.Eza.Render.Rendering;
 using Snip.Eza.Settings;
@@ -95,7 +96,7 @@ internal sealed class EzaListingWriter
         }
 
         (string parent, string fileName) = EzaPathText.Split(path, host.Windows);
-        EzaEntry entry = new(fileName, metadata) { LinksToDirectory = metadata.Kind == EntryKind.Symlink && Directory.Exists(path) };
+        EzaEntry entry = new(fileName, metadata) { LinksToDirectory = metadata.Kind == EntryKind.Symlink && SystemLinkTargetMetadataReader.LeadsToDirectory(path) };
         return new EzaArgument(path, parent, entry);
     }
 
