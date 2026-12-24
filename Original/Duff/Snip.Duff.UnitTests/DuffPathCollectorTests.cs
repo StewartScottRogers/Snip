@@ -3,7 +3,7 @@ using Snip.Duff.Grouping;
 namespace Snip.Duff;
 
 // Expected behaviour is duff 0.5.2 src/duffdriver.c stat_path, process_path and process_directory,
-// and src/duffutil.c read_path and kill_trailing_slashes.
+// and src/duffutil.c kill_trailing_slashes.
 [TestClass]
 public sealed class DuffPathCollectorTests
 {
@@ -131,19 +131,6 @@ public sealed class DuffPathCollectorTests
     public void KillTrailingSlashes_KeepsALoneLeadingSlash(string path, string expected)
     {
         Assert.AreEqual(expected, DuffPathCollector.KillTrailingSlashes(path));
-    }
-
-    [TestMethod]
-    [DataRow("a\nb\n", '\n', "a|b")]
-    [DataRow("a\nb", '\n', "a|b")]
-    [DataRow("a\n\nb c\0", '\0', "a\n\nb c")]
-    [DataRow("a\n\n", '\n', "a|")]
-    [DataRow("", '\n', "")]
-    public void ReadPaths_SplitsOnTheTerminator(string input, char terminator, string expected)
-    {
-        using StringReader reader = new(input);
-
-        Assert.AreEqual(expected, string.Join('|', DuffPathCollector.ReadPaths(reader, terminator)));
     }
 
     private static string Paths(FakeDuffFileSystem fileSystem, DuffSymlinkMode mode)

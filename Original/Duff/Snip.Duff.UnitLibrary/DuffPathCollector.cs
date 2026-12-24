@@ -1,8 +1,6 @@
 // Altered C# port of duff 0.5.2 src/duffdriver.c stat_path, process_directory, process_path
-// and process_args, and src/duffutil.c read_path and kill_trailing_slashes
+// and process_args, and src/duffutil.c kill_trailing_slashes
 // (Copyright (c) 2005 Camilla Berglund, zlib/libpng licence); not the original software.
-using System.Text;
-
 using Snip.Duff.Grouping;
 
 namespace Snip.Duff;
@@ -36,29 +34,6 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
         }
 
         return entries;
-    }
-
-    /// <summary>duffutil.c <c>read_path</c>: the names on <paramref name="input"/>, each ended by <paramref name="terminator"/> or the end.</summary>
-    public static IEnumerable<string> ReadPaths(TextReader input, char terminator)
-    {
-        StringBuilder path = new();
-        int character;
-        while ((character = input.Read()) != -1)
-        {
-            if (character == terminator)
-            {
-                yield return path.ToString();
-                path.Clear();
-                continue;
-            }
-
-            path.Append((char)character);
-        }
-
-        if (path.Length > 0)
-        {
-            yield return path.ToString();
-        }
     }
 
     /// <summary>duffutil.c <c>kill_trailing_slashes</c>: removes trailing slashes, keeping a lone leading one.</summary>

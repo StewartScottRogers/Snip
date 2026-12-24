@@ -26,6 +26,12 @@ public sealed class DiskDuffFileSystem : IDuffFileSystem, IDuffFileContents
     /// <summary>The status on Windows, which has no named pipes, devices or sockets among its files.</summary>
     internal static DuffPathStatus ReadWindowsStatus(string path, bool followLink)
     {
+        if (path.AsSpan().Trim(' ').IsEmpty)
+        {
+            // Windows drops trailing spaces and finds no path; .NET throws an ArgumentException instead.
+            throw new FileNotFoundException();
+        }
+
         FileInfo link = new(path);
         _ = File.GetAttributes(path);
         bool isLink = link.LinkTarget is not null;

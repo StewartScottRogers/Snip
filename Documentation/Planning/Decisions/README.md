@@ -326,3 +326,4 @@ as one line.
 | [0366](ADR-0366-snip-disk-looks-at-the-database-s-path-with-lstat-at-the-start-and-before-each-replacement.md) | snip disk looks at the database's path with lstat at the start and before each replacement | Accepted | 2026-12-24 |
 | [0373](ADR-0373-a-pattern-nested-too-deep-is-refused-after-its-syntax-and-before-it-is-compiled.md) | A pattern nested too deep is refused after its syntax and before it is compiled | Accepted | 2026-12-24 |
 | [0374](ADR-0374-snip-data-x-stops-at-the-writer-and-an-error-carries-its-reason-only-then.md) | snip data -x stops at the writer, and an error carries its reason only then | Accepted | 2026-12-24 |
+| [0382](ADR-0382-snip-duplicates-drops-one-cr-before-lf-from-names-on-windows.md) | snip duplicates drops one CR before LF from the names on standard input on Windows | Accepted | 2026-12-24 |

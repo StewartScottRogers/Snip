@@ -66,6 +66,11 @@ internal sealed class FakeDuffFileSystem : IDuffFileSystem, IDuffFileContents
             return link;
         }
 
+        if (failures.TryGetValue("status:" + path, out Exception? failure))
+        {
+            throw failure;
+        }
+
         return statuses.TryGetValue(path, out DuffPathStatus? status) ? status : throw new FileNotFoundException(path);
     }
 

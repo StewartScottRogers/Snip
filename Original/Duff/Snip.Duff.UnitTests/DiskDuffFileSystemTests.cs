@@ -71,4 +71,15 @@ public sealed class DiskDuffFileSystemTests
 
         Assert.AreEqual("hello", reader.ReadToEnd());
     }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(" ")]
+    [DataRow("   ")]
+    public void GetStatus_OnlySpacesOnWindows_ReadsAsNoSuchFile(string path)
+    {
+        FileNotFoundException error = Assert.ThrowsExactly<FileNotFoundException>(() => fileSystem.GetStatus(path, followLink: false));
+
+        Assert.AreEqual("No such file or directory", DuffErrorText.Describe(error));
+    }
 }
