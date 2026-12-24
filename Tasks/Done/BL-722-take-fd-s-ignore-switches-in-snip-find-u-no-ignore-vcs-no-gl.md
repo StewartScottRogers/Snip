@@ -8,7 +8,7 @@ depends-on: [BL-452]
 touches: [Original/Fd/Snip.Fd.Options.UnitLibrary, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.UnitLibrary/FdWalkOptions.cs, Original/Fd/Snip.Fd.UnitLibrary/FdAiHelp.cs, Original/Fd/Snip.Fd.UnitTests/FdIgnoreSwitchesTests.cs, Conformance/Fd/Snip.Conformance.Fd.IntegrationTests/FdIgnoreSwitchDifferentialTests.cs, Documentation/Product/Upstreams/Fd.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-24
 ---
 # BL-722 — Take fd's ignore switches in snip find: -u, --no-ignore-vcs, --no-global-ignore-file, --no-require-git and --no-ignore-parent
 
@@ -52,3 +52,4 @@ in `src/cli.rs`, `main.rs` and `walk.rs` at v10.5.2, and in `Documentation/Produ
 
 - 2026-12-23: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: bcaa17e9 af778b9c c41a78d9 b2475260.
+- 2026-12-24: Doing -> Done. snip find takes fd's switches for ignore files and those that undo them, as fd 10.5.2 does.
