@@ -74,6 +74,24 @@ public sealed class JsonAnalysisReaderTests
     }
 
     [TestMethod]
+    public async Task Read_ExportWithDevicesAndHardLinks_CountsTheLinksAsTheScanDid()
+    {
+        InMemoryScanTree disk = new InMemoryScanTree()
+            .AddHardLink("/work/t/f", 10, inode: 7)
+            .AddHardLink("/work/t/other/f", 10, inode: 7)
+            .AddHardLink("/work/t/other/g", 10, inode: 7)
+            .AddHardLink("/work/t/same/f", 10, inode: 7)
+            .LayOnDevice("/work", 70)
+            .LayOnDevice("/work/t/other", 71);
+        DiskDirectory scanned = await JsonFixtures.ScanAsync(disk, "t");
+
+        DiskDirectory imported = JsonFixtures.Import(JsonAnalysisWriter.Write(scanned, JsonExportAttributes.All, JsonFixtures.Clock));
+
+        Assert.AreEqual((20L, 20L, 7L), (scanned.ApparentSize, scanned.DiskUsage, scanned.ItemCount));
+        Assert.AreEqual((20L, 20L, 7L), (imported.ApparentSize, imported.DiskUsage, imported.ItemCount));
+    }
+
+    [TestMethod]
     public void Read_ReadErrorBelow_FlagsEachDirectoryAbove()
     {
         DiskDirectory root = JsonFixtures.Import(JsonFixtures.Document("[{\"name\":\"r\"},[{\"name\":\"a\"},[{\"name\":\"b\",\"read_error\":true}]],[{\"name\":\"e\",\"read_error\":true},[{\"name\":\"g\",\"read_error\":true}]]]"));

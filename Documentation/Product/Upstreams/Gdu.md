@@ -125,7 +125,9 @@ reads it back and prints the listing as if it were scanned. Measured `-np -o - t
 ```
 
 `--output-attrs name,asize` keeps only those attributes (`gdu_asize` on the root, `asize` on the
-rest). The attributes are `name,asize,dsize,shsize,items,mtime,notreg,ino,dev`. `-np -f out.json`
+rest). The attributes are `name,asize,dsize,shsize,items,mtime,notreg,ino,dev`. On Linux and macOS a directory on another
+device than the one above it has `"dev":<number>` after `mtime`, 0 for a browsed archive or one that cannot be described; the top directory
+never has it, nor does any in an export through `--db` (measured on Linux). `-np -f out.json`
 printed `        1 B x.yaml`, exit 0.
 
 What is at `-o`'s path decides how it is written (measured on Linux and Windows on 2026-12-24; ADR-0366). `N` is a random number, and a failure

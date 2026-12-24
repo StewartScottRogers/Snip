@@ -12,6 +12,14 @@ public sealed class DiskDirectoryTests
     private const long Late = 1704067200;
 
     [TestMethod]
+    public void Device_IsItsEntrysAndZeroWhenThatIsNotKnown()
+    {
+        ScanEntry entry = new("d", "/d", ScanEntryKind.Directory, 0, 0, DateTimeOffset.UnixEpoch);
+
+        Assert.AreEqual((ulong.MaxValue, 0UL), (new DiskDirectory("d", entry with { Device = ulong.MaxValue }).Device, new DiskDirectory("d", entry).Device));
+    }
+
+    [TestMethod]
     public void Remove_OnlyFileOfANestedDirectory_LowersEveryAncestorAndKeepsTheirTimes()
     {
         DiskDirectory top = Scanned();

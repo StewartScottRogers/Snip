@@ -122,7 +122,7 @@ public sealed class JsonAnalysisReader
     {
         (string name, ImportedDirectoryStats stats, List<DiskItem> children) = (read.Self.Name, read.Stats, read.Children);
         long ownUsage = stats.OwnUsageInTotal ? Math.Max((stats.Usage ?? 0) - TotalUsage(children), 0) : stats.OwnUsage;
-        DiskDirectory directory = new(name, new ScanEntry(name, name, ScanEntryKind.Directory, 0, ownUsage, stats.ModificationTime))
+        DiskDirectory directory = new(name, new ScanEntry(name, name, ScanEntryKind.Directory, 0, ownUsage, stats.ModificationTime) { Device = read.Self.Device })
         {
             ParentPathSeparator = isTop ? null : ImportedNames.Separator(_windows),
             ApparentSize = stats.Size ?? 0,

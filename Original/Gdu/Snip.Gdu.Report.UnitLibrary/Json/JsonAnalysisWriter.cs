@@ -8,7 +8,7 @@ namespace Snip.Gdu.Report.Json;
 /// Writes a scanned tree in gdu 6.0.0's JSON export format (<c>-o</c>): the header line with the time of writing,
 /// then the root directory under its full path and every item its shape keeps (<see cref="JsonExportShape"/>) on its own line.
 /// A directory writes its own disk usage as <c>dsize</c>, when above zero, and its totals as <c>gdu_asize</c>, <c>gdu_dsize</c> and
-/// <c>items</c>; a file writes <c>asize</c>, <c>dsize</c> and <c>shsize</c> when above zero. Zero modification times are left out.
+/// <c>items</c>, and its device as <c>dev</c> where that is not the one of the directory above it; a file writes <c>asize</c>, <c>dsize</c> and <c>shsize</c> when above zero. Zero modification times are left out.
 /// </summary>
 public static class JsonAnalysisWriter
 {
@@ -45,7 +45,7 @@ public static class JsonAnalysisWriter
     // The directories still open are kept on the heap, so a deep tree cannot use up the stack.
     private static void AppendTree(StringBuilder output, DiskDirectory root, JsonExportShape shape, JsonExportAttributes attributes)
     {
-        Stack<(IReadOnlyList<DiskItem> Children, int Next)> open = new([(AppendDirectoryLine(output, root, root.FullPath, shape.Cut(root, 0), attributes), 0)]);
+        Stack<(IReadOnlyList<DiskItem> Children, int Next)> open = new([(AppendDirectoryLine(output, root, isTop: true, shape.Cut(root, 0), attributes), 0)]);
         while (open.TryPop(out (IReadOnlyList<DiskItem> Children, int Next) directory))
         {
             if (directory.Next == directory.Children.Count)
@@ -58,7 +58,7 @@ public static class JsonAnalysisWriter
             open.Push((directory.Children, directory.Next + 1));
             if (directory.Children[directory.Next] is DiskDirectory child)
             {
-                open.Push((AppendDirectoryLine(output, child, child.Name, shape.Cut(child, open.Count), attributes), 0));
+                open.Push((AppendDirectoryLine(output, child, isTop: false, shape.Cut(child, open.Count), attributes), 0));
                 continue;
             }
 
@@ -67,18 +67,28 @@ public static class JsonAnalysisWriter
     }
 
     // Opens the directory's array with its own line, and returns the children to write in it.
-    private static IReadOnlyList<DiskItem> AppendDirectoryLine(StringBuilder output, DiskDirectory directory, string name, JsonExportedDirectory exported, JsonExportAttributes attributes)
+    private static IReadOnlyList<DiskItem> AppendDirectoryLine(StringBuilder output, DiskDirectory directory, bool isTop, JsonExportedDirectory exported, JsonExportAttributes attributes)
     {
         output.Append("[{\"name\":");
-        GoJsonString.Append(output, name);
+        GoJsonString.Append(output, isTop ? directory.FullPath : directory.Name);
         AppendNumberIf(output, attributes.Includes("dsize") && exported.OwnDiskUsage > 0, "dsize", exported.OwnDiskUsage);
         AppendNumberIf(output, attributes.Includes("asize"), "gdu_asize", exported.ApparentSize);
         AppendNumberIf(output, attributes.Includes("dsize"), "gdu_dsize", exported.DiskUsage);
         AppendNumberIf(output, attributes.Includes("items"), "items", exported.ItemCount);
         AppendModificationTime(output, directory, attributes);
+        AppendDeviceWhereItChanges(output, directory, isTop, attributes);
         output.Append(directory.Flag == DiskItemFlag.ReadError ? ",\"read_error\":true}" : "}");
         output.Append(exported.Children.Count > 0 ? ",\n" : "\n");
         return exported.Children;
+    }
+
+    // As in gdu, never on the top directory of an export; any other written without one lies on the device of the directory above it.
+    private static void AppendDeviceWhereItChanges(StringBuilder output, DiskDirectory directory, bool isTop, JsonExportAttributes attributes)
+    {
+        if (!isTop && attributes.Includes("dev") && directory.Device != directory.Parent!.Device)
+        {
+            output.Append(",\"dev\":").Append(directory.Device.ToString(CultureInfo.InvariantCulture));
+        }
     }
 
     private static void AppendFile(StringBuilder output, DiskFile file, JsonExportAttributes attributes)
