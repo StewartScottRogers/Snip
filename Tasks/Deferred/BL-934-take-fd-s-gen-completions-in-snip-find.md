@@ -1,5 +1,5 @@
 ---
-id: BL-920
+id: BL-934
 title: Take fd's --gen-completions in snip find
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-920 — Take fd's --gen-completions in snip find
+# BL-934 — Take fd's --gen-completions in snip find
 
 ## Goal
 

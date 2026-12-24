@@ -1,5 +1,5 @@
 ---
-id: BL-919
+id: BL-933
 title: Take fd's -l and --hyperlink in snip find
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-919 — Take fd's -l and --hyperlink in snip find
+# BL-933 — Take fd's -l and --hyperlink in snip find
 
 ## Goal
 

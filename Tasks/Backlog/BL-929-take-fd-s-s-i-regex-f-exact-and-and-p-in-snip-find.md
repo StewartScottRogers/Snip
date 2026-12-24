@@ -1,5 +1,5 @@
 ---
-id: BL-915
+id: BL-929
 title: Take fd's -s, -i, --regex, -F, --exact, --and and -p in snip find
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-915 — Take fd's -s, -i, --regex, -F, --exact, --and and -p in snip find
+# BL-929 — Take fd's -s, -i, --regex, -F, --exact, --and and -p in snip find
 
 ## Goal
 

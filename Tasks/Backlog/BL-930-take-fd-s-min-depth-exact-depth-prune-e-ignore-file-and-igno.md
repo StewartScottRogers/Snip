@@ -1,5 +1,5 @@
 ---
-id: BL-916
+id: BL-930
 title: Take fd's --min-depth, --exact-depth, --prune, -E, --ignore-file and --ignore-contain in snip find
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-916 — Take fd's --min-depth, --exact-depth, --prune, -E, --ignore-file and --ignore-contain in snip find
+# BL-930 — Take fd's --min-depth, --exact-depth, --prune, -E, --ignore-file and --ignore-contain in snip find
 
 ## Goal
 

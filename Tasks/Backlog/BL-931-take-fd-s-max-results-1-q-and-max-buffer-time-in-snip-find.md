@@ -1,5 +1,5 @@
 ---
-id: BL-917
+id: BL-931
 title: Take fd's --max-results, -1, -q and --max-buffer-time in snip find
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-917 — Take fd's --max-results, -1, -q and --max-buffer-time in snip find
+# BL-931 — Take fd's --max-results, -1, -q and --max-buffer-time in snip find
 
 ## Goal
 

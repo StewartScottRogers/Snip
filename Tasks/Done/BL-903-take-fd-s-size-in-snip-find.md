@@ -35,12 +35,12 @@ Noticed by Snippy: `snip find --sise 1k x .` suggests `--size`, as fd does, but 
 - fd reports an unknown option before an invalid value just before it (Fd.md, "Size"). `FdCommandLineReader` now does so for every option.
 - Options in `FdOptionCatalogue` still not ported, by task:
   - BL-784: `--format`, `--path-separator`, `--strip-cwd-prefix`.
-  - BL-915: `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`, `--fixed-strings`, `--literal`, `--exact`, `--and`, `-p`, `--full-path`.
-  - BL-916: `--min-depth`, `--mindepth`, `--exact-depth`, `--prune`, `-E`, `--exclude`, `--ignore-file`, `--ignore-contain`.
-  - BL-917: `--max-results`, `-1`, `-q`, `--quiet`, `--has-results`, `--max-buffer-time`.
-  - BL-918: `-C`, `--base-directory`, `--search-path`, `--relative-path`.
-  - BL-919: `-l`, `--list-details`, `--hyperlink`, `--hyper`.
-  - BL-920: `--gen-completions`.
+  - BL-929: `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`, `--fixed-strings`, `--literal`, `--exact`, `--and`, `-p`, `--full-path`.
+  - BL-930: `--min-depth`, `--mindepth`, `--exact-depth`, `--prune`, `-E`, `--exclude`, `--ignore-file`, `--ignore-contain`.
+  - BL-931: `--max-results`, `-1`, `-q`, `--quiet`, `--has-results`, `--max-buffer-time`.
+  - BL-932: `-C`, `--base-directory`, `--search-path`, `--relative-path`.
+  - BL-933: `-l`, `--list-details`, `--hyperlink`, `--hyper`.
+  - BL-934: `--gen-completions`.
 
 - Measured on the final code: Fd differential tests 242 passed, 3 skipped on Windows and 234 passed, 11 skipped on Linux; the skipped ones are the other platform's terminal tests. 0 members fail the quality gates.
 - Without `-S` the CPU time on 20,000 files is as before (median 1.19 s, was 1.21 s).

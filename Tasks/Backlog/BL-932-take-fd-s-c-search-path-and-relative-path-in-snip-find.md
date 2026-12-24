@@ -1,5 +1,5 @@
 ---
-id: BL-918
+id: BL-932
 title: Take fd's -C, --search-path and --relative-path in snip find
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-918 — Take fd's -C, --search-path and --relative-path in snip find
+# BL-932 — Take fd's -C, --search-path and --relative-path in snip find
 
 ## Goal
 
