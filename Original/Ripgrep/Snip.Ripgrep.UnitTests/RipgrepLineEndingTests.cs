@@ -6,6 +6,8 @@ namespace Snip.Ripgrep;
 [TestClass]
 public sealed class RipgrepLineEndingTests : IDisposable
 {
+    private const string NotSeenWhenMapped = "null when mapped";
+
     private readonly RipgrepFixture fixture = new();
 
     public RipgrepLineEndingTests()
@@ -79,13 +81,20 @@ public sealed class RipgrepLineEndingTests : IDisposable
     [DataRow("--json hello docs/readme.md", "null")]
     [DataRow("--json hello first.bin", "0")]
     [DataRow("--json --no-mmap hello first.bin", "0")]
-    [DataRow("--json hello far.bin", "null", DisplayName = "mapped, the NUL past the first buffer in a line that is not reported")]
+    [DataRow("--json hello far.bin", NotSeenWhenMapped, DisplayName = "mapped except on macOS, the NUL past the first buffer in a line that is not reported")]
+    [DataRow("--json --mmap hello far.bin", NotSeenWhenMapped)]
     [DataRow("--json --no-mmap hello far.bin", "140007")]
     [DataRow("--json hello far-match.bin", "140012")]
     [DataRow("--json --no-mmap hello far-match.bin", "140012")]
     [DataRow("--json -a hello far-match.bin", "null")]
     public void Run_JsonOfAFileWithANul_TellsWhereItIs(string arguments, string expected)
     {
+        if (expected == NotSeenWhenMapped)
+        {
+            // rg never maps files on macOS, even with --mmap (crates/searcher/src/searcher/mmap.rs), and so sees the NUL there.
+            expected = OperatingSystem.IsMacOS() ? "140007" : "null";
+        }
+
         string filler = string.Concat(Enumerable.Repeat("filler\n", 20_000));
         fixture.Write("first.bin", "\0hello\nx hello\n");
         fixture.Write("far.bin", "hello\n" + filler + "a\0b\nhello z\n");
