@@ -51,7 +51,11 @@ internal sealed class FzfFinderComposer(TimeProvider timeProvider)
     {
         if (layout.Border is FzfSection around)
         {
-            FzfBorderLabel label = new(look.BorderLabel.Text, look.BorderLabel.Position, look.Styles.BorderLabel, look.List.List.Ellipsis);
+            FzfBorderLabel label = new(look.BorderLabel.Text, look.BorderLabel.Position, look.Styles.BorderLabel, look.List.List.Ellipsis)
+            {
+                Tabstop = look.List.List.Tabstop,
+                Colored = look.List.List.Colored,
+            };
             FzfBorderPainter.Paint(frame, around.Window, new FzfBorder(around.Border, look.SectionBorders.Unicode, look.Styles.Border, label));
         }
 
