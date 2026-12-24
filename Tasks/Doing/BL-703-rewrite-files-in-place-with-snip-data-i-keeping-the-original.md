@@ -55,3 +55,4 @@ Differences to keep, each with a line in `KnownDifferences.txt`: no temporary fi
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 643aaf2c 6581c36c 233423c2 fd55a443 c5148e1a ab2f4b9c d006a1c9.
