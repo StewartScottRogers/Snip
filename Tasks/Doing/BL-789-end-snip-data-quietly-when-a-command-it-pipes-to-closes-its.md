@@ -36,3 +36,4 @@ Same cause family: .NET leaves `SIGPIPE` ignored in the programs it starts, so `
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 876ca516 d6840d48 c280d600.
