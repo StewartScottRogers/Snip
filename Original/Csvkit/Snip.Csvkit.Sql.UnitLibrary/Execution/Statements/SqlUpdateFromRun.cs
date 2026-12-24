@@ -40,6 +40,7 @@ internal sealed class SqlUpdateFromRun
         SqlSource target = new(update.Alias ?? table.Name, table.Schema, true, table.SelectColumns, fromRelation.Width)
         {
             RowIdIndex = table.Key.AliasColumn ?? table.Columns.Count,
+            VirtualColumns = table.VirtualColumns,
         };
         relation = new SqlRelation([.. fromRelation.Sources, target], [.. fromRelation.Visible, .. target.BoundColumns()]);
         SqlSelectFrame names = FrameOf(relation.NullRow(), true);

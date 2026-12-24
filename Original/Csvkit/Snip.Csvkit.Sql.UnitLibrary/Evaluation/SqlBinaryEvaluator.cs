@@ -48,7 +48,7 @@ internal sealed class SqlBinaryEvaluator
 
     /// <summary><c>||</c>: both operands as text, joined; NULL when either is NULL.</summary>
     private static SqlValue Concatenate(SqlValue left, SqlValue right) =>
-        left.IsNull || right.IsNull ? SqlValue.Null : SqlValue.FromText(SqlCast.ToText(left).Text + SqlCast.ToText(right).Text);
+        left.IsNull || right.IsNull ? SqlValue.Null : SqlValueSize.Join(SqlCast.ToText(left).Text, SqlCast.ToText(right).Text);
 
     private SqlValue Left(SqlBinaryExpression binary, ISqlEvaluationScope scope) => evaluator.Evaluate(binary.Left, scope);
 

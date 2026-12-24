@@ -63,6 +63,7 @@ internal sealed class SqlFromCompiler(SqlSelectExecutor executor, ISqlEvaluation
         SqlSource source = new(table.Alias ?? table.Table.Name, table.Table.Schema ?? "main", true, contents.Columns, offset)
         {
             RowIdIndex = rowIds is null ? contents.RowIdColumn : contents.Columns.Count,
+            VirtualColumns = contents.VirtualColumns,
         };
         return Leaf(source, new SqlScanPlan(offset, contents.Rows, rowIds));
     }

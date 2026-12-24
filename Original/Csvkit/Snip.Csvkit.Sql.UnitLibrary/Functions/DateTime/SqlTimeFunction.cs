@@ -26,4 +26,7 @@ internal sealed class SqlTimeFunction(string name, TimeProvider clock, Func<SqlT
     /// <inheritdoc/>
     public SqlValue Invoke(IReadOnlyList<SqlValue> arguments, DateTimeOffset statementTime) =>
         timeArguments.Read(arguments, 0, statementTime) is { } time ? show(time) : SqlValue.Null;
+
+    /// <inheritdoc/>
+    public bool ReadsClock(IReadOnlyList<SqlValue> arguments) => timeArguments.ReadsClock(arguments, 0);
 }

@@ -19,6 +19,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     private readonly List<SqlCheckRule> checks = [];
     private readonly List<(SqlList<SqlIndexedColumn> Columns, SqlConflictResolution? OnConflict, bool IsPrimaryKey)> uniques = [];
     private SqlTableKey key = SqlTableKey.RowIdOnly;
+    private int? columnWithPrimaryKey;
     private bool hasPrimaryKey;
 
     /// <summary>
@@ -49,11 +50,13 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
             RequireStrictTypes();
         }
 
+        SqlGeneratedColumnRules.RequireAnOrdinaryColumn(columns);
         foreach (SqlCheckRule check in checks)
         {
             RequireValidCheck(table, check.Condition);
         }
 
+        table.Generated = SqlGeneratedColumnRules.ColumnsOf(context, table);
         return table;
     }
 
@@ -167,6 +170,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
         SqlPrimaryKeyColumnConstraint primaryKey => AddPrimaryKey(column, primaryKey),
         SqlUniqueColumnConstraint unique => AddUnique(column, SqlSortDirection.Ascending, unique.OnConflict, false),
         SqlCheckColumnConstraint check => AddCheck(column, new SqlCheckRule(check.Name ?? check.Text, check.Condition)),
+        SqlGeneratedColumnConstraint generated => SqlGeneratedColumnRules.Generate(column, generated, columnWithPrimaryKey == columns.Count),
         _ => ApplyValueConstraint(column, constraint),
     };
 
@@ -175,13 +179,14 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
         SqlNotNullColumnConstraint notNull => column with { IsNotNull = true, NotNullConflict = notNull.OnConflict },
         SqlDefaultColumnConstraint value => WithDefault(column, value.Value),
         SqlCollateColumnConstraint collate => column with { Collation = SqlCollations.Find(collate.Collation) },
-        SqlGeneratedColumnConstraint => throw new SqlException("generated columns are not supported yet"),
         _ => column,
     };
 
     private SqlColumnSchema AddPrimaryKey(SqlColumnSchema column, SqlPrimaryKeyColumnConstraint primaryKey)
     {
         RequireFirstPrimaryKey();
+        SqlGeneratedColumnRules.RequireNoPrimaryKey(column);
+        columnWithPrimaryKey = columns.Count;
 
         // lang_createtable 3.5: "INTEGER PRIMARY KEY DESC" on a column is not an alias; on the table it is (observed).
         if (IsIntegerType(column.DeclaredType) && primaryKey.Direction == SqlSortDirection.Ascending)
@@ -207,6 +212,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     private static SqlColumnSchema WithDefault(SqlColumnSchema column, SqlExpression value)
     {
         SqlExpressionRules.RequireConstantDefault(value, column.Name);
+        SqlGeneratedColumnRules.RequireNoDefault(column);
         return column with { Default = value };
     }
 
@@ -235,23 +241,24 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     private void AddTablePrimaryKey(SqlPrimaryKeyTableConstraint primaryKey)
     {
         RequireFirstPrimaryKey();
-        int alias = primaryKey.Columns.Count == 1 ? AliasCandidate(primaryKey.Columns[0].Expression) : -1;
-        if (alias >= 0)
+        SqlColumnSchema[] named = [.. primaryKey.Columns.Select(term => ColumnNamed(term.Expression)).OfType<SqlColumnSchema>()];
+        Array.ForEach(named, SqlGeneratedColumnRules.RequireNoPrimaryKey);
+        if (primaryKey.Columns.Count == 1 && named is [SqlColumnSchema only] && IsIntegerType(only.DeclaredType))
         {
-            key = new SqlTableKey(alias, primaryKey.OnConflict, false);
+            key = new SqlTableKey(columns.IndexOf(only), primaryKey.OnConflict, false);
             return;
         }
 
         uniques.Add((primaryKey.Columns, primaryKey.OnConflict, true));
     }
 
-    private int AliasCandidate(SqlExpression term)
+    // The column a term of the table's PRIMARY KEY is, or null.
+    private SqlColumnSchema? ColumnNamed(SqlExpression term)
     {
         (SqlExpression expression, _) = SqlExpressionRules.WithoutCollate(term);
-        int column = expression is SqlColumnExpression { Schema: null, Table: null } name
-            ? columns.FindIndex(candidate => SqlNameComparer.Instance.Equals(candidate.Name, name.Name))
-            : -1;
-        return column >= 0 && IsIntegerType(columns[column].DeclaredType) ? column : -1;
+        return expression is SqlColumnExpression { Schema: null, Table: null } name
+            ? columns.Find(candidate => SqlNameComparer.Instance.Equals(candidate.Name, name.Name))
+            : null;
     }
 
     private void RequireFirstPrimaryKey()

@@ -42,6 +42,30 @@ internal sealed class SqlTimeArguments(TimeProvider clock)
         return value is not null && SqlJulianDay.IsInRange(value.Instant) ? WithShownDate(value, modifiers.Length == 0) : null;
     }
 
+    /// <summary>
+    /// Whether reading a time value and its modifiers reaches <c>now</c>, a missing time value, <c>subsec</c> first,
+    /// <c>localtime</c> or <c>utc</c>. Observed, sqlite3 3.50.4: what is to the right of one of them does not matter, and one
+    /// to the right of a NULL or of what makes no time is not reached.
+    /// </summary>
+    /// <param name="arguments">The function's arguments.</param>
+    /// <param name="first">The index of the time value.</param>
+    internal bool ReadsClock(IReadOnlyList<SqlValue> arguments, int first)
+    {
+        string[] texts = [.. arguments.Skip(first).TakeWhile(argument => !argument.IsNull).Select(argument => SqlAsciiCase.ToLower(TextOf(argument)))];
+        return arguments.Count <= first || IsNow(texts.FirstOrDefault()) || ReadsTimeZone(arguments, first, texts);
+    }
+
+    // Up to the first modifier that needs the local time zone there must be a time.
+    private bool ReadsTimeZone(IReadOnlyList<SqlValue> arguments, int first, string[] texts)
+    {
+        int zone = Array.FindIndex(texts, IsTimeZone);
+        return zone > 0 && Read([.. arguments.Skip(first).Take(zone)], 0, default) is not null;
+    }
+
+    private static bool IsTimeZone(string modifier) => modifier is "localtime" or "utc";
+
+    private static bool IsNow(string? timeValue) => timeValue is not null && (timeValue == "now" || SqlTimeModifiers.IsSubsecond(timeValue));
+
     /// <summary>A value's text, up to its first NUL character.</summary>
     internal static string TextOf(SqlValue value) => SqlScalarArguments.ToText(value).Split('\0')[0];
 

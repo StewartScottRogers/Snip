@@ -18,8 +18,8 @@ internal static class SqlInsertRun
         SqlAssignmentPlan.RequireMatchingCounts(insert.Upserts.SelectMany(upsert => upsert.Updates ?? []));
         SqlTable table = context.RequireTable(insert.Table);
         int[] targets = insert.Columns.Count > 0
-            ? SqlColumnTargets.Of(table, insert.Columns, name => $"table {table.Name} has no column named {name}")
-            : [.. Enumerable.Range(0, table.Columns.Count)];
+            ? SqlColumnTargets.Of(table, insert.Columns, "INSERT into", name => $"table {table.Name} has no column named {name}")
+            : SqlColumnTargets.WithoutList(table);
         IReadOnlyList<IReadOnlyList<SqlValue>> rows = ReadSource(context, insert, table, ref targets);
         context = context.With(insert.With);
         bool givesRowId = targets.Contains(table.Key.AliasColumn ?? SqlColumnTargets.RowId);

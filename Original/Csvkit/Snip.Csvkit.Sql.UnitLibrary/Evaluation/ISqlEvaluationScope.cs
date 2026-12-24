@@ -18,6 +18,12 @@ public interface ISqlEvaluationScope
     /// </summary>
     DateTimeOffset StatementTime { get; }
 
+    /// <summary>
+    /// What the expression is in, such as <c>a generated column</c>, when it must have the same value every time, so that a date
+    /// function there may not read the clock or the time zone (<c>deterministic.html</c> section 3); else <see langword="null"/>.
+    /// </summary>
+    string? DeterministicPlace => null;
+
     /// <summary>Finds a column reference in the current row.</summary>
     /// <param name="column">The reference.</param>
     /// <param name="binding">The column's value, affinity and collation, or <see langword="null"/>.</param>

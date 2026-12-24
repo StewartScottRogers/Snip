@@ -25,7 +25,7 @@ internal sealed class SqlChangedRows
     {
         this.context = context;
         this.table = table;
-        SqlSource source = new(table.Name, table.Schema, false, table.SelectColumns, 0);
+        SqlSource source = new(table.Name, table.Schema, false, table.SelectColumns, 0) { VirtualColumns = table.VirtualColumns };
         relation = new SqlRelation([source], [.. source.BoundColumns()]);
     }
 

@@ -44,7 +44,7 @@ public sealed class SqlColumnConstraintTextTests
     [TestMethod]
     [DataRow("DEFAULT (1 + 2)", "a DEFAULT expression without its CREATE TABLE text is not supported yet")]
     [DataRow("DEFAULT (NOT 1)", "a DEFAULT expression without its CREATE TABLE text is not supported yet")]
-    [DataRow("AS (1)", "generated columns are not supported yet")]
+    [DataRow("AS (1)", "a generated column without its CREATE TABLE text is not supported yet")]
     public void Of_ConstraintOutsideTheSubset_IsRefused(string constraint, string expected)
     {
         SqlColumnConstraint parsed = ParseColumn($"a INTEGER {constraint}").Constraints.Single();

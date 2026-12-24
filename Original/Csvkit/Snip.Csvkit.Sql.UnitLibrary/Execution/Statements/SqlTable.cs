@@ -35,6 +35,14 @@ internal sealed class SqlTable : SqlTableOrView
     /// <summary>The CHECK constraints, columns' first and then the table's, in declared order.</summary>
     internal IReadOnlyList<SqlCheckRule> Checks { get; }
 
+    /// <summary>What computes the generated columns, or null when there are none.</summary>
+    internal SqlGeneratedColumns? Generated { get; set; }
+
+    /// <summary>
+    /// What gives a VIRTUAL column's value in a row of the table that has null in its place, or null when no column is generated.
+    /// </summary>
+    internal SqlVirtualColumnReader? VirtualColumns => Generated is null ? null : Generated.Read;
+
     /// <summary>What the UNIQUE and PRIMARY KEY constraints' indexes, then the UNIQUE indexes, hold rows to, in the order they were made.</summary>
     internal List<SqlUniqueIndex> UniqueIndexes { get; } = [];
 
@@ -61,6 +69,7 @@ internal sealed class SqlTable : SqlTableOrView
     {
         RowIdColumn = Key.AliasColumn,
         RowIds = rowIds,
+        VirtualColumns = VirtualColumns,
     };
 
     /// <summary>
@@ -94,8 +103,15 @@ internal sealed class SqlTable : SqlTableOrView
     /// <summary>Whether a name stands for the rowid: <c>rowid</c>, <c>oid</c> or <c>_rowid_</c>, unless a column takes it.</summary>
     internal bool IsRowIdName(string name) => SqlRowIdNames.Has(name) && FindColumn(name) < 0;
 
-    /// <summary>The row with this rowid, or null.</summary>
+    /// <summary>
+    /// The row with this rowid, or null. In a row read from a database file the place of a VIRTUAL column may still be null:
+    /// <see cref="ValueIn"/> reads any column.
+    /// </summary>
     internal SqlValue[]? FindRow(long rowId) => rowsByRowId.GetValueOrDefault(rowId);
+
+    /// <summary>A column's value in a row of the table, computed if the row does not have it yet.</summary>
+    /// <exception cref="SqlException">A VIRTUAL column's expression fails for the row.</exception>
+    internal SqlValue ValueIn(SqlValue[] row, int column) => row[column] ?? Generated!.Read(row, 0, column);
 
     /// <summary>Stores a row under a rowid, replacing any row there, and keeps every unique index in step.</summary>
     /// <returns>The row it replaced, or null.</returns>

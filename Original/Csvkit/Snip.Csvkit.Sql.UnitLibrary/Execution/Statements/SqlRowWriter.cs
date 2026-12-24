@@ -29,12 +29,14 @@ internal sealed class SqlRowWriter
     /// <param name="table">The table written to.</param>
     /// <param name="statementConflict">The statement's <c>OR</c>, or null.</param>
     /// <param name="upserts">An INSERT's ON CONFLICT clauses, or null.</param>
+    /// <exception cref="SqlException">Generated columns read one another in a circle.</exception>
     internal SqlRowWriter(SqlStatementContext context, SqlTable table, SqlConflictResolution? statementConflict, SqlUpsertPlan? upserts)
     {
         this.context = context;
         this.table = table;
         this.statementConflict = statementConflict;
         this.upserts = upserts;
+        table.Generated?.RequireWritable();
         checksTypesFirst = table.Checks.Count > 0;
         IReadOnlyList<SqlUniqueConstraint> checkOrder = upserts?.CheckOrder ?? SqlUniqueConstraint.InCheckOrder(table);
         uniqueBeforeTypes = [.. checkOrder.TakeWhile(constraint => !checksTypesFirst && constraint == SqlUniqueConstraint.RowId)];
@@ -43,7 +45,7 @@ internal sealed class SqlRowWriter
 
     /// <summary>Applies the columns' affinities to a changed row, then checks and writes it.</summary>
     /// <returns>The row as written, or null when IGNORE skipped it.</returns>
-    /// <exception cref="SqlException">A constraint fails, or <c>datatype mismatch</c> for a rowid set to NULL or no integer (observed).</exception>
+    /// <exception cref="SqlException">A constraint or a generated column's expression fails, or <c>datatype mismatch</c> for a rowid set to NULL or no integer (observed).</exception>
     internal SqlTableRow? Write(SqlRowChange change)
     {
         long rowId = change.NewRowId is null ? change.RowId : SqlRowIds.FromValue(change.NewRowId);
@@ -110,12 +112,15 @@ internal sealed class SqlRowWriter
         return new SqlTableRow(rowId, row);
     }
 
-    private bool PassesNotNull(SqlValue[] row)
+    // Observed: a generated column is checked after every ordinary one, whose NULL a DEFAULT may replace.
+    private bool PassesNotNull(SqlValue[] row) => PassesNotNull(row, generated: false) && PassesNotNull(row, generated: true);
+
+    private bool PassesNotNull(SqlValue[] row, bool generated)
     {
         for (int index = 0; index < row.Length; index++)
         {
             SqlColumnSchema column = table.Columns[index];
-            if (column.IsNotNull && row[index].IsNull && !ResolveNotNull(column, row, index))
+            if (column.IsGenerated == generated && column.IsNotNull && row[index].IsNull && !ResolveNotNull(column, row, index))
             {
                 return false;
             }
@@ -132,6 +137,7 @@ internal sealed class SqlRowWriter
             row[index] = SqlDefaultValues.Of(context, table, index);
             if (!row[index].IsNull)
             {
+                table.Generated?.ComputeAll(row);
                 return true;
             }
 

@@ -14,7 +14,7 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// Subqueries run through the SELECT executor with this row as their outer row. With no row, every name resolves to
 /// NULL, so names can be checked before any row is read.
 /// </summary>
-internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable table, string? alias, long rowId, IReadOnlyList<SqlValue>? row)
+internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable table, string? alias, long rowId, SqlValue[]? row)
     : ISqlEvaluationScope
 {
     /// <summary>Whether the rowid's names resolve; an index's terms may not name it (observed: <c>no such column: rowid</c>).</summary>
@@ -22,6 +22,9 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
 
     /// <summary>Whether <c>schema.table.column</c> reaches the row; RETURNING and <c>excluded</c> allow no schema (observed).</summary>
     internal bool AnswersToSchema { get; init; } = true;
+
+    /// <inheritdoc/>
+    public string? DeterministicPlace { get; init; }
 
     /// <summary>Where a name this row does not have resolves, such as an upsert's <c>excluded</c> row, or null.</summary>
     internal ISqlEvaluationScope? Outer { get; init; }
@@ -71,7 +74,7 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
         if (index >= 0)
         {
             SqlColumnSchema schema = table.Columns[index];
-            return new SqlColumnBinding(row is null ? SqlValue.Null : row[index], schema.Affinity, schema.Collation);
+            return new SqlColumnBinding(row is null ? SqlValue.Null : table.ValueIn(row, index), schema.Affinity, schema.Collation);
         }
 
         return ReadsRowId && SqlRowIdNames.Has(name) ? BindRowId() : null;

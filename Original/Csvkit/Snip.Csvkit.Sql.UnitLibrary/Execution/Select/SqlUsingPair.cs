@@ -12,8 +12,8 @@ namespace Snip.Csvkit.Sql.Execution.Select;
 internal sealed record SqlUsingPair(SqlBoundColumn Left, SqlBoundColumn Right)
 {
     /// <summary>True when the two columns are equal in a row; a NULL on either side matches nothing.</summary>
-    internal bool Holds(IReadOnlyList<SqlValue> row) => SqlComparison.Compare(OperandOf(Left, row), OperandOf(Right, row)) == 0;
+    internal bool Holds(SqlValue[] row) => SqlComparison.Compare(OperandOf(Left, row), OperandOf(Right, row)) == 0;
 
-    private static SqlOperand OperandOf(SqlBoundColumn column, IReadOnlyList<SqlValue> row) =>
+    private static SqlOperand OperandOf(SqlBoundColumn column, SqlValue[] row) =>
         new(null, column.ValueIn(row), column.Column.Affinity, column.Column.Collation);
 }

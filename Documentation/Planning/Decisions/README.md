@@ -315,3 +315,4 @@ as one line.
 | [0351](ADR-0351-snip-csvkit-sql-undoes-a-statement-on-a-strict-type-error-and-refuses-a-file-whose-rows-break-its-types.md) | Snip.Csvkit.Sql undoes a statement on a STRICT type error, and refuses a file whose rows break its types | Accepted | 2026-12-23 |
 | [0352](ADR-0352-snip-search-refuses-patterns-by-their-structure-and-an-estimate-of-ripgrep-s-size.md) | snip search refuses patterns by their structure and an estimate of ripgrep's size | Accepted | 2026-12-23 |
 | [0355](ADR-0355-snip-view-keeps-custom-syntaxes-and-themes-in-one-checked-file-of-its-own.md) | snip view keeps custom syntaxes and themes in one checked file of its own | Accepted | 2026-12-24 |
+| [0357](ADR-0357-a-virtual-generated-column-is-computed-when-read-and-a-stored-one-is-read-as-the-file-has-it.md) | A VIRTUAL generated column is computed when read, and a STORED one is read as the file has it | Accepted | 2026-12-24 |

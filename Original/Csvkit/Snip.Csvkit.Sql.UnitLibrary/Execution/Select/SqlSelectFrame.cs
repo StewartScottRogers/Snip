@@ -30,7 +30,7 @@ public sealed class SqlSelectFrame : ISqlEvaluationScope
     internal SqlFrameContext Context { get; }
 
     /// <summary>The row: every source's values side by side.</summary>
-    internal IReadOnlyList<SqlValue> Row => row;
+    internal SqlValue[] Row => row;
 
     /// <summary>The same row with each aggregate call's value for its group.</summary>
     /// <param name="resolve">Gives an aggregate call's value.</param>

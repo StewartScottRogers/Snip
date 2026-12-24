@@ -32,7 +32,7 @@ internal static class SqlColumnConstraintText
         SqlDefaultColumnConstraint value => "DEFAULT " + Default(value.Value),
         SqlCollateColumnConstraint collate => "COLLATE " + SqlNameText.Of(collate.Collation),
         SqlReferencesColumnConstraint references => References(references.References),
-        _ => throw new SqlException("generated columns are not supported yet"),
+        _ => throw new SqlException("a generated column without its CREATE TABLE text is not supported yet"),
     };
 
     private static string PrimaryKey(SqlPrimaryKeyColumnConstraint primaryKey) =>

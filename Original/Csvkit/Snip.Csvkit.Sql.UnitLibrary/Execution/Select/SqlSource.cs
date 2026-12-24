@@ -25,6 +25,9 @@ internal sealed record SqlSource(string? Name, string Qualifier, bool AnswersToS
     /// </summary>
     internal int? RowIdIndex { get; init; }
 
+    /// <summary>What computes a VIRTUAL generated column the first time a row's is read; null for a source that has none.</summary>
+    internal SqlVirtualColumnReader? VirtualColumns { get; init; }
+
     /// <summary>How many values it takes in a row: one per column, then the rowid's when that is no column.</summary>
     internal int Width => RowIdIndex == Columns.Count ? Columns.Count + 1 : Columns.Count;
 
@@ -38,6 +41,10 @@ internal sealed record SqlSource(string? Name, string Qualifier, bool AnswersToS
     internal SqlBoundColumn? BoundRowId() => RowIdIndex is int index
         ? new SqlBoundColumn(this, index < Columns.Count ? RowId with { Name = Columns[index].Name } : RowId, [Offset + index])
         : null;
+
+    /// <summary>The value at one of its places in a row of the whole FROM clause.</summary>
+    /// <exception cref="SqlException">A VIRTUAL column's expression fails for the row.</exception>
+    internal SqlValue ValueIn(SqlValue[] row, int slot) => row[slot] ?? VirtualColumns!(row, Offset, slot - Offset);
 
     /// <summary>True when a reference qualified by <paramref name="table"/> (and <paramref name="schema"/>, if any) reaches it.</summary>
     internal bool AnswersTo(string? schema, string table) =>

@@ -15,6 +15,8 @@ internal static class SqlExpressionRules
     // deterministic.html section 2: the built-in scalar functions that are not deterministic.
     private static readonly string[] NonDeterministicFunctions = ["random", "randomblob", "changes", "last_insert_rowid", "total_changes"];
 
+    private static readonly SqlLiteralKind[] ClockLiterals = [SqlLiteralKind.CurrentTime, SqlLiteralKind.CurrentDate, SqlLiteralKind.CurrentTimestamp];
+
     // Unquoted, unqualified TRUE and FALSE are 1 and 0 where no column takes the name (lang_expr.html 3).
     private static readonly SqlColumnExpression[] TruthWords = [new(null, null, "TRUE", false), new(null, null, "FALSE", false)];
 
@@ -57,14 +59,17 @@ internal static class SqlExpressionRules
     }
 
     /// <summary>
-    /// <c>non-deterministic functions prohibited in index expressions</c> for an index term calling one (observed for
-    /// <c>random()</c>).
+    /// <c>non-deterministic functions prohibited in index expressions</c>, or in <c>generated columns</c>, for an expression
+    /// that calls one or reads <c>CURRENT_TIME</c> or its kin (observed). A date function is one only when it reads the clock,
+    /// which is found when it is evaluated.
     /// </summary>
-    internal static void RequireDeterministic(SqlExpression expression)
+    /// <param name="expression">The expression.</param>
+    /// <param name="place">Where it stands, as the message names it.</param>
+    internal static void RequireDeterministic(SqlExpression expression, string place)
     {
-        if (Nodes(expression).OfType<SqlFunctionCallExpression>().Any(call => NonDeterministicFunctions.Contains(call.Name, SqlNameComparer.Instance)))
+        if (Nodes(expression).Any(IsNonDeterministic))
         {
-            throw new SqlException("non-deterministic functions prohibited in index expressions");
+            throw new SqlException($"non-deterministic functions prohibited in {place}");
         }
     }
 
@@ -80,6 +85,13 @@ internal static class SqlExpressionRules
 
         return (expression, collation);
     }
+
+    private static bool IsNonDeterministic(SqlExpression node) => node switch
+    {
+        SqlFunctionCallExpression call => NonDeterministicFunctions.Contains(call.Name, SqlNameComparer.Instance),
+        SqlLiteralExpression literal => ClockLiterals.Contains(literal.Kind),
+        _ => false,
+    };
 
     private static bool IsTruthWord(SqlColumnExpression name) => TruthWords.Contains(name with { Name = SqlAsciiCase.ToUpper(name.Name) });
 }
