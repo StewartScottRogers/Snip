@@ -34,3 +34,4 @@ Off Windows, a csvkit tool given `missing/../data.csv` reports `FileNotFoundErro
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
+- 2026-12-24: Backlog -> Doing. Criteria at claim: de58d4bb f0ed7fc2.
