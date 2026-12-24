@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.TopLevelLists;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Json;
@@ -8,7 +9,7 @@ namespace Snip.Miller.Formats.Json;
 /// string stays a string, a number is inferred from its text, a repeated key keeps its last value, and any other
 /// top-level value is <c>mlr: valid but unmillerable JSON</c>.
 /// </summary>
-public sealed class JsonRecordReader : IRecordReader
+public sealed class JsonRecordReader : IListReadingRecordReader
 {
     private readonly RecordReaderOptions options;
     private readonly JsonListInput listInput;
@@ -23,6 +24,9 @@ public sealed class JsonRecordReader : IRecordReader
         this.options = options;
         this.listInput = listInput;
     }
+
+    /// <inheritdoc/>
+    public bool HasReadList { get; private set; }
 
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput)
@@ -53,6 +57,7 @@ public sealed class JsonRecordReader : IRecordReader
                 continue;
             }
 
+            this.HasReadList = true;
             this.listInput.MarkSeen();
             foreach (MillerValue element in value.ArrayValue)
             {

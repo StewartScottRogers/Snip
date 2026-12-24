@@ -301,6 +301,7 @@ as one line.
 | [0329](ADR-0329-snip-data-i-replaces-a-file-only-with-the-complete-output-of-a-run-that-succeeded.md) | snip data -I replaces a file only with the complete output of a run that succeeded | Accepted | 2026-12-23 |
 | [0332](ADR-0332-snip-list-lets-l-g-win-over-t-and-prints-drives-and-asked-for-grids-as-eza-does.md) | snip list lets -l -G win over -T, and prints drives and asked-for grids as eza does | Accepted | 2026-12-23 |
 | [0336](ADR-0336-snip-fuzzy-carries-ansi-colour-between-lines-as-parsed-state-read-by-one-parser.md) | snip fuzzy carries --ansi colour between lines as parsed state, read by one parser | Accepted | 2026-12-23 |
+| [0345](ADR-0345-snip-data-reads-10000-records-on-after-head-is-done-then-stops.md) | snip data reads 10,000 records on after head is done, then stops | Accepted | 2026-12-23 |
 | [0338](ADR-0338-snip-find-lays-out-fds-help-as-clap-does-and-prints-fds-version.md) | snip find lays out fd's help as clap does, and prints fd's version | Accepted | 2026-12-23 |
 | [0343](ADR-0343-snip-disk-browses-bzip2-and-xz-tar-files-after-gdus-check-of-an-xz-files-dictionaries.md) | snip disk browses bzip2 and xz tar files, after gdu's check of an xz file's dictionaries | Accepted | 2026-12-23 |
 | [0341](ADR-0341-a-float-format-belongs-to-its-snip-data-run-and-has-a-longest-size.md) | A float format belongs to its snip data run, and has a longest size | Accepted | 2026-12-23 |
