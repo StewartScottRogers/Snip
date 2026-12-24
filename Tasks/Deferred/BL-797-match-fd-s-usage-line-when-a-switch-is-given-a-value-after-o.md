@@ -1,5 +1,5 @@
 ---
-id: BL-795
+id: BL-797
 title: Match fd's usage line when a switch is given a value after other arguments
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-795 — Match fd's usage line when a switch is given a value after other arguments
+# BL-797 — Match fd's usage line when a switch is given a value after other arguments
 
 ## Goal
 
