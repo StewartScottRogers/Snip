@@ -34,3 +34,4 @@ BL-433 moved the list's label to `FzfSectionBorderPainter.PaintList`, which sets
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: ab6f5789 e5ca9e78.
