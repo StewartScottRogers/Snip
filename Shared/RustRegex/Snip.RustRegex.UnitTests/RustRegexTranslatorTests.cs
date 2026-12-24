@@ -206,6 +206,51 @@ public sealed class RustRegexTranslatorTests
         Assert.AreEqual(FirstRefused, refusal.Spans[0].Start.Value);
     }
 
+    // The regex crate names an error of syntax before one of depth. Reasons and spans are those of fd 10.5.2.
+    [TestMethod]
+    [DataRow("", "z-a", 300, "", "invalid character class range, the start must be <= the end", 300)]
+    [DataRow("", "a", 299, "", "unclosed character class", 0)]
+    [DataRow("", "a", 300, "(", "unclosed group", 601)]
+    [DataRow("", "a", 300, ")", "unopened group", 601)]
+    [DataRow("", "a", 300, "[z-a]", "invalid character class range, the start must be <= the end", 602)]
+    [DataRow("(?x)", "a", 300, "#)(", "exceed the maximum number of nested parentheses/brackets (250)", 253)]
+    [DataRow("", "a&&b", 300, "[a]", "exceed the maximum number of nested parentheses/brackets (250)", 249)]
+    [DataRow("^", "[:alpha:]", 300, "", "exceed the maximum number of nested parentheses/brackets (250)", 250)]
+    public void Translate_ClassesTooDeep_AreRefusedAfterAnErrorOfSyntax(string before, string middle, int closed, string after, string reason, int start)
+    {
+        string pattern = before + new string('[', 300) + middle + new string(']', closed) + after;
+
+        RegexSyntaxException refusal = Assert.ThrowsExactly<RegexSyntaxException>(() => RustRegexTranslator.Translate(pattern));
+
+        Assert.AreEqual(reason, refusal.Reason);
+        Assert.AreEqual(start, refusal.Spans[0].Start.Value);
+    }
+
+    [TestMethod]
+    public void Translate_NegatedClassesTooDeep_AreRefusedForTheirDepth()
+    {
+        string pattern = string.Concat(Enumerable.Repeat("[^", 300)) + "a" + new string(']', 300) + "[" + new string('[', 300) + "a" + new string(']', 301);
+
+        StringAssert.StartsWith(Assert.ThrowsExactly<RegexSyntaxException>(() => RustRegexTranslator.Translate(pattern)).Reason, "exceed the maximum number");
+    }
+
+    [TestMethod]
+    public void Translate_AMillionClassesInOneAnother_AreRefused()
+    {
+        string pattern = new string('[', 1_000_000) + "a" + new string(']', 1_000_000);
+
+        StringAssert.StartsWith(Assert.ThrowsExactly<RegexSyntaxException>(() => RustRegexTranslator.Translate(pattern)).Reason, "exceed the maximum number");
+    }
+
+    [TestMethod]
+    public void Translate_RepetitionsInVeryManyGroups_AreNotMovedOnceForEach()
+    {
+        const int Groups = 200_000;
+        string pattern = new string('(', Groups) + "a" + string.Concat(Enumerable.Repeat(")**", Groups));
+
+        Assert.AreEqual(pattern, RustRegexTranslator.Translate(pattern).ToString());
+    }
+
     [TestMethod]
     public void Translate_RepeatedRepetitions_WritesNoMoreThan250()
     {

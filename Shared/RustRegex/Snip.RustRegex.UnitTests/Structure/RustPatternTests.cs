@@ -137,6 +137,55 @@ public sealed class RustPatternTests
         Assert.AreEqual(3..5, refusal.Spans[0]);
     }
 
+    // Each depth is the last that fd 10.5.2 accepts, which puts nothing around a pattern, and each span is that under its carets one level deeper.
+    [TestMethod]
+    [DataRow("(", "a", ")", 250, 250, 253)]
+    [DataRow("(?:", "a", ")", 250, 750, 755)]
+    [DataRow("(?i:", "a", ")", 250, 1000, 1006)]
+    [DataRow("[", "a", "]", 250, 250, 253)]
+    [DataRow("([", "a", "])", 125, 250, 255)]
+    [DataRow("(a|", "b", ")", 125, 375, 380)]
+    [DataRow("(", "ab", ")", 249, 250, 252)]
+    [DataRow("(", "a*", ")", 249, 250, 252)]
+    [DataRow("(", "\\w", ")", 250, 250, 254)]
+    [DataRow("", "a", "*", 250, 0, 2)]
+    public void FindNestingRefusal_PatternAtTheLimit_IsRefusedOneLevelDeeper(string open, string middle, string close, int accepted, int start, int end)
+    {
+        Assert.IsNull(RustPattern.FindNestingRefusal(Nest(open, middle, close, accepted)));
+
+        RegexSyntaxException? refusal = RustPattern.FindNestingRefusal(Nest(open, middle, close, accepted + 1));
+
+        Assert.AreEqual("exceed the maximum number of nested parentheses/brackets (250)", refusal?.Reason);
+        Assert.AreEqual(start..end, refusal?.Spans[0]);
+    }
+
+    [TestMethod]
+    [DataRow("(", ")", 1_000_000)]
+    [DataRow("([", "])", 500_000)]
+    public void FindNestingRefusal_AMillionLevels_IsRefused(string open, string close, int times) =>
+        Assert.IsNotNull(RustPattern.FindNestingRefusal(Nest(open, "a", close, times)));
+
+    // The regex crate looks at the depth only of a pattern whose groups are all closed.
+    [TestMethod]
+    [DataRow("", ")", "unopened group", 601)]
+    [DataRow("", "))(", "unopened group", 601)]
+    [DataRow("(", "", "unclosed group", 0)]
+    [DataRow("(?x)", " # )", "exceed the maximum number of nested parentheses/brackets (250)", 253)]
+    public void FindNestingRefusal_AnUnbalancedGroup_IsNamedFirst(string before, string after, string reason, int start)
+    {
+        RegexSyntaxException? refusal = RustPattern.FindNestingRefusal(before + Nest("(", "a", ")", 300) + after);
+
+        Assert.AreEqual(reason, refusal?.Reason);
+        Assert.AreEqual(start, refusal?.Spans[0].Start.Value);
+    }
+
+    [TestMethod]
+    public void FindNestingRefusal_ManyPartsBesideOneAnother_IsNull() =>
+        Assert.IsNull(RustPattern.FindNestingRefusal(string.Concat(Enumerable.Repeat("(a|[bc]+)*", 300))));
+
+    private static string Nest(string open, string middle, string close, int times) =>
+        string.Concat(Enumerable.Repeat(open, times)) + middle + string.Concat(Enumerable.Repeat(close, times));
+
     [TestMethod]
     public void OfLiterals_Texts_MatchesThemAsTheyAre()
     {
