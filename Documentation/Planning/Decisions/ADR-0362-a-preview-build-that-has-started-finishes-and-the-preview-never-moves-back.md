@@ -28,8 +28,9 @@ cancels and replaces the one that waits, whatever `cancel-in-progress` says; and
 ## Consequences
 
 - `preview` can be behind `master` by the length of the running build plus its own. Commits pushed in between get no preview.
-- A build whose macOS jobs wait for hours holds the next one back for as long. Publishing the other files first would change what
-  `preview` promises, so it is a task of its own.
+- A build whose macOS jobs wait for hours holds the next one back for as long. Stewart decided on 2026-12-24 (BL-849) to leave
+  that as it is for now: publishing the Windows and Linux files first would leave the macOS links dead until those files come, or
+  mix the files of two commits in one release, which ADR-0273 rejected.
 - A rerun uses the workflow of its own commit, so a run from before this change has no check: do not rerun one.
 - If `master`'s history were ever rewritten, the check would fail until a person removes the `preview` tag.
 - Runs of a `v*` tag keep their group, their gate and their steps.
