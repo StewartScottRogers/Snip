@@ -1,5 +1,5 @@
 ---
-id: BL-861
+id: BL-868
 title: Read what the macOS Integration job says about snip disk --exclusive-size
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-861 — Read what the macOS Integration job says about snip disk --exclusive-size
+# BL-868 — Read what the macOS Integration job says about snip disk --exclusive-size
 
 ## Goal
 
@@ -18,7 +18,7 @@ ADR-0264 states what a Mac answered for `snip disk --exclusive-size` on APFS clo
 
 ## Context
 
-BL-677 wrote `GduSharedExtentsDifferentialTests`; its row `temporary` of `ExclusiveSize_SharedExtents_IsWhatTheFileSystemSays` runs on macOS without gdu and checks `snip disk` against what APFS should answer: a whole clone shares everything, a file alone or whose original is deleted owns everything. When it was finished, macOS runners were so short that no job had run it. The run can be green with failed tests, so read the job's log: `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`. A passed test is not named there, a skipped or failed one is. The comparison with gdu itself needs BL-862.
+BL-677 wrote `GduSharedExtentsDifferentialTests`; its row `temporary` of `ExclusiveSize_SharedExtents_IsWhatTheFileSystemSays` runs on macOS without gdu and checks `snip disk` against what APFS should answer: a whole clone shares everything, a file alone or whose original is deleted owns everything. When it was finished, macOS runners were so short that no job had run it. The run can be green with failed tests, so read the job's log: `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`. A passed test is not named there, a skipped or failed one is. The comparison with gdu itself needs BL-869.
 
 ## Acceptance criteria
 

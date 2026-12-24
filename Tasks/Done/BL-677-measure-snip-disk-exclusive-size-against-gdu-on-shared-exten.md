@@ -30,10 +30,10 @@ BL-282 ported it (ADR-0264) and compared it with gdu only where no extents are s
 
 - Touches widened: `integration.yml` mounts the XFS and btrfs disks on the Linux runner, `ClonedFiles.cs` makes the clones, and two texts said that shared extents are unmeasured.
 - Measured on commit 73a6a00a by the Linux job of Integration run 51571478506: the four XFS and btrfs rows passed; the two `temporary` rows were skipped, as the runner's own disk cannot clone. Gdu tests there: 260 passed, 5 failed (the `--archive-browsing` exports of BL-166), 52 skipped.
-- No macOS job has run the test: BL-861 reads that result, and BL-862 asks for gdu on that job.
+- No macOS job has run the test: BL-868 reads that result, and BL-869 asks for gdu on that job.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 548d0872 011f7126 afa6a2f6.
-- 2026-12-24: Doing -> Done. Measured on XFS and btrfs on GitHub's Linux runner; macOS still not measured, BL-861 and BL-862.
+- 2026-12-24: Doing -> Done. Measured on XFS and btrfs on GitHub's Linux runner; macOS still not measured, BL-868 and BL-869.

@@ -1,5 +1,5 @@
 ---
-id: BL-862
+id: BL-869
 title: Compare snip disk --exclusive-size with the pinned gdu on the macOS Integration runner
 priority: Normal
 assignee: Stewart
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-862 — Compare snip disk --exclusive-size with the pinned gdu on the macOS Integration runner
+# BL-869 — Compare snip disk --exclusive-size with the pinned gdu on the macOS Integration runner
 
 ## Goal
 

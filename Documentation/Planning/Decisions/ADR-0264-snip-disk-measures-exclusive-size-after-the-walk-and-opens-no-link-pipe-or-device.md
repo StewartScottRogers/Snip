@@ -38,5 +38,5 @@ keeps the link's own disk usage, Windows takes the size for that too.
 - The file systems differ, and both programs follow them: once a part of a clone is changed, the original owns its old part on XFS, while
   btrfs still counts the whole extent as shared.
 - **macOS is still not measured.** The test runs there on APFS clones, but no macOS job has run it, and that job has no gdu, so it can
-  only check `snip disk` against what APFS should answer (BL-861, BL-862).
+  only check `snip disk` against what APFS should answer (BL-868, BL-869).
 - A C library other than glibc, or a processor whose `struct stat` Snip does not know, leaves every file's usage as it is.
