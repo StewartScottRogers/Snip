@@ -32,3 +32,4 @@ Measured afterwards on another Windows computer at the same commit: in the first
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 167e6343 9b1430c3 cdfe19b2.
