@@ -34,7 +34,7 @@ Found in BL-625. YAML input stops at 1,000 levels (`YamlRecordValueBuilder.Maxim
 - Size: a value of n levels with a field on each is flattened to about n² characters, in mlr too (2,000 levels: 4,014,004 bytes from both). Indented text (`--ojson`, `json_stringify($a, true)`, `grep`) also grows with the square: 60 KB of YAML gave 600 MB. JSON input already did that; BL-818 bounds memory for the MCP server.
 - Cancelling the call half way harms nothing, but `snip data` runs on to its end (BL-719).
 - Shallow records are as fast as before: 15 MB of YAML, best of ten alternated runs, 9.05 s of processor time before and 9.02 s after. JSON of 107 MB: 8.13 s and 7.70 s.
-- `touches` widened by the YAML input differential tests and ADR-0253, which no other task in Doing names. BL-846 filed for the text of `json-stringify --jvstack`.
+- `touches` widened by the YAML input differential tests and ADR-0253, which no other task in Doing names. BL-850 filed for the text of `json-stringify --jvstack`.
 
 ## Log
 

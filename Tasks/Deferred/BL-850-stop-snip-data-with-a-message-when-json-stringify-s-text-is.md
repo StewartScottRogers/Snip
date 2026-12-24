@@ -1,5 +1,5 @@
 ---
-id: BL-846
+id: BL-850
 title: Stop snip data with a message when json-stringify's text is longer than a .NET string
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-846 — Stop snip data with a message when json-stringify's text is longer than a .NET string
+# BL-850 — Stop snip data with a message when json-stringify's text is longer than a .NET string
 
 ## Goal
 
