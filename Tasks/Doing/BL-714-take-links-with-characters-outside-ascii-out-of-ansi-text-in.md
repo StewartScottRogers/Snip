@@ -30,3 +30,4 @@ The text `snip fuzzy --ansi` matches and prints leaves out an operating system c
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: d77673d3 bcf29387.
