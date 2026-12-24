@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-630]
-touches: [Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests, Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Records.UnitTests, Original/Miller/Snip.Miller.UnitLibrary, Original/Miller/Snip.Miller.UnitTests, Original/Miller/Snip.Miller.Formats.UnitLibrary/Csv, Original/Miller/Snip.Miller.Formats.UnitLibrary/Tsv, Original/Miller/Snip.Miller.Formats.UnitLibrary/Abstractions/RecordReaderOptions.cs, Original/Miller/Snip.Miller.Formats.UnitTests/Csv, Original/Miller/Snip.Miller.Formats.UnitTests/Tsv, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerRecordsVerbsDifferentialTests.cs]
+touches: [Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/VerbEntry.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/CLAUDE.md, Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary/GapVerb.cs, Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary/SkipTrivialRecordsVerb.cs, Original/Miller/Snip.Miller.Verbs.Records.UnitTests/PassingVerbsTests.cs, Original/Miller/Snip.Miller.Options.UnitLibrary/MillerReaderOptions.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerFormatSettings.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerOptionsCopy.cs, Original/Miller/Snip.Miller.UnitLibrary/CLAUDE.md, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring, Original/Miller/Snip.Miller.UnitTests/MillerTrivialInputLinesTests.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring, Original/Miller/Snip.Miller.Formats.UnitLibrary/Csv, Original/Miller/Snip.Miller.Formats.UnitLibrary/Tsv, Original/Miller/Snip.Miller.Formats.UnitTests/Csv, Original/Miller/Snip.Miller.Formats.UnitTests/Tsv, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerRecordsVerbsDifferentialTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerTrivialInputLinesDifferentialTests.cs]
 requirement: none
 created: 2026-12-23
 completed:
@@ -30,6 +30,8 @@ Found by BL-630, whose verbs could not do either through `Snip.Miller.Verbs.Cont
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
+
+- 2026-12-24: `touches` narrowed from whole Miller projects to the files the change lands in. `Snip.Miller.Options.UnitLibrary/MillerReaderOptions.cs` is new in it: mlr keeps the setting among the reader options, and `join` copies them.
 
 ## Log
 
