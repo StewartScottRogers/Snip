@@ -43,3 +43,4 @@ ADR-0415 (BL-732): once a raw byte is carried, a raw C1 control (`9B`, CSI) in a
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 2f06fae5 d66c5317 ae159272 31b7fd90 ea88a1d3.
