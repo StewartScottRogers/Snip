@@ -1,5 +1,5 @@
 ---
-id: BL-912
+id: BL-935
 title: Match every pair of letters fd knows when snip find ignores case
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-912 — Match every pair of letters fd knows when snip find ignores case
+# BL-935 — Match every pair of letters fd knows when snip find ignores case
 
 ## Goal
 

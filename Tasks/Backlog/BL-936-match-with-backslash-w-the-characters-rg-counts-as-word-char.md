@@ -1,5 +1,5 @@
 ---
-id: BL-913
+id: BL-936
 title: Match with backslash w the characters rg counts as word characters in snip search
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-913 — Match with backslash w the characters rg counts as word characters in snip search
+# BL-936 — Match with backslash w the characters rg counts as word characters in snip search
 
 ## Goal
 

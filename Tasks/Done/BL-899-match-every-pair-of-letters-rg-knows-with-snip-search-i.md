@@ -42,7 +42,7 @@ To find what is missing, write a file with one line for each code point and comp
 - Processor time on 54 MB, least of 11 on a busy computer, before, before once more, and after: `-i -c needle` 1.11, 1.06 and 1.08 s; `-i -c session` 1.23, 1.14 and
   1.02 s; `-i -o class` 1.53, 1.50 and 1.61 s.
 - Differential tests on the final code: Linux 452 passed, 0 failed, 4 skipped; Windows 451 passed, 1 failed (`Log_OnSeveralThreads_HasTheSameLines`, BL-821), 4 skipped.
-- Found and filed: BL-912 (`snip find` has the same gaps), BL-913 (`\w` lacks 392 characters that rg's has).
+- Found and filed: BL-935 (`snip find` has the same gaps), BL-936 (`\w` lacks 392 characters that rg's has).
 
 ## Log
 
