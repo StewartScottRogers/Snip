@@ -33,3 +33,4 @@ Found by BL-458 (ADR-0172). `SqlTable.Put` asks each `SqlUniqueIndex` for the ro
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 02dae0ea 7558fba8 2cd3fb1a 542f3bc3 f8e0fa2e.
