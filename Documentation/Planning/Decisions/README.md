@@ -294,3 +294,4 @@ as one line.
 | [0321](ADR-0321-snip-data-gives-a-prepipe-command-the-file-itself-and-stops-what-outlives-its-reading.md) | snip data gives a prepipe command the file itself, and stops what outlives its reading | Accepted | 2026-12-23 |
 | [0326](ADR-0326-snip-list-reads-a-strangers-git-folder-as-eza-does-within-bounds.md) | snip list reads a stranger's .git folder as eza does, within bounds | Accepted | 2026-12-23 |
 | [0325](ADR-0325-snip-fuzzy-ties-results-to-the-search-that-asked-for-them-where-fzf-takes-any.md) | snip fuzzy ties results to the search that asked for them, where fzf takes any | Accepted | 2026-12-23 |
+| [0327](ADR-0327-a-test-follows-the-compiled-ports-to-find-a-side-effect-that-does-not-ask-the-gate.md) | A test follows the compiled ports to find a side effect that does not ask the gate | Accepted | 2026-12-23 |
