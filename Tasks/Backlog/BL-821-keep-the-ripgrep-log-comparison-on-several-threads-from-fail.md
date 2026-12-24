@@ -31,6 +31,8 @@ Measure first, on Linux with the pinned rg: run the test's command lines some hu
 ## Notes
 
 - 2026-12-24: it failed again on GitHub's Linux runner (run 51529468111, 4fc2add4), for the same command line and with the same missing line: rg logged `opened gitignore file` twice, snip once. That is two failures in a row, so do not assume chance: snip may log it once every time.
+- 2026-12-24 (BL-871): measured on Windows with rg 16.0.0 and `--trace hello src docs`: rg logged the line once in 60 of 100 runs and twice in 40; snip once in 30 of 30. So the number varies in rg itself. The test failed in both full runs of the project there, and passed alone.
+
 ## Log
 
 - 2026-12-23: Created.

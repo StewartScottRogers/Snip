@@ -33,6 +33,8 @@ flags fd reads a pattern with first (`-i`, smart case, `.` and line feeds, `--an
 
 ## Notes
 
+- BL-871 did the depth (ADR-0373): `NamePattern` refuses it before .NET compiles, in fd's words. The size remains.
+
 ## Log
 
 - 2026-12-23: Created.
