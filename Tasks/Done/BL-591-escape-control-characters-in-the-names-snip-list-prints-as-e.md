@@ -31,7 +31,7 @@ eza is EUPL-1.2: never read its source; measure the pinned eza 0.23.5 binary. Fo
   C1 controls (U+0080 to U+009F) are not, and snip matches that.
 - `touches` widened: `EntryListRenderer.cs` passes the theme's `cc` style to the name cell (one line); the ADR, its index row and the
   project's CLAUDE.md record the decision. No task in Doing named them.
-- `snip list` on Linux printed eza's bytes for every measured case but one, the paint of an escape in a FILE's parent: BL-795.
+- `snip list` on Linux printed eza's bytes for every measured case but one, the paint of an escape in a FILE's parent: BL-796.
 
 ## Log
 

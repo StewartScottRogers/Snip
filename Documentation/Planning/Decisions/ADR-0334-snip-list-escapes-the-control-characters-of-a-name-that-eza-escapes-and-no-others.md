@@ -27,4 +27,4 @@ EUPL-1.2, so its source is never read (ADR-0003): everything below was measured 
 ## Consequences
 
 `NameQuoting.Apply` returns text already escaped, so a caller that prints it without colour needs nothing more. A FILE's parent
-reaches `NameCell` through it as one string, so its escapes are painted `lp` where eza paints them `cc`; BL-795 closes that.
+reaches `NameCell` through it as one string, so its escapes are painted `lp` where eza paints them `cc`; BL-796 closes that.

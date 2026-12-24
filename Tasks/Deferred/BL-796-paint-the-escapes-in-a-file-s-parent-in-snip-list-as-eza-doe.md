@@ -1,5 +1,5 @@
 ---
-id: BL-795
+id: BL-796
 title: Paint the escapes in a FILE's parent in snip list as eza does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-795 — Paint the escapes in a FILE's parent in snip list as eza does
+# BL-796 — Paint the escapes in a FILE's parent in snip list as eza does
 
 ## Goal
 
