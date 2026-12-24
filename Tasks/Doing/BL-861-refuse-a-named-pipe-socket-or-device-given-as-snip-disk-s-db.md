@@ -37,3 +37,4 @@ regular file. `ScanEntry.IsPipeSocketOrDevice` (BL-676) tells them, but only fro
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: fb27ec45 292ec226 9c4262a8.
