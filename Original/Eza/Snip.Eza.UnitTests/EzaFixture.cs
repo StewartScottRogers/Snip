@@ -104,6 +104,15 @@ internal sealed class EzaFixture : IDisposable
         }
     }
 
+    /// <summary>Makes a symbolic link to a directory on the disk.</summary>
+    /// <param name="path">The link.</param>
+    /// <param name="text">The target the link stores.</param>
+    public void LinkDirectory(string path, string text)
+    {
+        Directory.CreateSymbolicLink(path, text);
+        AddLink(path, text, new EntryMetadata(EntryKind.Directory, 0));
+    }
+
     /// <summary>Runs <c>snip list</c>.</summary>
     /// <param name="arguments">The arguments.</param>
     /// <returns>The exit code, standard output and standard error.</returns>

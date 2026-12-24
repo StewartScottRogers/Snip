@@ -112,12 +112,20 @@ public sealed class EzaDifferentialTests
     [TestMethod]
     [DataRow("-w", "20", ".")]
     [DataRow("-x", "-w", "20", ".")]
+    [DataRow("-G", ".")]
+    [DataRow("-G", "-R", ".")]
+    [DataRow("-G", "-w", "0", ".")]
+    [DataRow("-w", "0", ".")]
     public async Task Grid_FillsTheWidth_MatchesEza(params string[] arguments) => await AssertMatchesEzaAsync(arguments);
 
     [TestMethod]
     [DataRow("-T", ".")]
     [DataRow("-T", "-L", "1", ".")]
     [DataRow("-1R", ".")]
+    [DataRow("-T", "-f", "src", "a.txt")]
+    [DataRow("-T", "-I", "src", "src", "a.txt")]
+    [DataRow("-l", "-G", "-T", "--no-time", "-w", "200", "src", "a.txt")]
+    [DataRow("-l", "-G", "-T", "--no-time", "src")]
     public async Task TreeAndRecurse_DescendIntoDirectories_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(arguments);
 
@@ -179,6 +187,27 @@ public sealed class EzaDifferentialTests
     [DataRow("-1", "-X", "--color=always", "links")]
     public async Task LinksOnUnix_ShowTheirTargets_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true, Links = SymbolicLinks }, arguments);
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("-1", "links/directory")]
+    [DataRow("-R", "links/up")]
+    [DataRow("-1", "links/again")]
+    [DataRow("-1", "links/loop")]
+    [DataRow("-T", "--follow-symlinks", "-L", "3", "links")]
+    public async Task AbsoluteFollowBelowALink_PrintsTheRealPaths_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true, Links = [.. SymbolicLinks, ("links/again", "directory"), ("links/up", "..")] }, ["--absolute=follow", .. arguments]);
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("-d", @"\")]
+    [DataRow("-d", "/.")]
+    [DataRow("-d", "$DRIVE")]
+    [DataRow("-d", @"$DRIVE\")]
+    [DataRow("-d", @"$DRIVE\Windows")]
+    [DataRow("-d", "$DRIVE/Windows", @"$DRIVE\")]
+    public async Task ADriveOnWindows_IsPrintedAsItsRoot_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync([.. arguments.Select(argument => argument.Replace("$DRIVE", System.Environment.GetEnvironmentVariable("SystemDrive"), StringComparison.Ordinal))]);
 
     [TestMethod]
     [DataRow("-l", "--no-time", "--total-size", ".")]

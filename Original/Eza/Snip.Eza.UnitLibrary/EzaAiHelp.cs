@@ -13,8 +13,8 @@ internal static class EzaAiHelp
         changes the separator) - so from a script or an agent, always name the paths.
 
         Options that work today:
-        - Layout: `-1`/`--oneline`, `-l`/`--long`, `-G`/`--grid` (default; one name per line when no width is known),
-          `-x`/`--across`, `-w`/`--width COLS`, `-R`/`--recurse`, `-T`/`--tree`, `-L`/`--level DEPTH`, `--follow-symlinks`.
+        - Layout: `-1`/`--oneline`, `-l`/`--long`, `-G`/`--grid` (default; when no width is known, one name per
+          line, or with `-G` given a grid of 80 columns), `-x`/`--across`, `-w`/`--width COLS`, `-R`/`--recurse`, `-T`/`--tree`, `-L`/`--level DEPTH`, `--follow-symlinks`.
         - Display: `-F`/`--classify [WHEN]`, `--absolute [on|off|follow]`, `--color [WHEN]`,
           `--color-scale [all|age|size]`, `--color-scale-mode fixed|gradient`, `--icons [WHEN]`, `--hyperlink [WHEN]`,
           `--no-quotes`, `--short-nix` (a Nix store hash as its first eight characters and `…`), `-X`/`--dereference` (a link

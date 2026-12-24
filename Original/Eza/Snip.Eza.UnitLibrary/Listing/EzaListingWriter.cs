@@ -16,7 +16,8 @@ namespace Snip.Eza.Listing;
 /// as themselves (files, and directories under <c>-d</c>; <c>-I</c> leaves some out) come first, sorted, as one listing;
 /// then each directory's contents in command-line order, headed <c>path:</c> when more than one argument was read, a
 /// blank line before each heading that follows output; <c>-R</c> adds a section per directory below it, and <c>-aa</c>
-/// lists <c>.</c> and <c>..</c> first in each. With <c>-T</c>: every argument sorted, each drawn as a tree, all in one listing.
+/// lists <c>.</c> and <c>..</c> first in each. With <c>-T</c>: every argument sorted, each drawn as a tree, all in one listing;
+/// <c>-I</c> leaves some out, and <c>-f</c> the directories, but not the links to them.
 /// With <c>--code</c> the arguments are counted instead of listed. <c>--loc</c> gives each entry its share of the code of its
 /// own listing: the directory, or the arguments listed together, counted to the bottom whatever is listed. The git columns come
 /// from <see cref="EzaGitColumns"/>, and <c>--git-ignore</c> leaves out entries of the directories listed, never an argument.
@@ -128,15 +129,16 @@ internal sealed class EzaListingWriter
 
     private void WriteTrees(IReadOnlyList<EzaArgument> arguments)
     {
+        IReadOnlyList<EzaArgument> roots = Sorted([.. arguments.Where(argument => !IsIgnored(argument.Entry) && !(settings.Filter.OnlyFiles && argument.Entry.IsDirectory))]);
         EzaTreeWalker walker = new(source, walkOptions);
         List<EzaRow> rows = [];
-        foreach (EzaArgument argument in Sorted(arguments))
+        foreach (EzaArgument argument in roots)
         {
             IReadOnlyList<TreeLine> lines = walker.Walk(argument.Path, argument.Entry);
             rows.AddRange(lines.Select((line, index) => TreeRow(argument, line, line.ReadFailure is not null || (index + 1 < lines.Count && lines[index + 1].Depth > line.Depth))));
         }
 
-        WriteTable(rows, [.. arguments.Select(argument => argument.Path)]);
+        WriteTable(rows, [.. roots.Select(argument => argument.Path)]);
     }
 
     private EzaRow TreeRow(EzaArgument argument, TreeLine line, bool hasEntriesBelow)
