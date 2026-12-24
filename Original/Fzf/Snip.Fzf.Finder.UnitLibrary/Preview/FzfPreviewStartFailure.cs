@@ -6,28 +6,28 @@ namespace Snip.Fzf.Finder.Preview;
 internal static class FzfPreviewStartFailure
 {
     /// <summary>
-    /// The text: <c>exec: "NAME": executable file not found in $PATH</c> for a shell looked up on the path, or
-    /// <c>fork/exec PATH: REASON</c> (both measured on fzf 0.76.0 for Linux, 2026-12-21). On Windows Go looks every program up
-    /// itself and names <c>%PATH%</c> (from Go's source, not measured).
+    /// The text: the runner's own reason, such as <c>exec: "NAME": executable file not found in $PATH</c>, but off Windows
+    /// <c>fork/exec PATH: REASON</c> for a shell given as a path, which Go starts without looking first (measured on fzf 0.76.0 for
+    /// Linux 2026-12-21, for Windows 2026-12-24).
     /// </summary>
     /// <param name="shell">The shell.</param>
-    /// <param name="reason">Why .NET says the shell did not start, which ends with the system's own reason.</param>
+    /// <param name="reason">Why the shell did not start: Go's words, or .NET's, which end with the system's own reason.</param>
     /// <returns>The text.</returns>
     public static string TextOf(FzfShell shell, string reason)
     {
-        if (shell.Platform == FzfPlatform.Windows)
+        if (shell.Platform == FzfPlatform.Windows || !shell.Program.Contains('/', StringComparison.Ordinal))
         {
-            return $"exec: \"{shell.Program}\": executable file not found in %PATH%";
+            return reason;
         }
 
-        if (!shell.Program.Contains('/', StringComparison.Ordinal))
-        {
-            return $"exec: \"{shell.Program}\": executable file not found in $PATH";
-        }
+        // The system does not say that a directory is one when it is asked to run it.
+        string systemReason = After("'. ", After(": ", reason)).ToLowerInvariant();
+        return $"fork/exec {shell.Program}: {(systemReason == "is a directory" ? "permission denied" : systemReason)}";
+    }
 
-        const string BeforeSystemReason = "'. ";
-        int start = reason.LastIndexOf(BeforeSystemReason, StringComparison.Ordinal);
-        string systemReason = start < 0 ? reason : reason[(start + BeforeSystemReason.Length)..];
-        return $"fork/exec {shell.Program}: {systemReason.ToLowerInvariant()}";
+    private static string After(string separator, string text)
+    {
+        int start = text.LastIndexOf(separator, StringComparison.Ordinal);
+        return start < 0 ? text : text[(start + separator.Length)..];
     }
 }

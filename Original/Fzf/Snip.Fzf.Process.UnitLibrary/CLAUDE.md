@@ -26,7 +26,8 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
 - `FzfChildEnvironment.For(state, forPreview, info)` returns the variables in fzf's order; a preview also
   gets `LINES` and `COLUMNS`. `FZF_PORT` and `FZF_SOCK` are never set (no `--listen`, ADR-0161).
 - `FzfInputMode.Terminal` and `FzfOutputMode.InheritOrTerminal` give a child the terminal when the finder's own stream is
-  redirected (ADR-0177, `TerminalStreams`). `FzfUnixProgramSearch` says why a program cannot start, in Go's words.
+  redirected (ADR-0177, `TerminalStreams`). `FzfProgramSearch` finds the program and says why it cannot start, in Go's words;
+  one from the current directory is refused (ADR-0380).
 - On Linux and macOS a request with `NewProcessGroup` is started by `UnixProcessSpawner` (`posix_spawn`) and leads its own group;
   cancelling kills the group while the child is unreaped, and never after (`UnixProcessGroup`, ADR-0302). A request without it, and
   every child on Windows, is a `ProcessTreeChild`.

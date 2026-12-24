@@ -39,11 +39,12 @@ internal sealed record TerminalStreams(bool Input, bool Output, bool Error)
 
     /// <summary>On Unix, has <c>/bin/sh</c> start the program with the streams opened.</summary>
     /// <param name="startInfo">The child's start information, changed in place.</param>
-    public void RedirectThroughShell(ProcessStartInfo startInfo)
+    /// <returns>Whether it starts <c>/bin/sh</c> now.</returns>
+    public bool RedirectThroughShell(ProcessStartInfo startInfo)
     {
         if (!IsAny)
         {
-            return;
+            return false;
         }
 
         string redirections = (Input ? " </dev/tty" : string.Empty) + (Output ? " >/dev/tty" : string.Empty) + (Error ? " 2>/dev/tty" : string.Empty);
@@ -51,6 +52,7 @@ internal sealed record TerminalStreams(bool Input, bool Output, bool Error)
         startInfo.ArgumentList.Insert(0, "exec \"$0\" \"$@\"" + redirections);
         startInfo.ArgumentList.Insert(0, "-c");
         startInfo.FileName = "/bin/sh";
+        return true;
     }
 
     /// <summary>Starts the child; on Windows with the streams set to the console meanwhile.</summary>
