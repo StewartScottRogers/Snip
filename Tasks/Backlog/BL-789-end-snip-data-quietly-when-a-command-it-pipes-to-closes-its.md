@@ -1,7 +1,7 @@
 ---
 id: BL-789
 title: End snip data quietly when a command it pipes to closes its input
-priority: Normal
+priority: High
 assignee: Claude
 pipeline: port
 depends-on: [BL-702]
@@ -31,6 +31,7 @@ Same cause family: .NET leaves `SIGPIPE` ignored in the programs it starts, so `
 ## Notes
 
 - From BL-704, on Linux x64: `seqgen --start 1 --stop 100000 then put -q 'print | "head -n 1", $i'` prints `1` in both; mlr then ends with exit 1 and `mlr: write |1: broken pipe`, snip with exit 134 and the stack trace. With `print | "true", 1` for 100,000 records mlr itself hung for minutes: do not compare that one. `MillerEnvironmentDifferentialTests.Run_ProgramAssignsAVariable_ItsCommandsSeeItAsMlrs` can fail on Linux for this cause (a race).
+- 2026-12-24, from BL-705: on Linux `print | "echo x"` crashed 25 times of 25, with and without its change, so this is no rare race but an ordinary command that does not read its input. Raised to High for that.
 
 ## Log
 
