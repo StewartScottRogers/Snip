@@ -36,3 +36,4 @@ Measure first, on Linux with the pinned rg: run the test's command lines some hu
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: f37c0c63 6a392d47 7dbece05.
