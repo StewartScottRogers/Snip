@@ -68,7 +68,7 @@ internal sealed class LineBlockWriter(PreludeWriter prelude, LineContentWriter c
         for (int start = 0; start < bytes.Length; numbered = NextNumber(numbered))
         {
             int next = LineEnd(bytes, start);
-            int end = next - (bytes[next - 1] == options.LineTerminator ? 1 : 0);
+            int end = next - options.LineEndingLength(bytes.AsSpan(start, next - start));
             start += options.Trim ? content.TrimmedPrefixLength(bytes.AsSpan(start, end - start)) : 0;
             while (NextPart(matches, ref index, start, end) is Range part)
             {

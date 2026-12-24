@@ -49,7 +49,7 @@ internal sealed class StandardLineWriter
         if (options.ContextRequested && options.ContextSeparator is byte[] separator)
         {
             output.Write(separator);
-            output.Write(options.LineTerminator);
+            output.Write(options.LineEnding);
         }
     }
 
@@ -70,7 +70,7 @@ internal sealed class StandardLineWriter
         if (options.Heading)
         {
             prelude.WriteLinkedPath(file);
-            output.Write(options.Null ? (byte)0 : options.LineTerminator);
+            output.Write(options.PathEnding);
         }
     }
 
@@ -78,7 +78,7 @@ internal sealed class StandardLineWriter
     {
         if (options.Heading)
         {
-            output.Write(options.LineTerminator);
+            output.Write(options.LineEnding);
         }
         else
         {

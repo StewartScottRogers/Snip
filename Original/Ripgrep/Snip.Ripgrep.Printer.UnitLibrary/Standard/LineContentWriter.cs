@@ -33,7 +33,7 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
         output.Write(line);
         if (line.IsEmpty || line[^1] != options.LineTerminator)
         {
-            output.Write(options.LineTerminator);
+            output.Write(options.LineEnding);
         }
     }
 
@@ -58,7 +58,7 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
         }
 
         WriteColouredMatches(bytes, start, bytes.Length, matches, ref index, printed.IsContext);
-        output.Write(options.LineTerminator);
+        output.Write(options.LineEnding);
     }
 
     /// <summary>Writes one of several lines with the parts of the matches in it coloured, and ends it.</summary>
@@ -79,7 +79,7 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
         }
 
         WriteColouredMatches(bytes, start, end, matches, ref index, printed.IsContext);
-        output.Write(options.LineTerminator);
+        output.Write(options.LineEnding);
     }
 
     /// <summary>Writes a part of a match that lies within one line as a line of its own.</summary>
@@ -97,7 +97,7 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
         }
 
         output.WriteColoured(options.SpecsInUse.Match, bytes[part]);
-        output.Write(options.LineTerminator);
+        output.Write(options.LineEnding);
     }
 
     /// <summary>Writes one of several lines with one match coloured, without the highlight colour, and ends it.</summary>
@@ -108,8 +108,8 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
     /// <returns>Whether the line is short enough for <c>-M</c>, and so was written whole.</returns>
     public bool WriteLineOfMatch(ReadOnlySpan<byte> bytes, Range line, MatchSpan match, PrintedLine printed)
     {
-        int end = line.End.Value - (bytes[line.End.Value - 1] == options.LineTerminator ? 1 : 0);
         int start = line.Start.Value;
+        int end = line.End.Value - options.LineEndingLength(bytes[line]);
         start += options.Trim ? TrimmedPrefixLength(bytes[start..end]) : 0;
         if (Exceeds(end - start))
         {
@@ -127,16 +127,13 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
         }
 
         output.Write(bytes[matchEnd..end]);
-        output.Write(options.LineTerminator);
+        output.Write(options.LineEnding);
         return true;
     }
 
     private void WriteColouredMatches(ReadOnlySpan<byte> bytes, int start, int end, IReadOnlyList<MatchSpan> matches, ref int index, bool isContext)
     {
-        if (end > start && bytes[end - 1] == options.LineTerminator)
-        {
-            end--;
-        }
+        end -= options.LineEndingLength(bytes[start..end]);
 
         if (matches.Count == 0)
         {
@@ -237,7 +234,7 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
             output.Write(OmittedText(printed));
         }
 
-        output.Write(options.LineTerminator);
+        output.Write(options.LineEnding);
     }
 
     private string OmittedText(PrintedLine printed) =>
@@ -263,8 +260,9 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
 
     private int PreviewLength(ReadOnlySpan<byte> content, long characters)
     {
+        content = content[..^options.LineEndingLength(content)];
         int length = 0;
-        for (long taken = 0; taken < characters && length < content.Length && content[length] != options.LineTerminator; taken++)
+        for (long taken = 0; taken < characters && length < content.Length; taken++)
         {
             Rune.DecodeFromUtf8(content[length..], out _, out int consumed);
             length += consumed;
@@ -276,7 +274,7 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
     internal int TrimmedPrefixLength(ReadOnlySpan<byte> content)
     {
         int start = 0;
-        while (start < content.Length && content[start] != options.LineTerminator && IsAsciiSpace(content[start]))
+        while (start < content.Length && !options.LineEnding.Contains(content[start]) && IsAsciiSpace(content[start]))
         {
             start++;
         }

@@ -1,5 +1,7 @@
 using System.Text;
 using Snip.Ripgrep.Matcher;
+using Snip.Ripgrep.Printer.Standard;
+using MatchSpan = Snip.Ripgrep.Matcher.MatchSpan;
 using PrintedMatch = Snip.Ripgrep.Printer.Standard.MatchSpan;
 
 namespace Snip.Ripgrep.Searching;
@@ -7,8 +9,8 @@ namespace Snip.Ripgrep.Searching;
 /// <summary>Finds each match in the lines the searcher reports, and what <c>-r</c> prints for it.</summary>
 /// <param name="matcher">Finds the matches.</param>
 /// <param name="template">The <c>-r</c> value; null for none.</param>
-/// <param name="terminator">The byte that ends a line.</param>
-internal sealed class PrintedMatchFinder(RipgrepMatcher matcher, ReplacementTemplate? template, byte terminator)
+/// <param name="printer">The printer options, which tell how lines end.</param>
+internal sealed class PrintedMatchFinder(RipgrepMatcher matcher, ReplacementTemplate? template, StandardPrinterOptions printer)
 {
     /// <summary>How far past its lines ripgrep lets a match look ahead when it finds it again.</summary>
     private const int LookAhead = 128;
@@ -24,7 +26,7 @@ internal sealed class PrintedMatchFinder(RipgrepMatcher matcher, ReplacementTemp
     public List<PrintedMatch> FindInLine(byte[] line)
     {
         // No match sees the terminator.
-        int length = line.Length > 0 && line[^1] == terminator ? line.Length - 1 : line.Length;
+        int length = line.Length - printer.LineEndingLength(line);
         return Find(line.AsMemory(0, length), 0, line.Length, template);
     }
 

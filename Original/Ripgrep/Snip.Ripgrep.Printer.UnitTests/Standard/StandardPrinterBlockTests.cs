@@ -50,7 +50,7 @@ public sealed class StandardPrinterBlockTests
     {
         Assert.AreEqual("2:a b\n3:b c\n", Print(AcrossLines with { Trim = true }, One(Indented)));
         Assert.AreEqual("2:b\n3:b\n", Print(AcrossLines with { Trim = true, OnlyMatching = true }, One(Indented)));
-        Assert.AreEqual("2:5:a b\n", Print(AcrossLines with { Trim = true, Vimgrep = true }, One(Indented)));
+        Assert.AreEqual("2:5:a b\n", Print(AcrossLines with { Trim = true, Vimgrep = true, Column = true }, One(Indented)));
         Assert.AreEqual("2:5:a b\n3:5:b c\n", Print(AcrossLines with { Trim = true, Column = true }, One(Indented)));
     }
 
@@ -64,13 +64,13 @@ public sealed class StandardPrinterBlockTests
     public void Print_Vimgrep_PrintsTheFirstLineOfEachMatch() =>
         Assert.AreEqual(
             "1:4:one\n2:1:beta\n2:5:beta\n",
-            Print(AcrossLines with { Vimgrep = true }, One(Block(1, 0, "one\nbeta\n", (3, 4), (4, 5), (8, 9), (9, 9)))));
+            Print(AcrossLines with { Vimgrep = true, Column = true }, One(Block(1, 0, "one\nbeta\n", (3, 4), (4, 5), (8, 9), (9, 9)))));
 
     [TestMethod]
     public void Print_VimgrepMaxColumns_GoesOnToTheNextLineUntilOneIsShortEnough() =>
         Assert.AreEqual(
             "1:3:one\n3:7:[Omitted long line with 2 matches]\n4:1:[Omitted long line with 2 matches]\n",
-            Print(AcrossLines with { Vimgrep = true, MaxColumns = 3 }, One(Block(1, 0, "one\nbeta\ntwo one\nbeta x\n", (2, 5), (15, 18)))));
+            Print(AcrossLines with { Vimgrep = true, Column = true, MaxColumns = 3 }, One(Block(1, 0, "one\nbeta\ntwo one\nbeta x\n", (2, 5), (15, 18)))));
 
     [TestMethod]
     public void Print_Colours_ColourThePartOfAMatchInEachLine()
@@ -83,12 +83,12 @@ public sealed class StandardPrinterBlockTests
         Assert.AreEqual(
             "\e[0m\e[43mtwo \e[0m\e[1m\e[31mone\e[0m\e[43m\e[0m\n\e[0m\e[43m\e[0m\e[1m\e[31mb\e[0m\e[43meta x\e[0m\n",
             Print(highlighted, file));
-        Assert.AreEqual("\e[0m\e[32m3\e[0m:\e[0m5\e[0m:two \e[0m\e[1m\e[31mone\e[0m\n", Print(plain with { Vimgrep = true }, file));
+        Assert.AreEqual("\e[0m\e[32m3\e[0m:\e[0m5\e[0m:two \e[0m\e[1m\e[31mone\e[0m\n", Print(plain with { LineNumber = true, Vimgrep = true, Column = true }, file));
     }
 
     [TestMethod]
     public void Print_VimgrepTrimOfAMatchInTheWhiteSpaceTrimmed_ColoursNothing() =>
-        Assert.AreEqual("\e[0m\e[32m1\e[0m:\e[0m1\e[0m:a\n", Print(AcrossLines with { Vimgrep = true, Trim = true, Colours = Defaults }, One(Block(1, 0, "  a\n", (0, 1)))));
+        Assert.AreEqual("\e[0m\e[32m1\e[0m:\e[0m1\e[0m:a\n", Print(AcrossLines with { Vimgrep = true, Column = true, Trim = true, Colours = Defaults }, One(Block(1, 0, "  a\n", (0, 1)))));
 
     [TestMethod]
     public void Print_LastLineWithoutATerminator_IsEnded()
@@ -96,7 +96,7 @@ public sealed class StandardPrinterBlockTests
         FileSearchResult file = One(Block(1, 0, "one\nbeta", (2, 5), (7, 8)));
 
         Assert.AreEqual("1:e\n2:b\n2:a\n", Print(AcrossLines with { OnlyMatching = true }, file));
-        Assert.AreEqual("1:3:one\n2:4:beta\n", Print(AcrossLines with { Vimgrep = true }, file));
+        Assert.AreEqual("1:3:one\n2:4:beta\n", Print(AcrossLines with { Vimgrep = true, Column = true }, file));
     }
 
     [TestMethod]
@@ -126,7 +126,7 @@ public sealed class StandardPrinterBlockTests
     [TestMethod]
     public void Print_NulTerminator_EndsEveryLineWithNul()
     {
-        StandardPrinterOptions records = new() { LineTerminator = 0, WithFilename = true };
+        StandardPrinterOptions records = new() { LineEnding = [0], WithFilename = true };
         FileSearchResult file = File("n.txt", 9, default, Line(1, 0, "one\0", (0, 1)), Line(3, 8, "two\nx", (0, 1)));
 
         Assert.AreEqual("n.txt:one\0n.txt:two\nx\0", Print(records, file));

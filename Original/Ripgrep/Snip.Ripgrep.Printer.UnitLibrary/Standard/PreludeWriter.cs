@@ -28,18 +28,17 @@ internal sealed class PreludeWriter(PrinterOutput output, StandardPrinterOptions
     /// <param name="offset">The byte offset printed by <c>-b</c>.</param>
     public void Write(PrintedPath path, SearchedLine line, long? column, long offset)
     {
-        bool showsLineNumber = options.LineNumber || options.Vimgrep;
-        bool opened = output.StartHyperlink(LineUrl(path, showsLineNumber ? line.LineNumber : null, column));
+        bool opened = output.StartHyperlink(LineUrl(path, options.LineNumber ? line.LineNumber : null, column));
         byte[] separator = line.IsContext ? options.FieldContextSeparator : options.FieldMatchSeparator;
         byte[]? pending = WritePathField(path, separator);
-        pending = WriteNumber(pending, showsLineNumber, options.SpecsInUse.Line, line.LineNumber, separator);
+        pending = WriteNumber(pending, options.LineNumber, options.SpecsInUse.Line, line.LineNumber, separator);
         pending = WriteNumber(pending, ShowsColumn(column), options.SpecsInUse.Column, column.GetValueOrDefault(), separator);
         pending = WriteNumber(pending, options.ByteOffset, options.SpecsInUse.Column, offset, separator);
         output.EndHyperlink(opened);
         output.Write(pending);
     }
 
-    private bool ShowsColumn(long? column) => (options.Column || options.Vimgrep) && column is not null;
+    private bool ShowsColumn(long? column) => options.Column && column is not null;
 
     // rg hyperlinks each line's prelude when there is a path, unless a heading already links it and the format has no {line}.
     private byte[]? LineUrl(PrintedPath path, long? lineNumber, long? column) =>

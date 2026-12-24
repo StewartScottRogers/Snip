@@ -32,8 +32,8 @@ were built before anything used them together. Behaviour was measured on the pin
   threads each file is held and written whole (amended below, ADR-0317).
 - When the reader of a pipe has gone, the search stops and exits as rg does: 0 on several threads once a file has matched (ADR-0192,
   BL-492), and on one thread as ADR-0317 says.
-- `--json` always gives `binary_offset` as null, and `--stats` counts bytes differently in some files with a NUL byte or
-  in UTF-16, until the printer and searcher parts tell more.
+- `--stats` and `--json` count the bytes searched differently in some files with a NUL byte or in UTF-16, until the searcher
+  part tells more (BL-484).
 
 ## Amendment, 2026-12-22: colour and hyperlinks are ported (BL-118)
 

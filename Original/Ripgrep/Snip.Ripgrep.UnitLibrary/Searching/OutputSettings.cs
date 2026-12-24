@@ -105,9 +105,16 @@ internal sealed record OutputSettings(
             MaxColumnsPreview = settings.MaxColumnsPreview,
             Null = settings.Null,
             IncludeZero = settings.IncludeZero,
-            LineTerminator = InputSettings.TerminatorOf(settings) == LineTerminator.Nul ? (byte)0 : (byte)'\n',
+            LineEnding = LineEndingOf(settings),
         };
     }
+
+    private static byte[] LineEndingOf(RipgrepSettings settings) => InputSettings.TerminatorOf(settings) switch
+    {
+        LineTerminator.CarriageReturnLineFeed => "\r\n"u8.ToArray(),
+        LineTerminator.Nul => [0],
+        _ => "\n"u8.ToArray(),
+    };
 
     private static StandardPrinterOptions WithSeparators(RipgrepSettings settings, StandardPrinterOptions printer) => printer with
     {

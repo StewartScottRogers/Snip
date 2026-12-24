@@ -157,9 +157,10 @@ internal sealed class ResultWriter
             return 0;
         }
 
-        // ripgrep's threads end it with a line feed even under --null-data, and do not count it.
-        stream.Write([.. separator, isSerial ? output.Printer.LineTerminator : (byte)'\n']);
-        return isSerial ? separator.Length + 1 : 0;
+        // ripgrep's threads end it with a line feed even under --null-data and --crlf, and do not count it.
+        byte[] ending = isSerial ? output.Printer.LineEnding : "\n"u8.ToArray();
+        stream.Write([.. separator, .. ending]);
+        return isSerial ? separator.Length + ending.Length : 0;
     }
 
     private byte[] BinaryMessage(SearchedFile file, StandardPrinterOptions printer)

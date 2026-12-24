@@ -92,6 +92,25 @@ public sealed class RipgrepOptionDifferentialTests
     public async Task Output_PrintsLines_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(arguments);
 
     [TestMethod]
+    [DataRow("--crlf", "alpha", "data")]
+    [DataRow("--crlf", "-o", "alpha", "data/crlf.txt")]
+    [DataRow("--crlf", "-o", ".*", "data/crlf.txt")]
+    [DataRow("--crlf", "--color=always", "alpha", "data/a.txt")]
+    [DataRow("--crlf", "--heading", "-C1", "alpha", "data")]
+    [DataRow("--crlf", "-c", "alpha", "data")]
+    [DataRow("--crlf", "-H", "alpha", "late.bin")]
+    [DataRow("--crlf", "--files", "data")]
+    [DataRow("--null-data", "--files", "data")]
+    public async Task LineEnding_Printed_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(arguments);
+
+    [TestMethod]
+    [DataRow("--vimgrep", "--no-column", "alpha", "data/a.txt")]
+    [DataRow("--vimgrep", "--no-column", "--column", "alpha", "data/a.txt")]
+    [DataRow("--vimgrep", "--column", "--no-column", "alpha", "data/a.txt")]
+    [DataRow("--vimgrep", "-N", "alpha", "data/a.txt")]
+    public async Task VimgrepFields_TurnedOff_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(arguments);
+
+    [TestMethod]
     [DataRow("one\\nbeta", "data/a.txt")]
     [DataRow("-n", "\\w+\\n\\w", "data")]
     [DataRow("-c", "\\w+\\n\\w", "data")]
@@ -134,6 +153,9 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("--stats", "alpha", "data")]
     [DataRow("--stats", "-c", "alpha", "data")]
     [DataRow("--stats", "-q", "hello", "src")]
+    [DataRow("--json", "hel", "bin.dat")]
+    [DataRow("--json", "alpha", "late.bin")]
+    [DataRow("--json", "--no-mmap", "delta", "gap.bin")]
     public async Task OutputMode_SummarisesFiles_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(arguments);
 
     [TestMethod]

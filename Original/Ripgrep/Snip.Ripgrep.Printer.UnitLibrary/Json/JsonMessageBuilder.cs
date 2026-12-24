@@ -28,6 +28,11 @@ internal sealed class JsonMessageBuilder
     /// <returns>This builder.</returns>
     public JsonMessageBuilder Number(long value) => Raw(value.ToString(CultureInfo.InvariantCulture));
 
+    /// <summary>Appends an integer in invariant decimal form, or <c>null</c> when there is none.</summary>
+    /// <param name="value">The integer, or <see langword="null"/>.</param>
+    /// <returns>This builder.</returns>
+    public JsonMessageBuilder NumberOrNull(long? value) => value is long number ? Number(number) : Raw("null");
+
     /// <summary>
     /// Appends ripgrep's arbitrary data object: <c>{"text":"..."}</c> when <paramref name="bytes"/>
     /// is valid UTF-8, otherwise <c>{"bytes":"..."}</c> holding them in standard base64.
