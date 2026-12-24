@@ -1,5 +1,5 @@
 ---
-id: BL-782
+id: BL-787
 title: Resolve links in a snip find -a search path and refuse one that is a link to nothing as fd does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-782 — Resolve links in a snip find -a search path and refuse one that is a link to nothing as fd does
+# BL-787 — Resolve links in a snip find -a search path and refuse one that is a link to nothing as fd does
 
 ## Goal
 

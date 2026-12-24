@@ -1,5 +1,5 @@
 ---
-id: BL-781
+id: BL-786
 title: Judge pipes, sockets, devices and what the user may run in snip find -t as fd does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-781 — Judge pipes, sockets, devices and what the user may run in snip find -t as fd does
+# BL-786 — Judge pipes, sockets, devices and what the user may run in snip find -t as fd does
 
 ## Goal
 

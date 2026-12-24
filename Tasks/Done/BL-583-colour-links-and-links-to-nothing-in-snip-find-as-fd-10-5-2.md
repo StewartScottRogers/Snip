@@ -41,12 +41,12 @@ target's colour. With `LS_COLORS=or=31:ln=36:mi=35:fi=32`, a link is 36 and a li
   - Linux (musl release, ordinary user), 466 command lines on a tree with symbolic links (to a file, directory, link, itself, a loop of two,
     nothing, below a directory that may not be entered, an unreadable file, a pipe, socket and device), modes and hard links: 53
     `LS_COLORS` values with and without `-L`, then `--color` by `-L`, `-0`, `-a`, `-t`, `-d`, and search paths that are links. No colour
-    differed. 58 lines differed for other causes: `-a` with a search path that is a link (BL-782), `-t x` (BL-781), `--format` (BL-784)
+    differed. 58 lines differed for other causes: `-a` with a search path that is a link (BL-787), `-t x` (BL-786), `--format` (BL-784)
     and the order of `-X`'s arguments (ADR-0024). fd's musl text for ELOOP was read as glibc's.
   - Linux, 24 command lines at a pseudo-terminal with `NO_COLOR` unset, empty and `1`: no difference.
   - Windows, junctions and symbolic links, `--color` by the same options and 14 `LS_COLORS` values, 130 command lines: no colour differed; a search path
-    that is a junction to nothing (BL-782) and `-t x` (BL-781) did, and `-a -0` in order only.
-- Names that are not UTF-8: a file is plain in both, but fd colours such a link and Snip does not (BL-783). Names starting with a dash are BL-584.
+    that is a junction to nothing (BL-787) and `-t x` (BL-786) did, and `-a -0` in order only.
+- Names that are not UTF-8: a file is plain in both, but fd colours such a link and Snip does not (BL-788). Names starting with a dash are BL-584.
 - `--format` is not taken by `snip find` yet; the formatter leaves it uncoloured, as fd does (BL-784).
 - Not compared: macOS; whether a device or socket on Windows has a colour.
 

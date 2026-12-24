@@ -1,5 +1,5 @@
 ---
-id: BL-783
+id: BL-788
 title: Print and colour names that are not UTF-8 in snip find as fd does on Linux and macOS
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-783 — Print and colour names that are not UTF-8 in snip find as fd does on Linux and macOS
+# BL-788 — Print and colour names that are not UTF-8 in snip find as fd does on Linux and macOS
 
 ## Goal
 
