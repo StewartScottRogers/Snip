@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: [BL-676]
-touches: [Original/Gdu/Snip.Gdu.Storage.UnitLibrary/ScanDatabase.cs, Original/Gdu/Snip.Gdu.Storage.UnitTests/ScanDatabaseTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduPipeRootDifferentialTests.cs]
+touches: [Original/Gdu/Snip.Gdu.Storage.UnitLibrary, Original/Gdu/Snip.Gdu.Storage.UnitTests, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduDatabasePathDifferentialTests.cs, Documentation/Product/Upstreams/Gdu.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-24
 completed:
