@@ -8,7 +8,7 @@ depends-on: []
 touches: [Hosts/Mcp/Snip.Mcp, Hosts/Mcp/Snip.Mcp.UnitLibrary, Hosts/Mcp/Snip.Mcp.UnitTests, Hosts/Mcp/Snip.Mcp.IntegrationTests, Documentation/Planning/Decisions/ADR-0353-each-mcp-tool-call-runs-in-a-process-of-its-own-with-a-memory-limit.md]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-876 — Find why snip-mcp refused a small call beside ten long ones on Linux
 
@@ -42,3 +42,4 @@ Guess, not measured: with eleven worker processes alive, the memory each call is
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 19bdfa49 96691ef8 2bd29c3c 4003073e.
+- 2026-12-24: Doing -> Done. a call that makes much garbage but holds little is no longer ended by a small memory limit, and the server tests match every answer by id (ADR-0353).
