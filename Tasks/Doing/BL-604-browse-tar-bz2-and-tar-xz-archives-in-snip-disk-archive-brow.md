@@ -31,3 +31,4 @@ BL-279 landed zip, jar, tar and tar.gz (ADR-0215). These four names now raise Ar
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: fcc2e60d 18827386 96de3cbe.
