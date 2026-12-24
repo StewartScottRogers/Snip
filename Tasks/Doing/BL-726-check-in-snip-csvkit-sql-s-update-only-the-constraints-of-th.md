@@ -35,3 +35,4 @@ Found by BL-458 (ADR-0172); only a database file whose rows break their own cons
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 1887b35f f8e0fa2e.
