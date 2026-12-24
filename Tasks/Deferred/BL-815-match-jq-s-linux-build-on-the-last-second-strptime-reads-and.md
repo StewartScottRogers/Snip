@@ -1,5 +1,5 @@
 ---
-id: BL-807
+id: BL-815
 title: Match jq's Linux build on the last second strptime reads and on NaN on arm64
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-807 — Match jq's Linux build on the last second strptime reads and on NaN on arm64
+# BL-815 — Match jq's Linux build on the last second strptime reads and on NaN on arm64
 
 ## Goal
 

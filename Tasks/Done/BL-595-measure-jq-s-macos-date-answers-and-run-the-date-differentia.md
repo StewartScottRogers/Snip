@@ -30,7 +30,7 @@ Filed by BL-316. ADR-0211: the macOS answers (`JqAppleCLibrary`, `JqAppleStrftim
 
 - Measured on GitHub Actions run 51495071199 (branch `factory/BL-595-measure`, which stays and is never merged): macOS 26.7.3 on arm64, `jq-macos-arm64`, and `jq-macos-amd64` under Rosetta, 1,662 programs in `cases.tsv` there. ADR-0211 lists what was corrected.
 - 1,548 of those programs were compared with the port in unit test zones: 1,389 matched before, 1,513 after. Of the other 35, jq aborts on 29, five need the `en_US` locale and one is past the end of the test's own time zone.
-- The date differential tests were run on that Mac before the corrections: 11 of 13 passed. `%x` differed by locale, so they now set `LC_ALL=C`, and the skipped hour is corrected. They have not run on a Mac since, and CI on GitHub compares no jq on macOS or Windows: BL-805 asks Stewart about macOS.
+- The date differential tests were run on that Mac before the corrections: 11 of 13 passed. `%x` differed by locale, so they now set `LC_ALL=C`, and the skipped hour is corrected. They have not run on a Mac since, and CI on GitHub compares no jq on macOS or Windows: BL-814 asks Stewart about macOS.
 - `JqUnmeasuredAppleMktimeTests` holds the few `mktime` answers that come from Apple's source alone; they were found while correcting, after the one measuring run.
 - A NUL in a date text or format ends it on every platform: measured on all three and corrected with the macOS answers.
 - `touches` widened to the two ADRs the measurement changes.

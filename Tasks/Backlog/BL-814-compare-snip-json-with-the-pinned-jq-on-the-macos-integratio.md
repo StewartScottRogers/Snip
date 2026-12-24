@@ -1,5 +1,5 @@
 ---
-id: BL-805
+id: BL-814
 title: Compare snip json with the pinned jq on the macOS Integration runner
 priority: Normal
 assignee: Stewart
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-805 — Compare snip json with the pinned jq on the macOS Integration runner
+# BL-814 — Compare snip json with the pinned jq on the macOS Integration runner
 
 ## Goal
 

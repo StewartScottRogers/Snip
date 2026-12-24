@@ -1,5 +1,5 @@
 ---
-id: BL-806
+id: BL-816
 title: Write %x in the user's locale on macOS as jq does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-806 — Write %x in the user's locale on macOS as jq does
+# BL-816 — Write %x in the user's locale on macOS as jq does
 
 ## Goal
 
