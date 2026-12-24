@@ -69,7 +69,7 @@ public sealed partial class BatCommandTests
         BatRunResult result = system.Run("--list-languages");
 
         Assert.AreEqual(0, result.ExitCode);
-        Assert.AreEqual(LanguageList.Format(BatSyntaxes.Catalogue, BatSyntaxes.BuiltinRules(system.Variables.GetValueOrDefault)), result.Output);
+        Assert.AreEqual(LanguageList.Format(BatAssets.BuiltIn.Catalogue, BatAssets.BuiltIn.BuiltinRules(system.Variables.GetValueOrDefault)), result.Output);
         StringAssert.Contains(result.Output, "\nRust:rs,*.ron\n");
         StringAssert.Contains(result.Output, "Git Config:gitconfig,.gitconfig,.gitmodules,/h/me/.config/git/config\n");
     }

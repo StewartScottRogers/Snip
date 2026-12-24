@@ -4,22 +4,17 @@ using Snip.Command.Abstractions;
 namespace Snip.Bat.Cache;
 
 /// <summary>bat's <c>cache</c> subcommand (<c>run_cache_subcommand</c>, src/bin/bat/main.rs, and src/bin/bat/assets.rs).
-/// Building a cache is not ported (ADR-0239).</summary>
+/// Snip keeps one cache file of its own there and never touches bat's (ADR-0355).</summary>
 /// <param name="system">The environment.</param>
 /// <param name="output">Standard output.</param>
 internal sealed class BatCacheRun(BatSystem system, TextWriter output)
 {
-    // The only files --clear removes, whatever else the directory holds.
-    private static readonly (string FileName, string Description)[] ClearedFiles =
-    [
-        ("themes.bin", "theme set cache"),
-        ("syntaxes.bin", "syntax set cache"),
-        ("metadata.yaml", "metadata file"),
-    ];
+    private static readonly string[] Cleared = ["theme set cache", "syntax set cache", "metadata file"];
 
     /// <summary>Runs the subcommand.</summary>
     /// <param name="options">Its options.</param>
-    /// <exception cref="BatNotYetPortedException"><c>--build</c> was given.</exception>
+    /// <exception cref="BatNotYetPortedException"><c>--build</c> was given with <c>--acknowledgements</c>.</exception>
+    /// <exception cref="BatErrorException">The cache cannot be built.</exception>
     public void Run(BatCacheOptions options)
     {
         if (options.Help)
@@ -28,7 +23,7 @@ internal sealed class BatCacheRun(BatSystem system, TextWriter output)
         }
         else if (options.Build)
         {
-            throw new BatNotYetPortedException("cache --build");
+            Build(options);
         }
         else if (options.Clear)
         {
@@ -41,22 +36,34 @@ internal sealed class BatCacheRun(BatSystem system, TextWriter output)
         }
     }
 
+    private void Build(BatCacheOptions options)
+    {
+        if (options.Acknowledgements)
+        {
+            throw new BatNotYetPortedException("cache --build --acknowledgements");
+        }
+
+        new CustomAssetsBuilder(system.UserFiles, output).Build(options.Source ?? system.ConfigDirectory, options.Target ?? system.CacheDirectory, options.Blank);
+    }
+
+    // The first of bat's three lines tells what became of the file that holds all three; the others then hold for it too.
     private void Clear(string directory)
     {
-        foreach ((string fileName, string description) in ClearedFiles)
+        string outcome = Delete(new CustomAssetsFile(system.UserFiles, directory));
+        foreach (string description in Cleared)
         {
-            output.Write($"Clearing {description} ... {Delete(Path.Combine(directory, fileName))}\n");
+            output.Write($"Clearing {description} ... {outcome}\n");
         }
     }
 
-    private string Delete(string path)
+    private string Delete(CustomAssetsFile file)
     {
-        if (!system.UserFiles.Exists(path))
+        if (!file.IsPresent)
         {
             return "skipped (not present)";
         }
 
-        string? error = system.UserFiles.DeleteFile(path);
-        return error is null ? "okay" : $"could not remove the cache file {RustDebugText.Quote(path)}: {error}";
+        string? error = file.FindReasonToKeep() ?? system.UserFiles.DeleteFile(file.FullName);
+        return error is null ? "okay" : $"could not remove the cache file {RustDebugText.Quote(file.FullName)}: {error}";
     }
 }

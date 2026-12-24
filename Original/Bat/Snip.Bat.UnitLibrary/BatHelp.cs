@@ -20,7 +20,8 @@ internal sealed class BatHelp(BatSystem system, SnipInvocation invocation, Termi
         string text = options.ShortHelp ? BatInformationTexts.ShortHelp : BatInformationTexts.LongHelp;
         bool coloured = options.Color == BatWhen.Always || (terminal.IsOutput && options.Color != BatWhen.Never); // Whatever NO_COLOR says (measured).
         string themeName = themes.SelectName(options, isThemeUsed: coloured);
-        BatSettings settings = BatSettings.ForHelp(themeName, options, coloured);
+        BatAssets assets = BatAssets.Load(system, !options.NoCustomAssets, invocation.Error);
+        BatSettings settings = BatSettings.ForHelp(themeName, options, coloured, assets);
 
         try
         {

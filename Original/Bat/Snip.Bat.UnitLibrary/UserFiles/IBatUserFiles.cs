@@ -39,4 +39,34 @@ internal interface IBatUserFiles
     /// <param name="path">The file.</param>
     /// <returns>The error, or <see langword="null"/>.</returns>
     string? DeleteFile(string path);
+
+    /// <summary>Whether a path is a symbolic link, broken or not.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    bool IsLink(string path);
+
+    /// <summary>Reads the start of a file.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="most">The most bytes read.</param>
+    /// <returns>The bytes, fewer when the file is shorter, or the error.</returns>
+    BatFileContents ReadStart(string path, int most);
+
+    /// <summary>Finds the files of one extension in a directory and those below it.</summary>
+    /// <param name="directory">The directory.</param>
+    /// <param name="extension">The extension, with its dot.</param>
+    /// <param name="comparison">How the extension is compared.</param>
+    /// <returns>The files.</returns>
+    BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison);
+
+    /// <summary>Writes a file that does not exist yet; one that cannot be written whole is deleted again.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="contents">Its bytes.</param>
+    /// <returns>The error, or <see langword="null"/>.</returns>
+    string? WriteNew(string path, byte[] contents);
+
+    /// <summary>Gives a file the name of another in the same directory, which it replaces in one step.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="replaced">The name it gets.</param>
+    /// <returns>The error, or <see langword="null"/>.</returns>
+    string? MoveOver(string path, string replaced);
 }

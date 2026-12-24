@@ -192,9 +192,9 @@ public sealed partial class BatCommandTests
     [TestMethod]
     public void BuiltinRules_EveryRule_NamesABundledSyntax()
     {
-        foreach (SyntaxMappingRule rule in BatSyntaxes.BuiltinRules(_ => "/h"))
+        foreach (SyntaxMappingRule rule in BatAssets.BuiltIn.BuiltinRules(_ => "/h"))
         {
-            Assert.IsTrue(rule.SyntaxName is null || BatSyntaxes.Catalogue.FindByToken(rule.SyntaxName) is not null, rule.SyntaxName);
+            Assert.IsTrue(rule.SyntaxName is null || BatAssets.BuiltIn.Catalogue.FindByToken(rule.SyntaxName) is not null, rule.SyntaxName);
         }
     }
 

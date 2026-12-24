@@ -28,7 +28,7 @@ internal sealed class BatPrinterFactory(BatSettings settings, BatSystem system, 
     /// <exception cref="BatErrorException">The language is unknown.</exception>
     public IBatPrinter CreateSimple(ContentType? contentType)
     {
-        if (settings.Language is not null && BatSyntaxes.Catalogue.FindByToken(settings.Language) is null)
+        if (settings.Language is not null && settings.Assets.Catalogue.FindByToken(settings.Language) is null)
         {
             throw new BatErrorException(SyntaxSelectionException.UnknownSyntax(settings.Language).Message);
         }
@@ -45,13 +45,13 @@ internal sealed class BatPrinterFactory(BatSettings settings, BatSystem system, 
     /// <exception cref="BatErrorException">The language, or the syntax a mapping names, is unknown.</exception>
     public IBatPrinter CreateDecorated(BatInput input, ContentType? contentType, IReadOnlyList<byte[]> lines, IReadOnlyDictionary<int, LineChange>? changes)
     {
-        Theme theme = EmbeddedThemes.Resolve(settings.ThemeName, error);
+        Theme theme = settings.Assets.ResolveTheme(settings.ThemeName, error);
         SyntaxDefinition? syntax = NeedsSyntax(contentType) ? SelectSyntax(input, lines) : null;
         LinePreparation preparation = new(
             contentType,
             StripAnsiResolver.Resolve(settings.StripAnsi, settings.Content.ShowNonprintable, syntax?.Name == PlainTextSyntax),
             OverstruckSyntaxes.Contains(syntax?.Name));
-        LineHighlighter? highlighter = settings.Coloured && syntax is not null ? new LineHighlighter(BatSyntaxes.Linked, syntax, theme) : null;
+        LineHighlighter? highlighter = settings.Coloured && syntax is not null ? new LineHighlighter(settings.Assets.Linked, syntax, theme) : null;
         LinePainter painter = new(settings, theme.Settings.Colour("lineHighlight"));
         return new DecoratedBatPrinter(settings, preparation, highlighter, painter, CreateStylePrinter(input, contentType, changes, theme), output);
     }
@@ -90,8 +90,8 @@ internal sealed class BatPrinterFactory(BatSettings settings, BatSystem system, 
         string? firstLine = lines.Count > 0 ? DecoratedBatPrinter.DecodeStrictly(lines[0]) : null;
         try
         {
-            return new SyntaxSelector(BatSyntaxes.Catalogue, settings.Mapping).Select(new SyntaxSelectionRequest(settings.Language, settings.FallbackSyntax, path, null, firstLine))
-                ?? BatSyntaxes.Catalogue.Syntaxes.First(syntax => syntax.Name == PlainTextSyntax);
+            return new SyntaxSelector(settings.Assets.Catalogue, settings.Mapping).Select(new SyntaxSelectionRequest(settings.Language, settings.FallbackSyntax, path, null, firstLine))
+                ?? settings.Assets.Catalogue.Syntaxes.First(syntax => syntax.Name == PlainTextSyntax);
         }
         catch (SyntaxSelectionException unknown)
         {
