@@ -128,9 +128,23 @@ public sealed class SnipToolCatalogueOutputLimitTests
     {
         FakeCommand command = new((_, invocation) =>
         {
-            Task writing = Task.Run(() => invocation.Output.Write("more than ten characters"), CancellationToken.None);
+            // A thread of its own: a write that waited for a busy thread pool came after the test's time limit had cancelled the call.
+            bool isSwallowed = false;
+            Thread writing = new(() =>
+            {
+                try
+                {
+                    invocation.Output.Write("more than ten characters");
+                }
+                catch (OutputLimitPassedException)
+                {
+                    isSwallowed = true;
+                }
+            });
+            writing.Start();
             invocation.Cancellation.WaitHandle.WaitOne();
-            return writing.IsCompletedSuccessfully ? 1 : 0;
+            writing.Join();
+            return isSwallowed ? 0 : 1;
         });
 
         AssertStopped(Call(new SnipToolCatalogue([command], maximumOutputLength: 10)));
