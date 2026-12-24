@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Snip.Gdu.Scanner.Windows;
 
 namespace Snip.Gdu.Scanner;
@@ -9,8 +10,8 @@ public static class EvaluatedLinkPath
     /// <param name="path">The path as given, absolute or from the working directory.</param>
     /// <param name="files">The file system to look in.</param>
     /// <returns>
-    /// The clean path without a link, relative when the path and its links are, with each name as the directory holds it on Windows; or
-    /// <see langword="null"/> when Go gives none: something on the way is missing, a link leads back to itself, a file is given as
+    /// The clean path without a link, relative when the path and its links are, with each name as the directory holds it on Windows,
+    /// never a short one; or <see langword="null"/> when Go gives none: something on the way is missing, a link leads back to itself, a file is given as
     /// a directory, or the path goes through a Windows junction.
     /// </returns>
     public static string? Evaluate(string path, IScanFileSystem files)
@@ -86,15 +87,7 @@ public static class EvaluatedLinkPath
     }
 
     // A directory that may not be listed keeps the name as it was given.
-    private static string NameHeldIn(string directory, string name)
-    {
-        try
-        {
-            return new DirectoryInfo(Path.Join(directory, ".")).EnumerateFileSystemInfos(name).FirstOrDefault()?.Name ?? name;
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            return name;
-        }
-    }
+    [ExcludeFromCodeCoverage(Justification = "Off Windows, where only a test's disk says that it is Windows, there is no such name to find.")]
+    private static string NameHeldIn(string directory, string name) =>
+        OperatingSystem.IsWindows() && HeldDirectoryEntry.Find(Path.GetFullPath(Path.Join(directory, name))) is { } entry ? entry.Name : name;
 }

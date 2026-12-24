@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Snip.Gdu.Scanner.Unix;
 using Snip.Gdu.Scanner.Windows;
@@ -23,8 +24,6 @@ public sealed class SystemScanFileSystem : IScanFileSystem
 
     /// <summary>The block size disk usage is rounded up to on Linux and macOS.</summary>
     public const long UnixBlockSize = 4096;
-
-    private const string NoPathSyntax = "The filename, directory name, or volume label syntax is incorrect.";
 
     private static readonly EnumerationOptions ListEverything = new()
     {
@@ -69,7 +68,8 @@ public sealed class SystemScanFileSystem : IScanFileSystem
 
     /// <inheritdoc/>
     /// <remarks>
-    /// The empty path is the current directory, as Go's <c>filepath.Abs</c> has it. Windows refuses a path of only spaces, or one longer than 32,766 characters once absolute.
+    /// The empty path is the current directory, as Go's <c>filepath.Abs</c> has it. An 8.3 short name stays one (ADR-0389).
+    /// Windows refuses a path of only spaces, or one longer than 32,766 characters once absolute.
     /// No path holds a NUL; the text for one is Go's for an invalid argument, not compared with gdu, whose command line cannot carry one.
     /// </remarks>
     public string GetFullPath(string path)
@@ -82,17 +82,8 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     }
 
     // Only Windows refuses a path here, for its length; Go gives the system's words too.
-    private static string MakeAbsolute(string path)
-    {
-        try
-        {
-            return Path.GetFullPath(path);
-        }
-        catch (IOException failure)
-        {
-            throw new AbsolutePathException(failure is PathTooLongException ? "The filename or extension is too long." : NoPathSyntax, failure);
-        }
-    }
+    [ExcludeFromCodeCoverage(Justification = "Only one of the two ways is taken on any one system.")]
+    private static string MakeAbsolute(string path) => OperatingSystem.IsWindows() ? WindowsFullPath.Of(path) : Path.GetFullPath(path);
 
     private static string? ReasonNoPath(string path, bool windows)
     {
@@ -102,7 +93,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
             return windows ? NulReason : GoErrorText.StatFailure(path, NulReason, windows);
         }
 
-        return windows && IsOnlySpaces(path) ? NoPathSyntax : null;
+        return windows && IsOnlySpaces(path) ? WindowsFullPath.NoPathSyntax : null;
     }
 
     private static bool IsOnlySpaces(string path) => path.Length > 0 && path.AsSpan().Trim(' ').IsEmpty;
@@ -126,7 +117,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
             info = new DirectoryInfo(fullPath);
         }
 
-        return info.Exists || info.LinkTarget is not null ? ToEntry(info) : null;
+        return info.Exists || info.LinkTarget is not null ? ToEntry(info, Path.TrimEndingDirectorySeparator(MakeAbsolute(fullPath))) : null;
     }
 
     /// <inheritdoc/>
@@ -148,7 +139,9 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     {
         try
         {
-            return [.. new DirectoryInfo(fullPath).EnumerateFileSystemInfos("*", ListEverything).Select(ToListedEntry)];
+            DirectoryInfo directory = new(fullPath);
+            string path = MakeAbsolute(fullPath);
+            return [.. directory.EnumerateFileSystemInfos("*", ListEverything).Select(info => ToListedEntry(info, Path.Join(path, info.Name)))];
         }
         catch (Exception failure)
         {
@@ -169,18 +162,18 @@ public sealed class SystemScanFileSystem : IScanFileSystem
 
     // Go lists a junction or mounted volume as neither a directory nor a symbolic link, so gdu counts a file of no bytes and
     // never goes through it (ADR-0219).
-    private ScanEntry ToListedEntry(FileSystemInfo info)
+    private ScanEntry ToListedEntry(FileSystemInfo info, string fullPath)
     {
-        ScanEntry entry = ToEntry(info);
+        ScanEntry entry = ToEntry(info, fullPath);
         return MountPoints.Includes(info) ? entry with { Kind = ScanEntryKind.RegularFile, ApparentSize = 0, DiskUsage = 0 } : entry;
     }
 
-    private ScanEntry ToEntry(FileSystemInfo info)
+    // The path is not taken from the info, which has long names in the place of short ones.
+    private ScanEntry ToEntry(FileSystemInfo info, string fullPath)
     {
         string? linkTarget = info.LinkTarget;
         ScanEntryKind kind = KindOf(info, linkTarget);
         long apparentSize = ApparentSizeOf(info, kind, linkTarget, IsWindows);
-        string fullPath = Path.TrimEndingDirectorySeparator(info.FullName);
         if (_statusReader?.ReadWithoutFollowing(fullPath) is { } status)
         {
             return new ScanEntry(info.Name, fullPath, kind, apparentSize, status.DiskUsage, info.LastWriteTimeUtc)

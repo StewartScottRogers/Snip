@@ -12,6 +12,7 @@ internal sealed class FixtureTree : IScanFileSystem
     public static readonly DateTimeOffset Modified = new(2026, 5, 5, 10, 20, 30, TimeSpan.Zero);
 
     private readonly Dictionary<string, ScanEntry> entries = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> shortNames = new(StringComparer.Ordinal);
 
     public FixtureTree()
     {
@@ -53,7 +54,7 @@ internal sealed class FixtureTree : IScanFileSystem
     // Windows drops the dots a name ends with.
     public string GetFullPath(string path) => IsWindows ? path.TrimEnd('.') : path;
 
-    public ScanEntry? GetEntry(string fullPath) => entries.GetValueOrDefault(fullPath);
+    public ScanEntry? GetEntry(string fullPath) => entries.GetValueOrDefault(shortNames.GetValueOrDefault(fullPath, fullPath));
 
     public ScanEntry? GetLinkTarget(string fullPath) => null;
 
@@ -74,6 +75,9 @@ internal sealed class FixtureTree : IScanFileSystem
 
     public void Add(string path, ScanEntryKind kind, long size) =>
         entries[path] = new ScanEntry(path[(path.LastIndexOf('/') + 1)..], path, kind, size, size, Modified);
+
+    /// <summary>Lets an entry be reached by an 8.3 short name too, which no directory lists.</summary>
+    public void AddShortName(string shortPath, string path) => shortNames[shortPath] = path;
 
     /// <summary>Gives an entry another modification time.</summary>
     public void Touch(string path, DateTimeOffset modified) => entries[path] = entries[path] with { ModificationTime = modified };

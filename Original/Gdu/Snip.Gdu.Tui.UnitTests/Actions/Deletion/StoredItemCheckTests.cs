@@ -169,6 +169,38 @@ public sealed class StoredItemCheckTests
         Assert.AreEqual(isWindows ? StoredItemCheck.AmbiguousNameRefusal : null, new StoredItemCheck(tree).FindChange(item));
     }
 
+    /// <summary>The disk has <c>big.bin</c> for <c>BIG~1</c>, with the size and time stored for the file that was called so.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void FindChange_NameIsAShortNameOfAnotherByNow_IsRefusedOnWindows(bool isWindows)
+    {
+        FixtureTree tree = new() { IsWindows = isWindows };
+        tree.AddShortName("/work/t/BIG~1", "/work/t/big.bin");
+        DiskItem stored = StoredTilde("BIG~1");
+
+        Assert.AreEqual(isWindows ? StoredItemCheck.AmbiguousNameRefusal : null, new StoredItemCheck(tree).FindChange(stored));
+
+        tree.OnReadDirectory = path => ThrowIfClosed(path, "/work/t");
+        Assert.AreEqual(isWindows ? StoredItemCheck.AmbiguousNameRefusal : null, new StoredItemCheck(tree).FindChange(stored));
+    }
+
+    [TestMethod]
+    [DataRow("BIG~1")]
+    [DataRow("big~1")]
+    [DataRow(null)]
+    public void FindChange_NameWithATildeThatItsDirectoryListsOrThatIsGone_IsNoChangeOnWindows(string? held)
+    {
+        FixtureTree tree = new() { IsWindows = true };
+        if (held is not null)
+        {
+            tree.Add("/work/t/" + held, ScanEntryKind.RegularFile, 70000);
+            tree.AddShortName("/work/t/BIG~1", "/work/t/" + held);
+        }
+
+        Assert.IsNull(new StoredItemCheck(tree).FindChange(StoredTilde("BIG~1")));
+    }
+
     [TestMethod]
     public void FindChange_SuchANameInTheDirectory_RefusesOnWindows()
     {
@@ -228,6 +260,14 @@ public sealed class StoredItemCheckTests
 
     private static DiskItem At(DiskItem root, string path) =>
         path.Split('/').Aggregate(root, (above, name) => ((DiskDirectory)above).Children.Single(child => child.Name == name));
+
+    // A file that was called so when it was scanned.
+    private static DiskItem StoredTilde(string name)
+    {
+        FixtureTree then = new();
+        then.Add("/work/t/" + name, ScanEntryKind.RegularFile, 70000);
+        return StoredIn(then, name);
+    }
 
     // big.bin as another scan found it, a hard link when it is given an inode.
     private static DiskItem File(long size, DateTimeOffset? modified = null, ulong? inode = null)

@@ -72,7 +72,7 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
     }
 
     // Deleting takes a name as it is, and the scan reads "notes." as "notes": what is compared must be what is deleted. A colon leads to
-    // a part of a file or, as in "d::$INDEX_ALLOCATION", to a directory of another name.
+    // a part of a file or, as in "d::$INDEX_ALLOCATION", to a directory of another name. The root may have a short name, as given.
     private bool IsNamedPlainly(DiskItem item)
     {
         if (!disk.IsWindows)
@@ -82,7 +82,7 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
 
         for (DiskItem below = item; below.Parent is DiskDirectory above; below = above)
         {
-            if (below.Name.Contains(':', StringComparison.Ordinal))
+            if (below.Name.Contains(':', StringComparison.Ordinal) || IsShortNameOfAnother(below, above))
             {
                 return false;
             }
@@ -90,6 +90,12 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
 
         return LeadsToItself(item.FullPath);
     }
+
+    // An item called "REPORT~1" may be gone, and that be the short name of "report of May" by now: its directory lists only the latter.
+    private bool IsShortNameOfAnother(DiskItem item, DiskDirectory above) =>
+        item.Name.Contains('~', StringComparison.Ordinal)
+        && disk.GetEntry(item.FullPath) is not null
+        && ListOrNull(above.FullPath)?.Any(entry => entry.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase)) != true;
 
     private bool LeadsToItself(string path) => !disk.IsWindows || disk.GetFullPath(path) == path;
 

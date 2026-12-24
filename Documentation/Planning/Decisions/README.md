@@ -332,3 +332,4 @@ as one line.
 | [0381](ADR-0381-a-cancelled-run-ends-with-operationcanceledexception-and-leaves-calls-that-wait-behind.md) | A cancelled run ends with OperationCanceledException and leaves calls that wait behind | Accepted | 2026-12-24 |
 | [0386](ADR-0386-snip-ai-help-promises-only-what-a-command-takes-and-a-test-runs-every-promise.md) | snip --ai-help promises only what a command takes, and a test runs every promise | Accepted | 2026-12-24 |
 | [0380](ADR-0380-a-program-named-without-a-directory-is-found-as-its-upstream-finds-it-never-in-the-current-directory-first.md) | A program named without a directory is found as its upstream finds it, never in the current directory first | Accepted | 2026-12-24 |
+| [0389](ADR-0389-snip-disk-keeps-an-8-3-short-name-in-a-path-on-windows-as-gdu-does.md) | snip disk keeps an 8.3 short name in a path on Windows, as gdu does | Accepted | 2026-12-24 |
