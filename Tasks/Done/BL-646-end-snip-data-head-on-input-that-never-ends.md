@@ -32,7 +32,7 @@ mlr stops its reader too, but some batches later, and when depends on timing. Me
 
 - Decided in ADR-0345: 10,000 records are read on after the batch in which `head` is done; which inputs stop is as measured from mlr.
 - `touches` widened: the rule has a class of its own (`MillerEarlyStop`), and the JSON and YAML readers tell of a list, which mlr always reads whole. No other task in Doing names these files.
-- `--prepipe` still stops at the end of the batch and loses records mlr reads: BL-821.
+- `--prepipe` still stops at the end of the batch and loses records mlr reads: BL-822.
 
 ## Log
 

@@ -48,4 +48,4 @@ distance, one batch for each verb, because mlr itself mostly reads further.
 - An input that writes slowly and never ends is read for longer than mlr reads it: 10,500 records rather than some 1,000 to 1,500. The output of `head`
   itself comes as early as mlr's, at the end of the first batch.
 - Only records count: an input that, once `head` is done, goes on for ever with nothing but empty lines or skipped comments does not end, where mlr counts lines.
-- An input read through `--prepipe` still stops at the end of the batch (ADR-0321), which loses what mlr reads of a finite one. BL-821 changes that.
+- An input read through `--prepipe` still stops at the end of the batch (ADR-0321), which loses what mlr reads of a finite one. BL-822 changes that.
