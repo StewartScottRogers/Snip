@@ -36,3 +36,4 @@ after `Snip.Api.AotConsumer.IntegrationTests`, which publishes with `PublishAot=
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 08545782 93089132 b351d7fe 237084c3.
