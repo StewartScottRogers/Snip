@@ -84,11 +84,37 @@ internal static class MillerComparer
 
         int startedCommands = 0;
         DifferentialCase differentialCase = new(["data"], arguments) { Environment = variables, ComparesWrittenFiles = true };
-        DifferentialOutcome outcome = await RunCaseAsync(context, differentialCase, folder =>
+        DifferentialOutcome outcome = await RunCaseAsync(context, differentialCase, folder => startedCommands = CountStartedCommands(folder));
+        return (AssertIsMatch(differentialCase, outcome), startedCommands);
+    }
+
+    /// <summary>
+    /// Compares the two programs beside files and with environment variables of the case's own, and gives what their commands appended
+    /// to <c>../started.txt</c>: one line per command that ran.
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
+    /// <param name="environment">The variables set over the neutral ones, or removed where the value is null.</param>
+    /// <param name="standardInput">The text both programs read, as UTF-8.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals, and how many lines the commands of both programs wrote.</returns>
+    public static async Task<(ProcessResult Result, int StartedCommands)> AssertMatchesOnFilesCountingStartedCommandsAsync(
+        TestContext context, FixtureTreeBuilder files, IReadOnlyDictionary<string, string?> environment, string standardInput, params string[] arguments)
+    {
+        Dictionary<string, string?> variables = new(NeutralEnvironment);
+        foreach ((string name, string? value) in environment)
         {
-            string path = Path.Combine(folder, "started.txt");
-            startedCommands = File.Exists(path) ? File.ReadAllLines(path).Length : 0;
-        });
+            variables[name] = value;
+        }
+
+        int startedCommands = 0;
+        DifferentialCase differentialCase = new(["data"], arguments)
+        {
+            StandardInput = Encoding.UTF8.GetBytes(standardInput),
+            Environment = variables,
+            ComparesWrittenFiles = true,
+        };
+        DifferentialOutcome outcome = await RunCaseAsync(context, differentialCase, folder => startedCommands = CountStartedCommands(folder), files);
         return (AssertIsMatch(differentialCase, outcome), startedCommands);
     }
 
@@ -136,6 +162,12 @@ internal static class MillerComparer
         Assert.AreEqual((2, 2), (outcome.Upstream.ExitCode, outcome.Snip.ExitCode));
         Assert.AreEqual(Encoding.UTF8.GetString(outcome.Upstream.StandardOutput.Span), Encoding.UTF8.GetString(outcome.Snip.StandardOutput.Span));
         Assert.AreEqual(panic[..(panic.IndexOf('\n', StringComparison.Ordinal) + 1)], Encoding.UTF8.GetString(outcome.Snip.StandardError.Span));
+    }
+
+    private static int CountStartedCommands(string folder)
+    {
+        string path = Path.Combine(folder, "started.txt");
+        return File.Exists(path) ? File.ReadAllLines(path).Length : 0;
     }
 
     private static async Task<ProcessResult> AssertCaseMatchesAsync(TestContext context, DifferentialCase differentialCase)
