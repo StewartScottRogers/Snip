@@ -30,3 +30,4 @@ Found in BL-621. `MillerAiHelp` says "USV/ASV ... not yet ported (exit 2)", but 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 385c0324 afa6a2f6.
