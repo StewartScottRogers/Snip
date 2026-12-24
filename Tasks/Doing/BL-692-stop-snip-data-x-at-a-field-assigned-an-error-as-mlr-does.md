@@ -33,3 +33,4 @@ Found in BL-678. snip accepts the main flag `-x` (and `MLR_FAIL_ON_DATA_ERROR`) 
 
 - 2026-12-23: Created.
 - 2026-12-23: BL-426 added a measured case.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: c0174a37 a5ce72dc.
