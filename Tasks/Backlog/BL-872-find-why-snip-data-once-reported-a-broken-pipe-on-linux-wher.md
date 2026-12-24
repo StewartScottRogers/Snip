@@ -1,6 +1,6 @@
 ---
 id: BL-872
-title: Find why snip data once reported a broken pipe on Linux where a gone command left a pipe that is just full
+title: Find why snip data and mlr sometimes disagree about a pipe that is just full on Linux
 priority: Normal
 assignee: Claude
 pipeline: port
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-872 — Find why snip data once reported a broken pipe on Linux where a gone command left a pipe that is just full
+# BL-872 — Find why snip data and mlr sometimes disagree about a pipe that is just full on Linux
 
 ## Goal
 
@@ -22,11 +22,14 @@ Seen once in BL-674, on Linux in a container while the computer was busy: `Run_C
 
 `CommandInput` lets go of the end the command reads from once a write has taken `LongestWait`, 1 second (ADR-0359). It cannot tell a write that waits for room from one the computer was slow to make; that is a guess from the code, not measured. If it is so, decide whether the timer can look at whether the pipe is full before it lets go.
 
+BL-874 was about the same test and was merged into this task on 2026-12-24 (BL-928). Found by BL-688: in one run of the whole Miller differential suite in a busy Linux container, after 2 minutes 1 second, it was mlr that ended with exit code 1 and `mlr: write |1: broken pipe`, and snip with 0. Run alone right after, the test passed 3 times of 3. Likely cause, not proven: the command ends before mlr has written the 65,536 characters. BL-859 handles a like fault of mlr's in the `head` cases.
+
 ## Acceptance criteria
 
 - [ ] The cause is shown by a run that fails on purpose, and written under Notes.
 - [ ] A unit test of `CommandInput` pins the cause and passes, or Notes say why the behaviour stays and the test allows for it.
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for every library changed.
+- [ ] The test passes in 20 runs of 20 on Linux with the processor busy, and still fails when snip's answer is not one mlr gives.
 
 ## Notes
 

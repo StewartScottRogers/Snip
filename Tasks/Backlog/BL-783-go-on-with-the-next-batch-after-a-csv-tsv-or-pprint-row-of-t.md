@@ -1,20 +1,20 @@
 ---
 id: BL-783
-title: Go on with the next batch after a CSV, TSV or PPRINT row of the wrong length, as mlr does
+title: Drop and go on by whole batches after an error in snip data's input, as mlr does
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-517]
-touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerRecordStream.cs, Original/Miller/Snip.Miller.UnitTests/MillerRecordStreamTests.cs, Original/Miller/Snip.Miller.Formats.UnitLibrary, Original/Miller/Snip.Miller.Formats.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerRowLengthErrorDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+depends-on: [BL-517, BL-701]
+touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerRecordStream.cs, Original/Miller/Snip.Miller.UnitTests/MillerRecordStreamTests.cs, Original/Miller/Snip.Miller.Formats.UnitLibrary, Original/Miller/Snip.Miller.Formats.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerRowLengthErrorDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerCompressedInputDifferentialTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerJsonInputErrorDifferentialTests.cs]
 requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-783 — Go on with the next batch after a CSV, TSV or PPRINT row of the wrong length, as mlr does
+# BL-783 — Drop and go on by whole batches after an error in snip data's input, as mlr does
 
 ## Goal
 
-When a CSV, CSV-lite, TSV or PPRINT row has the wrong length, `snip data` drops the rest of that batch of lines and reads on, as mlr 6.24.0 does, and reports the last such error at the end.
+When a CSV, CSV-lite, TSV or PPRINT row has the wrong length, `snip data` drops the rest of that batch of lines and reads on, as mlr 6.24.0 does, and reports the last such error at the end. When JSON or JSON Lines input stops at an error, it prints the records of the whole batches before it and not those of the batch it was reading.
 
 ## Context
 
@@ -28,11 +28,21 @@ The cause: `MillerRecordStream.TryRead` ends the input at the first `MillerForma
 
 Not measured: `join`'s left file with several wrong rows, and `NR` and `FNR` after the error.
 
+BL-770 was about the JSON part and was merged into this task on 2026-12-24 (BL-928). Found in BL-701, measured with mlr 6.24.0. `bad.json` holds `{"a":1}`, `{"a":2}` and `{"a":`, a line each:
+- `mlr --ijson --ojsonl cat bad.json` prints no record, then `mlr: JSON parser: unexpected premature EOF`, exit 1. snip prints both records first; message and exit code are the same.
+- With `--records-per-batch 1` mlr prints both records too.
+- 1,408 whole records before damaged gzip data: mlr prints 1,000, which is two batches of 500; snip prints 1,408. `--ijsonl` is the same.
+- `mlr --ijson --ojsonl cat bad.gz good.json` still reads the second file.
+YAML input already loses its batch: `YamlRecordReader` gathers the records itself (`ReadBatches`). With `--pass-comments`, `MillerRecordStream` already reads a whole JSON batch before it sends the first record (`InWholeBatches`), as mlr does; doing that for all JSON input is probably the fix, not tried.
+Not measured: whether verbs with `end` blocks see the lost JSON records, `NR` after the error, and `join`'s left file. Measure them first.
+
 ## Acceptance criteria
 
 - [ ] `MillerRowLengthErrorDifferentialTests` compares a wrong row in the first, a middle and the last batch, for the four formats, with the default batch size and with 1, with mlr byte for byte.
 - [ ] Unit tests pin the records kept and the error reported, and the line of `KnownDifferences.txt` that names BL-781 is gone.
 - [ ] dotnet build is clean, the fast tests are green and `Measure-CodeQuality.ps1 -Library` passes every gate for each library changed.
+- [ ] `MillerJsonInputErrorDifferentialTests` compares the JSON cases above, for `--ijson` and `--ijsonl`, with the default batch size and with 1, with mlr byte for byte.
+- [ ] The line of `KnownDifferences.txt` that names BL-770 is gone, and `MillerCompressedInputDifferentialTests` compares damaged JSON that has records before the damage.
 
 ## Notes
 
