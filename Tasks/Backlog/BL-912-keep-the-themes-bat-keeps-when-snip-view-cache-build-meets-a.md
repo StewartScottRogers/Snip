@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-`snip view cache --build` with a theme file it cannot read keeps the themes that bat 0.26.1 would keep, and the test of it gives the same result every time.
+`snip view cache --build` with a theme file it cannot read keeps the themes that bat 0.27.0 would keep, and the test of it gives the same result every time.
 
 ## Context
 
