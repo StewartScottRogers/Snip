@@ -12,6 +12,12 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
     /// <summary>Why an item is left alone that is no longer what was stored.</summary>
     public const string ChangedRefusal = "it has changed on disk since it was stored, press r to scan again";
 
+    /// <summary>Why nothing is deleted below a scanned directory that is a link by now, or was one when it was stored: the database does not tell which.</summary>
+    public const string LinkedRootRefusal = "the scanned directory is a link and may lead elsewhere than when it was stored, press r to scan again";
+
+    /// <summary>Why an item is left alone whose name Windows can take for another file's.</summary>
+    public const string AmbiguousNameRefusal = "Windows can take its name for that of another file, press r to scan again";
+
     /// <summary>Compares an item, and everything below it, with the disk.</summary>
     /// <param name="item">The item.</param>
     /// <returns>
@@ -20,6 +26,16 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
     /// </returns>
     public string? FindChange(DiskItem item)
     {
+        if (LinkedRootRefusalOf(item) is string refusal)
+        {
+            return refusal;
+        }
+
+        if (!IsNamedPlainly(item))
+        {
+            return AmbiguousNameRefusal;
+        }
+
         if (disk.GetEntry(item.FullPath) is not ScanEntry entry)
         {
             return IsBelowAFile(item) ? ChangedRefusal : null;
@@ -36,6 +52,39 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
 
         return null;
     }
+
+    private string? LinkedRootRefusalOf(DiskItem item)
+    {
+        DiskItem root = item;
+        while (root.Parent is DiskDirectory above)
+        {
+            root = above;
+        }
+
+        return disk.GetEntry(root.FullPath) is { Kind: ScanEntryKind.SymbolicLink } ? LinkedRootRefusal : null;
+    }
+
+    // Deleting takes a name as it is, and the scan reads "notes." as "notes": what is compared must be what is deleted. A colon leads to
+    // a part of a file or, as in "d::$INDEX_ALLOCATION", to a directory of another name.
+    private bool IsNamedPlainly(DiskItem item)
+    {
+        if (!disk.IsWindows)
+        {
+            return true;
+        }
+
+        for (DiskItem below = item; below.Parent is DiskDirectory above; below = above)
+        {
+            if (below.Name.Contains(':', StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return LeadsToItself(item.FullPath);
+    }
+
+    private bool LeadsToItself(string path) => !disk.IsWindows || disk.GetFullPath(path) == path;
 
     // An entry of an archive the scan read as a directory is not gone: the archive holds it.
     private bool IsBelowAFile(DiskItem item)
@@ -62,7 +111,7 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
         ILookup<string, DiskItem> stored = directory.Children.ToLookup(child => child.Name, StringComparer.Ordinal);
         foreach (ScanEntry child in entries)
         {
-            if (stored[child.Name].FirstOrDefault() is not DiskItem storedChild)
+            if (stored[child.Name].FirstOrDefault() is not DiskItem storedChild || !LeadsToItself(child.FullPath))
             {
                 return false;
             }
@@ -95,5 +144,9 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
     // The database keeps whole seconds, and no size for a hard link that is counted elsewhere.
     private static bool HasStoredFigures(DiskFile stored, ScanEntry entry) =>
         stored.ModificationTime.ToUnixTimeSeconds() == entry.ModificationTime.ToUnixTimeSeconds()
+        && IsSameLink(stored, entry)
         && (stored.ApparentSize == entry.ApparentSize || (stored.ApparentSize == 0 && stored.Inode is not null));
+
+    // Kept for hard links only, and not told by Windows.
+    private static bool IsSameLink(DiskFile stored, ScanEntry entry) => stored.Inode is null || entry.Inode is null || stored.Inode == entry.Inode;
 }
