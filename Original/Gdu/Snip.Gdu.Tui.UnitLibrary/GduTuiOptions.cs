@@ -93,6 +93,9 @@ public sealed record GduTuiOptions
     /// <summary>Gets what makes a new scan of the absolute paths it is given, with the options and filters of the first one.</summary>
     public Func<IReadOnlyList<string>, ScanTreeLoad> NewScan { get; init; } = _ => throw new InvalidOperationException("No way to scan was given.");
 
+    /// <summary>Gets the database that keeps the scans (<c>--db</c>), or <see langword="null"/>.</summary>
+    public TuiDatabase? Database { get; init; }
+
     /// <summary>Gets how sizes are written: <c>--si</c> or <c>BLOCK_SIZE</c>.</summary>
     public TextListingOptions SizeText { get; init; } = new();
 
