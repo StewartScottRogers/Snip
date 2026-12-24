@@ -36,3 +36,4 @@ ADR-0024. Measured on fd 10.5.2 for Windows, in a directory holding `-f` and `-d
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: f5d5b784 98922e22.
