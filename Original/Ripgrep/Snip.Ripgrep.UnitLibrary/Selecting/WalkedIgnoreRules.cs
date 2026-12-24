@@ -141,10 +141,10 @@ internal sealed class WalkedIgnoreRules
         }
     }
 
-    // Returns how many files it read.
+    // Returns how many files it read. rg says nothing of a file that it cannot read or that is no regular one.
     private int LogGlobal(RipgrepLog reads, string? path)
     {
-        if (path is null || !files.Exists(path))
+        if (path is null || !IsReadable(path))
         {
             return 0;
         }
@@ -156,6 +156,18 @@ internal sealed class WalkedIgnoreRules
         }
 
         return 1;
+    }
+
+    private bool IsReadable(string path)
+    {
+        try
+        {
+            return files.ReadFile(path) is not null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     // rg says nothing about a line of the global excludes that is not UTF-8 when it is the only problem.

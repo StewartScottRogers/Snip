@@ -12,6 +12,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   the same value for `GitGlobalExcludesFile.Locate`. The default is fd's.
 - Every switch is in `IgnoreOptions`; files are read only through `IIgnoreFileSystem`. The library reads no
   environment variable or current directory: the caller passes them in.
+- A file that was found is read with `ReadFile`, which passes over a pipe or a device; one that the caller named with
+  `ReadNamedFile`, which reads it (ADR-0383). A wrapper of `IIgnoreFileSystem` must pass both on.
+- `AccountHomeDirectory.Find` is the home directory for a caller whose variable names none.
 - `GitGlobalExcludesFile.Locate` finds git's global excludes file as ripgrep and fd do, not as git does (ADR-0013).
   The caller puts its answer in `IgnoreOptions.GlobalGitIgnoreFile`.
 - The caller resolves symbolic links in the search root if the

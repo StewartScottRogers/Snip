@@ -110,7 +110,7 @@ fd reads two ignore files for the user rather than for a directory. `FdGlobalIgn
 | fd's own, `fd/ignore` | Windows: in `APPDATA`. Elsewhere: in `XDG_CONFIG_HOME` when that is a full path, else in `~/.config`. | Everywhere |
 
 - The home directory is `USERPROFILE` on Windows and `HOME` elsewhere; when that is empty or not set, the one the system has for the
-  account.
+  account, and none for a user without an account.
 - Precedence, highest first: `.fdignore`, `.ignore`, `.gitignore`, `.git/info/exclude`, git's global excludes file, `fd/ignore`.
 - `-I` and `-u` turn both off, `--no-ignore-vcs` only git's and `--no-global-ignore-file` only `fd/ignore`. `--no-require-git` applies
   git's outside a repository too.
@@ -118,7 +118,8 @@ fd reads two ignore files for the user rather than for a directory. `FdGlobalIgn
 - git's file never causes a message. `fd/ignore` causes one when exactly one thing is wrong with it (a bad line, or it cannot be
   read), with or without `--show-errors`: `[fd error]: Malformed pattern in global ignore file. <path>: line 2: error parsing glob
   'a{': ...`. With two bad lines fd says nothing. The other lines apply and the exit code stays 0.
-- One of git's configuration files, or a `.gitignore`, that is a named pipe makes fd wait until something writes to it.
+- One of git's configuration files, or a `.gitignore`, that is a named pipe makes fd wait until something writes to it. `snip find`
+  passes over it, but for the file `GIT_CONFIG_GLOBAL` or `GIT_CONFIG_SYSTEM` names (ADR-0383).
 
 ## Switches for ignore files
 

@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Snip.Eza.Code.Walking;
 
 /// <summary>
@@ -7,6 +9,8 @@ namespace Snip.Eza.Code.Walking;
 [TestClass]
 public sealed class GitIgnoredPathsTests
 {
+    private const int OwnerMayReadAndWrite = 0x180;
+
     [TestMethod]
     [DataRow("c.rs", "c.rs", true, true)]
     [DataRow("c.rs", "sub/c.rs", true, true)]
@@ -93,6 +97,41 @@ public sealed class GitIgnoredPathsTests
         Assert.AreEqual(expected, IsIgnored(fixture, "c.rs", windows: false));
         Assert.AreEqual(expected, IsIgnored(fixture, "c.rs", windows: true));
     }
+
+    /// <summary>eza waits for ever on a named pipe; snip passes over it (ADR-0383).</summary>
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow(".git/config")]
+    [DataRow(".git/info/exclude")]
+    [DataRow(".gitignore")]
+    [DataRow("home/.gitconfig")]
+    [DataRow("home/.config/git/ignore")]
+    public void IsIgnored_UnixNamedPipeOrDeviceInPlaceOfAFile_IsPassedOver(string file)
+    {
+        foreach (string target in new[] { "/dev/zero", "pipe" })
+        {
+            using CodeFixture fixture = new CodeFixture().Repository();
+            fixture.Environment["HOME"] = fixture.PathOf("home");
+            Assert.AreEqual(0, MakeNamedPipe(fixture.PathOf("pipe"), OwnerMayReadAndWrite));
+            Directory.CreateDirectory(Path.GetDirectoryName(fixture.PathOf(file))!);
+            File.CreateSymbolicLink(fixture.PathOf(file), target == "pipe" ? fixture.PathOf(target) : target);
+
+            Assert.IsFalse(IsIgnored(fixture, "a.rs", windows: false), target);
+        }
+    }
+
+    [TestMethod]
+    public void IsIgnored_ConfigurationThatCannotBeRead_CountsAsEmpty()
+    {
+        using CodeFixture fixture = new CodeFixture().Repository().File(".git/config", "[core]\n\tignorecase = true\n").File(".gitignore", "C.RS\n");
+        using FileStream held = new(fixture.PathOf(".git/config"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        Assert.IsFalse(IsIgnored(fixture, "c.rs", windows: false));
+    }
+
+    [DllImport("libSystem.Native", EntryPoint = "SystemNative_MkFifo")]
+    private static extern int MakeNamedPipe([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int mode);
 
     [TestMethod]
     public void Open_OutsideARepository_IsNull()

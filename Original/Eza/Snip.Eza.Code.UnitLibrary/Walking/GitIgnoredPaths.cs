@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Eza.Git.Objects;
 using Snip.Ignore;
 
@@ -50,10 +51,10 @@ internal sealed class GitIgnoredPaths
         {
             UseDotIgnore = false,
             UseParentDirectories = false,
-            CaseInsensitive = IgnoresCase(configurationFile),
+            CaseInsensitive = IgnoresCase(ReadOrEmpty(disk, configurationFile)),
             Rules = Globset.GlobRules.Ripgrep16,
             GlobalGitIgnoreFile = GitGlobalExcludesFile.Locate(
-                disk, repository.WorkTreeDirectory, home, readEnvironmentVariable("XDG_CONFIG_HOME"), configurationFile, rules: Globset.GlobRules.Ripgrep16),
+                disk, repository.WorkTreeDirectory, home, readEnvironmentVariable("XDG_CONFIG_HOME"), rules: Globset.GlobRules.Ripgrep16, repositoryConfiguration: configurationFile),
         };
         string top = repository.WorkTreeDirectory;
         return windows
@@ -72,8 +73,32 @@ internal sealed class GitIgnoredPaths
         return Match(string.Join('/', path.Split(['/', Path.DirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries)), isDirectory) == IgnoreMatch.Ignored;
     }
 
-    private static bool IgnoresCase(string configurationFile) =>
-        File.Exists(configurationFile) && File.ReadLines(configurationFile).Any(SetsIgnoreCase);
+    private static bool IgnoresCase(byte[] configuration)
+    {
+        using StreamReader lines = new(new MemoryStream(configuration), Encoding.UTF8);
+        while (lines.ReadLine() is string line)
+        {
+            if (SetsIgnoreCase(line))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A configuration that may not be read counts as an empty one, as in eza.
+    private static byte[] ReadOrEmpty(DiskIgnoreFileSystem disk, string path)
+    {
+        try
+        {
+            return disk.ReadFile(path) ?? [];
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
 
     private static bool SetsIgnoreCase(string line)
     {

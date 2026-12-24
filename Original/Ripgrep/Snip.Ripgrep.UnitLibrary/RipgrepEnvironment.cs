@@ -41,6 +41,9 @@ internal sealed record RipgrepEnvironment(
     /// <summary>The most bytes of a file that are searched as one text under <c>-U</c> (ADR-0301).</summary>
     public int WholeTextLimit { get; init; } = SearcherOptions.LongestText;
 
+    /// <summary>Finds the home directory of the user's account, for when no variable names one; null when there is none.</summary>
+    public Func<string?> FindAccountHome { get; init; } = AccountHomeDirectory.Find;
+
     /// <summary>The real machine this process runs on.</summary>
     public static RipgrepEnvironment ForThisMachine() => new(
         Environment.CurrentDirectory,

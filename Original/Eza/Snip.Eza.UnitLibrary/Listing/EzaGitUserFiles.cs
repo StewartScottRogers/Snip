@@ -27,8 +27,8 @@ internal sealed class EzaGitUserFiles(Func<string, string?> readEnvironmentVaria
             repository.WorkTreeDirectory,
             home,
             configurationHome,
-            Path.Join(repository.CommonDirectory, "config"),
-            rules: Globset.GlobRules.Ripgrep16),
+            rules: Globset.GlobRules.Ripgrep16,
+            repositoryConfiguration: Path.Join(repository.CommonDirectory, "config")),
     };
 
     private IEnumerable<string> ConfigurationFiles()

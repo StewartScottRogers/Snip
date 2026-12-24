@@ -29,6 +29,7 @@ internal sealed class RipgrepFixture : IDisposable
             OutputIsTerminal = _ => false,
             InputIsReadable = invocation => invocation.Input.Peek() >= 0,
             FindOutputFile = _ => null,
+            FindAccountHome = () => null,
         };
     }
 

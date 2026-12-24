@@ -47,7 +47,10 @@ internal sealed class IgnoreFileLoader(IgnoreOptions options, IIgnoreFileSystem 
     public IgnoreRules? LoadGlobal() =>
         options.GlobalGitIgnoreFile is string path ? LoadWhenReadable(Path.Combine(workingDirectory, path), []) : null;
 
-    /// <summary>The rules of the explicit ignore files, highest precedence first. One that cannot be read is an error.</summary>
+    /// <summary>
+    /// The rules of the explicit ignore files, highest precedence first. One that cannot be read is an error. A named pipe is
+    /// read like a file, because the caller named it.
+    /// </summary>
     public IEnumerable<IgnoreRules> LoadExplicit(List<IgnoreFileError> errors)
     {
         List<IgnoreRules> loaded = [];
@@ -96,7 +99,7 @@ internal sealed class IgnoreFileLoader(IgnoreOptions options, IIgnoreFileSystem 
 
     private byte[] ReadExisting(string path)
     {
-        if (fileSystem.ReadFile(path) is byte[] content)
+        if (fileSystem.ReadNamedFile(path) is byte[] content)
         {
             return content;
         }

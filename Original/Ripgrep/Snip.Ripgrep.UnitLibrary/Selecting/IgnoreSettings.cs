@@ -31,9 +31,15 @@ internal static class IgnoreSettings
     private static string? LocateGlobalExcludes(RipgrepEnvironment environment) => GitGlobalExcludesFile.Locate(
         environment.IgnoreFiles,
         environment.WorkingDirectory,
-        environment.ReadVariable(environment.IsWindows ? "USERPROFILE" : "HOME"),
+        HomeDirectory(environment),
         environment.ReadVariable("XDG_CONFIG_HOME"),
         environment.ReadVariable("GIT_CONFIG_GLOBAL"),
         environment.ReadVariable("GIT_CONFIG_SYSTEM"),
         GlobRules.Ripgrep16);
+
+    private static string? HomeDirectory(RipgrepEnvironment environment)
+    {
+        string? named = environment.ReadVariable(environment.IsWindows ? "USERPROFILE" : "HOME");
+        return string.IsNullOrEmpty(named) ? environment.FindAccountHome() : named;
+    }
 }

@@ -234,6 +234,17 @@ public sealed class FdGlobalIgnoreFilesTests
         Assert.IsNull(files.LocateGitExcludes(root));
     }
 
+    [TestMethod]
+    [DataRow(Environment.SpecialFolder.UserProfile)]
+    [DataRow(Environment.SpecialFolder.ApplicationData)]
+    public void ReadAccountFolder_OfWhoeverRunsThis_IsEmptyOrAFullPath(Environment.SpecialFolder folder)
+    {
+        string? found = FdGlobalIgnoreFiles.ReadAccountFolder(folder);
+        bool isEmptyOrFull = string.IsNullOrEmpty(found) || Path.IsPathFullyQualified(found);
+
+        Assert.IsTrue(isEmptyOrFull);
+    }
+
     private static FdGlobalIgnoreFiles InMemory(bool windows, Func<string, string?> readVariable, Func<Environment.SpecialFolder, string> readAccountFolder) =>
         new(new RefusingGlobalFiles(string.Empty), readVariable, readAccountFolder, _ => true, windows);
 

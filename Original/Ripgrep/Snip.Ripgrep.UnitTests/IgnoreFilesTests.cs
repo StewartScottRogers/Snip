@@ -1,3 +1,5 @@
+using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Text;
 using Snip.Ripgrep.Options.Flags;
 using Snip.Ripgrep.Selecting;
@@ -8,6 +10,7 @@ namespace Snip.Ripgrep;
 [TestClass]
 public sealed class IgnoreFilesTests : IDisposable
 {
+    private const int OwnerMayReadAndWrite = 0x180;
     private const string UnclosedX = "error parsing glob '{x': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)";
 
     private readonly RipgrepFixture fixture = new();
@@ -98,6 +101,96 @@ public sealed class IgnoreFilesTests : IDisposable
         StringAssert.Contains(IgnoreSettings.From(settings, fixture.Environment with { IsWindows = true }).GlobalGitIgnoreFile, "windows");
         StringAssert.Contains(IgnoreSettings.From(settings, fixture.Environment with { IsWindows = false }).GlobalGitIgnoreFile, "unix");
     }
+
+    [TestMethod]
+    [DataRow(true, "USERPROFILE", null, "account")]
+    [DataRow(true, "USERPROFILE", "", "account")]
+    [DataRow(true, "USERPROFILE", "named", "named")]
+    [DataRow(true, "HOME", "named", "account")]
+    [DataRow(false, "HOME", null, "account")]
+    [DataRow(false, "HOME", "", "account")]
+    [DataRow(false, "HOME", "named", "named")]
+    [DataRow(false, "USERPROFILE", "named", "account")]
+    public void From_HomeDirectoryNotSetOrEmpty_IsTheAccounts(bool isWindows, string variable, string? value, string expected)
+    {
+        if (value is not null)
+        {
+            fixture.Variables[variable] = value;
+        }
+
+        RipgrepSettings settings = RipgrepCommandLineParser.Parse(["x"], null, new DiskConfigFileReader(fixture.Root, isWindows)).Settings!;
+        fixture.Variables["GIT_CONFIG_SYSTEM"] = Path.Join(fixture.Root, "no-system-configuration");
+        RipgrepEnvironment environment = fixture.Environment with { IsWindows = isWindows };
+
+        string? file = IgnoreSettings.From(settings, environment with { FindAccountHome = () => "account" }).GlobalGitIgnoreFile;
+
+        Assert.AreEqual(Path.GetFullPath(Path.Join(fixture.Root, expected, ".config/git/ignore")), Path.GetFullPath(file!));
+        Assert.AreEqual(expected == "named", IgnoreSettings.From(settings, environment).GlobalGitIgnoreFile is not null, "an account without a home");
+    }
+
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("pipe")]
+    [DataRow("/dev/zero")]
+    [DataRow("/dev/null")]
+    [DataRow("folder")]
+    public void Run_UnixGlobalExcludesThatIsNoRegularFile_IsPassedOver(string target)
+    {
+        Directory.CreateDirectory(Path.Join(fixture.Root, "folder"));
+        Assert.AreEqual(0, MakeNamedPipe(Path.Join(fixture.Root, "pipe"), OwnerMayReadAndWrite));
+        File.CreateSymbolicLink(Path.Join(fixture.Root, "ex"), target);
+
+        AssertGlobalExcludesArePassedOver("ex");
+        AssertGlobalExcludesArePassedOver(target);
+    }
+
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Run_WindowsGlobalExcludesThatIsNoRegularFile_IsPassedOver()
+    {
+        string name = "snip-rg-" + Guid.NewGuid().ToString("N");
+        NamedPipeServerStream[] pipes = [.. Enumerable.Range(0, 20).Select(_ => new NamedPipeServerStream(name, PipeDirection.InOut, 20))];
+        try
+        {
+            AssertGlobalExcludesArePassedOver("//./pipe/" + name);
+            AssertGlobalExcludesArePassedOver("//./NUL");
+        }
+        finally
+        {
+            Array.ForEach(pipes, pipe => pipe.Dispose());
+        }
+    }
+
+    [TestMethod]
+    public void Run_GlobalExcludesThatCannotBeRead_IsPassedOver()
+    {
+        using (FileStream held = new(fixture.Write("ex", "main.rs\n"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            AssertGlobalExcludesArePassedOver("ex");
+        }
+
+        Assert.AreEqual(RipgrepFixture.Native("src/sub/deep.txt\n"), fixture.Run("--files src").Output, "it applies once it can be read");
+    }
+
+    // rg 16.0.0 lists every file, and its --debug does not name the excludes file. A path with a blank would not be recognised
+    // as the setting's value, so the path is relative to the working directory.
+    private void AssertGlobalExcludesArePassedOver(string path)
+    {
+        fixture.Variables["GIT_CONFIG_GLOBAL"] = fixture.Write("config", $"[core]\n\texcludesFile = {path}\n");
+
+        RunResult plain = fixture.Run("--files src --sort path");
+        RunResult logged = fixture.Run("--files src --sort path --debug");
+
+        Assert.AreEqual(new RunResult(0, RipgrepFixture.Native("src/main.rs\nsrc/sub/deep.txt\n"), string.Empty), plain, path);
+        Assert.AreEqual(plain.Output, logged.Output, path);
+        Assert.IsFalse(logged.Error.Contains("opened gitignore file: " + Path.Combine(fixture.Root, path), StringComparison.Ordinal), logged.Error);
+        Assert.IsFalse(logged.Error.Contains("dir.rs:877", StringComparison.Ordinal), logged.Error);
+    }
+
+    [DllImport("libSystem.Native", EntryPoint = "SystemNative_MkFifo")]
+    private static extern int MakeNamedPipe([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int mode);
 
     [TestMethod]
     public void Run_RootWithTrailingSeparator_KeepsIt() =>
