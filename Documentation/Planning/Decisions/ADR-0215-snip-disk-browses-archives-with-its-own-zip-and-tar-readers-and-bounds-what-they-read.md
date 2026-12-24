@@ -1,6 +1,6 @@
 # ADR-0215 — snip disk browses archives with its own zip and tar readers, and bounds what they read
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0343 in stopping at bzip2 and xz tar files; the rest stands
 - **Date:** 2026-12-22
 - **Decided by:** Claude under Stewart's delegation (BL-279)
 

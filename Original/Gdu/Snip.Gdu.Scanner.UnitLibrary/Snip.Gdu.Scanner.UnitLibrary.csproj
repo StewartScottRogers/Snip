@@ -5,9 +5,11 @@
     <InternalsVisibleTo Include="Snip.Gdu.Report.UnitLibrary" />
     <InternalsVisibleTo Include="Snip.Gdu.Storage.UnitLibrary" />
     <InternalsVisibleTo Include="Snip.Gdu.Storage.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Gdu.Tui.UnitLibrary" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Decompression\Snip.Decompression.UnitLibrary\Snip.Decompression.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\GoRegex\Snip.GoRegex.UnitLibrary\Snip.GoRegex.UnitLibrary.csproj" />
   </ItemGroup>
 

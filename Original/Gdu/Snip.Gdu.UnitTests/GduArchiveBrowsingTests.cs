@@ -7,6 +7,9 @@ namespace Snip.Gdu;
 [TestClass]
 public sealed class GduArchiveBrowsingTests
 {
+    // A tar file of huge, 1 MiB of zeros, and after, by bzip2 1.0.8.
+    private const string Bzip2OfATar = "QlpoOTFBWSZTWfr3pL4AIHJbgNyAQAB/gAAMY8AeAACIIACShKmmp6QAZBo2oFSURp6TIHqAG/+/GbEVRIAVukiQB11yWc1KZ6WlkSAKiqpqwkYKQq9+GMml2TEjMWEyQMwbEiKiQoXslwU+Kp5Z6qKOWd2iRAGwu5IpwoSH170l8A==";
+
     [TestMethod]
     [DataRow("--sequential")]
     [DataRow("-D")]
@@ -59,16 +62,15 @@ public sealed class GduArchiveBrowsingTests
     }
 
     [TestMethod]
-    public void Run_ArchiveCompressedWithBzip2OrXz_SaysItIsNotYetPorted()
+    public void Run_ArchiveCompressedWithBzip2OrXz_ListsWhatItHolds()
     {
         GduTestMachine machine = MachineWithATar();
-        machine.Disk.AddFile("/work/z/b.tar.xz", 10);
+        machine.Disk.AddFile("/work/z/b.tar.bz2", Convert.FromBase64String(Bzip2OfATar)).AddFile("/work/z/c.txz", 10);
 
         (int exitCode, string output, string error) = machine.Run("-npa", "--depth", "2", "--archive-browsing", "/work/z");
 
-        Assert.AreEqual((SnipExitCodes.UsageError, string.Empty), (exitCode, output));
-        Assert.AreEqual("snip disk: cannot browse '/work/z/b.tar.xz': tar archives compressed with bzip2 or xz are not yet ported from gdu\n", error);
-        Assert.AreEqual(0, machine.Run("-npa", "--archive-browsing", "/work/z").ExitCode);
+        Assert.AreEqual((0, string.Empty), (exitCode, error));
+        Assert.AreEqual("  1.1 KiB /work/z\n  1.0 KiB /work/z/a.tar\n      0 B /work/z/a.tar/f\n    130 B /work/z/b.tar.bz2\n  1.0 MiB /work/z/b.tar.bz2/huge\n      0 B /work/z/b.tar.bz2/after\n     10 B /work/z/c.txz\n", output);
     }
 
     private static GduTestMachine MachineWithATar()

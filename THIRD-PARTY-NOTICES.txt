@@ -3630,7 +3630,7 @@ other compatibility work.
 bzip2 1.0.8 (libbz2)
 ================================================================================
 
-In Snip: snip csv (reading .bz2), an altered version and not the original software.
+In Snip: snip csv (reading .bz2) and snip disk (viewing .bz2 files and browsing .tar.bz2 archives), an altered version and not the original software.
 Text from: https://gitlab.com/bzip2/bzip2/-/raw/bzip2-1.0.8/LICENSE
 
 
@@ -3681,7 +3681,7 @@ bzip2/libbzip2 version 1.0.8 of 13 July 2019
 XZ Utils 5.8.4 (liblzma)
 ================================================================================
 
-In Snip: snip csv (reading .xz).
+In Snip: snip csv (reading .xz) and snip disk (viewing .xz files and browsing .tar.xz archives).
 Text from: https://raw.githubusercontent.com/tukaani-project/xz/v5.8.4/COPYING.0BSD
 
 This software includes code from XZ Utils <https://tukaani.org/xz/>.

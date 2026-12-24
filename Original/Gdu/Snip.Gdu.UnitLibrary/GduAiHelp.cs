@@ -45,8 +45,9 @@ internal static class GduAiHelp
         - `--exclusive-size`: disk usage counts only the bytes a file shares with no other (reflinks, APFS clones), which
           deleting it frees; `-o` adds the shared bytes as `shsize`. A file that cannot be measured keeps its usage. Linux and
           macOS only: ignored on Windows, as in gdu.
-        - `--archive-browsing`: zip, jar, tar, tar.gz and tgz files are read as directories, their entries at their
-          uncompressed sizes; an archive that cannot be read stays a file, and each counts as the file it is in the
+        - `--archive-browsing`: zip, jar and tar files (plain, or compressed with gzip, bzip2 or xz: tar.gz, tgz, tar.bz2, tbz2,
+          tar.xz, txz) are read as directories, their entries at their uncompressed sizes; an archive that cannot be read,
+          or an xz file asking for a dictionary over 64 MiB, stays a file, and each counts as the file it is in the
           totals. As in gdu, a plain listing shows no archive's contents: add `--depth`, `-t`, `-o`, `--db` or
           `--sequential`.
         - `-o`, `--output-file <file|->`: write gdu's JSON export instead of a listing
@@ -91,7 +92,7 @@ internal static class GduAiHelp
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
         file's `browse-parent-dirs` in the terminal UI, `--db` naming a `.badger`
         directory, `--show-disks` in the terminal UI off Windows,
-        and `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz.
+        and `--archive-browsing` in the terminal UI.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.

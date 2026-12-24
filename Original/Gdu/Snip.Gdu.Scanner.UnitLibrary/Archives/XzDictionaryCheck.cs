@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Snip.Gdu.Tui.Actions.Viewing.Compressed;
+namespace Snip.Gdu.Scanner.Archives;
 
 /// <summary>
 /// gdu 6.0.0's check of an xz file before it is decompressed (<c>internal/xzcheck</c>): its streams are found from the end, and
@@ -21,7 +21,7 @@ internal sealed class XzDictionaryCheck(Stream file)
     private readonly BufferedStream input = new(file, 4096);
 
     /// <summary>Checks every stream.</summary>
-    /// <exception cref="ViewedFileException">It is refused, in gdu's words.</exception>
+    /// <exception cref="InvalidDataException">It is refused, in gdu's words.</exception>
     public void ThrowUnlessReadable()
     {
         long end = file.Length;
@@ -132,11 +132,11 @@ internal sealed class XzDictionaryCheck(Stream file)
             number |= (ulong)(value & 0x7F) << shift;
             if (value < 0x80)
             {
-                return shift < 63 || value <= 1 ? number : throw new ViewedFileException(failure);
+                return shift < 63 || value <= 1 ? number : throw new InvalidDataException(failure);
             }
         }
 
-        throw new ViewedFileException(failure);
+        throw new InvalidDataException(failure);
     }
 
     private byte[] ReadAt(long position, int count)
@@ -151,7 +151,7 @@ internal sealed class XzDictionaryCheck(Stream file)
     {
         if (isRefused)
         {
-            throw new ViewedFileException(reason);
+            throw new InvalidDataException(reason);
         }
     }
 }

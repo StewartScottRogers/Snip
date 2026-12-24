@@ -1,11 +1,12 @@
 using System.Formats.Tar;
 using System.IO.Compression;
 using System.Text;
+using Snip.Gdu.Scanner.Archives;
 
 namespace Snip.Conformance.Gdu;
 
 /// <summary>
-/// Runs <c>snip disk --archive-browsing</c> and the pinned gdu 6.0.0 on the same zip, jar, tar and tar.gz files, whole,
+/// Runs <c>snip disk --archive-browsing</c> and the pinned gdu 6.0.0 on the same zip, jar and tar files, plain and compressed, whole,
 /// damaged and hostile, and compares exit code, standard output and standard error byte for byte.
 /// </summary>
 [TestClass]
@@ -34,6 +35,11 @@ public sealed class GduArchiveDifferentialTests
     [DataRow("-npaC -D scan.db t")]
     [DataRow("-npa --sequential t/a.zip")]
     [DataRow("-npa --sequential t t/sub/..")]
+    [DataRow("-npaC --sequential t/bzip2")]
+    [DataRow("-npa --depth 9 t/bzip2")]
+    [DataRow("-npaC --sequential t/xz")]
+    [DataRow("-npa --depth 9 t/xz")]
+    [DataRow("-npa -t 9 t/xz")]
     public async Task ArchiveBrowsing_Listing_MatchesGdu(string commandLine)
     {
         string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
@@ -82,7 +88,65 @@ public sealed class GduArchiveDifferentialTests
                 .AddFile($"t/followed-{format}.tgz", [.. Gzip(tar[..^1024]), 1, 2, 3]);
         }
 
+        AddBzip2(fixture);
+        AddXz(fixture);
         return fixture;
+    }
+
+    private static void AddBzip2(FixtureTreeBuilder fixture)
+    {
+        byte[] whole = CompressedTars.Bzip2;
+        byte[] streams = CompressedTars.Bzip2InTwoStreams;
+        byte[] wrongChecksum = [.. streams];
+        wrongChecksum[10] ^= 1;
+        fixture
+            .AddFile("t/bzip2/whole.tar.bz2", whole)
+            .AddFile("t/bzip2/WHOLE.TBZ2", whole)
+            .AddFile("t/bzip2/two.tbz2", streams)
+            .AddFile("t/bzip2/huge.tbz2", CompressedTars.HugeBzip2)
+            .AddFile("t/bzip2/cut.tar.bz2", whole[..(whole.Length / 2)])
+            .AddFile("t/bzip2/cut-after-tar.tar.bz2", whole[..^4])
+            .AddFile("t/bzip2/cut-streams.tar.bz2", streams[..^4])
+            .AddFile("t/bzip2/followed.tar.bz2", [.. whole, 1, 2, 3])
+            .AddFile("t/bzip2/followed-streams.tar.bz2", [.. streams, 1, 2, 3])
+            .AddFile("t/bzip2/checksum.tar.bz2", wrongChecksum)
+            .AddFile("t/bzip2/empty.tar.bz2", string.Empty)
+            .AddFile("t/bzip2/not.tar.bz2", "hello");
+    }
+
+    // The codes of dictionaries: 28 asks for 64 MiB, which gdu allows, 29 for 96 MiB and 40 for 4 GiB.
+    private static void AddXz(FixtureTreeBuilder fixture)
+    {
+        foreach (TarEntryFormat format in new[] { TarEntryFormat.V7, TarEntryFormat.Ustar, TarEntryFormat.Pax, TarEntryFormat.Gnu })
+        {
+            fixture.AddFile($"t/xz/{format}.tar.xz", CompressedTars.Xz(Tar(format)));
+        }
+
+        byte[] tar = Tar(TarEntryFormat.Ustar);
+        byte[] withoutEnd = tar[..^1024];
+        byte[] whole = CompressedTars.Xz(tar);
+        byte[] first = CompressedTars.Xz(withoutEnd[..700]);
+        byte[] second = CompressedTars.Xz(withoutEnd[700..]);
+        byte[] wrongChecksum = [.. whole];
+        wrongChecksum[8] ^= 1;
+        fixture
+            .AddFile("t/xz/WHOLE.TXZ", whole)
+            .AddFile("t/xz/two.txz", [.. first, .. second])
+            .AddFile("t/xz/padded.txz", [.. first, .. new byte[8], .. second, .. new byte[4]])
+            .AddFile("t/xz/badly-padded.txz", [.. first, .. new byte[3], .. second])
+            .AddFile("t/xz/padded-first.txz", [.. new byte[4], .. whole])
+            .AddFile("t/xz/zeros.txz", new byte[8])
+            .AddFile("t/xz/cut.txz", whole[..(whole.Length / 2)])
+            .AddFile("t/xz/cut-after-tar.txz", whole[..^4])
+            .AddFile("t/xz/followed.txz", [.. whole, 1, 2, 3, 4])
+            .AddFile("t/xz/checksum.txz", wrongChecksum)
+            .AddFile("t/xz/empty.txz", string.Empty)
+            .AddFile("t/xz/not.txz", "hello")
+            .AddFile("t/xz/dictionary-allowed.txz", CompressedTars.Xz((tar, 28)))
+            .AddFile("t/xz/dictionary-too-large.txz", CompressedTars.Xz((tar, 29)))
+            .AddFile("t/xz/dictionary-too-large-later.txz", CompressedTars.Xz((tar, 0), (tar, 29)))
+            .AddFile("t/xz/dictionary-4-gib.txz", CompressedTars.Xz((tar, 40)))
+            .AddFile("t/xz/dictionary-4-gib-later.txz", CompressedTars.Xz((tar, 0), (tar, 40)));
     }
 
     private static byte[] Zip(params string[] paths)
