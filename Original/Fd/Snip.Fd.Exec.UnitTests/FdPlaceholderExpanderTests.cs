@@ -33,6 +33,15 @@ public sealed class FdPlaceholderExpanderTests
     }
 
     [TestMethod]
+    public void Expand_PathSeparatorSet_JoinsTheComponentsAgain()
+    {
+        FdPlaceholderExpander expander = new(FdPathSyntax.Windows, "#");
+
+        Assert.AreEqual("sub#deep#..#b.rs", expander.Expand(FdPlaceholder.Path, "sub/./deep//..\\b.rs"));
+        Assert.AreEqual("##server#share#x", expander.Expand(FdPlaceholder.Path, "\\\\server\\share\\x"));
+    }
+
+    [TestMethod]
     public void Constructor_NullSyntax_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => new FdPlaceholderExpander(null!, null));

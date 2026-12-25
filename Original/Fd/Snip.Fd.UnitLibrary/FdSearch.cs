@@ -21,7 +21,7 @@ namespace Snip.Fd;
 /// <param name="globalIgnoreFiles">Finds the user's own ignore files.</param>
 /// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
 /// <param name="clock">The clock a duration given to <c>--changed-within</c> or <c>--changed-before</c> counts back from.</param>
-/// <param name="readEnvironmentVariable">Reads an environment variable (<c>NO_COLOR</c>, <c>LS_COLORS</c>), or <see langword="null"/> when it is not set.</param>
+/// <param name="readEnvironmentVariable">Reads an environment variable (<c>NO_COLOR</c>, <c>LS_COLORS</c>, <c>MSYSTEM</c>), or <see langword="null"/> when it is not set.</param>
 /// <param name="outputIsTerminal">Returns whether standard output is an interactive terminal.</param>
 /// <param name="createLauncher">
 /// Creates the launcher that runs each command, given standard output, standard error and whether each
@@ -86,7 +86,7 @@ internal sealed class FdSearch(
     /// </returns>
     public async Task<int> RunAsync(FdOptions options, string workingDirectory, SnipInvocation invocation)
     {
-        // fd builds the commands first, then checks the search paths, then the time options, then the pattern.
+        // fd builds the commands first, then checks the search paths, then the path separator, then the time options, then the pattern.
         IReadOnlyList<FdCommandTemplate> commands;
         try
         {
@@ -105,6 +105,13 @@ internal sealed class FdSearch(
             return ErrorExitCode;
         }
 
+        string? separator = FdPathSeparator.Choose(options.PathSeparator, readEnvironmentVariable, OperatingSystem.IsWindows());
+        if (FdPathSeparator.DescribeRefusal(separator, OperatingSystem.IsWindows()) is string refusal)
+        {
+            invocation.Error.Write(refusal);
+            return ErrorExitCode;
+        }
+
         EntryFilter filter;
         try
         {
@@ -116,19 +123,19 @@ internal sealed class FdSearch(
             return ErrorExitCode;
         }
 
-        // Commands get each path whole, "./" included.
         bool runsCommands = commands.Count > 0;
+        FdOutputSettings settings = SettingsFrom(options, separator, runsCommands);
         ConcurrentQueue<string> matches = new();
         FdEntryReads reads = new(options.FileTypes.Count > 0, filter.Times.Count > 0, options.Follow, workingDirectory);
         WalkOptions walk = FdWalkOptions.From(options, globalIgnoreFiles, workingDirectory);
         ReportGlobalIgnoreFileProblem(walk.Ignore!.ExplicitIgnoreFiles, workingDirectory, invocation.Error);
         Action<WalkProblem> reportProblem = ChooseProblemReport(options, invocation.Error);
         FdResultVisitor visitor = runsCommands
-            ? new(filter, inspector, reads, walk.MinimumDepth, (entry, _) => matches.Enqueue(entry.Path), reportProblem)
-            : CreatePrintingVisitor(options, filter, reads, walk.MinimumDepth, invocation.Output, reportProblem);
+            ? new(filter, inspector, reads, walk.MinimumDepth, (entry, _) => matches.Enqueue(PathForCommands(entry.Path, settings)), reportProblem)
+            : CreatePrintingVisitor(options.Color, settings, filter, reads, walk.MinimumDepth, invocation.Output, reportProblem);
         DirectoryWalker walker = new(walk, walkFileSystem, ignoreFileSystem);
         await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
-        return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], invocation).ConfigureAwait(false) : 0;
+        return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], separator, invocation).ConfigureAwait(false) : 0;
     }
 
     /// <summary>Writes what is wrong with fd's own global ignore file once, before the walk, as fd does; the walk's own reports of it are dropped.</summary>
@@ -143,15 +150,34 @@ internal sealed class FdSearch(
     private static Action<WalkProblem> ChooseProblemReport(FdOptions options, TextWriter error) =>
         options.ShowErrors ? problem => error.Write(FdWalkErrorText.Line(problem, OperatingSystem.IsWindows())) : _ => { };
 
-    /// <summary>A visitor that prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it.</summary>
-    private FdResultVisitor CreatePrintingVisitor(FdOptions options, EntryFilter filter, FdEntryReads reads, int minimumDepth, TextWriter output, Action<WalkProblem> reportProblem)
+    private FdOutputSettings SettingsFrom(FdOptions options, string? separator, bool runsCommands) => new(
+        Path.DirectorySeparatorChar,
+        separator,
+        options.NullSeparator,
+        StripsCurrentDirectory(options, runsCommands),
+        options.Format is null ? null : FdFormatTemplate.Parse(options.Format))
     {
-        FdColourTable? colours = ChooseColours(options.Color);
-        bool stripsCurrentDirectory = options.SearchPaths.Count == 0 && !options.NullSeparator;
-        FdOutputSettings settings = new(Path.DirectorySeparatorChar, null, options.NullSeparator, stripsCurrentDirectory, null)
-        {
-            EscapesInvisibleCharacters = outputIsTerminal(),
-        };
+        EscapesInvisibleCharacters = outputIsTerminal(),
+    };
+
+    private static string PathForCommands(string path, FdOutputSettings settings) =>
+        settings.StripCurrentDirectoryPrefix ? FdPathText.StripCurrentDirectory(path, settings.NativeSeparator) : path;
+
+    /// <summary>Whether results lose their leading <c>./</c>: never with a search path, else as <c>--strip-cwd-prefix</c> says.</summary>
+    private static bool StripsCurrentDirectory(FdOptions options, bool runsCommands) => options.SearchPaths.Count == 0 && options.StripCwdPrefix switch
+    {
+        FdWhen.Always => true,
+        FdWhen.Never => false,
+        _ => !options.NullSeparator && !runsCommands,
+    };
+
+    /// <summary>
+    /// A visitor that prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it; what
+    /// <c>--format</c> prints never is.
+    /// </summary>
+    private FdResultVisitor CreatePrintingVisitor(ColorChoice color, FdOutputSettings settings, EntryFilter filter, FdEntryReads reads, int minimumDepth, TextWriter output, Action<WalkProblem> reportProblem)
+    {
+        FdColourTable? colours = settings.Format is null ? ChooseColours(color) : null;
         FdResultFormatter formatter = new(settings, colours);
 
         // Only a coloured result has anything more read about it.
@@ -182,11 +208,11 @@ internal sealed class FdSearch(
             ? [.. options.ExecCommands.Select(FdCommandTemplate.ForEachResult)]
             : [.. options.ExecBatchCommands.Select(FdCommandTemplate.ForBatch)];
 
-    private async Task<int> RunCommandsAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, IReadOnlyList<string> paths, SnipInvocation invocation)
+    private async Task<int> RunCommandsAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, IReadOnlyList<string> paths, string? separator, SnipInvocation invocation)
     {
         // One lock for the launcher's and the runner's writes to standard error.
         TextWriter error = TextWriter.Synchronized(invocation.Error);
-        FdPlaceholderExpander expander = new(FdPathSyntax.Current, null);
+        FdPlaceholderExpander expander = new(FdPathSyntax.Current, separator);
         if (options.ExecCommands.Count > 0)
         {
             int threads = (int)Math.Min(options.Threads ?? (ulong)Environment.ProcessorCount, int.MaxValue);

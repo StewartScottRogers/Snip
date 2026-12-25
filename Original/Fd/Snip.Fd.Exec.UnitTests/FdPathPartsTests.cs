@@ -55,7 +55,8 @@ public sealed class FdPathPartsTests
     [DataRow("C:\\a", "C:\\")]
     [DataRow("C:", "C:")]
     [DataRow("C:\\", "C:\\")]
-    public void Parent_WindowsPath_KeepsTheDriveRoot(string path, string expected)
+    [DataRow("\\\\localhost\\z$\\Repos", "\\\\localhost\\z$\\")]
+    public void Parent_WindowsPath_KeepsTheRootOfADriveOrAShare(string path, string expected)
     {
         string parent = Windows.Parent(path);
 

@@ -1,3 +1,5 @@
+using Snip.Fd.Output;
+
 namespace Snip.Fd.Exec;
 
 /// <summary>
@@ -33,8 +35,8 @@ internal sealed class FdPathParts(FdPathSyntax syntax)
             return ".";
         }
 
-        int parentEnd = EndWithoutTrailingSeparators(path, lastSeparator);
-        return parentEnd == 0 || IsDrive(path[..parentEnd]) ? path[..(parentEnd + 1)] : path[..parentEnd];
+        string parent = path[..EndWithoutTrailingSeparators(path, lastSeparator)];
+        return parent.Length == FdPathComponents.PrefixLength(parent, syntax.JoinSeparator) ? path[..(parent.Length + 1)] : parent;
     }
 
     /// <summary>The file name without its last extension; a leading dot is not an extension.</summary>

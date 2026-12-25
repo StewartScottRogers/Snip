@@ -25,8 +25,20 @@ internal static class FdOptionCatalogue
     /// <summary>The usage token of <c>--batch-size</c>.</summary>
     public const string BatchSizeUsage = "--batch-size <size>";
 
+    /// <summary>The usage token of <c>--strip-cwd-prefix</c>.</summary>
+    public const string StripCwdPrefixUsage = "--strip-cwd-prefix[=<when>]";
+
+    private const string FormatUsage = "--format <fmt>";
+    private const string PathSeparatorUsage = "--path-separator <separator>";
     private const string ThreadsUsage = "--threads <num>";
     private const string HelpUsage = "--help";
+
+    /// <summary>The pairs of arguments fd refuses together, by usage token.</summary>
+    public static IReadOnlyList<(string One, string Another)> Conflicts { get; } =
+    [
+        (ExecUsage, ExecBatchUsage),
+        (StripCwdPrefixUsage, FdUsedArguments.PathsToken),
+    ];
 
     /// <summary>The ported options.</summary>
     public static IReadOnlyList<FdOptionSpec> Slice { get; } =
@@ -62,6 +74,9 @@ internal static class FdOptionCatalogue
         new("changed-before", '\0', FdOptionKind.SingleValue, ChangedBeforeUsage, (o, v, _) => o with { ChangedBefore = [.. o.ChangedBefore, v[0]] }),
         new("owner", UnixOnlyShortName, FdOptionKind.SingleValue, OwnerValueParser.OwnerUsage, (o, v, accounts) => o with { Owner = OwnerValueParser.Parse(v[0], accounts) }),
         new("color", 'c', FdOptionKind.SingleValue, ColorValueParser.ColorUsage, (o, v, _) => o with { Color = ColorValueParser.Parse(v[0]) }),
+        new("format", '\0', FdOptionKind.SingleValue, FormatUsage, (o, v, _) => o with { Format = v[0] }) { TakesValueStartingWithDash = true },
+        new("path-separator", '\0', FdOptionKind.SingleValue, PathSeparatorUsage, (o, v, _) => o with { PathSeparator = v[0] }),
+        new("strip-cwd-prefix", '\0', FdOptionKind.OptionalAttachedValue, StripCwdPrefixUsage, (o, v, _) => o with { StripCwdPrefix = v.Count == 0 ? FdWhen.Always : WhenValueParser.Parse(v[0], StripCwdPrefixUsage) }),
         // -h and --help print different texts, so each is its own entry; the one with no short name stands first, where FindLong finds it.
         new("help", '\0', FdOptionKind.Flag, HelpUsage, (o, _, _) => o with { Information = FdInformation.LongHelp }),
         new("help", 'h', FdOptionKind.Flag, HelpUsage, (o, _, _) => o with { Information = FdInformation.ShortHelp }),
@@ -90,14 +105,14 @@ internal static class FdOptionCatalogue
         new("changed-within", ChangedWithinUsage), new("change-newer-than", ChangedWithinUsage),
         new("newer", ChangedWithinUsage), new("changed-after", ChangedWithinUsage),
         new("changed-before", ChangedBeforeUsage), new("change-older-than", ChangedBeforeUsage),
-        new("older", ChangedBeforeUsage), new("owner", OwnerValueParser.OwnerUsage), new("format", "--format <fmt>"),
+        new("older", ChangedBeforeUsage), new("owner", OwnerValueParser.OwnerUsage), new("format", FormatUsage),
         new("exec", ExecUsage), new("exec-batch", ExecBatchUsage), new("batch-size", BatchSizeUsage),
         new("ignore-file", "--ignore-file <path>"), new("color", ColorValueParser.ColorUsage), new("hyperlink", "--hyperlink[=<when>]"),
         new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", "--ignore-contain <name>"),
         new("threads", ThreadsUsage), new("max-buffer-time", null), new("max-results", "--max-results <count>"),
         new("quiet", "--quiet"), new("has-results", "--quiet"), new("show-errors", "--show-errors"),
-        new("base-directory", "--base-directory <path>"), new("path-separator", "--path-separator <separator>"),
-        new("search-path", "--search-path <search-path>"), new("strip-cwd-prefix", "--strip-cwd-prefix[=<when>]"),
+        new("base-directory", "--base-directory <path>"), new("path-separator", PathSeparatorUsage),
+        new("search-path", "--search-path <search-path>"), new("strip-cwd-prefix", StripCwdPrefixUsage),
         new("one-file-system", "--one-file-system"), new("mount", "--one-file-system"), new("xdev", "--one-file-system"),
         new("gen-completions", null), new("help", HelpUsage), new("version", "--version"),
     ];

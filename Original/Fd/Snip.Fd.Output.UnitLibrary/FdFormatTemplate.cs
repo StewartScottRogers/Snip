@@ -10,6 +10,8 @@ namespace Snip.Fd.Output;
 /// </summary>
 public sealed class FdFormatTemplate
 {
+    private const int LongestPlaceholder = 4;
+
     private static readonly Dictionary<string, FdFormatToken> Placeholders = new(StringComparer.Ordinal)
     {
         ["{}"] = FdFormatToken.Path,
@@ -43,8 +45,8 @@ public sealed class FdFormatTemplate
     }
 
     /// <summary>
-    /// Renders the template for one result. Each placeholder's text has its native separators
-    /// replaced by <paramref name="pathSeparator"/>; literal text is printed as it is.
+    /// Renders the template for one result. Each placeholder's text is joined again from its components with
+    /// <paramref name="pathSeparator"/> when that is given; literal text is printed as it is, and so is a brace in the path.
     /// </summary>
     /// <param name="path">The result's path, as it would be printed without a template.</param>
     /// <param name="nativeSeparator">The platform's own directory separator.</param>
@@ -58,7 +60,7 @@ public sealed class FdFormatTemplate
         {
             rendered.Append(fragment.Token == FdFormatToken.Text
                 ? fragment.Text
-                : FdPathText.ReplaceSeparator(RenderPlaceholder(fragment.Token, path, nativeSeparator), nativeSeparator, pathSeparator));
+                : FdPathComponents.JoinWith(RenderPlaceholder(fragment.Token, path, nativeSeparator), nativeSeparator, pathSeparator));
         }
 
         return rendered.ToString();
@@ -99,7 +101,8 @@ public sealed class FdFormatTemplate
     private static bool TryReadPlaceholder(string template, int index, out FdFormatToken token, out int end)
     {
         token = FdFormatToken.Text;
-        end = template.IndexOf('}', index + 1);
+        // Looking no further than the longest placeholder reaches keeps a template of many braces cheap to read.
+        end = template.IndexOf('}', index, Math.Min(LongestPlaceholder, template.Length - index));
         if (end < 0 || IsDoubledBrace(template, end))
         {
             return false;

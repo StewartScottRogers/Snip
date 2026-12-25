@@ -47,6 +47,7 @@ public sealed class FdPathTextTests
     [DataRow("/x", '/', "/")]
     [DataRow("//x", '/', "/")]
     [DataRow("C:/x", '/', "C:")]
+    [DataRow("\\\\localhost\\z$\\Repos", '\\', "\\\\localhost\\z$\\")]
     public void Parent_Path_GivesParentDirectory(string path, char nativeSeparator, string expected)
     {
         string parent = FdPathText.Parent(path, nativeSeparator);

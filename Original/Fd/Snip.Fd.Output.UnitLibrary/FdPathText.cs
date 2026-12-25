@@ -152,5 +152,5 @@ public static class FdPathText
         path.LastIndexOfAny(['/', nativeSeparator]);
 
     private static bool IsRoot(string prefix, char nativeSeparator) =>
-        prefix.Length == 0 || (nativeSeparator == '\\' && prefix.Length == 2 && prefix[1] == ':');
+        prefix.Length == FdPathComponents.PrefixLength(prefix, nativeSeparator);
 }

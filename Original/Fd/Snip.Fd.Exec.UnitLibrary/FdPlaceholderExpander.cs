@@ -1,8 +1,10 @@
+using Snip.Fd.Output;
+
 namespace Snip.Fd.Exec;
 
 /// <summary>
-/// Replaces a placeholder with its part of a path, writing every separator in that part as
-/// <c>--path-separator</c> gives when it is set.
+/// Replaces a placeholder with its part of a path, joined again from its components with
+/// <c>--path-separator</c> when that is set.
 /// </summary>
 public sealed class FdPlaceholderExpander
 {
@@ -36,17 +38,6 @@ public sealed class FdPlaceholderExpander
             FdPlaceholder.BasenameWithoutExtension => FdPathParts.Stem(parts.Basename(path)),
             _ => path,
         };
-        return pathSeparator is null ? part : ReplaceSeparators(part, pathSeparator);
-    }
-
-    private string ReplaceSeparators(string part, string separator)
-    {
-        System.Text.StringBuilder replaced = new(part.Length);
-        foreach (char character in part)
-        {
-            _ = syntax.IsSeparator(character) ? replaced.Append(separator) : replaced.Append(character);
-        }
-
-        return replaced.ToString();
+        return FdPathComponents.JoinWith(part, syntax.JoinSeparator, pathSeparator);
     }
 }

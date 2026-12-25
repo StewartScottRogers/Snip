@@ -28,5 +28,5 @@ internal sealed record FdOptionSpec(
     public bool TakesValueStartingWithDash { get; init; }
 
     /// <summary>Whether a repeat moves the option to the end of the used options, as clap's overriding actions do.</summary>
-    public bool MovesOnRepeat => Kind is FdOptionKind.Flag or FdOptionKind.SingleValue;
+    public bool MovesOnRepeat => Kind is FdOptionKind.Flag or FdOptionKind.SingleValue or FdOptionKind.OptionalAttachedValue;
 }

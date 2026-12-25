@@ -61,14 +61,24 @@ internal static class FdAiHelp
           `NO_COLOR` is not set or empty), `always` or `never`. Colours come from `LS_COLORS`, else fd's own
           defaults; directories, extensions, links, links to nothing and (on Linux and macOS) modes, pipes,
           sockets and devices are coloured as fd does. At a terminal, control characters in names are shown as `\x1B`.
-        - `-0`, `--print0`: end each result with NUL instead of a newline.
+        - `-0`, `--print0`: end each result with NUL instead of a newline. Paths then keep their leading `./`.
+        - `--format <fmt>`: print each result through this template instead, with the placeholders of `-x`; `{{` and `}}`
+          are braces, and other text is printed as it is (`\n` too). Names are never read as templates. The output is
+          never coloured, and a directory gets no trailing separator. Every template is valid, and one that starts
+          with `-` is taken too. With `-x` or `-X` it does nothing.
+        - `--path-separator <separator>`: write this in place of `\` on Windows and `/` elsewhere. In what `--format`, `-x`
+          and `-X` put in for a placeholder it replaces every separator, `/` on Windows too. On Windows it can be one byte at most,
+          else exit 1, and it is `/` by default when `MSYSTEM` is set and not empty, as in Git Bash.
+        - `--strip-cwd-prefix[=auto|always|never]`: whether paths lose their leading `./` when no search path is given: `always` (also
+          without a value), `never` or `auto` (the default: unless `-0`, `-x` or `-X` is given). A path that would then
+          start with `-` keeps it. Refused beside a search path (exit 2).
         - `-j`, `--threads <num>`: how many `-x` commands run at once (at least 1; default the number
           of logical CPUs); the search itself runs on one thread, so results come in name order.
         - `-x`, `--exec <cmd> [args]... [;]`: run the command once per result instead of printing it;
           the command ends at `;` or the end of the line. Placeholders: `{}` the path, `{/}` its
           file name, `{//}` its parent, `{.}` the path without extension, `{/.}` the file name
           without extension; with none, the path is appended. With no search
-          path given, paths start `./`, but `{/}`, `{.}` and `{/.}` do not: put `--` before them if a name can start
+          path given, paths start `./` (see `--strip-cwd-prefix`), but `{/}`, `{.}` and `{/.}` do not: put `--` before them if a name can start
           with `-`. With more than one thread each command's output is written whole when it ends.
           Repeatable: the commands run in order for each result, stopping at the first that fails.
         - `-X`, `--exec-batch <cmd> [args]... [;]`: run the command once with every result as
@@ -84,14 +94,14 @@ internal static class FdAiHelp
         Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
         fd", even when help is asked for after it: `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`,
         `--fixed-strings`, `--exact`, `--and`, `-l`, `--list-details`, `-p`, `--full-path`, `--min-depth`, `--exact-depth`, `-E`,
-        `--exclude`, `--prune`, `--format`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
-        `-q`, `--quiet`, `-C`, `--base-directory`, `--path-separator`, `--search-path`, `--strip-cwd-prefix`.
+        `--exclude`, `--prune`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
+        `-q`, `--quiet`, `-C`, `--base-directory`, `--search-path`.
         Not yet ported either, and not in fd's help: `--relative-path`, `--max-buffer-time` and `--gen-completions`.
 
         Exit codes:
         - 0: the search ran, whether or not anything matched.
         - 1: an error stopped it: an invalid pattern, a time value that is not a valid date or duration,
-          or no search path is a directory; or a `-x`/`-X` command failed, exited non-zero or was not found; or the program
+          a path separator fd refuses, or no search path is a directory; or a `-x`/`-X` command failed, exited non-zero or was not found; or the program
           reading the output (as `head -1`) went before the end.
         - 2: the command line is not valid, or names an option not yet ported.
 

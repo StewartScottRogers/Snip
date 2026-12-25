@@ -13,6 +13,11 @@ public sealed class FdArgumentTemplateTests
     [DataRow("{/.}", "b")]
     [DataRow("pre{}post{/}", "pre./a/b.cpostb.c")]
     [DataRow("a{{}}b", "a{}b")]
+    [DataRow("{}}", "{}")]
+    [DataRow("a{/}}b", "a{/}b")]
+    [DataRow("{}}}", "{}}")]
+    [DataRow("{{{}}}", "{{}}")]
+    [DataRow("{/{}", "{/./a/b.c")]
     [DataRow("{x}", "{x}")]
     [DataRow("{", "{")]
     [DataRow("}", "}")]
@@ -29,6 +34,7 @@ public sealed class FdArgumentTemplateTests
     [TestMethod]
     [DataRow("pre{}post{/}", 2)]
     [DataRow("a{{}}b", 0)]
+    [DataRow("{}}", 0)]
     [DataRow("{/.}", 1)]
     public void PlaceholderCount_Argument_CountsOnlyPlaceholders(string argument, int expected)
     {

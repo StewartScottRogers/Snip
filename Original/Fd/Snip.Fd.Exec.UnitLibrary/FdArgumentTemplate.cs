@@ -4,7 +4,8 @@ namespace Snip.Fd.Exec;
 
 /// <summary>
 /// One argument of an fd command, split into literal text and placeholders. <c>{{</c> and
-/// <c>}}</c> stand for a literal brace; any other brace is literal text.
+/// <c>}}</c> stand for a literal brace; any other brace is literal text, and so is a placeholder
+/// whose closing brace starts a <c>}}</c>: <c>{}}</c> is <c>{}</c>.
 /// </summary>
 public sealed class FdArgumentTemplate
 {
@@ -74,6 +75,13 @@ public sealed class FdArgumentTemplate
         {
             if (rest.StartsWith(token))
             {
+                // As fd reads it, a second closing brace makes the placeholder literal text: {}} is {}.
+                if (rest[token.Length..].StartsWith("}"))
+                {
+                    _ = literal.Append(token);
+                    return index + token.Length + 1;
+                }
+
                 AddLiteral(literal, segments);
                 segments.Add(new FdTemplateSegment(string.Empty, placeholder));
                 return index + token.Length;
