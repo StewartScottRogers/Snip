@@ -45,6 +45,9 @@ read from the source, so that no window opened on a computer in use.
 
 ## Consequences
 
+- `GduLaunchDifferentialTests` and `GduSuspendDifferentialTests` (Linux) and `GduShellScreenDifferentialTests` (Windows, `b` only) compare these keys
+  with the pinned gdu, always with stand-ins (BL-768). Of the differences above, those for a relative shell, an export's path, a signal and Ctrl+Z have tests on
+  Linux that say what each program does. `b` on Windows is thereby measured; `o` there still is not, because Explorer opens a window.
 - A shell ended by a signal reads `exit status 137` where gdu says `signal: killed`: .NET does not tell the two apart.
 - Explorer splits its command line at commas by rules of its own. Go and .NET write the same command line, so a name with a comma
   should open as from gdu; that was not measured.

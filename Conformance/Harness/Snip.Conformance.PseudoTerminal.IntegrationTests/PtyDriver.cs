@@ -10,7 +10,8 @@ namespace Snip.Conformance.PseudoTerminal;
 /// test ends Inconclusive when <see cref="FindUnavailableReason"/> gives a reason.
 /// </summary>
 /// <remarks>
-/// Standard output goes to a file, so the terminal carries only the screen; standard error stays on the terminal.
+/// Standard output goes to a file unless <see cref="StandardOutputIsTerminal"/> is set, so the terminal carries only the screen;
+/// standard error stays on the terminal.
 /// The terminal echoes keys until the program turns that off, and a line feed does not return the carriage
 /// (<c>-onlcr</c>), as <c>AnsiScreen</c> expects.
 /// </remarks>
@@ -37,6 +38,12 @@ public sealed class PtyDriver(TerminalSize size)
     /// file. When false, the default, it reads <see cref="ProcessCommand.StandardInput"/> from a file.
     /// </summary>
     public bool StandardInputIsTerminal { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether standard output is the terminal, as a program that draws on it needs (gdu). The result's
+    /// <see cref="PtyResult.StandardOutput"/> is then empty.
+    /// </summary>
+    public bool StandardOutputIsTerminal { get; init; }
 
     /// <summary>Says why no program can be driven here.</summary>
     /// <returns>The reason, for <c>Assert.Inconclusive</c>, or null when the driver works.</returns>
@@ -66,7 +73,8 @@ public sealed class PtyDriver(TerminalSize size)
             string inputPath = Path.Combine(temporary.FullName, "input");
             string outputPath = Path.Combine(temporary.FullName, "output");
             await File.WriteAllBytesAsync(inputPath, command.StandardInput, cancellation);
-            string shellCommand = ShellCommandFor(command, StandardInputIsTerminal ? null : inputPath, outputPath);
+            await File.WriteAllBytesAsync(outputPath, [], cancellation);
+            string shellCommand = ShellCommandFor(command, StandardInputIsTerminal ? null : inputPath, StandardOutputIsTerminal ? null : outputPath);
 
             await using ScriptPtySession session = await ScriptPtySession.StartAsync(StartInfoFor(scriptProgram, shellCommand, command), size, cancellation);
             foreach (Func<PtySession, CancellationToken, Task> step in script.Steps)
@@ -120,13 +128,14 @@ public sealed class PtyDriver(TerminalSize size)
     }
 
     // exec keeps the shell's process ID, which leads the pseudo-terminal's process group, for the program itself.
-    private string ShellCommandFor(ProcessCommand command, string? inputPath, string outputPath)
+    private string ShellCommandFor(ProcessCommand command, string? inputPath, string? outputPath)
     {
         string program = string.Join(' ', command.Arguments.Prepend(command.ExecutablePath).Select(QuoteForShell));
         string input = inputPath is null ? string.Empty : $" < {QuoteForShell(inputPath)}";
+        string output = outputPath is null ? string.Empty : $" > {QuoteForShell(outputPath)}";
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"stty rows {size.Rows} cols {size.Columns} -onlcr echo; {ScriptPtySession.StartReportCommand}; exec {program}{input} > {QuoteForShell(outputPath)}");
+            $"stty rows {size.Rows} cols {size.Columns} -onlcr echo; {ScriptPtySession.StartReportCommand}; exec {program}{input}{output}");
     }
 
     private static string QuoteForShell(string word) => $"'{word.Replace("'", @"'\''", StringComparison.Ordinal)}'";

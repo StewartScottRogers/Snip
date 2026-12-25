@@ -10,6 +10,12 @@ internal sealed record GduScreenCase(FixtureTreeBuilder Tree, params string[] Ar
     /// <summary>The text of a config file that disables deleting, viewing and starting programs.</summary>
     public const string KeysTurnedOff = "no-delete: true\nno-view-file: true\nno-spawn-shell: true\n";
 
+    /// <summary>The text of a config file that disables deleting and viewing, for a case with <see cref="HasStandInShell"/>.</summary>
+    public const string OnlyLaunchingTurnedOn = "no-delete: true\nno-view-file: true\n";
+
+    /// <summary>Gets a value indicating whether both get <see cref="StandInShell"/> as their shell, which <see cref="GduScreens.RunShellAsync"/> needs.</summary>
+    public bool HasStandInShell { get; init; }
+
     /// <summary>Gets the terminal's size; <see cref="GduScreens.StandardSize"/> by default.</summary>
     public TerminalSize Size { get; init; } = new(Columns: 80, Rows: 24);
 

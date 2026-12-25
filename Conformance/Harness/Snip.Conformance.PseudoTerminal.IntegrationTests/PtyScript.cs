@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Diagnostics;
 using System.Text;
 using Snip.Fzf.Terminal.Model;
 
@@ -12,6 +13,7 @@ namespace Snip.Conformance.PseudoTerminal;
 public sealed class PtyScript
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan FileInterval = TimeSpan.FromMilliseconds(25);
 
     // Named as fzf names them in --bind, with the bytes an xterm-256color terminal sends.
     private static readonly FrozenDictionary<string, string> NamedKeys = new Dictionary<string, string>
@@ -68,6 +70,36 @@ public sealed class PtyScript
     /// <returns>This script.</returns>
     public PtyScript WaitForScreen(Func<ScreenFrame, bool> condition, string expectation, TimeSpan? timeout = null) =>
         Add((session, cancellation) => session.WaitForScreenAsync(condition, expectation, timeout ?? DefaultTimeout, cancellation));
+
+    /// <summary>
+    /// Waits until the program has written some bytes to the terminal a number of times since it started, for a screen that
+    /// looks the same as an earlier one. The run fails as for <see cref="WaitForText"/>.
+    /// </summary>
+    /// <param name="bytes">The bytes, such as an escape sequence.</param>
+    /// <param name="count">How often they must have been written.</param>
+    /// <param name="expectation">What the bytes mean, to finish "The screen did not show" in a failure message.</param>
+    /// <param name="timeout">How long to wait; 10 seconds when null.</param>
+    /// <returns>This script.</returns>
+    public PtyScript WaitForOutput(byte[] bytes, int count, string expectation, TimeSpan? timeout = null) =>
+        Add((session, cancellation) => session.WaitForOutputAsync(bytes, count, expectation, timeout ?? DefaultTimeout, cancellation));
+
+    /// <summary>Waits until a file exists, as one a program started by the program under test leaves; it must appear complete, by a rename.</summary>
+    /// <param name="path">The file's absolute path.</param>
+    /// <param name="timeout">How long to wait; 10 seconds when null.</param>
+    /// <returns>This script.</returns>
+    public PtyScript WaitForFile(string path, TimeSpan? timeout = null) => Add(async (session, cancellation) =>
+    {
+        long started = Stopwatch.GetTimestamp();
+        while (!File.Exists(path))
+        {
+            if (Stopwatch.GetElapsedTime(started) > (timeout ?? DefaultTimeout))
+            {
+                throw new TimeoutException($"{Path.GetFileName(path)} was not written. The screen was:\n{session.CopyScreen()}");
+            }
+
+            await Task.Delay(FileInterval, cancellation);
+        }
+    });
 
     /// <summary>Creates an empty file, the sign to go on for a command that waits until the file exists.</summary>
     /// <param name="path">The file's absolute path.</param>

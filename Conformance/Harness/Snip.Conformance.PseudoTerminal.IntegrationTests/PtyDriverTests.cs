@@ -91,6 +91,42 @@ public sealed class PtyDriverTests
     }
 
     [TestMethod]
+    public async Task RunAsync_StoppedJobInAGroupOfItsOwn_IsKilledWithTheProgram()
+    {
+        RequireDriver();
+        ProcessCommand command = Shell("set -m; sh -c 'echo $$; kill -STOP $$'; echo stopped >&2; trap '' HUP; read never");
+        PtyScript script = new PtyScript { ExitTimeout = TimeSpan.FromMilliseconds(200) }.WaitForText("stopped");
+
+        PtyResult result = await new PtyDriver(Size) { StandardInputIsTerminal = true }.RunAsync(command, script, TestContext.CancellationToken);
+
+        Assert.IsTrue(result.WasKilled);
+        await AssertStopsRunningAsync(int.Parse(Encoding.ASCII.GetString(result.StandardOutput.Span), CultureInfo.InvariantCulture));
+    }
+
+    [TestMethod]
+    public async Task RunAsync_StandardOutputIsTheTerminal_WaitsForOutputWrittenTwiceAndForAFile()
+    {
+        RequireDriver();
+        string folder = Directory.CreateTempSubdirectory("snip-pty-file-").FullName;
+        try
+        {
+            string file = Path.Combine(folder, "done");
+            ProcessCommand command = new("/bin/sh", ["-c", "test -t 1 && printf aba; read go; : > \"$1\"; read go", "sh", file], folder);
+            PtyScript script = new PtyScript().WaitForOutput("a"u8.ToArray(), 2, "a twice").Press("enter").WaitForFile(file).Press("enter");
+
+            PtyResult result = await new PtyDriver(Size) { StandardInputIsTerminal = true, StandardOutputIsTerminal = true }
+                .RunAsync(command, script, TestContext.CancellationToken);
+
+            Assert.AreEqual(0, result.ExitCode);
+            Assert.IsTrue(result.StandardOutput.IsEmpty);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public async Task RunAsync_TextNeverAppears_FailsWithTheScreen()
     {
         RequireDriver();
