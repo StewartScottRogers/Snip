@@ -24,7 +24,7 @@ found other names; none ended with an exception. .NET's backtracking engine can 
 (ADR-0385), and `NamePattern` uses it where the linear engine refuses an expression.
 
 `snip search` follows these patterns with a simulation of its own, `Snip.Ripgrep.Matcher.Simulation` (ADR-0385), which gave rg's output for
-16,000 random patterns. A port cannot use another's code, so move it to `Shared/RustRegex`, with what it needs of `PatternAtomReader`.
+16,000 random patterns. A port cannot use another's code, so move it to `Shared/RustRegex`, which can take `PatternAtomReader` from `Shared/DotNetRegex` (BL-962).
 
 ## Acceptance criteria
 
