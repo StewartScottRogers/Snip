@@ -83,10 +83,20 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
                 screen.Put(row, width - 1, new StyledText().Append("…", screen[row, width - 1].Style), 1);
             }
 
-            if (browser.FirstVisibleRow + index == browser.SelectedRow)
-            {
-                screen.Restyle(new ScreenArea(row, 0, 1, width + 1), theme.SelectedRow);
-            }
+            ColourWholeRow(screen, new ScreenArea(row, 0, 1, width + 1), browser.FirstVisibleRow + index);
+        }
+    }
+
+    // Both colours go on to one column past the longest row, whatever the length of this one.
+    private void ColourWholeRow(ScreenBuffer screen, ScreenArea area, int index)
+    {
+        if (index == browser.SelectedRow)
+        {
+            screen.Restyle(area, theme.SelectedRow);
+        }
+        else if (ListingRowFormatter.IsShownAsMarked(browser.Rows[index], browser))
+        {
+            screen.ChangeBackground(area, theme.MarkedRow.Background);
         }
     }
 
@@ -97,6 +107,12 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
     private StyledText ListingFooter()
     {
         TaggedText text = new(theme.Footer);
+        if (browser.MarkedItems.Count > 0)
+        {
+            // Before the first tag, so in the bar's own colours, also without colours.
+            text.Append(" Selected items: ").AppendTagged(theme.FooterNumberTag).Append(browser.MarkedItems.Count.ToString(CultureInfo.InvariantCulture));
+        }
+
         text.AppendTagged(theme.FooterTextTag).Append(" Total disk usage: ");
         text.AppendFooterNumber(theme, DiskSizeText.Format(browser.Totals.DiskUsage, options.SizeText)).Append(" Apparent size: ");
         text.AppendFooterNumber(theme, DiskSizeText.Format(browser.Totals.ApparentSize, options.SizeText)).Append(" Items: ");

@@ -24,6 +24,8 @@ As measured from gdu:
 - **The first failure stops the rest.** Those deleted before it leave the listing, the totals and the marks. The one that
   failed and those never reached stay listed and marked, and the first row is selected. When the first one fails,
   nothing changes.
+- **The footer counts the marks first**, in the bar's own colours with `--no-color` too, and the blue of a marked row goes on to one column past
+  the longest row (BL-765). An ignored row has no blue, and the selected row's colour covers it.
 - `p` keeps the paths and unmarks the items; pressing it again adds more, also the same path twice. Marks alone print nothing.
 - **`SideEffectGate` is asked before every single entry** is deleted or truncated, not once for the action (ADR-0213). A refusal is an
   ordinary failure, so it is shown, and stops the rest.
@@ -35,7 +37,6 @@ As measured from gdu:
 - `D` acts on marked items once it is ported (BL-537).
 - A rescan (`r`, ADR-0315) unmarks everything. gdu keeps its marks on the items of the old listing: its footer still counts them, no
   row shows them, and `d` then does nothing at all (measured). Snip leaves no mark on an item that is no longer listed.
-- The footer's count of marked items and the blue after the end of a marked row's text are not drawn yet: BL-765.
 
 ## Consequences
 

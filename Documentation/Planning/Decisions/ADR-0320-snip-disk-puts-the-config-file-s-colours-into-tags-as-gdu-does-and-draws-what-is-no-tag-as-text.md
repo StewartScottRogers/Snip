@@ -36,7 +36,6 @@ As measured from gdu:
 - An export whose sizes add up to nothing, though one is above nothing, ends gdu's listing. Snip shows `+Inf%` and a full row.
 - A line feed in a sort name or footer colour ends gdu's footer there; Snip drops it as it does every control character.
 - Of a tag's attributes only bold is drawn; underlining, blinking and links are not.
-- The footer's count of marked items and the marked colour after the end of a row's text: BL-765.
 
 ## Consequences
 

@@ -19,7 +19,7 @@ public sealed class MarkActionTests
                 "e       0 B           ▏  /empty",
             ],
             driver.Rows()[1..6]);
-        Assert.StartsWith(" Total disk usage: 74.2 KiB", driver.Rows()[^1]);
+        Assert.StartsWith(" Selected items: 2 Total disk usage: 74.2 KiB", driver.Rows()[^1]);
         Assert.AreEqual("empty", driver.Session.Browser.SelectedItem!.Name);
     }
 

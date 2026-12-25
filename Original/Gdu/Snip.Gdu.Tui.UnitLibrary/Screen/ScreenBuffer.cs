@@ -63,11 +63,18 @@ internal sealed class ScreenBuffer
     /// <summary>Changes the style of every cell in a rectangle, keeping its text.</summary>
     /// <param name="area">The rectangle.</param>
     /// <param name="style">The style.</param>
-    public void Restyle(ScreenArea area, CellStyle style) => ForEach(area, (row, column) =>
+    public void Restyle(ScreenArea area, CellStyle style) => Restyle(area, _ => style);
+
+    /// <summary>Changes the background of every cell in a rectangle, keeping its text and the rest of its style.</summary>
+    /// <param name="area">The rectangle.</param>
+    /// <param name="background">The background.</param>
+    public void ChangeBackground(ScreenArea area, TerminalColour background) => Restyle(area, style => style with { Background = background });
+
+    private void Restyle(ScreenArea area, Func<CellStyle, CellStyle> change) => ForEach(area, (row, column) =>
     {
         if (Contains(row, column))
         {
-            Set(row, column, this[row, column] with { Style = style });
+            Set(row, column, this[row, column] with { Style = change(this[row, column].Style) });
         }
     });
 

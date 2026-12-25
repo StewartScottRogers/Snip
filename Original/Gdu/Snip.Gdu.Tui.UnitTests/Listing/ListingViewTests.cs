@@ -113,6 +113,45 @@ public sealed class ListingViewTests
     public void Draw_AnIgnoredDirectoryAmongRoots_KeepsItsPath() =>
         Assert.AreEqual("    5.9 KiB           ▏/a", SessionDriver.Showing(null, "/work/t").Type("jI").Rows()[3]);
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Draw_MarkedItems_AreCountedInTheBarsOwnColours(bool useColours)
+    {
+        SessionDriver driver = SessionDriver.Showing(new GduTuiOptions { UseColours = useColours }, "/work/t").Type("  ");
+
+        ScreenBuffer screen = driver.Session.Draw(110, 10);
+
+        Assert.StartsWith(" Selected items: 2 Total disk usage: 74.2 KiB Apparent size:", SessionDriver.Rows(screen)[9]);
+        TerminalColour bar = TerminalColour.Rgb(0x2479D0);
+        TerminalColour white = TerminalColour.Palette(15);
+        TerminalColour black = TerminalColour.Palette(0);
+        CellStyle own = new(TerminalColour.Rgb(0), bar);
+        CellStyle text = useColours ? own : new(black, white);
+        Assert.AreEqual(own, screen[9, 1].Style);
+        Assert.AreEqual(useColours ? new CellStyle(TerminalColour.Rgb(0xFFFFFF), bar, IsBold: true) : text with { IsBold = true }, screen[9, 17].Style);
+        Assert.AreEqual(text, screen[9, 19].Style);
+    }
+
+    /// <summary>The blue of a marked row goes on to one column past the longest row; an ignored one has none.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Draw_MarkedRow_IsBlueToOneColumnPastTheLongestRow(bool useColours)
+    {
+        SessionDriver driver = SessionDriver.Showing(new GduTuiOptions { UseColours = useColours }, "/work/t").Type("    kkI");
+
+        ScreenBuffer screen = driver.Session.Draw(110, 10);
+
+        // Rows 2 to 5: marked, marked and ignored, marked and selected, marked.
+        int width = SessionDriver.Rows(screen)[2..6].Max(row => row.Length);
+        TerminalColour blue = TerminalColour.Palette(12);
+        TerminalColour selected = useColours ? TerminalColour.Palette(2) : TerminalColour.Palette(8);
+        Assert.AreEqual(new CellStyle(TerminalColour.Palette(15), blue), screen[2, 0].Style);
+        Assert.AreSequenceEqual([blue, default, selected, blue], Enumerable.Range(2, 4).Select(row => screen[row, width].Style.Background));
+        Assert.AreSequenceEqual([default, default, default, default], Enumerable.Range(2, 4).Select(row => screen[row, width + 1].Style));
+    }
+
     // As gdu 6.0.0 drew it in a pseudo-terminal of that many columns, each row as long as the screen is wide.
     [TestMethod]
     [DataRow(60, true)]
