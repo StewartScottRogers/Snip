@@ -32,3 +32,4 @@ config file, which is read first.
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: a89aa0f6 db405df1.
