@@ -8,7 +8,7 @@ depends-on: [BL-747]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-25
 ---
 # BL-955 — Find the rows a SQL UPDATE, DELETE or SELECT names by key without scanning the table in Snip.Csvkit.Sql
 
@@ -42,3 +42,4 @@ Found by BL-747 (ADR-0429). Every UPDATE, DELETE and SELECT evaluates WHERE for 
 - 2026-12-25: Lookup by rowid and unique key in place for UPDATE, DELETE and SELECT from one table. Release builds, best of 5 on a busy computer: the case
   above took 5.6 s before and 2.5 s after, most of what is left being the join of 1,048,576 pairs that feeds its INSERT; with the same rows fed without that
   join, 3.1 s before and 1.3 s after, of which 0.6 s to 1.0 s is start-up and filling the table.
+- 2026-12-25: Doing -> Done. UPDATE, DELETE and SELECT find rows by key; the trigger's WHERE no longer runs for every row
