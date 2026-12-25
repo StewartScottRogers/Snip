@@ -216,7 +216,7 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
 
             AnonymousPipeServerStream writer = new(PipeDirection.Out);
             AnonymousPipeClientStream reader = new(PipeDirection.In, writer.ClientSafePipeHandle);
-            Task reading = request.StandardOutputReader!(reader, cancellationToken);
+            Task reading = ReadThenCloseAsync(request.StandardOutputReader!, reader, cancellationToken);
             return new OutputSink(writer, writer, reader, reading);
         }
 
@@ -226,11 +226,7 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
             int count;
             while ((count = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
-                lock (gate)
-                {
-                    target.Write(buffer, 0, count);
-                    target.Flush();
-                }
+                Write(buffer.AsSpan(0, count));
             }
         }
 
@@ -240,6 +236,35 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         {
             pipeWriter?.Dispose();
             pipeReader?.Dispose();
+        }
+
+        // Closing the pipe as soon as nobody reads it keeps a write to it from waiting for ever once it is full.
+        private static async Task ReadThenCloseAsync(Func<Stream, CancellationToken, Task> read, AnonymousPipeClientStream reader, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await read(reader, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                await reader.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        private void Write(ReadOnlySpan<byte> bytes)
+        {
+            lock (gate)
+            {
+                try
+                {
+                    target.Write(bytes);
+                    target.Flush();
+                }
+                catch (IOException) when (pipeWriter is not null)
+                {
+                    // The reader has returned: the rest is dropped, and the command runs on until it ends or is cancelled.
+                }
+            }
         }
     }
 }

@@ -31,9 +31,11 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
 - On Linux and macOS a request with `NewProcessGroup` is started by `UnixProcessSpawner` (`posix_spawn`) and leads its own group;
   cancelling kills the group while the child is unreaped, and never after (`UnixProcessGroup`, ADR-0302). A request without it, and
   every child on Windows, is a `ProcessTreeChild`.
+- `StandardOutputReader` may return or fail before the command ends: what the command prints after that is dropped, and only cancelling
+  ends the command.
 - `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner`, `TerminalStreams`,
   `ProcessGroupChild`, `ProcessTreeChild`, `UnixProcessSpawner` and `LibcProcessCalls` are excluded from coverage;
-  `Snip.Fzf.Process.IntegrationTests` runs all but `TerminalStreams` on Linux and macOS.
+  `Snip.Fzf.Process.IntegrationTests` runs all but `TerminalStreams` on Linux and macOS, and streamed output on Windows too.
 
 ## Known differences from fzf (BCL limits)
 
