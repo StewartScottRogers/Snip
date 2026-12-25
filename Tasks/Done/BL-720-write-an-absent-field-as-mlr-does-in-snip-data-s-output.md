@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Miller/Snip.Miller.Formats.UnitLibrary, Original/Miller/Snip.Miller.Formats.UnitTests]
+touches: [Original/Miller, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerAbsentFieldDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-24
 ---
 # BL-720 — Write an absent field as mlr does in snip data's output
 
@@ -25,8 +25,8 @@ Found by BL-617. Interpolating a percentile between two maps or arrays gives abs
 
 ## Acceptance criteria
 
-- [ ] A differential test runs both verbs above with DKVP, XTAB, CSV and JSON output, and matches mlr 6.24.0.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Formats.UnitLibrary passes every gate.
+- [x] A differential test runs both verbs above with DKVP, XTAB, CSV and JSON output, and matches mlr 6.24.0.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Formats.UnitLibrary passes every gate.
 
 ## Notes
 
@@ -34,9 +34,12 @@ Found by BL-617. Interpolating a percentile between two maps or arrays gives abs
 
 - 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: the JSON output is not valid JSON, with exit code 0. A missing field in an array is enough: `$c=[$a,$nosuch,$b]` in `put` with `--icsv --ojson` gives `"c": [1, , 2]`, where mlr stops with exit code 1.
 
+- 2026-12-24: `touches` widened: mlr stops wherever it needs the text of a map or array with an absent, which verbs and functions ask of `Snip.Miller.Records`, and `Snip.Miller.UnitLibrary` decides what is kept (ADR-0428).
+
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 7cd2ad1d 960668a0.
+- 2026-12-24: Doing -> Done. snip data writes an absent value as mlr 6.24.0 does, or stops with its error and exit code (ADR-0428)
