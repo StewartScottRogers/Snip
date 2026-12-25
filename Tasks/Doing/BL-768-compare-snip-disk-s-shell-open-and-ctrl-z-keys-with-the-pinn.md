@@ -32,3 +32,4 @@ BL-541 ported these keys (ADR-0312) and compared them by hand in a Linux contain
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 3c53fb43 e8e354e8 d9e80f0d 84990fa1.
