@@ -37,3 +37,4 @@ on a directory `dir` holding the files `1` and `2`, the links `broken`, `fl` (to
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: a0866b30 6793d93e.
