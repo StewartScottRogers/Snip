@@ -8,7 +8,7 @@ depends-on: [BL-946]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlRowWriter.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlUniqueConstraint.cs, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Reading/SqliteSessionLoaderTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions/ADR-0172-snip-csvkit-sqlite-reads-a-database-file-whole-or-refuses-it.md, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlColumnsRead.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlIndexKeys.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlCheckRule.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlUniqueIndex.cs, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Reading/SqliteWithoutRowIdTests.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/README.md]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-951 — Keep an UPDATE OR REPLACE from giving a NULL it does not set its DEFAULT and deleting another row in Snip.Csvkit.Sql
 
@@ -24,10 +24,10 @@ Found by BL-946 (ADR-0172). Lost data, without a message: a database file with `
 
 ## Acceptance criteria
 
-- [ ] A unit test on such a file pins that UPDATE OR REPLACE, and UPDATE under a column's own NOT NULL ON CONFLICT REPLACE, of another column leave the NULL and every other row as they were.
-- [ ] A unit test pins that an UPDATE that sets the column to NULL still gets the DEFAULT under REPLACE and still fails without it.
-- [ ] ADR-0172 and `KnownDifferences.txt` say what still differs.
-- [ ] `Snip.Csvkit.Sql.UnitLibrary` meets the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+- [x] A unit test on such a file pins that UPDATE OR REPLACE, and UPDATE under a column's own NOT NULL ON CONFLICT REPLACE, of another column leave the NULL and every other row as they were.
+- [x] A unit test pins that an UPDATE that sets the column to NULL still gets the DEFAULT under REPLACE and still fails without it.
+- [x] ADR-0172 and `KnownDifferences.txt` say what still differs.
+- [x] `Snip.Csvkit.Sql.UnitLibrary` meets the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30.
 
 ## Notes
 
@@ -41,3 +41,4 @@ Found by BL-946 (ADR-0172). Lost data, without a message: a database file with `
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 4b14ec7f 16754be8 dd05ce24 01c39457.
+- 2026-12-24: Doing -> Done. An UPDATE is held only to the NOT NULL, CHECK and UNIQUE constraints of what it sets, so a NULL it does not set stays and no other row is deleted, also in the saved file. Quality gates pass; all 11 affected test projects pass.
