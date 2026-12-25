@@ -33,6 +33,9 @@ the expression before every other rewriter, so what those write must keep these 
 .NET's `\w` and `\b` leave out some word characters. Text that holds one (`OtherWordCharacters`) has an expression of its own, by `WordRewriter`, in which `\b` is a
 look-around, so that `CompiledPattern` simulates it when backtracking takes too long (ADR-0435). All other text keeps .NET's `\w` and speed.
 
+.NET's engine that backtracks gives back no character of `[^a-z]+` before `\b`, nor of `\W+`, `\D+` and `-+` before `\B`: `BoundaryRepetitionRewriter` writes such
+classes another way for that engine only (ADR-0441).
+
 `Simulation/` finds the matches of a default-engine expression that repeats what can match no text, such as `(?:a|)+`, which .NET matches
 otherwise than rg or fails on (ADR-0385). It reads the expression .NET would compile, through `PatternAtomReader`, so a new construct
 in the expressions must be read there too.

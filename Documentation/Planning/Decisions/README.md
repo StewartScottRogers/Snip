@@ -353,6 +353,7 @@ as one line.
 | [0426](ADR-0426-snip-view-copies-the-bytes-of-its-input-to-an-output-that-has-bytes.md) | snip view copies the bytes of its input to an output that has bytes, and gives text to one that has none | Accepted | 2026-12-24 |
 | [0432](ADR-0432-snip-view-reads-standard-input-as-it-arrives-and-stops-waiting-when-it-is-cancelled.md) | snip view reads standard input as it arrives, as bat does, and stops waiting for it when the run is cancelled | Accepted | 2026-12-24 |
 | [0435](ADR-0435-snip-writes-word-classes-with-the-characters-rust-counts.md) | snip search and snip find write word classes with the characters that Rust's regex crate counts, search only for text that has them | Accepted | 2026-12-24 |
+| [0441](ADR-0441-snip-search-writes-some-repetitions-before-a-word-boundary-another-way.md) | snip search writes some repetitions before a word boundary another way for .NET's engine that backtracks | Accepted | 2026-12-25 |
 | [0431](ADR-0431-snip-search-puts-one-surrogate-in-the-place-of-a-character-past-u-ffff.md) | snip search puts one surrogate in the place of a character past U+FFFF, in the text and the expression | Accepted | 2026-12-24 |
 | [0428](ADR-0428-snip-data-stops-where-a-map-or-array-with-an-absent-value-needs-a-text.md) | snip data stops where a map or array with an absent value needs a text | Accepted | 2026-12-24 |
 | [0433](ADR-0433-snip-view-expands-wildcards-on-windows-as-bat-does-but-never-into-an-option.md) | snip view expands wildcards on Windows as bat does, but never into an option | Accepted | 2026-12-24 |
