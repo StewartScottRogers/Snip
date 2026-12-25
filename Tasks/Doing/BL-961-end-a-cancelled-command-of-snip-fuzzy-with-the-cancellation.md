@@ -36,3 +36,4 @@ The job stays green with a failed test, but a merge to `master` needs a log with
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: efc86e31 94166bb3 52b031e1 f754234f.
