@@ -37,6 +37,8 @@ internal sealed class GduTestMachine
 
     public bool OutputIsTerminal { get; set; }
 
+    public bool ErrorIsTerminal { get; set; }
+
     /// <summary>How many times the command asked a Windows console to act on escapes.</summary>
     public int ConsoleEscapesEnabled { get; private set; }
 
@@ -71,6 +73,7 @@ internal sealed class GduTestMachine
         MountedDisks = MountedDisks,
         NewSharedUsageMeter = NewSharedUsageMeter,
         KeepArgumentBytes = KeepArgumentBytes,
+        ErrorIsTerminal = _ => ErrorIsTerminal,
         EnableConsoleEscapes = () => ConsoleEscapesEnabled++,
     };
 

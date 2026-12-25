@@ -1,3 +1,5 @@
+using Snip.Command.Abstractions;
+
 namespace Snip.Gdu;
 
 [TestClass]
@@ -11,6 +13,15 @@ public sealed class GduEnvironmentTests
         Assert.IsTrue(GduEnvironment.IsTerminal(console, console, consoleIsRedirected: false));
         Assert.IsFalse(GduEnvironment.IsTerminal(console, console, consoleIsRedirected: true));
         Assert.IsFalse(GduEnvironment.IsTerminal(TextWriter.Null, console, consoleIsRedirected: false));
+    }
+
+    [TestMethod]
+    public void ErrorIsTerminal_NotTheConsolesOwnError_IsFalse()
+    {
+        using StringWriter error = new();
+        SnipInvocation invocation = new([], TextReader.Null, TextWriter.Null, error, CancellationToken.None);
+
+        Assert.IsFalse(GduEnvironment.ForThisMachine().ErrorIsTerminal(invocation));
     }
 
     [TestMethod]

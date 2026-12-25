@@ -11,13 +11,14 @@ internal static class GduExit
     /// <summary>Every error gdu reports.</summary>
     public const int Error = 1;
 
-    /// <summary>Prints <c>Error: <paramref name="message"/></c> on standard error.</summary>
+    /// <summary>Prints <c>Error: </c> and the message on standard error.</summary>
+    /// <param name="environment">The machine.</param>
     /// <param name="invocation">The run's streams.</param>
-    /// <param name="message">gdu's message.</param>
+    /// <param name="lines">The lines of gdu's message, nearly always one. A line feed within one belongs to a path it quotes.</param>
     /// <returns><see cref="Error"/>.</returns>
-    public static int Failure(SnipInvocation invocation, string message)
+    public static int Failure(GduEnvironment environment, SnipInvocation invocation, params IReadOnlyList<string> lines)
     {
-        invocation.Error.Write($"Error: {message}\n");
+        environment.WriteErrorLines(invocation, [$"Error: {lines[0]}", .. lines.Skip(1)]);
         return Error;
     }
 }

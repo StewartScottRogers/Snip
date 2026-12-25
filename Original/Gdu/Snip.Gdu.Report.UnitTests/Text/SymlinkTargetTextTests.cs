@@ -19,7 +19,7 @@ public sealed class SymlinkTargetTextTests
     {
         DiskFile link = Link("up", "../real.txt");
 
-        string name = SymlinkTargetText.Format(link, "up", showSymlinkTarget: true, static text => "<" + text + ">");
+        string name = SymlinkTargetText.Format(link, "up", new TextListingOptions { ShowSymlinkTarget = true }, static text => "<" + text + ">");
 
         Assert.AreEqual("<up> -> ../real.txt", name);
     }
@@ -27,7 +27,7 @@ public sealed class SymlinkTargetTextTests
     [TestMethod]
     public void Format_OptionOff_PrintsTheNameAlone()
     {
-        string name = SymlinkTargetText.Format(Link("up", "../real.txt"), "up", showSymlinkTarget: false, static text => "<" + text + ">");
+        string name = SymlinkTargetText.Format(Link("up", "../real.txt"), "up", new TextListingOptions(), static text => "<" + text + ">");
 
         Assert.AreEqual("up", name);
     }
@@ -35,7 +35,7 @@ public sealed class SymlinkTargetTextTests
     [TestMethod]
     public void Format_FileWithoutTarget_PrintsTheNameAlone()
     {
-        string name = SymlinkTargetText.Format(Link("real.txt", string.Empty), "real.txt", showSymlinkTarget: true, static text => "<" + text + ">");
+        string name = SymlinkTargetText.Format(Link("real.txt", string.Empty), "real.txt", new TextListingOptions { ShowSymlinkTarget = true }, static text => "<" + text + ">");
 
         Assert.AreEqual("real.txt", name);
     }
@@ -45,7 +45,7 @@ public sealed class SymlinkTargetTextTests
     {
         DiskItem directory = (await new DirectoryScanner(new InMemoryScanTree().AddDirectory("/work/v"), IncludeEverythingScanFilter.Instance, new ScanOptions()).ScanAsync(["v"], CancellationToken.None)).Root!;
 
-        string name = SymlinkTargetText.Format(directory, "/v", showSymlinkTarget: true, static text => "<" + text + ">");
+        string name = SymlinkTargetText.Format(directory, "/v", new TextListingOptions { ShowSymlinkTarget = true }, static text => "<" + text + ">");
 
         Assert.AreEqual("/v", name);
     }
@@ -53,8 +53,9 @@ public sealed class SymlinkTargetTextTests
     [TestMethod]
     public void Format_NullArgument_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => SymlinkTargetText.Format(null!, "up", true, static text => text));
-        Assert.ThrowsExactly<ArgumentNullException>(() => SymlinkTargetText.Format(Link("up", "x"), "up", true, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => SymlinkTargetText.Format(null!, "up", new TextListingOptions(), static text => text));
+        Assert.ThrowsExactly<ArgumentNullException>(() => SymlinkTargetText.Format(Link("up", "x"), "up", null!, static text => text));
+        Assert.ThrowsExactly<ArgumentNullException>(() => SymlinkTargetText.Format(Link("up", "x"), "up", new TextListingOptions(), null!));
     }
 
     [TestMethod]

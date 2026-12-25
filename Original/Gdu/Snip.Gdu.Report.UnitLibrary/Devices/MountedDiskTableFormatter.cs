@@ -22,7 +22,7 @@ public static class MountedDiskTableFormatter
 
     /// <summary>Formats the disks in the order given.</summary>
     /// <param name="disks">The disks.</param>
-    /// <param name="options">How each size is shown.</param>
+    /// <param name="options">How each size and name is shown.</param>
     /// <param name="colours">How sizes and percentages are painted at a terminal, or <see langword="null"/> for the table gdu prints to a pipe.</param>
     /// <returns>The table's text, each line ending in <c>\n</c>.</returns>
     public static string Format(IReadOnlyList<MountedDisk> disks, TextListingOptions options, BoldColourText? colours = null)
@@ -30,11 +30,13 @@ public static class MountedDiskTableFormatter
         ArgumentNullException.ThrowIfNull(disks);
         ArgumentNullException.ThrowIfNull(options);
 
+        string[] devices = [.. disks.Select(disk => options.Shown(disk.Device))];
+
         // gdu measures a name in bytes and pads it in characters, so a name beyond ASCII widens the column.
-        int deviceWidth = disks.Select(disk => Encoding.UTF8.GetByteCount(disk.Device)).Append(LeastDeviceWidth).Max();
+        int deviceWidth = devices.Select(Encoding.UTF8.GetByteCount).Append(LeastDeviceWidth).Max();
         StringBuilder text = new();
         AppendLine(text, deviceWidth, SizeWidth, PercentWidth, ["Device", "Size", "Used", "Free", "Used%", "Mount point"]);
-        foreach (MountedDisk disk in disks)
+        foreach ((MountedDisk disk, string device) in disks.Zip(devices))
         {
             DiskCapacity capacity = disk.Capacity;
             AppendLine(
@@ -43,12 +45,12 @@ public static class MountedDiskTableFormatter
                 colours is null ? SizeWidth : PaintedSizeWidth,
                 colours is null ? PercentWidth : PaintedPercentWidth,
                 [
-                    disk.Device,
+                    device,
                     SizeOf(capacity.Size, options, colours),
                     SizeOf(capacity.Used, options, colours),
                     SizeOf(capacity.Free, options, colours),
                     colours is null ? UsedPercent(capacity) : colours.Red(UsedPercent(capacity)),
-                    disk.MountPoint,
+                    options.Shown(disk.MountPoint),
                 ]);
         }
 

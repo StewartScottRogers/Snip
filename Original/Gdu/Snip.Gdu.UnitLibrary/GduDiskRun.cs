@@ -50,7 +50,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         GduCommandLineResult parsed = GduCommandLine.Parse(arguments, environment.ConfigFiles);
         if (parsed.Options is not GduOptions options)
         {
-            return GduExit.Failure(invocation, parsed.Error!);
+            return GduExit.Failure(environment, invocation, parsed.Error!);
         }
 
         options = WithPathsByTheirBytes(options, arguments);
@@ -69,7 +69,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             options = WithConfigFileNamed(options);
             if (GduConfigWriter.Write(options.ConfigFile, parsed.FormatConfigFile(options), Windows) is string failure)
             {
-                return GduExit.Failure(invocation, failure);
+                return GduExit.Failure(environment, invocation, failure);
             }
         }
 
@@ -108,15 +108,12 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         using GduLogFile? opened = GduLogFile.Open(options, environment, invocation, out string? error);
         if (opened is null)
         {
-            return GduExit.Failure(invocation, "opening log file: " + error);
+            return GduExit.Failure(environment, invocation, "opening log file: " + error);
         }
 
         log = opened;
         log.ConfigFilesRead(parsed);
-        foreach (string message in parsed.ConfigMessages)
-        {
-            invocation.Error.Write(message + "\n");
-        }
+        environment.WriteErrorLines(invocation, parsed.ConfigMessages);
 
         return RunConfigured(options);
     }
@@ -139,13 +136,13 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
         catch (AbsolutePathException failure)
         {
-            return GduExit.Failure(invocation, failure.Message);
+            return GduExit.Failure(environment, invocation, failure.Message);
         }
 
         string? error = NestedRootError(roots) ?? ValidationError(options, roots.Count);
         if (error is not null)
         {
-            return GduExit.Failure(invocation, error);
+            return GduExit.Failure(environment, invocation, error);
         }
 
         if (GduRefusedOptions.BeforeTheScan(options) is string refused)
@@ -184,7 +181,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     {
         if (!JsonExportAttributes.TryParse(options.OutputAttrs, out JsonExportAttributes? attributes, out string? error))
         {
-            return GduExit.Failure(invocation, error!);
+            return GduExit.Failure(environment, invocation, error!);
         }
 
         IReadOnlyList<string> mountPoints = log.MountPointsIgnored(roots);
@@ -195,13 +192,13 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
         catch (ScanFilterException failure)
         {
-            return GduExit.Failure(invocation, failure.Message);
+            return GduExit.Failure(environment, invocation, failure.Message);
         }
 
         log.SettingsResolved(new GduRunFacts(inTerminalUi, environment.OutputIsTerminal(invocation), filters.IgnoresByPattern, mountPoints));
         if (PrepareDatabase(options, out ScanDatabase? database) is string refusal)
         {
-            return GduExit.Failure(invocation, refusal);
+            return GduExit.Failure(environment, invocation, refusal);
         }
 
         GduTuiRun? terminalUi = inTerminalUi ? NewTerminalUi(options, filters, database, roots) : null;
@@ -298,7 +295,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         MountedDiskList mounted = environment.MountedDisks.Read(invocation.Cancellation);
         return mounted.Error is null
             ? Print(MountedDiskTableFormatter.Format(mounted.Disks, TextOptions(options), GduTerminalColours.Choose(options, environment, invocation)))
-            : GduExit.Failure(invocation, "loading mount points: " + mounted.Error);
+            : GduExit.Failure(environment, invocation, "loading mount points: " + mounted.Error);
     }
 
     private int Import(GduOptions options, GduTuiRun? terminalUi)
@@ -309,7 +306,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return terminalUi.Browse(imported);
         }
 
-        return imported.Root is null ? GduExit.Failure(invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
+        return imported.Root is null ? GduExit.Failure(environment, invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
     }
 
     private JsonImportOutcome ReadExport(string inputFile) =>
@@ -324,46 +321,46 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
         GduOutputFile file = environment.NewOutputFile(options.OutputFile);
         return file.CheckWritable() is string error
-            ? GduExit.Failure(invocation, error)
+            ? GduExit.Failure(environment, invocation, error)
             : ExportThrough(export => WriteExport(file, export, options, database), options, attributes, analysis, root);
     }
 
-    private string? PrintExport(string export)
+    private IReadOnlyList<string>? PrintExport(string export)
     {
         invocation.Output.Write(export);
         return null;
     }
 
-    // What writes the export gives the error that stopped it, or null.
-    private int ExportThrough(Func<string, string?> write, GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
+    // What writes the export gives the lines of the error that stopped it, or null.
+    private int ExportThrough(Func<string, IReadOnlyList<string>?> write, GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
     {
         log.AnalysisStarts([root]);
         string fileRefusal = $"scanning dir: exporting a file is not supported: {root}";
         if (ScansPipeSocketOrDevice(options, root))
         {
-            return GduExit.Failure(invocation, fileRefusal);
+            return GduExit.Failure(environment, invocation, fileRefusal);
         }
 
         ScanOutcome outcome = progress is null || options.ReadFromStorage ? analysis() : progress.ScanForExport(analysis);
         if (outcome.Root is not DiskDirectory directory)
         {
-            return GduExit.Failure(invocation, outcome.Error ?? fileRefusal);
+            return GduExit.Failure(environment, invocation, outcome.Error ?? fileRefusal);
         }
 
         return WriteShowingProgress(() => write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock)));
     }
 
-    private int WriteShowingProgress(Func<string?> write) =>
-        (progress is null ? write() : progress.WriteExport(write)) is string error ? GduExit.Failure(invocation, error) : GduExit.Success;
+    private int WriteShowingProgress(Func<IReadOnlyList<string>?> write) =>
+        (progress is null ? write() : progress.WriteExport(write)) is { } error ? GduExit.Failure(environment, invocation, error) : GduExit.Success;
 
     // A scan takes it for a directory that cannot be read, and such a directory is exported.
     private bool ScansPipeSocketOrDevice(GduOptions options, string root) =>
         !options.ReadFromStorage && ScanRoots.FollowedEntry(root, environment.ScanFiles) is { IsPipeSocketOrDevice: true };
 
-    private static string? WriteExport(GduOutputFile file, string export, GduOptions options, ScanDatabase? database)
+    private static IReadOnlyList<string>? WriteExport(GduOutputFile file, string export, GduOptions options, ScanDatabase? database)
     {
         using IDisposable? heldDatabase = database?.HoldOpen();
-        return file.Write(export) is string error ? (options.ReadFromStorage ? "reading stored analysis: " : "scanning dir: ") + error : null;
+        return file.Write(export) is { } error ? [(options.ReadFromStorage ? "reading stored analysis: " : "scanning dir: ") + error[0], .. error.Skip(1)] : null;
     }
 
     private int List(GduOptions options, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
@@ -379,13 +376,10 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         ScanOutcome outcome = ShowsScanForListing(options, roots) ? progress!.ScanForListing(analysis) : analysis();
         if (outcome.Error is not null)
         {
-            return GduExit.Failure(invocation, outcome.Error);
+            return GduExit.Failure(environment, invocation, outcome.Error);
         }
 
-        foreach (string warning in outcome.Warnings)
-        {
-            invocation.Error.Write(warning + "\n");
-        }
+        environment.WriteErrorLines(invocation, outcome.Warnings);
 
         return PrintListing(outcome.Root!, options);
     }
@@ -465,6 +459,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             NoPrefix = options.NoPrefix,
             UseSIPrefix = options.Si,
             FixedUnit = options.ShowInKib ? FixedSizeUnit.Kilo : FixedSizeUnit.None,
+            ShowControlsAsText = environment.OutputIsTerminal(invocation),
         };
         return BlockSizeSetting.ApplyFromEnvironment(commandLineText, environment.ReadVariable);
     }

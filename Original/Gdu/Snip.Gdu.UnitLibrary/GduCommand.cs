@@ -45,7 +45,7 @@ public sealed class GduCommand : ISnipCommand
             GduCommandKind.Root => new GduDiskRun(this, environment, invocation).Run(target.Arguments),
             GduCommandKind.DynamicCompletion or GduCommandKind.DynamicCompletionWithoutDescriptions =>
                 GduDynamicCompletion.Run(target, invocation, environment),
-            _ => GduSubcommandRun.Run(target, invocation, environment.ProcessorCount),
+            _ => GduSubcommandRun.Run(target, invocation, environment),
         };
     }
 }

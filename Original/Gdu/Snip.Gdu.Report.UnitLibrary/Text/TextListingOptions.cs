@@ -26,4 +26,11 @@ public sealed record TextListingOptions
 
     /// <summary>Gets the text after a block count: the unit when <c>BLOCK_SIZE</c> named a unit without a number (<c>kB</c>), empty otherwise.</summary>
     public string BlockSuffix { get; init; } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the control characters of a name are written as text, as for a terminal (ADR-0415), rather than as they are.</summary>
+    public bool ShowControlsAsText { get; init; }
+
+    /// <summary>Gives a name, path or link target as a line shows it.</summary>
+    /// <param name="name">The name.</param>
+    internal string Shown(string name) => ShowControlsAsText ? ControlCharacterText.Format(name) : name;
 }

@@ -41,7 +41,7 @@ internal sealed class GduTuiRun(
         // gdu checks the roots before it takes the terminal.
         if (ScanRoots.Resolve(paths, environment.ScanFiles).Error is string error)
         {
-            return GduExit.Failure(invocation, error);
+            return GduExit.Failure(environment, invocation, error);
         }
 
         return Show(ui => ui.Scan(newScan(roots), invocation.Cancellation));
@@ -55,7 +55,7 @@ internal sealed class GduTuiRun(
         string? error = imported.ErrorMessage;
         if (error is not null && error.StartsWith(OpenFailurePrefix, StringComparison.Ordinal))
         {
-            return GduExit.Failure(invocation, error);
+            return GduExit.Failure(environment, invocation, error);
         }
 
         string? shown = error is null ? null : "Error reading file: " + error.Replace(ReadFailurePrefix, string.Empty, StringComparison.Ordinal);
@@ -66,7 +66,7 @@ internal sealed class GduTuiRun(
     /// <param name="stored">What reading the database gave.</param>
     /// <returns>gdu's exit code.</returns>
     public int BrowseStored(ScanOutcome stored) => stored.Root is null
-        ? GduExit.Failure(invocation, stored.Error!)
+        ? GduExit.Failure(environment, invocation, stored.Error!)
         : Show(ui => ui.Browse(new TreeLoadResult(stored.Root, null) { IsOfEarlierRun = true }, invocation.Cancellation));
 
     /// <summary>
@@ -79,7 +79,7 @@ internal sealed class GduTuiRun(
         MountedDiskList mounted = environment.MountedDisks.Read(invocation.Cancellation);
         return mounted.Error is null
             ? Show(ui => ui.ShowDisks(mounted.Disks, invocation.Cancellation))
-            : GduExit.Failure(invocation, "loading mount points: " + mounted.Error);
+            : GduExit.Failure(environment, invocation, "loading mount points: " + mounted.Error);
     }
 
     /// <summary>What the UI is told of the command line, the environment and the scan.</summary>
@@ -162,7 +162,7 @@ internal sealed class GduTuiRun(
     {
         if (outcome.Error is not null)
         {
-            return GduExit.Failure(invocation, "error creating screen: " + outcome.Error);
+            return GduExit.Failure(environment, invocation, "error creating screen: " + outcome.Error);
         }
 
         if (outcome.ClearsProgressIndicator)

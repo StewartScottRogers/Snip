@@ -18,17 +18,17 @@ internal sealed class GduConfigApplier(GduOptions initial)
     /// <summary>The keys gdu does not know, as <c>key (line N)</c>.</summary>
     public IReadOnlyList<string> UnknownKeys => unknownKeys;
 
-    /// <summary>Applies the config file text, giving the document it holds; returns yaml.v3's error text, else null.</summary>
-    public string? Apply(string text, out GduYamlNode? root)
+    /// <summary>Applies the config file text, giving the document it holds; returns the lines of yaml.v3's error text, else null.</summary>
+    public IReadOnlyList<string>? Apply(string text, out GduYamlNode? root)
     {
         root = GduYamlReader.Read(text, out string? syntaxError);
         if (syntaxError is not null)
         {
-            return syntaxError;
+            return [syntaxError];
         }
 
         ApplyRoot(root);
-        return typeErrors.Count == 0 ? null : "yaml: unmarshal errors:\n  " + string.Join("\n  ", typeErrors);
+        return typeErrors.Count == 0 ? null : ["yaml: unmarshal errors:", .. typeErrors.Select(error => "  " + error)];
     }
 
     private void ApplyRoot(GduYamlNode? root)

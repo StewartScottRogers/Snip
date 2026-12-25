@@ -2,6 +2,7 @@ using Snip.Command.Abstractions;
 using Snip.Gdu.Options;
 using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
+using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.ExclusiveUsage;
 using Snip.Gdu.Tui;
@@ -47,6 +48,10 @@ internal sealed record GduEnvironment(
     /// <summary>Makes a Windows console on standard output act on escape sequences; does nothing elsewhere.</summary>
     public Action EnableConsoleEscapes { get; init; } = WindowsConsoleEscapes.Enable;
 
+    /// <summary>Whether a run's standard error is an interactive terminal, whatever its standard output is.</summary>
+    public Func<SnipInvocation, bool> ErrorIsTerminal { get; init; } =
+        invocation => IsTerminal(invocation.Error, Console.Error, Console.IsErrorRedirected);
+
     /// <summary>The real machine this process runs on.</summary>
     public static GduEnvironment ForThisMachine()
     {
@@ -66,10 +71,22 @@ internal sealed record GduEnvironment(
             TuiMachine.ForThisMachine());
     }
 
-    /// <summary>Whether <paramref name="output"/> is the console's own standard output and that is not redirected.</summary>
-    /// <param name="output">The run's standard output.</param>
-    /// <param name="consoleOutput">The process's console output.</param>
-    /// <param name="consoleIsRedirected">Whether the process's standard output is redirected.</param>
+    /// <summary>Writes lines to standard error; when that is a terminal, the control characters within each are written as text (ADR-0415).</summary>
+    /// <param name="invocation">The run's streams.</param>
+    /// <param name="lines">The lines, without the line feed that ends each.</param>
+    internal void WriteErrorLines(SnipInvocation invocation, IReadOnlyList<string> lines)
+    {
+        bool isTerminal = ErrorIsTerminal(invocation);
+        foreach (string line in lines)
+        {
+            invocation.Error.Write((isTerminal ? ControlCharacterText.Format(line) : line) + "\n");
+        }
+    }
+
+    /// <summary>Whether <paramref name="output"/> is the console's own standard output, or error, and that is not redirected.</summary>
+    /// <param name="output">The run's standard output or error.</param>
+    /// <param name="consoleOutput">The process's console writer for that stream.</param>
+    /// <param name="consoleIsRedirected">Whether the process's stream is redirected.</param>
     internal static bool IsTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected) =>
         ReferenceEquals(output, consoleOutput) && !consoleIsRedirected;
 }

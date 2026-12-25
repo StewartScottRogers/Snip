@@ -80,18 +80,6 @@ public sealed class GduTerminalListingTests
         AssertPrints(expected, ["--config-file", "/c.yaml", "-npa", .. arguments, "t"]);
     }
 
-    /// <summary>gdu writes a name as it is, so what a file is called reaches the terminal (ADR-0294).</summary>
-    [TestMethod]
-    [DataRow("esc\u001b[31mred\u001b]0;title\u0007")]
-    [DataRow("line\nbreak")]
-    [DataRow("bidi\u202Etxt.exe")]
-    public void Run_NameWithControlCharactersAtATerminal_IsWrittenUnchangedAsGduDoes(string name)
-    {
-        _machine.Disk.AddDirectory("/work/h").AddFile("/work/h/" + name, 0);
-
-        AssertPrints("        \u001b[33;1m0\u001b[0;22m B " + name + "\n", "-npa", "h");
-    }
-
     [TestMethod]
     [DataRow("/dev/x \u001b[33;1m100.0\u001b[0;22m KiB \u001b[33;1m100.0\u001b[0;22m KiB    \u001b[33;1m0\u001b[0;22m B \u001b[31;1m100%\u001b[0;22m /m\n", "-d", "-n")]
     [DataRow("/dev/x 100.0 KiB 100.0 KiB       0 B  100% /m\n", "-d", "-nc")]

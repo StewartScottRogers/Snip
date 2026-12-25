@@ -67,7 +67,7 @@ public sealed class GduConfigLoaderTests
 
         Assert.IsFalse(options.NoUnicode);
         string shifted = System.Text.RegularExpressions.Regex.Replace(error, @"line (\d+)", match => $"line {int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) + 1}");
-        CollectionAssert.AreEqual(new[] { $"gdu: ignoring the config file: c.yaml: yaml: unmarshal errors:\n  {shifted}" }, messages.ToArray());
+        CollectionAssert.AreEqual($"gdu: ignoring the config file: c.yaml: yaml: unmarshal errors:\n  {shifted}".Split('\n'), messages.ToArray());
     }
 
     [TestMethod]
@@ -80,7 +80,7 @@ public sealed class GduConfigLoaderTests
 
         (_, IReadOnlyList<string> messages) = Load(files, "--config-file", "x.yaml");
 
-        CollectionAssert.AreEqual(new[] { $"gdu: ignoring the config file: x.yaml: yaml: unmarshal errors:\n  {error}" }, messages.ToArray());
+        CollectionAssert.AreEqual($"gdu: ignoring the config file: x.yaml: yaml: unmarshal errors:\n  {error}".Split('\n'), messages.ToArray());
     }
 
     [TestMethod]
@@ -247,7 +247,7 @@ public sealed class GduConfigLoaderTests
 
         (_, IReadOnlyList<string> messages) = Load(files, "--config-file", "c.yaml");
 
-        CollectionAssert.AreEqual(new[] { $"gdu: ignoring the config file: c.yaml: yaml: unmarshal errors:\n  {errors}" }, messages.ToArray());
+        CollectionAssert.AreEqual($"gdu: ignoring the config file: c.yaml: yaml: unmarshal errors:\n  {errors}".Split('\n'), messages.ToArray());
     }
 
     [TestMethod]

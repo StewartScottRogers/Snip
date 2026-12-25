@@ -27,7 +27,7 @@ public static class TextListingFormatter
         string size = DiskSizeText.Format(options.ShowApparentSize ? entry.Item.ApparentSize : entry.Item.DiskUsage, options).PadLeft(SizeWidth);
         return listing.Kind == ListingKind.DirectoryChildren
             ? ChildLine(entry, size, listing.IsUnderVirtualTop, options)
-            : size + " " + entry.DisplayPath + "\n";
+            : size + " " + options.Shown(entry.DisplayPath) + "\n";
     }
 
     private static string ChildLine(ListingEntry entry, string size, bool isUnderVirtualTop, TextListingOptions options)
@@ -40,8 +40,8 @@ public static class TextListingFormatter
         }
 
         bool isDirectory = entry.Item is DiskDirectory;
-        string name = (isDirectory && !isUnderVirtualTop ? "/" : string.Empty) + entry.DisplayPath;
-        return line.Append(SymlinkTargetText.Format(entry.Item, name, options.ShowSymlinkTarget, static linkName => linkName)).Append('\n').ToString();
+        string name = (isDirectory && !isUnderVirtualTop ? "/" : string.Empty) + options.Shown(entry.DisplayPath);
+        return line.Append(SymlinkTargetText.Format(entry.Item, name, options, static linkName => linkName)).Append('\n').ToString();
     }
 
     // gdu's DisplayedItemCount: a directory's count leaves out the directory itself.

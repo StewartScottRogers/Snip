@@ -12,25 +12,25 @@ internal static class GduSubcommandRun
     /// <summary>Runs <paramref name="target"/>, which is <c>help</c>, <c>completion</c> or a shell's completion command.</summary>
     /// <param name="target">The subcommand and its arguments.</param>
     /// <param name="invocation">The run's streams.</param>
-    /// <param name="processorCount">The machine's processor count, which gdu's root help names.</param>
+    /// <param name="environment">The machine: its processor count, which gdu's root help names, and its terminal.</param>
     /// <returns>gdu's exit code.</returns>
-    public static int Run(GduCommandTarget target, SnipInvocation invocation, int processorCount)
+    public static int Run(GduCommandTarget target, SnipInvocation invocation, GduEnvironment environment)
     {
         GduSubcommandFlags flags = GduSubcommandFlags.Parse(target.Arguments, target.Kind == GduCommandKind.CompletionShell);
         if (flags.Error is not null)
         {
-            return GduExit.Failure(invocation, flags.Error);
+            return GduExit.Failure(environment, invocation, flags.Error);
         }
 
         string? text = target.Kind switch
         {
-            GduCommandKind.Help => flags.Help ? GduHelpTexts.Help : HelpTopic(flags.Arguments, processorCount),
+            GduCommandKind.Help => flags.Help ? GduHelpTexts.Help : HelpTopic(flags.Arguments, environment.ProcessorCount),
             GduCommandKind.Completion => GduHelpTexts.Completion,
             _ => ShellText(target.Shell!, flags),
         };
         if (text is null)
         {
-            return GduExit.Failure(invocation, $"unknown command {GoQuoted(flags.Arguments[0])} for \"gdu completion {target.Shell}\"");
+            return GduExit.Failure(environment, invocation, $"unknown command {GoQuoted(flags.Arguments[0])} for \"gdu completion {target.Shell}\"");
         }
 
         invocation.Output.Write(text);

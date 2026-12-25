@@ -77,12 +77,12 @@ internal sealed class GduProgressLine
     /// <summary>Writes the export, showing a line that says so.</summary>
     /// <param name="write">Writes it.</param>
     /// <returns>What <paramref name="write"/> gave.</returns>
-    public string? WriteExport(Func<string?> write)
+    public IReadOnlyList<string>? WriteExport(Func<IReadOnlyList<string>?> write)
     {
         SpinnerLine line = new(clock, output, frames, EscapeBlank, () => "Writing output file...");
         try
         {
-            string? error = line.SpinWhile(write);
+            IReadOnlyList<string>? error = line.SpinWhile(write);
             WriteUnlessWritten(line);
             return error;
         }

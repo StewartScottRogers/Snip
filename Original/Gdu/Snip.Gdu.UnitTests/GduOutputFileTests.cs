@@ -107,7 +107,7 @@ public sealed class GduOutputFileTests : IDisposable
         GduOutputFile file = new(Target, windows: false, new SystemScanFileSystem()) { NextNumber = () => 5, WriteBytes = WriteHalf };
 
         string line = $"write {Beside}: {SystemErrorReason.Of(new IOException("full", NoSpaceLeft), windows: false)}";
-        Assert.AreEqual($"{line}\n{line}", file.Write(Export));
+        Assert.AreEqual($"{line}\n{line}", Joined(file.Write(Export)));
         if (held is null)
         {
             Assert.IsEmpty(Directory.GetFileSystemEntries(_directory));
@@ -159,7 +159,7 @@ public sealed class GduOutputFileTests : IDisposable
             WriteBytes = writesHalf ? WriteHalf : (_, _) => throw new IOException("full", NoSpaceLeft),
         };
 
-        StringAssert.StartsWith(file.Write(Export), $"write {EvaluatedLinkPath.Evaluate(path, new SystemScanFileSystem())}: ");
+        StringAssert.StartsWith(Joined(file.Write(Export)), $"write {EvaluatedLinkPath.Evaluate(path, new SystemScanFileSystem())}: ");
 
         Assert.AreEqual("kept", File.ReadAllText(path));
         Assert.HasCount(1, Directory.GetFileSystemEntries(_directory));
@@ -170,7 +170,7 @@ public sealed class GduOutputFileTests : IDisposable
     {
         GduOutputFile file = new(Target, windows: false, new SystemScanFileSystem()) { NextNumber = () => 5, WriteBytes = (_, _) => throw new ArgumentOutOfRangeException(nameof(file)) };
 
-        Assert.AreEqual($"write {Beside}: file too large\nwrite {Beside}: file too large", file.Write(Export));
+        Assert.AreEqual($"write {Beside}: file too large\nwrite {Beside}: file too large", Joined(file.Write(Export)));
     }
 
     [TestMethod]
@@ -191,7 +191,7 @@ public sealed class GduOutputFileTests : IDisposable
         string line = $"opening output file: open {Target}: is a directory";
 
         Assert.IsNull(NewFile().CheckWritable());
-        Assert.AreEqual($"{line}\n{line}", NewFile().Write(Export));
+        Assert.AreEqual($"{line}\n{line}", Joined(NewFile().Write(Export)));
         Assert.IsEmpty(Directory.GetFileSystemEntries(Target));
     }
 
@@ -203,7 +203,7 @@ public sealed class GduOutputFileTests : IDisposable
         string root = Path.GetPathRoot(_directory)!;
         string line = $"opening output file: open {root}: {reason}";
 
-        Assert.AreEqual($"{line}\n{line}", new GduOutputFile(root, windows, new SystemScanFileSystem()).Write(Export));
+        Assert.AreEqual($"{line}\n{line}", Joined(new GduOutputFile(root, windows, new SystemScanFileSystem()).Write(Export)));
     }
 
     // Never opened before there is something to write: that would wait for the pipe's reader.
@@ -215,7 +215,7 @@ public sealed class GduOutputFileTests : IDisposable
         string line = $"opening output file: open {Target}: no such file or directory";
 
         Assert.IsNull(file.CheckWritable());
-        Assert.AreEqual($"{line}\n{line}", file.Write(Export));
+        Assert.AreEqual($"{line}\n{line}", Joined(file.Write(Export)));
         Assert.IsEmpty(Directory.GetFileSystemEntries(_directory));
 
         File.WriteAllText(Target, string.Empty);
@@ -244,7 +244,7 @@ public sealed class GduOutputFileTests : IDisposable
         GduOutputFile file = new(" ", windows: true, new SystemScanFileSystem()) { NextNumber = () => 880 };
 
         Assert.IsNull(file.CheckWritable());
-        Assert.AreEqual(@"writing output file: rename .\. .880.tmp  : The system cannot find the path specified.", file.Write(Export));
+        Assert.AreEqual(@"writing output file: rename .\. .880.tmp  : The system cannot find the path specified.", Joined(file.Write(Export)));
         Assert.IsFalse(File.Exists(". .880.tmp"));
     }
 
@@ -259,7 +259,7 @@ public sealed class GduOutputFileTests : IDisposable
         string expected = $"opening output file: open {Path.Join(Path.GetDirectoryName(Target), ".out.json\0x.5.tmp")}: invalid argument";
 
         Assert.AreEqual(expected, file.CheckWritable());
-        Assert.AreEqual(expected, file.Write(Export));
+        Assert.AreEqual(expected, Joined(file.Write(Export)));
         AssertOnlyFileHolds("kept");
     }
 
@@ -319,7 +319,7 @@ public sealed class GduOutputFileTests : IDisposable
 
         Assert.IsNull(file.CheckWritable());
         string? line = error?.Replace("{0}", Target, StringComparison.Ordinal);
-        Assert.AreEqual(line is null ? null : $"{line}\n{line}", file.Write(Export));
+        Assert.AreEqual(line is null ? null : $"{line}\n{line}", Joined(file.Write(Export)));
         AssertOnlyFileHolds(content);
     }
 
@@ -366,7 +366,7 @@ public sealed class GduOutputFileTests : IDisposable
             WriteBytes = (_, _) => disk.See = _ => OutputFileDisk.Entry(ScanEntryKind.RegularFile) with { IsPipeSocketOrDevice = true },
         };
 
-        Assert.AreEqual($"writing output file: rename {Beside} {Target}: it is not a regular file", file.Write(Export));
+        Assert.AreEqual($"writing output file: rename {Beside} {Target}: it is not a regular file", Joined(file.Write(Export)));
 
         AssertOnlyFileHolds("kept");
     }
@@ -378,7 +378,7 @@ public sealed class GduOutputFileTests : IDisposable
         File.WriteAllText(Target, "kept");
         OutputFileDisk disk = new(Target) { See = _ => null };
 
-        string? error = new GduOutputFile(Target, windows: false, disk) { NextNumber = () => 5 }.Write(Export);
+        string? error = Joined(new GduOutputFile(Target, windows: false, disk) { NextNumber = () => 5 }.Write(Export));
 
         StringAssert.StartsWith(error, $"writing output file: rename {Beside} {Target}: ");
         Assert.DoesNotContain("\n", error!);
@@ -456,7 +456,7 @@ public sealed class GduOutputFileTests : IDisposable
             GduOutputFile file = new(Target, windows: true, new SystemScanFileSystem()) { NextNumber = () => 5 };
 
             Assert.IsNull(file.CheckWritable());
-            Assert.AreEqual($"writing output file: rename {Beside} {Target}: Access is denied.", file.Write(Export));
+            Assert.AreEqual($"writing output file: rename {Beside} {Target}: Access is denied.", Joined(file.Write(Export)));
         }
 
         AssertOnlyFileHolds("kept");
@@ -503,6 +503,8 @@ public sealed class GduOutputFileTests : IDisposable
         Assert.IsTrue(GduOutputFile.IsFileFailure(new UnauthorizedAccessException()));
         Assert.IsFalse(GduOutputFile.IsFileFailure(new InvalidOperationException()));
     }
+
+    private static string? Joined(IReadOnlyList<string>? lines) => lines is null ? null : string.Join('\n', lines);
 
     private static void WriteHalf(FileStream file, ReadOnlyMemory<byte> bytes)
     {

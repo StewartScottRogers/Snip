@@ -66,7 +66,7 @@ public sealed class GduSubcommandRunTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = GduSubcommandRun.Run(GduCommandFinder.Find(arguments), new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None), 4);
+        int exitCode = GduSubcommandRun.Run(GduCommandFinder.Find(arguments), new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None), new GduTestMachine().Environment());
         return (exitCode, output.ToString(), error.ToString());
     }
 }

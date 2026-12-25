@@ -7,16 +7,17 @@ public static class SymlinkTargetText
 {
     /// <summary>Gives the name a directory listing prints for an item.</summary>
     /// <param name="item">The listed item.</param>
-    /// <param name="name">The name printed without the option (a directory's after its <c>/</c>).</param>
-    /// <param name="showSymlinkTarget">Whether <c>--show-symlink-target</c> is on.</param>
+    /// <param name="name">The name printed without <c>--show-symlink-target</c> (a directory's after its <c>/</c>), as the line shows it.</param>
+    /// <param name="options">Whether <c>--show-symlink-target</c> is on, and how the link's name and target are shown.</param>
     /// <param name="paintLinkName">Paints the link's own name (gdu's bold cyan on a terminal; unchanged to a pipe).</param>
     /// <returns><c>name -> target</c> for a link with a target while the option is on; <paramref name="name"/> otherwise.</returns>
-    public static string Format(DiskItem item, string name, bool showSymlinkTarget, Func<string, string> paintLinkName)
+    public static string Format(DiskItem item, string name, TextListingOptions options, Func<string, string> paintLinkName)
     {
         ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(paintLinkName);
-        return showSymlinkTarget && item is DiskFile { SymlinkTarget.Length: > 0 } link
-            ? paintLinkName(link.Name) + " -> " + link.SymlinkTarget
+        return options.ShowSymlinkTarget && item is DiskFile { SymlinkTarget.Length: > 0 } link
+            ? paintLinkName(options.Shown(link.Name)) + " -> " + options.Shown(link.SymlinkTarget)
             : name;
     }
 }

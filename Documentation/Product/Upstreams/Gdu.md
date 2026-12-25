@@ -277,11 +277,11 @@ carries on (exit 0).
 ### Control characters in names
 
 gdu writes a name to standard output and standard error as it is, at a terminal too (measured on Linux, ADR-0294), and its terminal UI leaves
-control characters out. Snip does the same today.
+control characters out.
 
-Decided in ADR-0415, not built yet (BL-940): at a terminal, C0 controls but tab, DEL and C1 controls in names, link targets, devices, mount
-points and messages are written as Go quotes them (`\x1b`, `\n`, `\u009b`), with and without `-c`. Bidirectional characters stay. A pipe, a file and
-`-o-` keep gdu's bytes.
+Snip differs at a terminal (ADR-0415): C0 controls but tab, DEL and C1 controls in names, link targets, devices, mount points and messages are
+written as Go quotes them (`\x1b`, `\n`, `\u009b`), with and without `-c`. A backslash is not doubled, and bidirectional characters stay. Standard
+output and standard error are asked about separately: a pipe or a file gets gdu's bytes, and so does `-o-` anywhere.
 
 ### Environment and configuration
 
