@@ -10,12 +10,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Harness\Snip.Conformance.UnitLibrary\Snip.Conformance.UnitLibrary.csproj" />
+    <!-- The pseudo-terminals the names are shown at. -->
+    <ProjectReference Include="..\..\Harness\Snip.Conformance.PseudoTerminal.IntegrationTests\Snip.Conformance.PseudoTerminal.IntegrationTests.csproj" />
     <!-- Puts the snip executable beside the tests, which run it as a child process. -->
     <ProjectReference Include="..\..\..\Hosts\Snip\Snip.Console\Snip.Console.csproj" />
   </ItemGroup>
 
-  <!-- Windows PowerShell runs on Windows only, and Test-CsvkitAndDuff.ps1 fails when a test is skipped. -->
+  <!-- Windows PowerShell and the Windows console are on Windows only, and Test-CsvkitAndDuff.ps1 fails when a test is skipped. -->
   <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <Compile Remove="WindowsConsoleNamesTests.cs" />
     <Compile Remove="WindowsPowerShellNamesTests.cs" />
   </ItemGroup>
 

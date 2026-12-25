@@ -197,7 +197,7 @@ disk: at a terminal, control characters in names, and in messages that quote the
 data: at a terminal, C1 controls in names and values, control characters in NIDX values and passed comments, and those in messages are to be written as text where mlr sends them raw; until BL-941 lands snip sends them too (ADR-0415)
 list: at a terminal, C1 controls in names, link targets and headings, and control characters in attribute names, mount sources and messages are to be written as text (\u{9b}) where eza sends them raw; until BL-942 lands snip sends them too (ADR-0415)
 search: at a terminal, control characters in file names are to be written as text (\x1B) where snip now sends them raw (ADR-0415, BL-943)
-duplicates: at a terminal, control characters in file names are to be written as text (\x1B) where snip now sends them raw (ADR-0415, BL-944)
+duplicates: at a terminal, control characters in names, and in messages that quote them, are written as text (\x1B, \x9B) where duff sends them raw; not in a Git Bash window without ConPTY, whose output is taken for a pipe (ADR-0415, BL-944)
 data: on Windows, a doubled quote inside quotes, as in "a""b c", is split as .NET does and not as Go does (ADR-0399, BL-758)
 data: on Windows, with an empty argument before a file name, as in cat "" a.csv, snip says that it cannot open the file and exits 1, where mlr panics with exit 2 (ADR-0399, BL-758)
 data: on Windows, wildcards are not expanded when the process has no standard output at all (ADR-0399, read in the code and not measured, BL-758)

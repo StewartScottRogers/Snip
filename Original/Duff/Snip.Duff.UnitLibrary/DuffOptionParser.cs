@@ -11,7 +11,7 @@ namespace Snip.Duff;
 /// the end) and <c>--</c> ending the options. Each option acts as it is met, as duff's
 /// <c>switch</c> does: <c>-h</c>, <c>-v</c> and errors stop at once.
 /// </summary>
-internal sealed class DuffOptionParser(TextWriter output, TextWriter error)
+internal sealed class DuffOptionParser(TextWriter output, DuffMessageWriter messages)
 {
     private const string TakesArgument = "dfl";
 
@@ -137,7 +137,7 @@ internal sealed class DuffOptionParser(TextWriter output, TextWriter error)
     {
         if (!Digests.TryGetValue(value, out DuffDigestAlgorithm algorithm))
         {
-            DuffMessages.Warn(error, $"{value} is not a supported digest function");
+            messages.Warn($"{value} is not a supported digest function");
             return 1;
         }
 
@@ -154,7 +154,7 @@ internal sealed class DuffOptionParser(TextWriter output, TextWriter error)
             return;
         }
 
-        DuffMessages.Warn(error, $"Ignoring invalid sample limit {value}");
+        messages.Warn($"Ignoring invalid sample limit {value}");
     }
 
     private int? CheckHeaderFormat(DuffOptions options)
@@ -162,7 +162,7 @@ internal sealed class DuffOptionParser(TextWriter output, TextWriter error)
         options.HeaderFormat ??= ClusterHeader.DefaultFormat(options.Thorough);
         if (options.Thorough && ClusterHeader.UsesDigest(options.HeaderFormat))
         {
-            DuffMessages.Warn(error, "Digest (%d) is not calculated in thorough mode (-t)");
+            messages.Warn("Digest (%d) is not calculated in thorough mode (-t)");
             return 1;
         }
 
@@ -178,7 +178,7 @@ internal sealed class DuffOptionParser(TextWriter output, TextWriter error)
     // glibc getopt writes its own diagnostic; duff's default case then prints usage and exits 1.
     private int? Refuse(string diagnostic)
     {
-        DuffMessages.Warn(error, diagnostic);
+        messages.Warn(diagnostic);
         output.Write(DuffMessages.Usage);
         return 1;
     }

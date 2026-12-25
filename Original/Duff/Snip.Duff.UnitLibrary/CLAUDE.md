@@ -24,7 +24,9 @@ duff publishes no release binary (ADR-0015). Its behaviour is read from tag 0.5.
 ## What is here
 
 - `DuffCommand`: `main` and `process_args`. Parses with `DuffOptionParser`, collects files with `DuffPathCollector`, groups them with Grouping's `DuffCandidateGrouper` and prints each cluster with Verification's `ClusterReport`. Exit 0 after a search, 0 for `-h`/`-v`, 1 for a getopt error, an unsupported `-d`, `%d` with `-t`, or "This cannot happen" (`DuffFatalException`).
-- `DuffOptionParser`: glibc `getopt` over `0HLPad:ef:hl:pqrtvz` (ADR-0042); `DuffSampleLimit` is `-l`'s `strtoull`; `DuffMessages` holds `-h`, `-v` and the `duff: ` prefix.
+- `DuffOptionParser`: glibc `getopt` over `0HLPad:ef:hl:pqrtvz` (ADR-0042); `DuffSampleLimit` is `-l`'s `strtoull`; `DuffMessages` holds `-h` and `-v`.
+- `DuffMessageWriter`: every warning and error. Write each through it: at a terminal it shows control characters as text (ADR-0415).
+  `DuffCommand` asks about standard output and standard error separately (`OutputIsTerminal`, `ErrorIsTerminal`).
 - `DuffPathCollector`: `stat_path`, `process_path`, `process_directory`, `kill_trailing_slashes`. Child paths join with `/` on every platform, as duff does, except after a bare `C:` on Windows, whose root `C:/` also keeps its slash.
 - `DuffNameInput`: `read_path`, the names on standard input. A name or argument ends at its first NUL. On Windows, without `-0`, a line loses one CR before its end, and the first line a byte order mark no file has in its name (ADR-0382).
 - `WindowsExactPath`: the `\\?\` path that every disk call on Windows uses, so that `a.` never opens `a` (ADR-0382). Never print it. A named stream (`a:s`) has no identity.

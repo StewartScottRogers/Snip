@@ -100,6 +100,15 @@ For each cluster of files with identical contents, duff prints the header from `
 each file name on its own line (or null-terminated with `-0`). With `-e` it prints every file of
 the cluster but one and no header. Warnings and errors go to stderr as `duff: <message>`.
 
+### Control characters in names
+
+duff writes a name to standard output and standard error as it is, at a terminal too (measured on Linux).
+
+Snip differs at a terminal (ADR-0415): C0 controls but tab, DEL and C1 controls in names, also with `-e` and `-0`, and in whatever a warning or
+error quotes, are written as `snip find` writes them (`\x1B`, `\x0A`, `\x9B`). A backslash is not doubled, and bidirectional characters stay. The
+header of `-f` is the user's own text and is never changed. Standard output and standard error are asked about separately: a pipe or a file
+gets duff's bytes, but for a name on Linux or macOS that is not UTF-8, which snip does not find yet (BL-962).
+
 ## Exit codes
 
 | Code | When |
