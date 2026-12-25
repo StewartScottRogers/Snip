@@ -1,5 +1,6 @@
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Expressions;
+using Snip.Csvkit.Sql.Ast.Statements;
 
 namespace Snip.Csvkit.Sql.Parsing.Expressions;
 
@@ -11,7 +12,12 @@ internal sealed class SqlKeywordExpressionParser(SqlExpressionParser parser)
 {
     private static readonly HashSet<string> NoEndingKeywords = [];
 
-    private static readonly HashSet<string> RaiseActions = new(StringComparer.Ordinal) { "ROLLBACK", "ABORT", "FAIL" };
+    private static readonly Dictionary<string, SqlConflictResolution> RaiseActions = new(StringComparer.Ordinal)
+    {
+        ["ROLLBACK"] = SqlConflictResolution.Rollback,
+        ["ABORT"] = SqlConflictResolution.Abort,
+        ["FAIL"] = SqlConflictResolution.Fail,
+    };
 
     private SqlTokenCursor Cursor => parser.Cursor;
 
@@ -22,7 +28,7 @@ internal sealed class SqlKeywordExpressionParser(SqlExpressionParser parser)
         "CASE" => ParseCase(),
         "CAST" => ParseCast(),
         "EXISTS" => ParseExists(),
-        "RAISE" => throw ParseRaise(),
+        "RAISE" => ParseRaise(),
         _ => null,
     };
 
@@ -78,32 +84,36 @@ internal sealed class SqlKeywordExpressionParser(SqlExpressionParser parser)
     }
 
     /// <summary>
-    /// <c>RAISE(IGNORE)</c> or <c>RAISE(ROLLBACK|ABORT|FAIL, message)</c>. Triggers are outside the subset (ADR-0153), so
-    /// a well-formed RAISE ends in SQLite's error for one outside a trigger: <c>RAISE() may only be used within a
-    /// trigger-program</c> (observed).
+    /// <c>RAISE(IGNORE)</c> or <c>RAISE(ROLLBACK|ABORT|FAIL, message)</c>. A well-formed one outside a trigger is
+    /// <c>RAISE() may only be used within a trigger-program</c> (observed).
     /// </summary>
-    private SqlException ParseRaise()
+    private SqlRaiseExpression ParseRaise()
     {
         Cursor.Advance();
         Cursor.ExpectSymbol("(");
+        SqlConflictResolution action = SqlConflictResolution.Ignore;
+        SqlExpression? message = null;
         if (!Cursor.TryTakeKeyword("IGNORE"))
         {
-            TakeRaiseAction();
+            action = TakeRaiseAction();
             Cursor.ExpectSymbol(",");
-            parser.ParseExpression();
+            message = parser.ParseExpression();
         }
 
         Cursor.ExpectSymbol(")");
-        return new SqlException("RAISE() may only be used within a trigger-program");
+        return Cursor.IsInTrigger
+            ? parser.Measure(new SqlRaiseExpression(action, message))
+            : throw new SqlException("RAISE() may only be used within a trigger-program");
     }
 
-    private void TakeRaiseAction()
+    private SqlConflictResolution TakeRaiseAction()
     {
-        if (!RaiseActions.Contains(Cursor.Current.Value))
+        if (!RaiseActions.TryGetValue(Cursor.Current.Value, out SqlConflictResolution action))
         {
             throw Cursor.SyntaxError();
         }
 
         Cursor.Advance();
+        return action;
     }
 }

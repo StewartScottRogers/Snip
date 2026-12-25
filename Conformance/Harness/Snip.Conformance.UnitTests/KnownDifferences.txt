@@ -142,6 +142,7 @@ csv: csvsql has no ATTACH and DETACH, and refuses them as a syntax error (BL-748
 data: invqnorm of NaN gives NaN, where mlr stops with an internal coding error and exit 1 (ADR-0306, BL-750)
 data: sec2gmt of a time past 64 bits of seconds or Go's calendar gives another year than mlr's, which wraps (BL-756)
 data: a decimal literal from 9223372036854775808 to 18446744073709551615 in a DSL expression stops the run with an error, where mlr reads it as an int of the same 64 bits (BL-757)
+csv: in csvsql and sql2csv, a wrong table, column or function name in a trigger is an error only when the trigger runs, where SQLite reports it even for a write of no row or with a WHEN that is false (ADR-0429, BL-747)
 csv: in csvsql, DROP VIEW IF EXISTS of a view that snip could not load from the database file succeeds and leaves the view - read in the code, not run (ADR-0311, BL-759)
 csv: for a damaged .gz body the error always says 'invalid data', where Python gives zlib's own reason (ADR-0091, BL-760)
 data: int, float, boolean, bytes and splitnv of an array or map that holds an absent value give (error), where mlr stops with an internal coding error, and distinct_count and mode do not take such a value for the text (absent) (BL-762)

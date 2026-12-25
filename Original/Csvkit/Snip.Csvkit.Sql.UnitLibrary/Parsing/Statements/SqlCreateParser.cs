@@ -3,8 +3,8 @@ using Snip.Csvkit.Sql.Ast;
 namespace Snip.Csvkit.Sql.Parsing.Statements;
 
 /// <summary>
-/// <c>CREATE [TEMP|TEMPORARY] TABLE|VIEW ...</c> and <c>CREATE [UNIQUE] INDEX ...</c>. Every other CREATE (TRIGGER,
-/// VIRTUAL TABLE, a TEMP INDEX) is outside the subset: SQLite's syntax error at the keyword after CREATE or TEMP.
+/// <c>CREATE [TEMP|TEMPORARY] TABLE|VIEW|TRIGGER ...</c> and <c>CREATE [UNIQUE] INDEX ...</c>. Every other CREATE
+/// (VIRTUAL TABLE, a TEMP INDEX) is outside the subset: SQLite's syntax error at the keyword after CREATE or TEMP.
 /// </summary>
 internal static class SqlCreateParser
 {
@@ -18,6 +18,11 @@ internal static class SqlCreateParser
         if (parser.Cursor.TryTakeKeyword("VIEW"))
         {
             return SqlCreateViewParser.Parse(parser, isTemporary);
+        }
+
+        if (parser.Cursor.TryTakeKeyword("TRIGGER"))
+        {
+            return SqlCreateTriggerParser.Parse(parser, isTemporary);
         }
 
         if (isTemporary || parser.Cursor.IsKeyword("TABLE"))

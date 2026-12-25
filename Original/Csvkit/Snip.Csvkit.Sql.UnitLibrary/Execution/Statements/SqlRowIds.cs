@@ -5,6 +5,9 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <summary>Rowids given and chosen (<c>lang_createtable.html</c> 3.5, <c>autoinc.html</c>).</summary>
 internal static class SqlRowIds
 {
+    /// <summary>What a BEFORE INSERT trigger reads as the rowid of a row that is not given one (observed).</summary>
+    internal const long NotChosen = -1;
+
     /// <summary>
     /// A rowid written into a row: the value as an INTEGER column stores it, which must be an integer, else
     /// <c>datatype mismatch</c> (observed: <c>'8'</c>, <c>9.0</c> and <c>'1e1'</c> are taken; <c>9.5</c>, <c>'abc'</c>,

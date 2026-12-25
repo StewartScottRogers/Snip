@@ -5,8 +5,8 @@ using Snip.Csvkit.Sql.Execution.Select;
 namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
-/// Runs SQLite's DDL, DML and transaction statements over a <see cref="SqlCatalogue"/>: CREATE TABLE, CREATE INDEX,
-/// DROP, INSERT, REPLACE, UPDATE, DELETE, BEGIN, COMMIT, ROLLBACK, SAVEPOINT and RELEASE. A statement is atomic: an
+/// Runs SQLite's DDL, DML and transaction statements over a <see cref="SqlCatalogue"/>: CREATE TABLE, INDEX,
+/// VIEW and TRIGGER, DROP, INSERT, REPLACE, UPDATE, DELETE, BEGIN, COMMIT, ROLLBACK, SAVEPOINT and RELEASE. A statement is atomic: an
 /// error undoes what it changed, except under FAIL (<c>lang_conflict.html</c>). Outside a transaction each statement
 /// commits as it ends. SELECT runs through <see cref="SqlSelectExecutor"/>, which this executor's subqueries use too.
 /// </summary>
@@ -69,6 +69,7 @@ public sealed class SqlStatementExecutor
         new(typeof(SqlCreateTableStatement), (context, statement) => SqlCreateTableRun.Run(context, (SqlCreateTableStatement)statement)),
         new(typeof(SqlCreateIndexStatement), (context, statement) => SqlCreateIndexRun.Run(context, (SqlCreateIndexStatement)statement)),
         new(typeof(SqlCreateViewStatement), (context, statement) => SqlCreateViewRun.Run(context, (SqlCreateViewStatement)statement)),
+        new(typeof(SqlCreateTriggerStatement), (context, statement) => SqlCreateTriggerRun.Run(context, (SqlCreateTriggerStatement)statement)),
         new(typeof(SqlDropStatement), (context, statement) => SqlDropRun.Run(context, (SqlDropStatement)statement)),
     ];
 

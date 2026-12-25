@@ -16,27 +16,34 @@ internal static class SqlInsertRun
     internal static int Run(SqlStatementContext context, SqlInsertStatement insert)
     {
         SqlAssignmentPlan.RequireMatchingCounts(insert.Upserts.SelectMany(upsert => upsert.Updates ?? []));
-        SqlTable table = context.RequireTable(insert.Table);
+        SqlConflictResolution? conflict = context.ConflictFor(insert.OrConflict);
+        SqlWriteTarget target = SqlWriteTarget.Of(context, insert.Table, SqlTriggerEvent.Insert, [], conflict);
+        SqlTable table = target.Table;
         int[] targets = insert.Columns.Count > 0
             ? SqlColumnTargets.Of(table, insert.Columns, "INSERT into", name => $"table {table.Name} has no column named {name}")
             : SqlColumnTargets.WithoutList(table);
         IReadOnlyList<IReadOnlyList<SqlValue>> rows = ReadSource(context, insert, table, ref targets);
+        RequireNoUpsertOfView(insert, table);
         context = context.With(insert.With);
         bool givesRowId = targets.Contains(table.Key.AliasColumn ?? SqlColumnTargets.RowId);
         SqlUpsertPlan? upserts = insert.Upserts.Count > 0 ? new SqlUpsertPlan(context, table, insert, givesRowId) : null;
         SqlChangedRows changed = SqlChangedRows.Plan(context, table, insert.Returning);
-        SqlRowWriter writer = new(context, table, insert.OrConflict, upserts);
-        if (rows.Count > 0)
-        {
-            table.RequireNoTrigger();
-        }
-
+        SqlRowInserter inserter = new(context, target, new SqlRowWriter(context, table, conflict, upserts), targets, changed);
+        target.Triggers.RequireRunnableFor(rows.Count);
         foreach (IReadOnlyList<SqlValue> source in rows)
         {
-            changed.Add(InsertRow(context, table, writer, targets, source));
+            inserter.Insert(source);
         }
 
         return changed.Finish();
+    }
+
+    private static void RequireNoUpsertOfView(SqlInsertStatement insert, SqlTable table)
+    {
+        if (table.IsViewRows && insert.Upserts.Count > 0)
+        {
+            throw new SqlException("cannot UPSERT a view");
+        }
     }
 
     private static IReadOnlyList<IReadOnlyList<SqlValue>> ReadSource(SqlStatementContext context, SqlInsertStatement insert, SqlTable table, ref int[] targets)
@@ -47,7 +54,8 @@ internal static class SqlInsertRun
             return [[]];
         }
 
-        SqlSelectResult result = context.Select.Execute(source with { With = [.. insert.With, .. source.With] });
+        SqlSelectStatement select = source with { With = [.. insert.With, .. source.With] };
+        SqlSelectResult result = SqlDeepStack.Run(() => context.Select.Execute(select, context.TriggerRow));
         int supplied = result.Columns.Count;
         if (supplied != targets.Length)
         {
@@ -58,27 +66,4 @@ internal static class SqlInsertRun
 
         return result.Rows;
     }
-
-    private static SqlTableRow? InsertRow(SqlStatementContext context, SqlTable table, SqlRowWriter writer, int[] targets, IReadOnlyList<SqlValue> source)
-    {
-        SqlValue[] row = [.. Enumerable.Range(0, table.Columns.Count).Select(column => ValueAt(source, Array.IndexOf(targets, column)) ?? SqlDefaultValues.Of(context, table, column))];
-        long rowId = RowIdOf(context, table, row, ValueAt(source, Array.IndexOf(targets, SqlColumnTargets.RowId)));
-        SqlStoredRows.Store(table, rowId, row);
-        SqlTableRow? written = writer.Write(rowId, row);
-
-        // Observed: a row that is skipped or turned into an update uses up its rowid all the same.
-        SqlSequence.Note(context.Catalogue, table, rowId);
-        return written;
-    }
-
-    // The INTEGER PRIMARY KEY's value, else the rowid named in the column list; NULL or none takes the next rowid.
-    private static long RowIdOf(SqlStatementContext context, SqlTable table, SqlValue[] row, SqlValue? listed)
-    {
-        SqlValue given = (table.Key.AliasColumn is int alias ? row[alias] : listed) ?? SqlValue.Null;
-        return given.IsNull ? SqlRowIds.Next(context.Catalogue, table) : SqlRowIds.FromValue(given);
-    }
-
-    // The source value for a target, or null when the target is not listed.
-    private static SqlValue? ValueAt(IReadOnlyList<SqlValue> source, int position) =>
-        position >= 0 ? source[position] : null;
 }

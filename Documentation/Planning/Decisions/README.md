@@ -344,6 +344,7 @@ as one line.
 | [0414](ADR-0414-snip-disk-shows-gdu-s-progress-line-at-a-terminal.md) | snip disk shows gdu's progress line at a terminal | Accepted | 2026-12-24 |
 | [0412](ADR-0412-jq-generators-await-their-sources-so-recursion-of-any-shape-runs-on-the-heap.md) | jq's generators await their sources, so recursion of any shape runs on the heap | Accepted | 2026-12-24 |
 | [0417](ADR-0417-the-snip-and-snip-mcp-executables-stop-ignoring-sigchld-when-they-are-started-with-it-ignored.md) | The snip and snip-mcp executables stop ignoring SIGCHLD when they are started with it ignored | Accepted | 2026-12-24 |
+| [0429](ADR-0429-snip-csvkit-sql-runs-triggers.md) | Snip.Csvkit.Sql runs triggers | Accepted | 2026-12-24 |
 | [0425](ADR-0425-snip-fuzzy-f-no-sort-prints-what-each-read-completes.md) | snip fuzzy -f --no-sort prints the matches each read completes, and stops its command when nobody reads them | Accepted | 2026-12-24 |
 | [0420](ADR-0420-snip-data-carries-a-byte-that-is-not-utf-8-as-a-lone-surrogate.md) | snip data carries a byte that is not UTF-8 as a lone surrogate, from every input to every output | Accepted | 2026-12-24 |
 | [0423](ADR-0423-snip-disk-and-snip-list-read-a-path-argument-by-its-bytes-on-linux-and-macos.md) | snip disk and snip list read a path argument by its bytes on Linux and macOS | Accepted | 2026-12-24 |

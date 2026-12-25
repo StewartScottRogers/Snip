@@ -100,6 +100,7 @@ public sealed class SqlStatementTreesTests
             new SqlUpdateStatement([], SqlConflictResolution.Rollback, table, null, [assignment], new SqlTableReference(table, null), ColumnA, []),
             new SqlDeleteStatement([], table, null, ColumnA, []),
             new SqlDropStatement(SqlDropObjectKind.Trigger, true, table),
+            new SqlCreateTriggerStatement(false, true, table, SqlTriggerTime.After, SqlTriggerEvent.Update, ["a"], table, new SqlRaiseExpression(SqlConflictResolution.Fail, One), [new SqlDeleteStatement([], table, null, null, [])], "t", [table]),
             new SqlBeginStatement(SqlTransactionKind.Exclusive),
             new SqlCommitStatement(),
             new SqlRollbackStatement("s"),

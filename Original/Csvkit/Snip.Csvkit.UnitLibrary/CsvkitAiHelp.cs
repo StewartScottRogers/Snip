@@ -55,7 +55,7 @@ internal static class CsvkitAiHelp
         `sqlite:///C:/dir/x.db`) or `sqlite://` in memory; any other database ends in exit 1. A file that does not exist is
         created. csvsql commits once, after its last query, so a run that fails keeps no rows it inserted. As in csvkit, a
         table created or dropped before the first row went in stays so: `--overwrite` CAN LOSE THE FIRST TABLE'S OLD ROWS when
-        a later step fails. Back the file up first. A table with a trigger can be queried, not written to.
+        a later step fails. Back the file up first. A write runs the table's triggers.
         Through the MCP server database files can be read but are never created or changed.
 
         On Windows only, as csvkit does there, every argument has `~`, `%NAME%`, `$NAME` and `${NAME}` expanded, then is

@@ -17,17 +17,28 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable table, string? alias, long rowId, SqlValue[]? row)
     : ISqlEvaluationScope
 {
+    private bool wasRead;
+
     /// <summary>Whether the rowid's names resolve; an index's terms may not name it (observed: <c>no such column: rowid</c>).</summary>
     internal bool ReadsRowId { get; init; } = true;
 
     /// <summary>Whether <c>schema.table.column</c> reaches the row; RETURNING and <c>excluded</c> allow no schema (observed).</summary>
     internal bool AnswersToSchema { get; init; } = true;
 
+    /// <summary>Whether a column's name alone reaches the row; a trigger's must be written <c>old.a</c> or <c>new.a</c> (observed).</summary>
+    internal bool AnswersToBareNames { get; init; } = true;
+
+    /// <summary>What keeps the rows of the subqueries that do not read this row, or null when each runs every time.</summary>
+    internal SqlKeptSubqueries? KeptSubqueries { get; init; }
+
     /// <inheritdoc/>
     public string? DeterministicPlace { get; init; }
 
-    /// <summary>Where a name this row does not have resolves, such as an upsert's <c>excluded</c> row, or null.</summary>
-    internal ISqlEvaluationScope? Outer { get; init; }
+    /// <summary>
+    /// Where a name this row does not have resolves, such as an upsert's <c>excluded</c> row; else, in a trigger, the row that
+    /// fired it, or null.
+    /// </summary>
+    internal ISqlEvaluationScope? Outer { get => field ?? context.TriggerRow; init; }
 
     /// <inheritdoc/>
     public DateTimeOffset StatementTime => context.Select.Environment.StatementTime;
@@ -37,6 +48,7 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
     {
         ArgumentNullException.ThrowIfNull(column);
         binding = Qualifies(column) ? Bind(column.Name) : null;
+        wasRead |= binding is not null;
         return binding is not null || (Outer is not null && Outer.TryResolveColumn(column, out binding));
     }
 
@@ -48,7 +60,7 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
     }
 
     /// <inheritdoc/>
-    public SqlSubqueryResult RunSubquery(SqlSelectStatement select) => context.Select.Execute(select, this).ToSubqueryResult();
+    public SqlSubqueryResult RunSubquery(SqlSelectStatement select) => RowsOf(select, select);
 
     /// <inheritdoc/>
     public SqlSubqueryResult ReadTable(SqlInTableExpression expression)
@@ -58,7 +70,7 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
             ? new SqlTableReference(expression.Table, null)
             : new SqlTableFunctionSource(expression.Table, expression.Arguments, null);
         SqlSelectCore everyColumn = new(false, [new SqlStarResultColumn(null)], source, null, [], null);
-        return RunSubquery(new SqlSelectStatement([], everyColumn, [], null, null));
+        return RowsOf(expression, new SqlSelectStatement([], everyColumn, [], null, null));
     }
 
     /// <inheritdoc/>
@@ -66,6 +78,17 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
     {
         ArgumentNullException.ThrowIfNull(call);
         throw new SqlException($"misuse of aggregate function {call.Name}()");
+    }
+
+    private SqlSubqueryResult RowsOf(object subquery, SqlSelectStatement select)
+    {
+        return KeptSubqueries is null ? Run().Result : KeptSubqueries.RowsOf(subquery, Run);
+
+        (SqlSubqueryResult Result, bool ReadsRow) Run()
+        {
+            wasRead = false;
+            return (context.Select.Execute(select, this).ToSubqueryResult(), wasRead);
+        }
     }
 
     private SqlColumnBinding? Bind(string name)
@@ -77,7 +100,7 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
             return new SqlColumnBinding(row is null ? SqlValue.Null : table.ValueIn(row, index), schema.Affinity, schema.Collation);
         }
 
-        return ReadsRowId && table.IsRowIdName(name) ? BindRowId() : null;
+        return ReadsRowId && !table.IsViewRows && table.IsRowIdName(name) ? BindRowId() : null;
     }
 
     private SqlColumnBinding BindRowId() =>
@@ -85,5 +108,5 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
 
     private bool Qualifies(SqlColumnExpression column) =>
         (column.Schema is null || (AnswersToSchema && SqlNameComparer.Instance.Equals(column.Schema, table.Schema)))
-        && (column.Table is null || SqlNameComparer.Instance.Equals(column.Table, alias ?? table.Name));
+        && (column.Table is null ? AnswersToBareNames : SqlNameComparer.Instance.Equals(column.Table, alias ?? table.Name));
 }

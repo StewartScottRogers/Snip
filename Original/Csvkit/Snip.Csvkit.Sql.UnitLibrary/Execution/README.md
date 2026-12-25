@@ -75,6 +75,11 @@ observed.
 
 ### Known differences from SQLite
 
+- Triggers: a wrong name in one is found when it runs, SQLite's as the statement compiles, even with no row or WHEN 0. RETURNING is
+  computed before all AFTER triggers but those of DO UPDATE, SQLite's after those of `temp` on a table of `main`, which run in the order of a
+  hash table there and of their making here. `sqlite_sequence` is written with each row, not as the statement ends, which only a
+  trigger that reads it sees. In an UPDATE of a view its alias qualifies a column; SQLite takes only the bare name. A RAISE in a
+  SELECT whose rows LIMIT, DISTINCT or ORDER BY then drops may still be raised.
 - `(t JOIN u) AS x`: the parser stores it as `(SELECT * FROM t JOIN u) AS x`, so it behaves as that subquery: `x.b`
   resolves (as in SQLite), but `t.b` is `no such column` (SQLite resolves it), `x.*` works (SQLite: `no such table: x`)
   and `*` is `a, b, c` for USING (SQLite: `b, a, c`) or `a, b, b:1, c` for ON (SQLite: `ambiguous column name: b`).
@@ -210,9 +215,18 @@ the catalogue's and its views (`SqlTablesAndViews`).
   reading statement's WITH tables and rows are not visible in it. Writing to one is `cannot modify v because it is a view`,
   once its own SELECT is found to compile (`SqlTablesAndViews.RequireCompiles`, ADR-0303: `ChecksNamesOnly` runs it
   over one row of NULLs). Its columns are named as a FROM subquery's, but a bare column by its declared name.
-- Triggers (ADR-0311) come only from a database file and are never run: a statement with a row to write to a table that has one
-  fails before the first (`SqlTable.RequireNoTrigger`), whatever the trigger's event, columns or WHEN clause. DROP TRIGGER, and a DROP of the
-  table or view, remove it. Its name may be a table's, view's or index's too. CREATE TRIGGER is a syntax error here.
+- Triggers (`lang_createtrigger.html`, ADR-0429): `SqlWriteTarget` finds the table or view a statement writes to and the triggers its writes
+  fire (`SqlRowTriggers`); `SqlTriggerProgram` runs one for a row. The latest made runs first, those of `temp` on a table of `main` before
+  all of its own, and none while it is running (`recursive_triggers` is off); more than 100 within one another are `too many levels of
+  trigger recursion`. A trigger of `main` sees only `main`. NEW and OLD are `SqlTableRowScope`s, `SqlStatementContext.TriggerRow`.
+  - BEFORE sees NEW with the affinities applied and rowid -1 when none is given. STRICT types and a rowid that is no integer are checked
+    before it, all else after it. A row it moves or deletes is not written or counted, and the columns an UPDATE does not set are read again.
+  - RAISE(IGNORE) ends the row's triggers and, before the write, the row; ABORT, FAIL and ROLLBACK end the statement as a conflict does.
+  - The outer statement's `OR` overrides those in its triggers, all the way down; DO UPDATE's triggers run under ABORT, and a DELETE hands
+    none on. ON CONFLICT clauses stand.
+  - INSTEAD OF makes a view writable for its event (`SqlTable.IsViewRows`): the write counts no row, and UPDATE FROM fires once for each joined row.
+  - A trigger whose text does not parse, or uses SQL that is not here, is never run or passed over: a statement with a row to write
+    fails before the first (`SqlRowTriggers.RequireRunnableFor`), whatever the trigger's event.
 - Foreign keys are parsed and not enforced: CPython leaves `PRAGMA foreign_keys` off.
 
 ### Known differences from SQLite

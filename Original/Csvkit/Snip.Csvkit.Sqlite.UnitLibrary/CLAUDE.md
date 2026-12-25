@@ -25,7 +25,7 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
 | `SqliteSchemaEntry` | one `sqlite_schema` row (2.6) |
 | `SqliteCreateStatement`, `SqlNesting` | check a schema row's text before the session runs it |
 | `SqliteSessionLoader` | makes tables and indexes, fills them, makes views, restores `sqlite_sequence`, adds triggers |
-| `SqliteTrigger` | a trigger's row, for the session to hold and refuse writes by (ADR-0311) |
+| `SqliteTrigger` | a trigger's row, for the session to hold and run (ADR-0429) |
 | `SqliteKeptObjects`, `SqliteStatisticsTable` | statistics a save writes back beside the session (ADR-0299) |
 
 - Index b-trees are not used: the session builds the entries from the rows. In a file with a WITHOUT ROWID table, whose pages are of

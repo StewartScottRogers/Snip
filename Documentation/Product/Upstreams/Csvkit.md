@@ -115,7 +115,7 @@ What a user of csvsql and sql2csv must know:
 - **`--overwrite` follows csvkit and can lose the first table's old rows** when a later step fails: Python's `sqlite3` commits
   the DROP and CREATE that run before the first INSERT by themselves (ADR-0171). Rows a failed run inserted are always undone.
 - sql2csv never commits, so its INSERT, UPDATE or DELETE is undone; a CREATE or DROP stays.
-- In a database file, a table with a trigger can be queried, not written to (ADR-0311), as Snip runs no trigger (BL-747).
+- A write runs the triggers of its table or view (ADR-0429). When one of them holds SQL that Snip does not run, such as a window function, the write is refused.
 - **Through the MCP server, csvsql and sql2csv only read database files** (ADR-0183), and `in2csv --write-sheets` is refused (ADR-0213); the console and the .NET API write both.
 
 Every tool parses its arguments with CPython's `argparse` (`prog` is the tool's name, so messages
