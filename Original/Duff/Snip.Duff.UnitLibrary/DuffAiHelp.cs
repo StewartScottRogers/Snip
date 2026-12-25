@@ -15,7 +15,9 @@ internal static class DuffAiHelp
         end counts. Delete such a file by its full path after `\\?\`, or Windows deletes the file
         whose name lacks the dot or space. Options may be bundled (`-rz`) and take their
         argument attached or as the next word. At a terminal, control characters in names are
-        shown as `\x1B`; a pipe or a file gets the names as they are.
+        shown as `\x1B`; a pipe or a file gets the names as they are. A file whose name is not valid
+        Unicode is left out with a warning, and so is a given name that holds U+FFFD: use `-r` on
+        the folder above it.
 
         Options:
         - `-0`: read and write file names terminated by a null character.

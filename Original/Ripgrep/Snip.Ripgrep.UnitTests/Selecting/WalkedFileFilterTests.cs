@@ -103,7 +103,7 @@ public sealed class WalkedFileFilterTests : IDisposable
         }
     }
 
-    private static RipgrepLog LogTo(StringWriter error) => RipgrepLog.For(new RipgrepMessages(error, true, true), RipgrepLogLevel.Debug, isWindows: false)!;
+    private static RipgrepLog LogTo(StringWriter error) => RipgrepLog.For(new RipgrepMessages(new RipgrepErrorWriter(error, isTerminal: false), true, true), RipgrepLogLevel.Debug, isWindows: false)!;
 
     private static WalkedFileFilter Filter(bool followsLinks = false, ulong? maxFileSize = null) =>
         new(followsLinks, maxFileSize, null, _ => throw new NotSupportedException(), _ => true, isWindows: true);

@@ -43,7 +43,6 @@ public sealed class GduTerminalListingTests
     public void Run_AtATerminal_PrintsGdusColouredListing(string expected, params string[] arguments)
     {
         AssertPrints(expected, arguments);
-        Assert.AreEqual(1, _machine.ConsoleEscapesEnabled);
     }
 
     [TestMethod]
@@ -56,7 +55,6 @@ public sealed class GduTerminalListingTests
         _machine.Variables[variable] = value;
 
         AssertPrints(expected, "-npa", "t");
-        Assert.AreEqual(expected == Coloured ? 1 : 0, _machine.ConsoleEscapesEnabled);
     }
 
     [TestMethod]
@@ -65,7 +63,6 @@ public sealed class GduTerminalListingTests
     public void Run_NoColorOptionAtATerminal_PrintsThePlainListing(params string[] arguments)
     {
         AssertPrints(Plain, [.. arguments, "t"]);
-        Assert.AreEqual(0, _machine.ConsoleEscapesEnabled);
     }
 
     /// <summary>The colours under <c>style:</c> are the terminal UI's; only <c>no-color</c> changes the listing, and the flag overrides it.</summary>

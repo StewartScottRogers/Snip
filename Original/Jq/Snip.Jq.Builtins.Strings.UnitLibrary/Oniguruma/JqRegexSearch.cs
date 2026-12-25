@@ -74,7 +74,7 @@ internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexM
 
     private JqRegexHit? First()
     {
-        Match match = Ask(pattern => pattern.Search.Match(text, index));
+        Match match = Find(pattern => pattern.Search, text, index);
         return match.Success ? new JqRegexHit(match.Index, match.Length, match.Groups, false) : null;
     }
 
@@ -135,13 +135,16 @@ internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexM
         return null;
     }
 
-    private Match MatchNotEmpty(int start) => Ask(pattern => pattern.AnchoredNotEmpty.Match(text, start));
+    private Match MatchNotEmpty(int start) => Find(pattern => pattern.AnchoredNotEmpty, text, start);
 
     private bool IsMatchAt(int start) => Ask(pattern => pattern.Anchored.IsMatch(text, start));
 
-    private Match MatchBetween(int start, int end) => Ask(pattern => pattern.EndingBefore(text.Length - end).Match(text, start));
+    private Match MatchBetween(int start, int end) => Find(pattern => pattern.EndingBefore(text.Length - end), text, start);
 
-    private Match MatchAt(string probe, int start) => Ask(pattern => pattern.Anchored.Match(probe, start));
+    private Match MatchAt(string probe, int start) => Find(pattern => pattern.Anchored, probe, start);
+
+    private Match Find(Func<JqCompiledRegex, Regex> form, string searched, int start) =>
+        Ask(pattern => JqMatchBounds.Check(form(pattern).Match(searched, start), start, searched.Length));
 
     private T Ask<T>(Func<JqCompiledRegex, T> question) => JqRegexPatience.Ask(regex, question, cancellation);
 

@@ -27,6 +27,7 @@ internal sealed class BatHelp(BatSystem system, SnipInvocation invocation, Termi
         {
             _ = new PagedOutput(system, invocation).Print(
                 settings.Paging,
+                coloured,
                 (target, _) =>
                 {
                     _ = new BatController(settings, system, target).Run([BatInput.FromText(text)]);

@@ -11,6 +11,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - When the program reading the pipe has gone, `OpenOutput` and `OpenError` drop what is written; every write to
   `OpenOutputReportingGoneReader` throws `OutputReaderGoneException` (ADR-0191). A descriptor always throws it, and
   `DescriptorStream` drops it or passes it on.
+- `MakeWindowsConsoleActOnEscapes` puts a `FirstEscapeWriter` over the console's writers, so that a Windows console acts on the first colour written.
+  Only `Snip.Console` may call it. `WindowsConsoleMode` holds the only import of `SetConsoleMode` (ADR-0450).
 - Never a `FileStream` on a standard descriptor: it keeps a file position of its own (ADR-0180).
 - `MsysTerminal.IsWrittenToBy` tells whether a writer is over the process's own output and that is the pipe MSYS2, Git Bash or
   Cygwin gives as a terminal without ConPTY (ADR-0298). Every other question about a terminal is asked where it matters

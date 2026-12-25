@@ -61,7 +61,7 @@ internal sealed record JqOnigurumaPattern(string Pattern, IReadOnlyList<string?>
             ['{'] = quantifiers.Interval,
             ['^'] = () => writer.Anchor("^"),
             ['$'] = () => writer.Anchor("$"),
-            ['|'] = () => writer.Separator("|"),
+            ['|'] = () => writer.Bar(),
             ['.'] = () => writer.Atom(AnyCharacter),
             ['#'] = () => Comment(reader, writer),
         };

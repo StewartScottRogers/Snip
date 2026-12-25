@@ -16,10 +16,12 @@ internal interface IBatTerminal
     /// <returns><see langword="true"/> when it is.</returns>
     bool IsInput(TextReader input);
 
-    /// <summary>Makes the console act on escape sequences where it does not already, for each writer that is the process's own.</summary>
+    /// <summary>
+    /// Makes a Windows console act on escape sequences, when a writer is the process's own standard output and that is one. The
+    /// executable does so at the first colour written to it (ADR-0450); this is for a pager's colours and for the terminal's title.
+    /// </summary>
     /// <param name="output">What the command writes to.</param>
-    /// <param name="error">What the command writes errors to.</param>
-    void EnableEscapes(TextWriter output, TextWriter error);
+    void EnableEscapes(TextWriter output);
 
     /// <summary>Opens the terminal.</summary>
     /// <returns>The device.</returns>

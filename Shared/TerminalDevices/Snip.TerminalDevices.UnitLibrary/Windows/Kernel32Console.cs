@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using Snip.StandardStreams;
 
 namespace Snip.TerminalDevices.Windows;
 
@@ -42,10 +43,10 @@ internal sealed class Kernel32Console : IWindowsConsole
     public ConsoleOutputModes ReadOutputMode() => (ConsoleOutputModes)ReadMode(output, "CONOUT$");
 
     /// <inheritdoc/>
-    public bool TrySetInputMode(ConsoleInputModes mode) => SetConsoleMode(input, (uint)mode) != 0;
+    public bool TrySetInputMode(ConsoleInputModes mode) => WindowsConsoleMode.TrySet(input, (uint)mode);
 
     /// <inheritdoc/>
-    public bool TrySetOutputMode(ConsoleOutputModes mode) => SetConsoleMode(output, (uint)mode) != 0;
+    public bool TrySetOutputMode(ConsoleOutputModes mode) => WindowsConsoleMode.TrySet(output, (uint)mode);
 
     /// <inheritdoc/>
     public TerminalDeviceSize? ReadWindowSize() => GetConsoleScreenBufferInfo(output, out ScreenBufferInfo info) != 0
@@ -100,7 +101,7 @@ internal sealed class Kernel32Console : IWindowsConsole
 
     private static uint ReadMode(SafeFileHandle handle, string name)
     {
-        ThrowIfFailed(GetConsoleMode(handle, out uint mode), $"read the mode of {name}");
+        ThrowIfFailed(WindowsConsoleMode.TryRead(handle, out uint mode) ? 1 : 0, $"read the mode of {name}");
         return mode;
     }
 
@@ -117,12 +118,6 @@ internal sealed class Kernel32Console : IWindowsConsole
 
     [DllImport("kernel32", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     private static extern SafeFileHandle CreateFile(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
-
-    [DllImport("kernel32", ExactSpelling = true, SetLastError = true)]
-    private static extern int GetConsoleMode(SafeFileHandle handle, out uint mode);
-
-    [DllImport("kernel32", ExactSpelling = true, SetLastError = true)]
-    private static extern int SetConsoleMode(SafeFileHandle handle, uint mode);
 
     [DllImport("kernel32", ExactSpelling = true, SetLastError = true)]
     private static extern int GetConsoleScreenBufferInfo(SafeFileHandle handle, out ScreenBufferInfo info);

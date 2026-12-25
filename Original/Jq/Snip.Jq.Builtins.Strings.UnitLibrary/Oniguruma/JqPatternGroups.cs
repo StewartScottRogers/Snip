@@ -104,7 +104,7 @@ internal sealed class JqPatternGroups
         string condition = reader.TryTakeUntil(')', out string text) ? text : throw EndInGroup();
         if (IsNumber(condition))
         {
-            writer.OpenGroup($"(?({condition})", true);
+            writer.OpenGroup($"(?({condition})", true, mayBeEmpty: true);
             return;
         }
 

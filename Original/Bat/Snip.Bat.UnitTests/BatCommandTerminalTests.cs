@@ -349,14 +349,32 @@ public sealed class BatCommandTerminalTests
         Assert.AreEqual(0, system.Run("-P", "a.txt").ExitCode);
     }
 
+    // What is written to the console itself is the executable's to see to (ADR-0450).
     [TestMethod]
-    public void Run_Always_MakesTheConsoleActOnEscapes()
+    [DataRow("a.txt", true)]
+    [DataRow("--paging=always a.txt", true)]
+    [DataRow("--list-themes", true)]
+    [DataRow("--help", true)]
+    [DataRow("--color=never a.txt", false)]
+    [DataRow("--color=never --set-terminal-title a.txt", true)]
+    [DataRow("-pp a.txt", false)]
+    public void Run_AtATerminal_MakesTheConsoleActOnAPagersColoursAndTheTitle(string arguments, bool expected)
     {
         BatTestSystem system = AtTerminal();
 
-        _ = system.Run("-pp", "a.txt");
+        _ = system.Run(arguments.Split(' '));
 
-        Assert.IsTrue(system.Terminal.EscapesEnabled);
+        Assert.AreEqual(expected, system.Terminal.EscapesEnabled);
+    }
+
+    [TestMethod]
+    public void Run_NoPagerFound_LeavesTheConsoleToTheExecutable()
+    {
+        BatTestSystem system = AtTerminal();
+
+        _ = system.Run("--pager=nosuchpager", "a.txt");
+
+        Assert.IsFalse(system.Terminal.EscapesEnabled);
     }
 
     private static BatTestSystem AtTerminal(FakeBatTerminal? terminal = null, bool windows = false) => new()

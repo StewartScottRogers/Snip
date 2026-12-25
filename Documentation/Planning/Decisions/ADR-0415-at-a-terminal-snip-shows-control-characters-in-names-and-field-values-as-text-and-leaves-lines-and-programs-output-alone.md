@@ -48,7 +48,7 @@ about by itself. A pipe, a file, the .NET API and the MCP server always get the 
 start a line, and names in some languages, and joined emoji, need them. `snip find` escapes them because fd does.
 
 **The text is the one the upstream writes elsewhere:** `\u{9b}` in `snip list`, painted `cc`; Go's `\x1b`, `\n` and `\u009b` in `snip disk`; `\u009b` for
-C1 in `snip data`, valid in a JSON string, beside mlr's `^[`. `snip search` and `snip duplicates` use `snip find`'s `\x1B`. A backslash is not doubled, so the
+C1 in `snip data`, valid in a JSON string, beside mlr's `^[`. `snip duplicates` uses `snip find`'s `\x1B`; `snip search` writes U+FFFD, as rg does (ADR-0452). A backslash is not doubled, so the
 text cannot always be turned back into the name: use a pipe for that.
 
 **Bytes that are not UTF-8.** Today `snip data` reads each as U+FFFD, so a raw 9B does no harm. Once BL-640 carries such bytes, a byte 80 to 9F
@@ -59,7 +59,7 @@ and all of them to a pipe or a file, stay as they are. The same goes for names o
 
 - Nothing changes with this decision itself. BL-940 (`snip disk`), BL-941 (`snip data`) and BL-942 (`snip list`) build it and hold the unit
   tests. For `snip fuzzy` the kept bytes are pinned in `FzfFilterAnsiEscapesTests`.
-- Rule 1 also reaches `snip search` and `snip duplicates`, whose code writes names as they are: BL-943 and BL-944.
+- Rule 1 also reaches `snip search` and `snip duplicates`, whose code writes names as they are: BL-943 and BL-944. rg turned out to replace them itself: ADR-0452 decides for `snip search`.
 - This replaces what ADR-0294 and ADR-0334 say about names at a terminal, once those tasks land. The rest of both stands.
 - `snip json` and `snip csv` write content (rule 4) and stay with their upstreams. Their messages were not looked at.
 - Still open to a hostile file: a carriage return in a value of `snip data` can write over its own line, as in mlr.

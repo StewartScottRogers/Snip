@@ -70,6 +70,7 @@ internal static class RipgrepAiHelp
         - `--files`: list the files that would be searched, and search nothing.
         - `--json`: one JSON message per line. `binary_offset` tells where the first NUL byte found is, or is null.
         - `-q`, `--quiet`; `--stats`; `-0`, `--null`; `--path-separator <byte>`.
+        - At a terminal, each control character of a path is shown as U+FFFD; a pipe or a file gets the path as it is.
         - `--context-separator`, `--field-match-separator`, `--field-context-separator <text>`: escapes such as `\t` and `\x7F` work.
         - `--no-messages`, `--no-ignore-messages`: do not print errors about files, or about ignore files.
         - `--debug`: tell on standard error why each file is skipped, which ignore files are read, and how the options were resolved;

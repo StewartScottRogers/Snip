@@ -10,6 +10,10 @@ namespace Snip.Console;
 /// <summary>The <c>snip</c> executable.</summary>
 public static class Program
 {
+    // The commands whose upstream makes a Windows console act on escape sequences. fzf does so only for its finder, which sets the
+    // terminal up itself; duff and csvkit have no Windows release to measure, and neither writes colours (ADR-0450).
+    private static readonly string[] CommandsWhoseEscapesAct = ["find", "search", "disk", "list", "view", "json", "data"];
+
     // UTF-8 without a byte order mark, as the upstreams read and write (ADR-0141).
     private static readonly UTF8Encoding Utf8WithoutByteOrderMark = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -20,12 +24,22 @@ public static class Program
     {
         ChildExitSignal.StopIgnoring();
         ProcessStandardStreams.ReplaceConsoleOffWindows();
+        if (EscapesActFor(args))
+        {
+            ProcessStandardStreams.MakeWindowsConsoleActOnEscapes();
+        }
+
         TextReader input = Utf8ReaderWhenRedirected(System.Console.IsInputRedirected, ProcessStandardStreams.OpenInput, System.Console.In);
         TextWriter output = Utf8WriterWhenRedirected(System.Console.IsOutputRedirected, ProcessStandardStreams.OpenOutputReportingGoneReader, System.Console.Out);
         TextWriter error = Utf8WriterWhenRedirected(System.Console.IsErrorRedirected, ProcessStandardStreams.OpenError, System.Console.Error);
         SnipInvocation invocation = new(args, input, output, error, CancellationToken.None);
         return RunWhileOutputIsRead(() => SnipCli.Run(CommandCatalogue.All, invocation));
     }
+
+    /// <summary>Tells whether a Windows console is to act on the escape sequences that a command line writes.</summary>
+    /// <param name="args">The command-line arguments.</param>
+    /// <returns><see langword="true"/> for a command whose upstream has it do so.</returns>
+    internal static bool EscapesActFor(string[] args) => args.Length > 0 && CommandsWhoseEscapesAct.Contains(args[0]);
 
     /// <summary>
     /// Runs a command, ending it quietly with exit code 0 when a write finds that the program reading standard output has gone.

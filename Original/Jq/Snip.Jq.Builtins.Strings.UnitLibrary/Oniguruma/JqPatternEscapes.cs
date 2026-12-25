@@ -197,7 +197,8 @@ internal sealed class JqPatternEscapes
         }
 
         reader.Skip(run.Length - 1);
-        return Write($"(?:\\{run})");
+        writer.Atom($"(?:\\{run})", mayBeEmpty: true);
+        return true;
     }
 
     private bool NameReference()

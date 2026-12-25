@@ -59,6 +59,12 @@ public sealed record StandardPrinterOptions
     /// <summary>Gets whether a backslash counts as a path separator for <see cref="PathSeparator"/>; true on Windows.</summary>
     public bool BackslashIsPathSeparator { get; init; } = OperatingSystem.IsWindows();
 
+    /// <summary>
+    /// Gets whether the output is a terminal, for which rg replaces the control characters of a path (ADR-0452). Colour does not decide
+    /// it: <c>--color=always</c> into a pipe keeps them.
+    /// </summary>
+    public bool ToTerminal { get; init; }
+
     /// <summary>Gets whether <c>-c</c> and <c>--count-matches</c> also print files with a count of zero (<c>--include-zero</c>).</summary>
     public bool IncludeZero { get; init; }
 

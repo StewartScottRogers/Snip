@@ -25,7 +25,7 @@ with the escapes counted. Its heading keeps the plain widths, so the columns do 
 - `GduTerminalColours` chooses the form for listings, imported ones included, and for the mounted disks.
   `BoldColourText.FromEnvironment` reads `NO_COLOR` and `TERM`.
 - **A Windows console is told to act on escapes.** A console window starts with that off (measured: mode 3) and would show
-  `←[33;1m`. gdu turns it on at start and leaves it on; snip does so too, but only when it is about to write escapes.
+  `←[33;1m`. gdu turns it on at start and leaves it on; snip does so too, but only when it is about to write escapes. ADR-0450 moved the call to the executable.
 - **Names are written unchanged, as gdu does.** A name holding an escape sequence, a line break, a carriage return, a C1
   control or a bidirectional override reaches the terminal raw in every form, `-c` included. So a file's name can recolour the
   screen, set the window's title or forge a line. ADR-0002 asks for gdu's bytes; whether snip should differ here is BL-732.

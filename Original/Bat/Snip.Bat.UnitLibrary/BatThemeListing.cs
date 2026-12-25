@@ -21,7 +21,7 @@ internal sealed class BatThemeListing(BatSystem system, SnipInvocation invocatio
     public int Print(BatOptions options, BatSettings settings)
     {
         string selected = themes.SelectName(options, isThemeUsed: !settings.LoopThrough);
-        return new PagedOutput(system, invocation).Print(settings.Paging, (target, _) => Print(settings, selected, target));
+        return new PagedOutput(system, invocation).Print(settings.Paging, settings.Coloured, (target, _) => Print(settings, selected, target));
     }
 
     private int Print(BatSettings settings, string selected, SnipInvocation target)

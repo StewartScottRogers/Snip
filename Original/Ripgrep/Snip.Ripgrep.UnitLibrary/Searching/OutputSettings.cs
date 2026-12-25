@@ -52,6 +52,7 @@ internal sealed record OutputSettings(
             Heading = hasHeadings && printer.WithFilename,
             Colours = colours.Colours,
             Hyperlinks = colours.Hyperlinks,
+            ToTerminal = toTerminal,
         };
         return new OutputSettings(
             printer,

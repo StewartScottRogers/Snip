@@ -42,7 +42,8 @@ internal sealed class FileSearcher(
         }
         catch (Exception failure) when (failure is ChildProcessFailedException or PatternSearchException or WholeTextTooLargeException)
         {
-            messages.ReportError($"{haystack.Path}: {failure.Message}");
+            // A --pre program's standard error has lines of its own.
+            messages.ReportErrorLines($"{messages.Quotable(haystack.Path)}: {failure.Message}");
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {

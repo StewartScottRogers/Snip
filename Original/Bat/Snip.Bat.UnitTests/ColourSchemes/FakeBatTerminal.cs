@@ -42,7 +42,7 @@ internal sealed class FakeBatTerminal(params string[] sentBack) : IBatTerminal, 
 
     public bool IsInput(TextReader input) => InputIsTerminal;
 
-    public void EnableEscapes(TextWriter output, TextWriter error) => EscapesEnabled = true;
+    public void EnableEscapes(TextWriter output) => EscapesEnabled = true;
 
     public ITerminalDevice Open() => OpenFailure is null ? this : throw OpenFailure;
 

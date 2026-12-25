@@ -11,12 +11,13 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
 {
     /// <summary>Prints through the pager.</summary>
     /// <param name="paging">What the options say about paging.</param>
+    /// <param name="coloured">Whether it is printed in colour, on which a Windows console must act before the pager starts (ADR-0450).</param>
     /// <param name="print">Prints to the streams given and returns the exit code; the flag says whether to stop at the first
     /// input that fails rather than report it and go on, as bat does under its builtin pager.</param>
     /// <returns>The exit code: that of <paramref name="print"/>, or 0 when the pager quit before everything was printed.</returns>
     /// <exception cref="BatErrorException">The pager's command cannot be split into words, or the pager is bat.</exception>
     /// <exception cref="BatNotYetPortedException">The builtin pager is asked for at a terminal.</exception>
-    public int Print(BatPaging paging, Func<SnipInvocation, bool, int> print)
+    public int Print(BatPaging paging, bool coloured, Func<SnipInvocation, bool, int> print)
     {
         BatPager? pager = IsUnpaged(paging.Mode) ? null : BatPager.Choose(paging.PagerOption, system.ReadVariable, system.Windows);
         return pager?.Kind switch
@@ -24,7 +25,7 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
             null => print(invocation, false),
             BatPagerKind.Bat => throw new BatErrorException("Use of bat as a pager is disallowed in order to avoid infinite recursion problems"),
             BatPagerKind.Builtin => PrintToBuiltinPager(print),
-            _ => PrintToProgram(pager, paging, print),
+            _ => PrintToProgram(pager, paging, coloured, print),
         };
     }
 
@@ -37,9 +38,9 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
         ? throw new BatNotYetPortedException("the builtin pager (--pager=builtin)")
         : print(invocation with { Output = TextWriter.Null }, true);
 
-    private int PrintToProgram(BatPager pager, BatPaging paging, Func<SnipInvocation, bool, int> print)
+    private int PrintToProgram(BatPager pager, BatPaging paging, bool coloured, Func<SnipInvocation, bool, int> print)
     {
-        using IPagerProcess? process = Start(pager, paging);
+        using IPagerProcess? process = Start(pager, paging, coloured);
         if (process is null)
         {
             BatErrorException.WriteWarning(invocation.Error, $"Pager '{pager.Program}' not found, outputting to stdout instead");
@@ -58,11 +59,19 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
         }
     }
 
-    private IPagerProcess? Start(BatPager pager, BatPaging paging)
+    private IPagerProcess? Start(BatPager pager, BatPaging paging, bool coloured)
     {
         string? path = PagerProgramSearch.Find(pager.Program, system.ReadVariable("PATH"), system.Windows, system.Pagers.IsProgram);
-        return path is null
-            ? null
-            : system.Pagers.Start(PagerCommandLine.Build(pager, path, paging, system.Windows, system.Pagers.AskVersion), invocation.Output, invocation.Error, invocation.Cancellation);
+        if (path is null)
+        {
+            return null;
+        }
+
+        if (coloured)
+        {
+            system.Terminal.EnableEscapes(invocation.Output);
+        }
+
+        return system.Pagers.Start(PagerCommandLine.Build(pager, path, paging, system.Windows, system.Pagers.AskVersion), invocation.Output, invocation.Error, invocation.Cancellation);
     }
 }

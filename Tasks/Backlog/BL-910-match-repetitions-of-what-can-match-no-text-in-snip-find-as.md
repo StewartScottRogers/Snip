@@ -35,6 +35,9 @@ found other names; none ended with an exception. .NET's backtracking engine can 
 
 ## Notes
 
+- BL-965 measured it again (2026-12-25): with a `\b{start}` in the pattern, so that the engine that backtracks is used, 8 of 12 patterns on which .NET fails ran without end or
+  out of memory (limit 2 GB), such as `(?:x|(?:\b|b?)*?x)zz|\b{start}zz` on `xab---cd`. None ended with another exception.
+
 ## Log
 
 - 2026-12-24: Created.

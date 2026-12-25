@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Snip.Miller.UnitTests" />
+    <!-- Its tests start a program at the moment when another could take a copy of the command's pipe (ADR-0453). -->
+    <InternalsVisibleTo Include="Snip.Conformance.Miller.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -2,13 +2,15 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO.Enumeration;
 
 using Snip.Duff.Grouping;
+using Snip.UnixPaths;
 using Snip.Walk;
 
 namespace Snip.Duff;
 
 /// <summary>
 /// duff's file system calls on the real disk: <c>lstat</c>, <c>stat</c>, <c>readdir</c> and reading contents. On Windows every
-/// call opens the file of exactly the name it is given (<see cref="WindowsExactPath"/>).
+/// call opens the file of exactly the name it is given (<see cref="WindowsExactPath"/>). On Linux and macOS names and
+/// paths are bytes, held by <see cref="PathBytes"/> (ADR-0447).
 /// </summary>
 public sealed class DiskDuffFileSystem : IDuffFileSystem, IDuffFileContents
 {
@@ -16,21 +18,23 @@ public sealed class DiskDuffFileSystem : IDuffFileSystem, IDuffFileContents
 
     private static readonly Func<string, bool, DuffPathStatus> ReadStatus = SelectStatusForThisPlatform();
 
-    private static readonly Func<string, string> ToDiskPath = SelectPathForThisPlatform();
+    private static readonly Func<string, IReadOnlyList<string>> ReadNames = SelectNamesForThisPlatform();
+
+    private static readonly Func<string, Stream> OpenFile = SelectOpenForThisPlatform();
 
     /// <inheritdoc/>
-    public DuffPathStatus GetStatus(string path, bool followLink) => ReadStatus(ToDiskPath(path), followLink);
+    public DuffPathStatus GetStatus(string path, bool followLink) => ReadStatus(path, followLink);
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> ListNames(string directory) =>
-        [.. new FileSystemEnumerable<string>(ToDiskPath(directory), (ref FileSystemEntry entry) => entry.FileName.ToString(), EveryEntry)];
+    public IReadOnlyList<string> ListNames(string directory) => ReadNames(directory);
 
     /// <inheritdoc/>
-    public Stream OpenRead(string path) => File.OpenRead(ToDiskPath(path));
+    public Stream OpenRead(string path) => OpenFile(path);
 
     /// <summary>The status on Windows, which has no named pipes, devices or sockets among its files.</summary>
-    internal static DuffPathStatus ReadWindowsStatus(string path, bool followLink)
+    internal static DuffPathStatus ReadWindowsStatus(string name, bool followLink)
     {
+        string path = WindowsExactPath.Of(name);
         FileInfo link = new(path);
         _ = File.GetAttributes(path);
         bool isLink = link.LinkTarget is not null;
@@ -50,6 +54,9 @@ public sealed class DiskDuffFileSystem : IDuffFileSystem, IDuffFileContents
         return new DuffPathStatus(DuffPathKind.Regular, target.Length, IsNamedStream(target.Name) ? null : identity);
     }
 
+    private static IReadOnlyList<string> ReadWindowsNames(string directory) =>
+        [.. new FileSystemEnumerable<string>(WindowsExactPath.Of(directory), (ref FileSystemEntry entry) => entry.FileName.ToString(), EveryEntry)];
+
     // a:s has the identity of a, which would make them copies whatever they hold; a::$DATA is a itself.
     private static bool IsNamedStream(string name) =>
         name.Contains(':', StringComparison.Ordinal) && !name.EndsWith("::$DATA", StringComparison.OrdinalIgnoreCase);
@@ -60,6 +67,11 @@ public sealed class DiskDuffFileSystem : IDuffFileSystem, IDuffFileContents
         OperatingSystem.IsWindows() ? ReadWindowsStatus : UnixDuffFileStatus.Read;
 
     [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
-    private static Func<string, string> SelectPathForThisPlatform() =>
-        OperatingSystem.IsWindows() ? WindowsExactPath.Of : path => path;
+    private static Func<string, IReadOnlyList<string>> SelectNamesForThisPlatform() =>
+        OperatingSystem.IsWindows() ? ReadWindowsNames : directory => [.. UnixFiles.NamesIn(directory).Select(entry => entry.Name)];
+
+    // .NET would work out the full path of a relative one, and read the working directory with U+FFFD in it.
+    [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+    private static Func<string, Stream> SelectOpenForThisPlatform() =>
+        OperatingSystem.IsWindows() ? path => File.OpenRead(WindowsExactPath.Of(path)) : UnixFiles.OpenFile;
 }
