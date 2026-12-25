@@ -28,7 +28,7 @@ Measured on Linux in BL-964, with `d/bad` + `FF` beside `d/bad` + U+FFFD:
 
 `ProcessArguments` and `PathBytes` in `Shared/UnixPaths` (ADR-0423) can tell such an argument. The simplest design is one check in the `snip` executable that refuses, before the command runs, an argument that is not
 UTF-8, and a working folder that is not, unless the command reads them by their bytes (`snip list`, and `snip disk` for its roots). A real U+FFFD, valid UTF-8, must still work there. `snip find` (BL-968) and
-`snip search` (BL-966) walk folders too and are their own tasks; whichever comes first may bring the check. Record the decision in an ADR.
+`snip search` (BL-969) walk folders too and are their own tasks; whichever comes first may bring the check. Record the decision in an ADR.
 
 ## Acceptance criteria
 

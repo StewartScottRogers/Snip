@@ -37,7 +37,7 @@ says so, or it is compared but never printed as a name that could be another fil
 
 - Decided in ADR-0447: a file whose name is not valid Unicode is left out with a warning, and so is a given path that holds U+FFFD. `NamesOutsideUtf8Tests` runs it on Linux.
 - `touches` was widened for ADR-0447 and the line in `KnownDifferences.txt`; no other task in Doing names either but as a shared list.
-- The other commands were measured on Linux. `snip find`, `snip search`, and `snip data`, `disk`, `view`, `json` and `csv` for arguments and working folders act on the wrong file: BL-968, BL-966, BL-967.
+- The other commands were measured on Linux. `snip find`, `snip search`, and `snip data`, `disk`, `view`, `json` and `csv` for arguments and working folders act on the wrong file: BL-968, BL-969, BL-967.
 - Found the same as upstream, so no task: `snip fuzzy` with `execute`, `execute-silent` and `{}` takes the U+FFFD file, as fzf 0.76.0 does; `d` and `e` of `snip disk` on an imported report (`-f`), which holds U+FFFD, act on that file, as in gdu 6.0.0. On a scan `snip disk` refuses. `snip list` tells the files apart.
 
 ## Log

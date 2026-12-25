@@ -1,5 +1,5 @@
 ---
-id: BL-966
+id: BL-969
 title: Never search another file for one whose name is not UTF-8 in snip search
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-25
 completed:
 ---
-# BL-966 — Never search another file for one whose name is not UTF-8 in snip search
+# BL-969 — Never search another file for one whose name is not UTF-8 in snip search
 
 ## Goal
 
