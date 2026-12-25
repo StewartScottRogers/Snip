@@ -25,7 +25,7 @@ internal static class MinMaxFunctions
     private static MillerValue Minimal(MillerValue left, MillerValue right) => left.Kind switch
     {
         MillerValueKind.Boolean => left.BooleanValue ? right : left,
-        MillerValueKind.String => string.CompareOrdinal(left.OutputText, right.OutputText) < 0 ? left : right,
+        MillerValueKind.String => MillerTextEncoding.CompareBytes(left.OutputText, right.OutputText) < 0 ? left : right,
         _ => MinimalNumber(left, right),
     };
 
@@ -33,7 +33,7 @@ internal static class MinMaxFunctions
     private static MillerValue Maximal(MillerValue left, MillerValue right) => left.Kind switch
     {
         MillerValueKind.Boolean => right.BooleanValue ? right : left,
-        MillerValueKind.String => string.CompareOrdinal(left.OutputText, right.OutputText) > 0 ? left : right,
+        MillerValueKind.String => MillerTextEncoding.CompareBytes(left.OutputText, right.OutputText) > 0 ? left : right,
         _ => MaximalNumber(left, right),
     };
 

@@ -1,6 +1,6 @@
 namespace Snip.Miller.Verbs.Values;
 
-/// <summary>Every expectation is measured from the pinned mlr 6.24.0, but for two cases: the byte that is not UTF-8, which snip cannot hold, and the lone backslash at the end, which mlr cannot be given on Windows and which its source keeps.</summary>
+/// <summary>Every expectation is measured from the pinned mlr 6.24.0, but for the lone backslash at the end, which mlr cannot be given on Windows and which its source keeps.</summary>
 [TestClass]
 public sealed class CStyleEscapesTests
 {
@@ -16,7 +16,9 @@ public sealed class CStyleEscapesTests
     [DataRow("\\\\t", "\\t")]
     [DataRow("end\\", "end\\")]
     [DataRow("\\é", "\\é")]
-    [DataRow("\\xff", "\ufffd")]
     public void Replace_Escapes_GivesWhatTheyStandFor(string text, string expected) =>
         Assert.AreEqual(expected, CStyleEscapes.Replace(text));
+
+    [TestMethod]
+    public void Replace_NumberOfAByte_GivesTheByte() => Assert.AreEqual("a\udcff", CStyleEscapes.Replace("a\\xff"));
 }

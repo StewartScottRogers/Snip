@@ -33,7 +33,7 @@ internal static class MillerCollation
         {
             0 => CompareNumbers(left, right),
             1 => left.BooleanValue.CompareTo(right.BooleanValue),
-            2 => Encoding.UTF8.GetBytes(left.OutputText).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(right.OutputText)),
+            2 => MillerTextEncoding.CompareBytes(left.OutputText, right.OutputText),
             3 => left.BytesValue.Span.SequenceCompareTo(right.BytesValue.Span),
             _ => 0,
         };

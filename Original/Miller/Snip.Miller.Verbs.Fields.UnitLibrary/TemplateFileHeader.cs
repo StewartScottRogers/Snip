@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Unicode;
 
 namespace Snip.Miller.Verbs.Fields;
 
@@ -31,9 +30,7 @@ internal sealed class TemplateFileHeader
     /// <summary>Reads the names.</summary>
     /// <param name="file">The file, at its start.</param>
     /// <returns>The names, in order.</returns>
-    /// <exception cref="FormatException">
-    /// The header cannot be read; the message is Go's. Or a name has a byte that is not UTF-8, which snip would change where mlr keeps it (ADR-0368).
-    /// </exception>
+    /// <exception cref="FormatException">The header cannot be read; the message is Go's.</exception>
     public static IReadOnlyList<string> Read(Stream file) => new TemplateFileHeader(file).ReadNames();
 
     private List<string> ReadNames()
@@ -50,13 +47,7 @@ internal sealed class TemplateFileHeader
         return this.names.ConvertAll(Decode);
     }
 
-    private static string Decode(string name)
-    {
-        byte[] bytes = Encoding.Latin1.GetBytes(name);
-        return Utf8.IsValid(bytes)
-            ? Encoding.UTF8.GetString(bytes)
-            : throw new FormatException("a field name has a byte that is not UTF-8, which snip cannot keep yet");
-    }
+    private static string Decode(string name) => MillerTextEncoding.Instance.GetString(Encoding.Latin1.GetBytes(name));
 
     /// <summary>Reads one name and the comma after it.</summary>
     /// <returns>Whether there was a comma, so another name follows.</returns>

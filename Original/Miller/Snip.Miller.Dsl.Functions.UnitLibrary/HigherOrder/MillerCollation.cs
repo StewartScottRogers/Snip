@@ -28,7 +28,7 @@ internal static class MillerCollation
         {
             0 => CompareNumbers(left, right),
             1 => left.BooleanValue.CompareTo(right.BooleanValue),
-            2 => Math.Sign(string.CompareOrdinal(left.OutputText, right.OutputText)),
+            2 => Math.Sign(MillerTextEncoding.CompareBytes(left.OutputText, right.OutputText)),
             3 => left.BytesValue.Span.SequenceCompareTo(right.BytesValue.Span),
             _ => 0,
         };

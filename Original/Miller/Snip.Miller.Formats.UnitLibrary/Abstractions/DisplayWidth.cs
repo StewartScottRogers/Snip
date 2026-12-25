@@ -52,7 +52,7 @@ internal static class DisplayWidth
 
     private static int OfCluster(string cluster)
     {
-        Rune first = Rune.GetRuneAt(cluster, 0);
+        Rune.DecodeFromUtf16(cluster, out Rune first, out _); // A byte that is not UTF-8 is as wide as U+FFFD.
         int width = OfRune(first);
         bool emojiPresentation = Rune.GetUnicodeCategory(first) == UnicodeCategory.OtherSymbol
             && cluster.Contains((char)EmojiPresentationSelector, StringComparison.Ordinal);

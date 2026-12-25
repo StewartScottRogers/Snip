@@ -3,7 +3,7 @@ using Snip.Miller.Verbs.Contracts;
 
 namespace Snip.Miller.Verbs.Values;
 
-/// <summary>Every expectation is measured from the pinned mlr 6.24.0, but for the é of utf8-to-latin1, which mlr writes as one byte (BL-640).</summary>
+/// <summary>Every expectation is measured from the pinned mlr 6.24.0.</summary>
 [TestClass]
 public sealed class Latin1VerbsTests
 {
@@ -13,7 +13,7 @@ public sealed class Latin1VerbsTests
 
     [TestMethod]
     public void Utf8ToLatin1_Strings_GivesAnErrorOutsideLatin1() =>
-        Assert.AreEqual("a=é,é=(error),n=5,z=\n", new VerbTestRun(Latin1Verbs.Utf8ToLatin1).Run("a=é,é=日,n=5,z=\n"));
+        Assert.AreEqual("a=\udce9,é=(error),n=5,z=\n", new VerbTestRun(Latin1Verbs.Utf8ToLatin1).Run("a=é,é=日,n=5,z=\n"));
 
     [TestMethod]
     [DataRow("latin1-to-utf8")]

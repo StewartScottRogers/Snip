@@ -11,4 +11,7 @@ public sealed class GoQuotedTextTests
     [DataRow("\U0001f600\U000e0001", "\"\U0001f600\\U000e0001\"")]
     public void Quote_SpecialCharacters_EscapesThemAsGoDoes(string text, string expected) =>
         Assert.AreEqual(expected, GoQuotedText.Quote(text));
+
+    [TestMethod]
+    public void Quote_ByteThatIsNotUtf8_IsItsNumber() => Assert.AreEqual("\"a\\xff\\x80\"", GoQuotedText.Quote("a\udcff\udc80"));
 }

@@ -88,7 +88,7 @@ public static class ComparisonFunctions
     /// <param name="right">The right string.</param>
     /// <returns>Negative, zero or positive.</returns>
     internal static int CompareText(string left, string right) =>
-        System.Text.Encoding.UTF8.GetBytes(left).AsSpan().SequenceCompareTo(System.Text.Encoding.UTF8.GetBytes(right));
+        MillerTextEncoding.CompareBytes(left, right);
 
     /// <summary>The operator as mlr names it in the reason of an error.</summary>
     private static string NameOf(MillerRelation relation) => RelationNames[(int)relation];

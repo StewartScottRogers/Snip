@@ -1,6 +1,6 @@
-using System.Text;
 using Snip.Decompression;
 using Snip.Miller.Options;
+using Snip.Miller.Records;
 
 namespace Snip.Miller;
 
@@ -20,7 +20,7 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
     /// <summary>More than a decompressed segment holds, so that a <see cref="StreamReader"/> gives what came before damaged data and only then fails.</summary>
     private const int ReaderBufferSize = 2 * MillerInputDecompression.LargestSegment;
 
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+    private static readonly string[] JsonFormats = ["json", "jsonl"];
 
     private static readonly (string Suffix, MillerFileInputEncoding Encoding)[] EncodingsBySuffix =
     [
@@ -34,7 +34,7 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
     public Func<bool> IgnoresFurtherRecords { get; init; } = () => false;
 
     /// <summary>
-    /// Gets a value indicating whether input that holds bytes that are not UTF-8, or that fails as it is read, stops the run: the file is to
+    /// Gets a value indicating whether input that fails as it is read, or JSON with bytes that are not UTF-8, stops the run: the file is to
     /// be replaced, so nothing in it may be lost (<see cref="MillerLosslessInput"/>). A command's output is not checked, since <c>-I</c> refuses <c>--prepipe</c>.
     /// </summary>
     public bool StopsAtLostInput { get; init; }
@@ -117,10 +117,10 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
 
     /// <summary>Gives the bytes a reader reads.</summary>
     /// <param name="input">The reader, of which nothing has been read.</param>
-    /// <returns>Its stream when it has one, else its text as UTF-8.</returns>
+    /// <returns>Its stream when it has one, else its text as <see cref="MillerTextEncoding"/>.</returns>
     internal static Stream BytesOf(TextReader input) => input is StreamReader reader
         ? reader.BaseStream
-        : new MemoryStream(Utf8.GetBytes(input.ReadToEnd()));
+        : new MemoryStream(MillerTextEncoding.Instance.GetBytes(input.ReadToEnd()));
 
     private PrepipeText StartPrepipe(string fileName, MillerReaderOptions reader) =>
         new(prepipe.Start(fileName, reader), reader.RecordsPerBatch, this.IgnoresFurtherRecords);
@@ -132,12 +132,14 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
             IEnumerable<ReadOnlyMemory<byte>> read = encoding == MillerFileInputEncoding.Default
                 ? MillerLosslessInput.SegmentsOf(input)
                 : MillerInputDecompression.Decompress(new CompressedInput(input), encoding);
-            return new DecompressedText(closedWithIt, new DecompressedStream(MillerLosslessInput.Check(read, fileName)));
+            read = MillerLosslessInput.Check(read);
+            read = JsonFormats.Contains(reader.InputFileFormat) ? MillerLosslessInput.CheckUtf8(read, fileName) : read;
+            return new DecompressedText(closedWithIt, new DecompressedStream(read));
         }
 
         if (encoding == MillerFileInputEncoding.Default)
         {
-            return new StreamReader(input, Utf8, detectEncodingFromByteOrderMarks: false);
+            return new StreamReader(input, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
         }
 
         IEnumerable<ReadOnlyMemory<byte>> segments = MillerInputDecompression.Decompress(new CompressedInput(input), encoding);
@@ -174,7 +176,7 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
 
     /// <summary>Decompressed or checked text that closes the file with it, also when none of it was read.</summary>
     private sealed class DecompressedText(Stream? compressed, DecompressedStream decompressed)
-        : StreamReader(decompressed, Utf8, detectEncodingFromByteOrderMarks: false, ReaderBufferSize)
+        : StreamReader(decompressed, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false, ReaderBufferSize)
     {
         protected override void Dispose(bool disposing)
         {

@@ -28,7 +28,7 @@ mlr's messages on standard error, when standard error itself is a terminal and w
 
 Unchanged, because the user's own program or arguments write them: `print`, `printn`, `eprint`, `eprintn`, `dump`, `edump`, redirects of `tee`, `emit`, `print` and `dump` to stdout or stderr, separators the user gave, and what `-I` writes. So messages and `eprint`, which share standard error, must be told apart: do not wrap the stream for both.
 
-BL-640 would let raw bytes 80 to 9F through; at a terminal such a byte is `\x9b` (see its Notes).
+BL-640 lets raw bytes 80 to 9F through (ADR-0420). `FieldTextStyle` writes such a byte in a name or value as `\x9b` at a terminal; NIDX, comments and messages still send it raw, so they need it too.
 
 ## Acceptance criteria
 

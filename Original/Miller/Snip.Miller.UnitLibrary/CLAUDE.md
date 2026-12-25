@@ -47,6 +47,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
   - A writer error keeps the output. So does the data error of `-x` (`MillerDataErrorCheck`, ADR-0374), held back to the end of the batch.
   - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
+- `MillerByteStreams` makes the standard streams keep every byte (ADR-0420).
 - The real seams come from `MillerSystem.ForOneRun`:
   - `MillerDiskFiles` gives Go's error texts for each platform.
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.

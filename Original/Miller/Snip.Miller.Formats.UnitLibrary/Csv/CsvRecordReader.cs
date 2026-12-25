@@ -74,7 +74,7 @@ public sealed class CsvRecordReader : IRecordReader
     /// <summary>Refuses a comment prefix that is not one byte, as Miller counts it: an empty one and a single non-ASCII character fail too.</summary>
     private static void CheckCommentPrefix(string commentPrefix)
     {
-        if (Encoding.UTF8.GetByteCount(commentPrefix) != 1)
+        if (MillerTextEncoding.Instance.GetByteCount(commentPrefix) != 1)
         {
             throw new MillerFormatException("mlr: for CSV, the comment prefix must be a single character");
         }

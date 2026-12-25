@@ -1,4 +1,3 @@
-using System.Text;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Records;
@@ -178,7 +177,7 @@ public sealed class RecordUnflattener
     }
 
     private string[] SplitOnSeparator(string name) => this.separator.Length == 0
-        ? [.. name.EnumerateRunes().Select(rune => rune.ToString())]
+        ? [.. MillerTextEncoding.Characters(name)]
         : name.Split(this.separator);
 
     private void WarnOnce(string name)

@@ -31,7 +31,7 @@ internal static class TypeCastFunctions
 
     /// <summary>Miller's <c>BIF_string</c>: bytes are read back as UTF-8 text, anything else is written as it prints.</summary>
     private static MillerValue ToString(MillerValue input) =>
-        MillerValue.FromString(input.Kind == MillerValueKind.Bytes ? Encoding.UTF8.GetString(input.BytesValue.Span) : MillerValueText.Format(input));
+        MillerValue.FromString(input.Kind == MillerValueKind.Bytes ? MillerTextEncoding.Instance.GetString(input.BytesValue.Span) : MillerValueText.Format(input));
 
     private static MillerValue ToBoolean(MillerValue input) => input.Kind switch
     {

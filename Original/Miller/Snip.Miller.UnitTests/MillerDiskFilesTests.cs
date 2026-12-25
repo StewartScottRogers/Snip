@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using Snip.Miller.Records;
 using Snip.SideEffects;
 
 namespace Snip.Miller;
@@ -65,11 +66,12 @@ public sealed class MillerDiskFilesTests
     [TestMethod]
     [DataRow(new byte[] { 0xEF, 0xBB, 0xBF, (byte)'a' }, "\uFEFFa")]
     [DataRow(new byte[] { 0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF }, "\uFEFF\uFEFF")]
-    [DataRow(new byte[] { 0xFF, 0xFE, (byte)'a', 0 }, "\uFFFD\uFFFDa\0")]
-    [DataRow(new byte[] { 0xFE, 0xFF, 0, (byte)'a' }, "\uFFFD\uFFFD\0a")]
+    [DataRow(new byte[] { 0xFF, 0xFE, (byte)'a', 0 }, "\u00ff\u00fea\0")]
+    [DataRow(new byte[] { 0xFE, 0xFF, 0, (byte)'a' }, "\u00fe\u00ff\0a")]
     [DataRow(new byte[0], "")]
-    public void ReadTextAndReadPrograms_ByteOrderMark_IsKeptAsData(byte[] bytes, string expected)
+    public void ReadTextAndReadPrograms_ByteOrderMark_IsKeptAsData(byte[] bytes, string expectedWithBytesAsLatin1)
     {
+        string expected = string.Concat(expectedWithBytesAsLatin1.Select(unit => unit is >= '\u0080' and <= '\u00ff' ? MillerTextEncoding.HoldByte((byte)unit) : unit));
         string path = Path.Combine(this.directory, "x.mlr");
         File.WriteAllBytes(path, bytes);
         MillerDiskFiles files = new(OperatingSystem.IsWindows());

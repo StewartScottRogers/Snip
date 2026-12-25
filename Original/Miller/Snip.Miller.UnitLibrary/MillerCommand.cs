@@ -99,7 +99,12 @@ public sealed class MillerCommand : ISnipCommand
 
     private int Run(SnipInvocation given, CancellableCalls calls)
     {
-        SnipInvocation invocation = given with { Input = calls.Watch(given.Input), Output = calls.Watch(given.Output), Error = calls.Watch(given.Error) };
+        SnipInvocation invocation = given with
+        {
+            Input = calls.Watch(MillerByteStreams.Input(given.Input)),
+            Output = MillerByteStreams.Output(given.Output, calls),
+            Error = MillerByteStreams.Output(given.Error, calls),
+        };
         MillerSystem surroundings = this.systemForOneRun(calls);
         MillerSystem system = surroundings with
         {

@@ -60,7 +60,7 @@ internal sealed class LongToWideTransformer(string keyFieldName, string valueFie
         }
         else
         {
-            Array.Sort(names, Utf8Ordinal.Compare);
+            Array.Sort(names, MillerTextEncoding.CompareBytes);
         }
 
         return names;

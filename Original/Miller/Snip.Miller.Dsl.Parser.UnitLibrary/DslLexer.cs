@@ -1,9 +1,12 @@
+using Snip.Miller.Records;
+
 namespace Snip.Miller.Dsl.Parser;
 
 /// <summary>
 /// Splits a Miller DSL program into tokens on demand, taking the longest match at each position
 /// as Miller's generated lexer does. Input it cannot read becomes one token of type
-/// <see cref="DslToken.LexerErrorType"/> holding the character where the failed token starts.
+/// <see cref="DslToken.LexerErrorType"/> holding the character where the failed token starts. As in mlr, a byte of the program that is not UTF-8
+/// is U+FFFD in a token and counts as one column; the escape <c>\xff</c> gives a program such a byte.
 /// </summary>
 /// <param name="program">The DSL program.</param>
 internal sealed class DslLexer(string program)
@@ -30,7 +33,7 @@ internal sealed class DslLexer(string program)
             return new DslToken(DslToken.LexerErrorType, first.ToString(), line, column);
         }
 
-        DslToken token = new(type, program.Substring(position, length), line, column);
+        DslToken token = new(type, MillerTextEncoding.WithoutLoneBytes(program.Substring(position, length)), line, column);
         position += length;
         return token;
     }

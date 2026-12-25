@@ -15,7 +15,7 @@ namespace Snip.Miller;
 [TestClass]
 public sealed class MillerInPlaceRunTests
 {
-    private const string NotUtf8 = "holds bytes that are not UTF-8, which -I cannot keep yet\n";
+    private const string NotUtf8 = "holds bytes that are not UTF-8, which JSON input cannot keep\n";
 
     private string directory = string.Empty;
 
@@ -200,17 +200,19 @@ public sealed class MillerInPlaceRunTests
         Assert.AreEqual((1, string.Empty, "mlr: GetFileAttributesEx file://x.csv: The system cannot find the file specified.\n"), result);
     }
 
+    /// <summary>mlr's JSON reader gives U+FFFD for such a byte, so mlr loses it from the file: snip does not (ADR-0420).</summary>
     [TestMethod]
-    [DataRow(new byte[] { (byte)'a', 10, 0xE9, 10 }, DisplayName = "in the text")]
-    [DataRow(new byte[] { (byte)'a', 10, 0xE9 }, DisplayName = "at the end")]
-    public void Run_Latin1Text_KeepsItsBytesAndFails(byte[] bytes)
+    [DataRow("{\"a\":\"\u00e9\"}\n", DisplayName = "in the text")]
+    [DataRow("{\"a\":1}\n\u00e9", DisplayName = "at the end")]
+    public void Run_JsonWithBytesThatAreNotUtf8_KeepsItsBytesAndFails(string bytesAsLatin1)
     {
-        string x = Path.Combine(this.directory, "x.csv");
+        byte[] bytes = Encoding.Latin1.GetBytes(bytesAsLatin1);
+        string x = Path.Combine(this.directory, "x.json");
         File.WriteAllBytes(x, bytes);
 
         foreach (string verb in new[] { "cat", "nothing" })
         {
-            Assert.AreEqual((1, string.Empty, $"mlr: {x} {NotUtf8}"), this.Run("-I", "--csv", verb, x));
+            Assert.AreEqual((1, string.Empty, $"mlr: {x} {NotUtf8}"), this.Run("-I", "--json", verb, x));
         }
 
         CollectionAssert.AreEqual(bytes, File.ReadAllBytes(x));
@@ -218,15 +220,49 @@ public sealed class MillerInPlaceRunTests
     }
 
     [TestMethod]
-    public void Run_LeftFileInLatin1_KeepsTheFileAndFails()
+    [DataRow("--csv", "a\u00e9,b\n\u00ff,\u00e2\u0082\n")]
+    [DataRow("--csvlite", "a\u00e9,b\n\u00ff,\u00e2\u0082\n")]
+    [DataRow("--tsv", "a\u00e9\tb\n\u00ff\t\u00e2\u0082\n")]
+    [DataRow("--dkvp", "a\u00e9=\u00ff,b=\u00e2\u0082\n")]
+    [DataRow("--nidx", "\u00e9 \u00ff \u00e2\u0082\n")]
+    [DataRow("--xtab", "a\u00e9 \u00ff\nb  \u00e2\u0082\n")]
+    [DataRow("--pprint", "a\u00e9 b\n\u00ff  \u00e2\u0082\n")]
+    [DataRow("--markdown", "| a\u00e9 | b |\n| --- | --- |\n| \u00ff | \u00e2\u0082 |\n")]
+    public void Run_BytesThatAreNotUtf8_ComeBackInEveryFormatThatKeepsThem(string format, string bytesAsLatin1)
     {
-        FakeMillerSystem system = new();
-        system.Files.InputStreams["left.csv"] = new MemoryStream([(byte)'a', (byte)',', (byte)'b', 10, (byte)'1', (byte)',', 0xE9, 10]);
+        byte[] bytes = Encoding.Latin1.GetBytes(bytesAsLatin1);
+        string x = Path.Combine(this.directory, "x");
+        File.WriteAllBytes(x, bytes);
 
-        (int, string, string) result = FakeMillerSystem.RunWith(system, string.Empty, "-I", "--csv", "join", "-j", "a", "-f", "left.csv", "in.csv");
+        Assert.AreEqual((0, string.Empty, string.Empty), this.Run("-I", format, "cat", x));
 
-        Assert.AreEqual((1, string.Empty, $"mlr: left.csv {NotUtf8}"), result);
-        Assert.AreEqual(FakeMillerSystem.InCsv, system.Files.Files["in.csv"]);
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(x));
+        this.AssertOnlyFiles(x);
+    }
+
+    [TestMethod]
+    [DataRow("--ofs", ";", "a;b\n1;2\n", DisplayName = "separator")]
+    [DataRow("--ofs", @"\xff", "a\u00ffb\n1\u00ff2\n", DisplayName = "separator that is a byte")]
+    public void Run_SeparatorThatIsAByte_SplitsAndJoins(string option, string separator, string expected)
+    {
+        string x = Path.Combine(this.directory, "x.csv");
+        File.WriteAllBytes(x, Encoding.Latin1.GetBytes("a\u00e9b\n1\u00e92\n"));
+
+        Assert.AreEqual((0, string.Empty, string.Empty), this.Run("-I", "--csvlite", "--ifs", @"\xe9", option, separator, "cat", x));
+
+        CollectionAssert.AreEqual(Encoding.Latin1.GetBytes(expected), File.ReadAllBytes(x));
+    }
+
+    [TestMethod]
+    public void Run_LeftFileInLatin1_GivesItsBytesToTheFile()
+    {
+        string left = Path.Combine(this.directory, "left.csv");
+        File.WriteAllBytes(left, Encoding.Latin1.GetBytes("a,b\n1,\u00e9\n"));
+        string x = this.Write("x.csv", "a\n1\n");
+
+        Assert.AreEqual((0, string.Empty, string.Empty), this.Run("-I", "--csv", "join", "-j", "a", "-f", left, x));
+
+        Assert.AreEqual("a,b\n1,\u00e9\n", Encoding.Latin1.GetString(File.ReadAllBytes(x)));
     }
 
     /// <summary>A character may lie across two reads of the file.</summary>

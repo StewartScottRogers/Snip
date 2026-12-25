@@ -1,6 +1,6 @@
 # ADR-0368: snip data reads whole files as UTF-8 with any mark kept, and template refuses a name it would change
 
-- Status: Accepted
+- Status: Accepted; for `snip data`, bytes that are not UTF-8 are kept by ADR-0420
 - Date: 2026-12-24
 - Decided by Claude under Stewart's delegation (BL-674)
 

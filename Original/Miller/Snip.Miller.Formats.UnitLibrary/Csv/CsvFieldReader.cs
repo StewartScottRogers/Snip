@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Csv;
 
@@ -257,7 +258,7 @@ internal sealed class CsvFieldReader
         return false;
     }
 
-    private int ByteCount(int from, int to) => Encoding.UTF8.GetByteCount(this.current.AsSpan(from, to - from));
+    private int ByteCount(int from, int to) => MillerTextEncoding.Instance.GetByteCount(this.current.AsSpan(from, to - from));
 
     private string Error(int errorColumn, string what)
     {

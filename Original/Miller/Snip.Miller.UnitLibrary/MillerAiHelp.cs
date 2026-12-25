@@ -82,7 +82,7 @@ internal static class MillerAiHelp
         - In place: `-I` replaces each named file with the output of its own run (`NR`, `FILENUM` and `@` variables start anew), print text and passed
           comments included; standard output gets only `put -v` trees and what `tee`, `emit` or `fmtnum` sends there. A run that fails keeps its
           file as it was and stops, exit 1; files before it stay rewritten. `.gz` and `.z` files are compressed again. Refused: no file, `-n`, `--prepipe`,
-          `.bz2`, `.zst`, `file://`, folders, input that is not UTF-8, and a verb that writes the file itself. A link is replaced by a file.
+          `.bz2`, `.zst`, `file://`, folders, JSON that is not UTF-8, and a verb that writes the file itself. A link is replaced by a file.
         - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--load <file>`,
           `--mload <file> --`, `--nr-progress-mod <n>`, `--no-auto-unsparsify`, `--errors-json`, `--time`, `snip data help auxents`,
           `snip data help terminals` and `snip data help --as-json`.

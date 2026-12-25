@@ -3,10 +3,10 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
-using System.Text;
 using Microsoft.Win32.SafeHandles;
 using Snip.Cancellation;
 using Snip.Miller.Dsl.Functions;
+using Snip.Miller.Records;
 using Snip.SideEffects;
 using Snip.StandardStreams;
 
@@ -23,8 +23,6 @@ namespace Snip.Miller;
 [ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test cannot; the command's tests inject a fake.")]
 internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<string, FileStream> openFile, CancellableCalls calls) : IMillerProcesses
 {
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
-
     /// <summary>How long a command may take to end by itself once the run is cancelled.</summary>
     private static readonly TimeSpan TimeToEndWhenCancelled = TimeSpan.FromMilliseconds(500);
 
@@ -106,7 +104,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
             StartedProgram program = this.StartShell(shell, flag, command, new StandardHandles(readEnd, null));
             CommandInput input = new(pipe, readEnd, GoneReason, TimeProvider.System, () => program.WaitForEnd(Timeout.InfiniteTimeSpan));
             this.commandInputs.Add((input, calls.Cancellation.Register(() => Task.Run(() => StopSoon(program), CancellationToken.None))));
-            return new StreamWriter(input, Utf8) { AutoFlush = true };
+            return new StreamWriter(input, MillerTextEncoding.Instance) { AutoFlush = true };
         }
         catch
         {
@@ -346,10 +344,10 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
         if (input is not null)
         {
             input.DisposeLocalCopyOfClientHandle();
-            CopyInBackground(new MemoryStream(Utf8.GetBytes(standardInput!)), input);
+            CopyInBackground(new MemoryStream(MillerTextEncoding.Instance.GetBytes(standardInput!)), input);
         }
 
-        using StreamReader reader = new(output, Utf8);
+        using StreamReader reader = new(output, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
         return this.WaitOrStop(
             () =>
             {
@@ -367,12 +365,14 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         using Process process = Process.Start(start)!;
-        CopyInBackground(new MemoryStream(process.StandardInput.Encoding.GetBytes(standardInput ?? string.Empty)), process.StandardInput.BaseStream);
-        Task<string> error = process.StandardError.ReadToEndAsync();
+        CopyInBackground(new MemoryStream(MillerTextEncoding.Instance.GetBytes(standardInput ?? string.Empty)), process.StandardInput.BaseStream);
+        using StreamReader outputReader = new(process.StandardOutput.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
+        using StreamReader errorReader = new(process.StandardError.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
+        Task<string> error = errorReader.ReadToEndAsync();
         return this.WaitOrStop(
             () =>
             {
-                string output = process.StandardOutput.ReadToEnd();
+                string output = outputReader.ReadToEnd();
                 process.WaitForExit();
                 return process.ExitCode != 0 ? null : combineOutput ? output + error.GetAwaiter().GetResult() : output;
             },

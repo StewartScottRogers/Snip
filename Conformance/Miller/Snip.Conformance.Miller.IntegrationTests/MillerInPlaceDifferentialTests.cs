@@ -9,7 +9,7 @@ namespace Snip.Conformance.Miller;
 /// </summary>
 /// <remarks>
 /// <c>KnownDifferences.txt</c> lists what is not compared: the temporary file mlr leaves after a failure on Windows, compressed files,
-/// a folder, and text that is not UTF-8.
+/// a folder, and JSON that is not UTF-8. Other text that is not UTF-8 is in <see cref="MillerRawBytesDifferentialTests"/>.
 /// </remarks>
 [TestClass]
 [TestCategory("Integration")]

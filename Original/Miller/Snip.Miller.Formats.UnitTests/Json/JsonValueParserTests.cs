@@ -50,4 +50,14 @@ public sealed class JsonValueParserTests
 
         Assert.AreEqual(expected, isNumber);
     }
+
+    /// <summary>As mlr's reader: one U+FFFD for each such byte, which never completes an escaped pair.</summary>
+    [TestMethod]
+    public void ParseValue_BytesThatAreNotUtf8_AreReplacedInAStringAndNamedOutsideIt()
+    {
+        using StringReader input = new("\"\udcffa\udc80\\ud83d\udc80\U0001F480\\ud83d\\udc80\"");
+
+        Assert.AreEqual("\uFFFDa\uFFFD\uFFFD\uFFFD\U0001F480\U0001F480", new JsonValueParser(input).ParseValue().OutputText);
+        Assert.AreEqual("'\u00ff'", JsonValueParser.QuoteCharacter('\udcff'));
+    }
 }

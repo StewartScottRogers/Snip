@@ -1,4 +1,4 @@
-using System.Text;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Verbs.Reshape;
 
@@ -10,7 +10,7 @@ internal static class GoStrings
     /// <param name="separator">The separator.</param>
     /// <returns>The pieces.</returns>
     public static string[] Split(string text, string separator) =>
-        separator.Length == 0 ? [.. text.EnumerateRunes().Select(rune => rune.ToString())] : text.Split(separator);
+        separator.Length == 0 ? [.. MillerTextEncoding.Characters(text)] : text.Split(separator);
 
     /// <summary>Splits as Go's <c>lib.SplitString</c> does: the empty string gives no pieces.</summary>
     /// <param name="text">The text.</param>
@@ -26,8 +26,8 @@ internal static class GoStrings
     {
         if (separator.Length == 0)
         {
-            Rune[] runes = [.. text.EnumerateRunes()];
-            return runes.Length < 2 ? null : (runes[0].ToString(), string.Concat(runes.Skip(1)));
+            string[] characters = [.. MillerTextEncoding.Characters(text)];
+            return characters.Length < 2 ? null : (characters[0], text[characters[0].Length..]);
         }
 
         int at = text.IndexOf(separator, StringComparison.Ordinal);

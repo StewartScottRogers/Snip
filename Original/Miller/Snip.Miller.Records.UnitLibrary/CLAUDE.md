@@ -19,6 +19,8 @@ record and a map value, and the record-transformer contract a verb implements
 - The JSON text of a map or an array has the run's `MillerRunColours` (ADR-0349), also as a grouping key. Code that writes such a text itself adds them.
 - Make an error whose reason is known with `MillerError`, in mlr's wording and measured. `MillerValue.Error` has no reason: use it only where the reason
   is not ported yet, never with one of your own (ADR-0374). Reasons exist only in a run with `-x` (`MillerErrorReasons`).
+- A byte that is not UTF-8 is a lone surrogate in every text (ADR-0420). Turn bytes into text and back only with `MillerTextEncoding`, and order texts as Go does with its
+  `CompareBytes`.
 - `GoSliceSort` is Go's `sort.Slice`: use it wherever mlr calls that, since ties and NaNs end where only it puts them (ADR-0288).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

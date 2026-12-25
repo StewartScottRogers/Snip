@@ -15,7 +15,7 @@ internal static class BytesFunction
 
     private static MillerValue ToBytes(MillerValue input) => input.Kind switch
     {
-        MillerValueKind.String or MillerValueKind.Empty => MillerValue.FromBytes(Encoding.UTF8.GetBytes(input.OutputText)),
+        MillerValueKind.String or MillerValueKind.Empty => MillerValue.FromBytes(MillerTextEncoding.Instance.GetBytes(input.OutputText)),
         MillerValueKind.Bytes or MillerValueKind.Absent or MillerValueKind.Null => input,
         _ => MillerError.UnacceptableTypes("bytes", input),
     };

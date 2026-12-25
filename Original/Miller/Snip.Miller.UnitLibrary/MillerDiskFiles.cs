@@ -1,15 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using System.Text;
 using Snip.Cancellation;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Options;
+using Snip.Miller.Records;
 using Snip.SideEffects;
 
 namespace Snip.Miller;
 
 /// <summary>
-/// The real disk, as mlr 6.24.0 reads and writes it: text as UTF-8 with a byte order mark kept as data, and every
+/// The real disk, as mlr 6.24.0 reads and writes it: text as <see cref="MillerTextEncoding"/>, with every byte and a byte order mark kept as data, and every
 /// failure worded as Go words it, with the operating system's own reason (on Windows <c>The system cannot find the file
 /// specified.</c>, elsewhere <c>no such file or directory</c>).
 /// </summary>
@@ -29,8 +29,6 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
 
     /// <summary>The full path of the file <c>-I</c> is rewriting, or of the last one it rewrote.</summary>
     private string? rewrittenPath;
-
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>Go opens a file so that others may still read, write and delete it: <c>tee</c> may write the file being read.</summary>
     private const FileShare SharedAsGoShares = FileShare.ReadWrite | FileShare.Delete;
@@ -121,11 +119,11 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         }
     }
 
-    /// <summary>Reads a file as UTF-8, whatever byte order mark it starts with: mlr reads bytes, so the mark stays the first character (ADR-0368).</summary>
+    /// <summary>Reads a file as <see cref="MillerTextEncoding"/>, whatever byte order mark it starts with: mlr reads bytes, so the mark stays the first character (ADR-0368).</summary>
     private string ReadToEnd(string path)
     {
         using Stream file = this.OpenInput(path);
-        using StreamReader text = new(file, Utf8, detectEncodingFromByteOrderMarks: false);
+        using StreamReader text = new(file, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
         try
         {
             return text.ReadToEnd();
@@ -165,7 +163,7 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         try
         {
             FileStream file = this.calls.Call(() => new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares));
-            return new StreamWriter(new GoWriteErrorStream(this.calls.Own(file), path, this.Reason), Utf8);
+            return new StreamWriter(new GoWriteErrorStream(this.calls.Own(file), path, this.Reason), MillerTextEncoding.Instance);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {

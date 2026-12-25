@@ -104,19 +104,19 @@ internal static class SortFunction
     private static bool CollatedLess(MillerValue left, MillerValue right) => MillerCollation.Compare(left, right) < 0;
 
     private static bool LexicalLess(MillerValue left, MillerValue right) =>
-        string.CompareOrdinal(MillerValueText.ToSortKey(left), MillerValueText.ToSortKey(right)) < 0;
+        MillerTextEncoding.CompareBytes(MillerValueText.ToSortKey(left), MillerValueText.ToSortKey(right)) < 0;
 
-    private static bool CaseFoldLess(MillerValue left, MillerValue right) => string.CompareOrdinal(Folded(left), Folded(right)) < 0;
+    private static bool CaseFoldLess(MillerValue left, MillerValue right) => MillerTextEncoding.CompareBytes(Folded(left), Folded(right)) < 0;
 
     private static bool NaturalLess(MillerValue left, MillerValue right) =>
         NaturalStringOrder.Precedes(MillerValueText.ToSortKey(left), MillerValueText.ToSortKey(right));
 
     private static bool FoldedNaturalLess(MillerValue left, MillerValue right) => NaturalStringOrder.Precedes(Folded(left), Folded(right));
 
-    private static bool LexicalKeyLess(string left, string right) => string.CompareOrdinal(left, right) < 0;
+    private static bool LexicalKeyLess(string left, string right) => MillerTextEncoding.CompareBytes(left, right) < 0;
 
     private static bool CaseFoldKeyLess(string left, string right) =>
-        string.CompareOrdinal(left.ToLowerInvariant(), right.ToLowerInvariant()) < 0;
+        MillerTextEncoding.CompareBytes(left.ToLowerInvariant(), right.ToLowerInvariant()) < 0;
 
     private static bool NaturalKeyLess(string left, string right) =>
         NaturalStringOrder.Precedes(left.ToLowerInvariant(), right.ToLowerInvariant());
@@ -124,7 +124,7 @@ internal static class SortFunction
     private static bool NumericalKeyLess(string left, string right) =>
         GoFloatParser.TryParse(left, out double leftNumber) && GoFloatParser.TryParse(right, out double rightNumber)
             ? leftNumber < rightNumber
-            : string.CompareOrdinal(left, right) < 0;
+            : MillerTextEncoding.CompareBytes(left, right) < 0;
 
     private static string Folded(MillerValue value) => MillerValueText.ToSortKey(value).ToLowerInvariant();
 }

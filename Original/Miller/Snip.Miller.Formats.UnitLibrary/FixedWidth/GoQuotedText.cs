@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.FixedWidth;
 
@@ -26,9 +27,9 @@ internal static class GoQuotedText
     public static string Quote(string text)
     {
         StringBuilder quoted = new("\"");
-        foreach (Rune character in text.EnumerateRunes())
+        foreach (string character in MillerTextEncoding.Characters(text))
         {
-            quoted.Append(Escape(character));
+            quoted.Append(MillerTextEncoding.IsLoneByte(character[0]) ? $"\\x{(byte)character[0]:x2}" : Escape(Rune.GetRuneAt(character, 0)));
         }
 
         return quoted.Append('"').ToString();

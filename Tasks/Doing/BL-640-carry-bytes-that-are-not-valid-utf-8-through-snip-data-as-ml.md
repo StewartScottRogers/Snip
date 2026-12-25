@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-621]
-touches: [Original/Miller, Hosts/Snip/Snip.Console, Hosts/Snip/Snip.Console.UnitTests, Conformance/Miller]
+touches: [Original/Miller, Conformance/Miller, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-22
 completed:

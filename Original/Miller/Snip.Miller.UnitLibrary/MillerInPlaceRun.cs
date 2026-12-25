@@ -1,6 +1,6 @@
 using System.IO.Compression;
-using System.Text;
 using Snip.Miller.Options;
+using Snip.Miller.Records;
 
 namespace Snip.Miller;
 
@@ -18,8 +18,6 @@ namespace Snip.Miller;
 internal sealed class MillerInPlaceRun(IMillerFiles files, MillerReaderOptions reader, TextWriter standardError, Func<MillerRewrittenFile, MillerRun> makeRun, CancellationToken cancellation)
 {
     private const int WriterBufferSize = 64 * 1024;
-
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     private static readonly string[] UrlSchemes = ["http://", "https://", "file://"];
 
@@ -53,7 +51,7 @@ internal sealed class MillerInPlaceRun(IMillerFiles files, MillerReaderOptions r
     {
         // Closed only after a run that succeeded: closing it writes what it still holds, which is not wanted after a failure.
         Stream? compressor = this.Compressor(replacement.Content, fileName);
-        StreamWriter output = new(compressor ?? replacement.Content, Utf8, WriterBufferSize, leaveOpen: true);
+        StreamWriter output = new(compressor ?? replacement.Content, MillerTextEncoding.Instance, WriterBufferSize, leaveOpen: true);
         MillerRun run = makeRun(new MillerRewrittenFile(fileName, output));
         int exitCode = run.Run();
         if (run.HasStreamedEverything)

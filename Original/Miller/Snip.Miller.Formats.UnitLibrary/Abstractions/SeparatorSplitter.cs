@@ -1,5 +1,5 @@
-using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Abstractions;
 
@@ -70,19 +70,10 @@ internal sealed class SeparatorSplitter
             return [.. text.Split(separator, 2)];
         }
 
-        List<string> characters = SplitCharacters(text);
-        return characters.Count < 2 ? characters : [characters[0], text[characters[0].Length..]];
+        string[] characters = [.. MillerTextEncoding.Characters(text)];
+        return characters.Length < 2 ? [.. characters] : [characters[0], text[characters[0].Length..]];
     }
 
     /// <summary>Splits text into its characters (Unicode scalar values), as Go's split at an empty separator does.</summary>
-    private static List<string> SplitCharacters(string text)
-    {
-        List<string> characters = [];
-        foreach (Rune rune in text.EnumerateRunes())
-        {
-            characters.Add(rune.ToString());
-        }
-
-        return characters;
-    }
+    private static List<string> SplitCharacters(string text) => [.. MillerTextEncoding.Characters(text)];
 }

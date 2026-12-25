@@ -34,4 +34,7 @@ public sealed class DisplayWidthTests
     {
         Assert.AreEqual(expected, DisplayWidth.Of(text));
     }
+
+    [TestMethod]
+    public void Of_BytesThatAreNotUtf8_CountsOneForEach() => Assert.AreEqual(3, DisplayWidth.Of("a\udcff\udc80"));
 }

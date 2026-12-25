@@ -1,6 +1,6 @@
 # ADR-0329 — snip data -I replaces a file only with the complete output of a run that succeeded
 
-- **Status:** Accepted
+- **Status:** Accepted; for `snip data`, bytes that are not UTF-8 are kept by ADR-0420
 - **Date:** 2026-12-23
 - **Decided by:** Claude under Stewart's delegation (BL-703)
 
@@ -36,4 +36,4 @@ back, and `-I tee x.csv x.csv` empties `x.csv` before reading it. snip has a way
 - The file being rewritten is known by its path: `tee` to another name of it, through a link, is not noticed.
 - The check that builds the verbs first leaves out `tee` and `split`, so with a missing input file and a `tee` that cannot open its
   own, snip names the input file where mlr names the other.
-- When BL-640 keeps bytes that are not UTF-8, the refusal can go.
+- ADR-0420 keeps bytes that are not UTF-8, so only JSON input is still refused for them.
