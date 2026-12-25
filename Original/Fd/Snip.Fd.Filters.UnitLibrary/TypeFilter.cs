@@ -33,26 +33,37 @@ public sealed class TypeFilter
         | EntryTypes.BlockDevice | EntryTypes.CharDevice | EntryTypes.Socket | EntryTypes.Pipe;
 
     private readonly EntryTypes kinds;
-    private readonly bool executablesOnly;
-    private readonly bool emptyOnly;
 
     /// <summary>Creates the filter for the types named by every <c>-t</c> given.</summary>
     /// <param name="types">The union of the types named.</param>
     public TypeFilter(EntryTypes types)
     {
-        executablesOnly = types.HasFlag(EntryTypes.Executable);
-        emptyOnly = types.HasFlag(EntryTypes.Empty);
+        ExecutablesOnly = types.HasFlag(EntryTypes.Executable);
+        EmptyOnly = types.HasFlag(EntryTypes.Empty);
         kinds = types & KindTypes;
-        if (executablesOnly)
+        if (ExecutablesOnly)
         {
             kinds |= EntryTypes.File;
         }
 
-        if (emptyOnly && (kinds & (EntryTypes.File | EntryTypes.Directory)) == EntryTypes.None)
+        if (EmptyOnly && (kinds & (EntryTypes.File | EntryTypes.Directory)) == EntryTypes.None)
         {
             kinds |= EntryTypes.File | EntryTypes.Directory;
         }
     }
+
+    /// <summary>Whether only entries fd counts executable are kept (<c>-t x</c>).</summary>
+    public bool ExecutablesOnly { get; }
+
+    /// <summary>Whether only empty entries are kept (<c>-t e</c>).</summary>
+    public bool EmptyOnly { get; }
+
+    /// <summary>Whether a kind other than directories and links is kept, so that files must be told from pipes, sockets and devices.</summary>
+    public bool NamesMoreThanDirectoriesAndLinks => (kinds & ~(EntryTypes.Directory | EntryTypes.Symlink)) != EntryTypes.None;
+
+    /// <summary>Whether entries of a kind may be kept.</summary>
+    /// <param name="kind">The kind.</param>
+    public bool Names(EntryKind kind) => (kinds & KindOf(kind)) != EntryTypes.None;
 
     /// <summary>Reads one <c>-t</c> value: a type's full name or its one-letter form.</summary>
     /// <param name="name">The value as given.</param>
@@ -63,9 +74,9 @@ public sealed class TypeFilter
     /// <summary>Whether <paramref name="entry"/> is of one of the types the filter keeps.</summary>
     /// <param name="entry">The entry.</param>
     public bool IsMatch(FilterEntry entry) =>
-        (kinds & KindOf(entry.Kind)) != EntryTypes.None
-        && (!executablesOnly || entry.IsExecutable)
-        && (!emptyOnly || entry.IsEmpty);
+        Names(entry.Kind)
+        && (!ExecutablesOnly || entry.IsExecutable)
+        && (!EmptyOnly || entry.IsEmpty);
 
     private static EntryTypes KindOf(EntryKind kind) => kind switch
     {

@@ -134,13 +134,14 @@ internal sealed class FdSearch(
         bool runsCommands = commands.Count > 0;
         FdOutputSettings settings = SettingsFrom(options, separator, runsCommands);
         ConcurrentQueue<string> matches = new();
-        FdEntryReads reads = new(options.FileTypes.Count > 0, filter.Times.Count > 0, options.Follow, options.FullPath, workingDirectory);
+        FdEntryReads reads = new(filter.Times.Count > 0, options.Follow, options.FullPath, workingDirectory);
         WalkOptions walk = FdWalkOptions.From(options, globalIgnoreFiles, workingDirectory);
         ReportGlobalIgnoreFileProblem(walk.Ignore!.ExplicitIgnoreFiles, workingDirectory, invocation.Error);
         Action<WalkProblem> reportProblem = ChooseProblemReport(options, invocation.Error);
+        FdEntryInspector searchInspector = inspector.ForOneSearch();
         FdResultVisitor visitor = runsCommands
-            ? new(filter, inspector, reads, walk.MinimumDepth, (entry, _) => matches.Enqueue(PathForCommands(entry.Path, settings)), reportProblem)
-            : CreatePrintingVisitor(options.Color, settings, filter, reads, walk.MinimumDepth, invocation.Output, reportProblem);
+            ? new(filter, searchInspector, reads, walk.MinimumDepth, (entry, _) => matches.Enqueue(PathForCommands(entry.Path, settings)), reportProblem)
+            : CreatePrintingVisitor(options.Color, settings, filter, searchInspector, reads, walk.MinimumDepth, invocation.Output, reportProblem);
         DirectoryWalker walker = new(walk, walkFileSystem, ignoreFileSystem);
         await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
         return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], separator, invocation).ConfigureAwait(false) : 0;
@@ -183,7 +184,7 @@ internal sealed class FdSearch(
     /// A visitor that prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it; what
     /// <c>--format</c> prints never is.
     /// </summary>
-    private FdResultVisitor CreatePrintingVisitor(ColorChoice color, FdOutputSettings settings, EntryFilter filter, FdEntryReads reads, int minimumDepth, TextWriter output, Action<WalkProblem> reportProblem)
+    private FdResultVisitor CreatePrintingVisitor(ColorChoice color, FdOutputSettings settings, EntryFilter filter, FdEntryInspector searchInspector, FdEntryReads reads, int minimumDepth, TextWriter output, Action<WalkProblem> reportProblem)
     {
         FdColourTable? colours = settings.Format is null ? ChooseColours(color) : null;
         FdResultFormatter formatter = new(settings, colours);
@@ -191,7 +192,7 @@ internal sealed class FdSearch(
         // Only a coloured result has anything more read about it.
         return new(
             filter,
-            inspector,
+            searchInspector,
             reads,
             minimumDepth,
             (entry, read) => output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory, colours?.StyleFor(new FdWalkedEntryForColour(read, statusReader, walkFileSystem)))),

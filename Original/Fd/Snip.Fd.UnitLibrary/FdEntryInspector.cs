@@ -1,42 +1,52 @@
+using System.Diagnostics.CodeAnalysis;
 using Snip.Fd.Filters;
 using Snip.Walk;
 
 namespace Snip.Fd;
 
-/// <summary>Describes a walked entry to fd's filters, reading the disk only for what <c>-t x</c>, <c>-t e</c> and the time options need.</summary>
-/// <param name="readsExecuteBits">
-/// Whether files carry Unix execute bits. Where they do not (Windows), fd counts no file executable.
-/// </param>
-/// <param name="readMode">Reads a file's Unix permission bits.</param>
+/// <summary>Describes a walked entry to fd's filters, reading the disk only for what the <c>-t</c>, time and owner options need.</summary>
+/// <param name="typeReader">Reads what <c>-t</c> needs to know.</param>
 /// <param name="readOwner">
 /// Reads the user and group ids that own an entry, or null when they cannot be read; null to read none
 /// (Windows, where fd has no <c>-o</c>).
 /// </param>
-internal sealed class FdEntryInspector(bool readsExecuteBits, Func<string, UnixFileMode> readMode, Func<string, (uint UserId, uint GroupId)?>? readOwner = null)
+internal sealed class FdEntryInspector(IFdEntryTypeReader typeReader, Func<string, (uint UserId, uint GroupId)?>? readOwner = null)
 {
-    private const UnixFileMode ExecuteBits = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+    // What File.GetLastWriteTimeUtc gives for a path that leads to nothing.
+    private static readonly DateTime TimeOfNoFile = DateTime.FromFileTimeUtc(0);
 
     /// <summary>The inspector for the platform Snip runs on.</summary>
     /// <remarks>Its owner reader is never called on Windows, where fd's command line has no <c>-o</c>.</remarks>
-    public static FdEntryInspector ForCurrentPlatform { get; } = new(!OperatingSystem.IsWindows(), ReadUnixMode, UnixFileOwnerReader.Read);
+    public static FdEntryInspector ForCurrentPlatform { get; } = new(SelectTypeReader(), UnixFileOwnerReader.Read);
+
+    /// <summary>Gives an inspector that remembers nothing an earlier search read.</summary>
+    /// <returns>The inspector for one search.</returns>
+    public FdEntryInspector ForOneSearch() => new(typeReader.ForOneSearch(), readOwner);
 
     /// <summary>Describes <paramref name="entry"/>.</summary>
-    /// <param name="entry">The walked entry.</param>
-    /// <param name="readsDetails">Whether to read whether it is executable or empty; otherwise both are false.</param>
-    /// <param name="readsLastWriteTime">Whether to read when it was last modified; otherwise <see langword="default"/>.</param>
+    /// <param name="entry">The walked entry; a link the walk followed is given as its target and as no link, under its own name.</param>
+    /// <param name="listedPath">The full path of the entry itself, also when it is a followed link.</param>
+    /// <param name="types">The types an entry may have; what they do not ask is not read. Null when any will do.</param>
+    /// <param name="readsLastWriteTime">Whether to read when it was last modified; otherwise null.</param>
     /// <param name="readsOwner">Whether to read who owns it; otherwise its user and group ids are null.</param>
-    public FilterEntry Describe(WalkEntry entry, bool readsDetails, bool readsLastWriteTime = false, bool readsOwner = false)
+    public FilterEntry Describe(WalkEntry entry, string listedPath, TypeFilter? types, bool readsLastWriteTime = false, bool readsOwner = false)
     {
-        EntryKind kind = KindOf(entry);
-        FilterEntry described = new(
-            entry.Name,
-            kind,
-            0,
-            readsLastWriteTime ? ReadLastWriteTime(ListedPath.OfEntry(entry.FullPath)) : default,
-            readsDetails && IsExecutable(entry.FullPath, kind),
-            readsDetails && IsEmpty(entry.FullPath, kind));
+        EntryKind kind = KindOf(entry, listedPath, types);
+        DateTimeOffset? lastWriteTime = readsLastWriteTime ? ReadLastWriteTime(ListedPath.OfEntry(entry.FullPath)) : null;
+        FilterEntry described = new(entry.Name, kind, 0, lastWriteTime, IsExecutable: false, IsEmpty: false);
+        if (types is not null && types.Names(kind))
+        {
+            described = WithWhatTypesAsk(described, entry, listedPath, types);
+        }
+
         return readsOwner ? WithOwner(described, entry.FullPath) : described;
     }
+
+    private FilterEntry WithWhatTypesAsk(FilterEntry described, WalkEntry entry, string listedPath, TypeFilter types) => described with
+    {
+        IsExecutable = types.ExecutablesOnly && typeReader.IsExecutable(listedPath, entry.IsDirectory || entry.IsLink),
+        IsEmpty = types.EmptyOnly && IsEmpty(entry.FullPath, described.Kind),
+    };
 
     private FilterEntry WithOwner(FilterEntry described, string path)
     {
@@ -45,16 +55,22 @@ internal sealed class FdEntryInspector(bool readsExecuteBits, Func<string, UnixF
     }
 
     /// <summary>
-    /// Reads when a file or directory was last modified, in UTC; an entry gone since the walk read it
-    /// gives 1601-01-01 00:00 UTC, as <see cref="File.GetLastWriteTimeUtc(string)"/> does.
+    /// Reads when a file or directory was last modified, in UTC.
     /// </summary>
     /// <param name="path">The entry's full path.</param>
-    internal static DateTimeOffset ReadLastWriteTime(string path) =>
-        new(File.GetLastWriteTimeUtc(path), TimeSpan.Zero);
-
-    /// <summary>Reads a file's Unix permission bits through <see cref="FileSystemInfo.UnixFileMode"/>.</summary>
-    /// <param name="path">The file's full path.</param>
-    internal static UnixFileMode ReadUnixMode(string path) => new FileInfo(path).UnixFileMode;
+    /// <returns>The time, or null for an entry that is gone since the walk read it or whose status may not be read.</returns>
+    internal static DateTimeOffset? ReadLastWriteTime(string path)
+    {
+        try
+        {
+            DateTime written = File.GetLastWriteTimeUtc(path);
+            return written == TimeOfNoFile ? null : new DateTimeOffset(written, TimeSpan.Zero);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Whether <paramref name="path"/> is an empty file or a directory with no entries; false when it cannot be read.</summary>
     /// <param name="path">The entry's full path.</param>
@@ -76,9 +92,16 @@ internal sealed class FdEntryInspector(bool readsExecuteBits, Func<string, UnixF
         }
     }
 
-    private static EntryKind KindOf(WalkEntry entry) =>
-        entry.IsDirectory ? EntryKind.Directory : entry.IsLink ? EntryKind.Symlink : EntryKind.File;
+    // The walk knows a directory and a link. The rest is a file unless a -t given tells files from pipes, sockets and devices, or the
+    // entry is marked as a link the walk could not read, in a folder that may only be listed.
+    private EntryKind KindOf(WalkEntry entry, string listedPath, TypeFilter? types) =>
+        entry.IsDirectory ? EntryKind.Directory
+        : entry.IsLink ? EntryKind.Symlink
+        : types is not null && (types.NamesMoreThanDirectoriesAndLinks || entry.Attributes.HasFlag(FileAttributes.ReparsePoint)) ? typeReader.ReadKind(listedPath)
+        : EntryKind.File;
 
-    private bool IsExecutable(string path, EntryKind kind) =>
-        kind == EntryKind.File && readsExecuteBits && (readMode(path) & ExecuteBits) != 0;
+    // Not measured: coverage is measured on Windows only, where the other platforms' arm cannot run.
+    [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+    private static IFdEntryTypeReader SelectTypeReader() =>
+        OperatingSystem.IsWindows() ? new WindowsFdEntryTypeReader() : new UnixFdEntryTypeReader();
 }

@@ -15,6 +15,7 @@
     <ProjectReference Include="..\Snip.Fd.Exec.UnitLibrary\Snip.Fd.Exec.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fd.Output.UnitLibrary\Snip.Fd.Output.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UnixPaths\Snip.UnixPaths.UnitLibrary\Snip.UnixPaths.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

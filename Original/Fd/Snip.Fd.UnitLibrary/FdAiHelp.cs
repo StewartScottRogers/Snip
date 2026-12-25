@@ -42,7 +42,10 @@ internal static class FdAiHelp
           and names a directory, is refused with advice (exit 1), for no file name matches it.
         - `-e`, `--extension <ext>`: keep only files with this extension; repeatable.
         - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,
-          `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable.
+          `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable, and an entry of any type named is kept. `x` and `e` add files (`e` also directories,
+          unless one of `f`, `d` and `x` is named) and then keep only what is executable or empty: `-t x -t d` keeps directories the user may enter too.
+          `x` asks the system whether the user running snip may execute the entry. On Windows a file must also be named `*.exe`,
+          `*.com`, `*.bat` or `*.cmd`, in lower case, or have no extension.
         - `-d`, `--max-depth <depth>`: descend at most this many levels.
         - `-L`, `--follow` (alias `--dereference`): follow symbolic links: go into linked directories and
           judge every link by its target, so `-t l` keeps only links whose target is missing. Those are

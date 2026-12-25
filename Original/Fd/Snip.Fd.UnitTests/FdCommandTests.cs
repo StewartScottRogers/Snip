@@ -273,30 +273,6 @@ public sealed class FdCommandTests
     }
 
     [TestMethod]
-    public void Describe_ReadsExecuteBitsOnlyWhereFilesCarryThem()
-    {
-        WalkEntry file = new("x", Path.Join(root, "top.txt"), "x", 1, FileAttributes.Normal, false, false);
-
-        Assert.IsTrue(new FdEntryInspector(true, _ => UnixFileMode.UserExecute).Describe(file, true).IsExecutable);
-        Assert.IsFalse(new FdEntryInspector(true, _ => UnixFileMode.UserRead).Describe(file, true).IsExecutable);
-        Assert.IsFalse(new FdEntryInspector(false, _ => UnixFileMode.UserExecute).Describe(file, true).IsExecutable);
-        Assert.IsFalse(new FdEntryInspector(true, _ => UnixFileMode.UserExecute).Describe(file, false).IsExecutable);
-    }
-
-    [TestMethod]
-    public void Describe_TellsLinksDirectoriesAndFilesApart()
-    {
-        FdEntryInspector inspector = new(true, _ => UnixFileMode.UserExecute);
-        WalkEntry link = new("l", Path.Join(root, "l"), "l", 1, FileAttributes.ReparsePoint, false, true);
-        WalkEntry directory = new("a", Path.Join(root, "a"), "a", 1, FileAttributes.Directory, true, false);
-
-        Assert.AreEqual(EntryKind.Symlink, inspector.Describe(link, true).Kind);
-        Assert.IsFalse(inspector.Describe(link, true).IsExecutable);
-        Assert.AreEqual(EntryKind.Directory, inspector.Describe(directory, true).Kind);
-        Assert.IsFalse(inspector.Describe(directory, true).IsEmpty);
-    }
-
-    [TestMethod]
     public void IsEmpty_IsFalseForOtherKindsAndUnreadablePaths()
     {
         Assert.IsFalse(FdEntryInspector.IsEmpty(Path.Join(root, "top.txt"), EntryKind.Symlink));
@@ -305,20 +281,12 @@ public sealed class FdCommandTests
     }
 
     [TestMethod]
-    public void ReadUnixMode_ReadsAFilesPermissionBits()
-    {
-        UnixFileMode mode = FdEntryInspector.ReadUnixMode(Path.Join(root, "top.txt"));
-
-        Assert.IsTrue(OperatingSystem.IsWindows() || mode.HasFlag(UnixFileMode.UserRead), mode.ToString());
-    }
-
-    [TestMethod]
     public void Visitor_ReportsAWalkProblemAndDropsAnIgnoreFileProblem()
     {
         List<WalkEntry> reported = [];
         List<WalkProblem> problems = [];
         FdResultVisitor visitor = new(
-            new EntryFilter(), FdEntryInspector.ForCurrentPlatform, new(false, false, false, false, root), 1, (entry, _) => reported.Add(entry), problems.Add);
+            new EntryFilter(), FdEntryInspector.ForCurrentPlatform, new(false, false, false, root), 1, (entry, _) => reported.Add(entry), problems.Add);
         WalkProblem problem = new("p", 1, WalkProblemKind.Unreadable, new IOException(), null);
 
         visitor.VisitProblem(problem);
@@ -396,8 +364,8 @@ public sealed class FdCommandTests
         File.SetLastWriteTimeUtc(Path.Join(root, "top.txt"), written.UtcDateTime);
         WalkEntry file = new("top.txt", Path.Join(root, "top.txt"), "top.txt", 1, FileAttributes.Normal, false, false);
 
-        Assert.AreEqual(written, FdEntryInspector.ForCurrentPlatform.Describe(file, false, true).LastWriteTime);
-        Assert.AreEqual(default, FdEntryInspector.ForCurrentPlatform.Describe(file, false).LastWriteTime);
+        Assert.AreEqual(written, FdEntryInspector.ForCurrentPlatform.Describe(file, file.FullPath, null, true).LastWriteTime);
+        Assert.IsNull(FdEntryInspector.ForCurrentPlatform.Describe(file, file.FullPath, null).LastWriteTime);
     }
 
     private void SetModificationTimes()

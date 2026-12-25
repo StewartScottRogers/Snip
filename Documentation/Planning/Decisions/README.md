@@ -361,3 +361,4 @@ as one line.
 | [0440](ADR-0440-an-mcp-call-reads-no-configuration-file-or-option-variable-of-the-upstreams.md) | An MCP call reads no configuration file or option variable of the upstreams | Accepted | 2026-12-25 |
 | [0430](ADR-0430-the-ignore-files-above-a-search-path-are-those-of-its-real-path.md) | The ignore files above a search path are those of its real path | Accepted | 2026-12-25 |
 | [0443](ADR-0443-snip-list-walks-into-directories-that-only-files-does-not-name.md) | snip list -R -f walks into directories it does not name, and filters that cancel each other list everything | Accepted | 2026-12-25 |
+| [0445](ADR-0445-snip-find-asks-the-system-what-a-file-is-and-who-may-execute-it.md) | snip find asks the system what a file is and whether its user may execute it | Accepted | 2026-12-25 |

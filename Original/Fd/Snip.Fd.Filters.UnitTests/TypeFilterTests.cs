@@ -108,4 +108,14 @@ public sealed class TypeFilterTests
     {
         Assert.IsFalse(new TypeFilter(EntryTypes.None).IsMatch(FilterEntries.File("a")));
     }
+
+    [TestMethod]
+    [DataRow(EntryTypes.Directory | EntryTypes.Symlink, false)]
+    [DataRow(EntryTypes.Empty | EntryTypes.Directory, false)]
+    [DataRow(EntryTypes.File, true)]
+    [DataRow(EntryTypes.Pipe, true)]
+    [DataRow(EntryTypes.Executable, true)]
+    [DataRow(EntryTypes.Empty, true)]
+    public void NamesMoreThanDirectoriesAndLinks_IsTrueWhenFilesMustBeToldFromSpecialFiles(EntryTypes types, bool expected) =>
+        Assert.AreEqual(expected, new TypeFilter(types).NamesMoreThanDirectoriesAndLinks);
 }
