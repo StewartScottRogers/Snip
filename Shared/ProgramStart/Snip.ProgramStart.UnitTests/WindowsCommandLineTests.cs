@@ -1,4 +1,4 @@
-namespace Snip.Miller;
+namespace Snip.ProgramStart;
 
 [TestClass]
 public sealed class WindowsCommandLineTests

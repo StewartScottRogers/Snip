@@ -1,4 +1,5 @@
 using Snip.Bat.Options;
+using Snip.Bat.Wildcards;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -63,9 +64,14 @@ public sealed class BatCommand : ISnipCommand
         }
     }
 
+    // Only the snip executable has a command line: a wildcard given through the .NET API or the MCP server is a name like any other.
+    private IReadOnlyList<string> ArgumentsOf(SnipInvocation invocation) => system.Windows && system.IsProcessOutput(invocation.Output)
+        ? BatWindowsArguments.Of(invocation.Arguments.Count, system.ReadCommandLine(), system.WildcardFiles)
+        : invocation.Arguments;
+
     private int RunToItsEnd(SnipInvocation invocation)
     {
-        BatOptionsParseResult parsed = BatOptionsParser.Parse(ProgramName, invocation.Arguments, system.ReadVariable, system.ConfigFiles);
+        BatOptionsParseResult parsed = BatOptionsParser.Parse(ProgramName, ArgumentsOf(invocation), system.ReadVariable, system.ConfigFiles);
         if (parsed.ErrorMessage is not null)
         {
             invocation.Error.Write(parsed.ErrorMessage);

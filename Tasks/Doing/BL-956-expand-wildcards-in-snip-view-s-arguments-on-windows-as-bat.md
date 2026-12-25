@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Conformance/Bat/Snip.Conformance.Bat.IntegrationTests]
+touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Conformance/Bat/Snip.Conformance.Bat.IntegrationTests, Shared/ProgramStart, Original/Miller/Snip.Miller.UnitLibrary, Original/Miller/Snip.Miller.UnitTests/WindowsCommandLineTests.cs, Hosts/Api/Snip.Api.UnitTests/SnipClientWildcardTests.cs, Hosts/Mcp/Snip.Mcp.UnitTests/SnipToolCatalogueWildcardTests.cs, Documentation/Product/Upstreams/Bat.md, THIRD-PARTY-NOTICES.txt]
 requirement: none
 created: 2026-12-24
 completed:
@@ -22,11 +22,15 @@ Found by BL-825. `cmd.exe` and PowerShell pass `*.txt` on as it is. Measured on 
 
 ## Acceptance criteria
 
-- [ ] A differential test on Windows compares `snip view` with bat for a pattern that matches several files, one that matches none, and a quoted one.
-- [ ] Unit tests pin that a wildcard given through the .NET API or the MCP server stays a name like any other.
-- [ ] `Documentation/Product/Upstreams/Bat.md` says what is expanded and when; `dotnet build` is clean, the fast tests are green and `Measure-CodeQuality.ps1` passes for the changed libraries.
+- [x] A differential test on Windows compares `snip view` with bat for a pattern that matches several files, one that matches none, and a quoted one.
+- [x] Unit tests pin that a wildcard given through the .NET API or the MCP server stays a name like any other.
+- [x] `Documentation/Product/Upstreams/Bat.md` says what is expanded and when; `dotnet build` is clean, the fast tests are green and `Measure-CodeQuality.ps1` passes for the changed libraries.
 
 ## Notes
+
+- `touches` was widened: `WindowsCommandLine` moved from the Miller port to `Shared/ProgramStart`, because two ports need it (ADR-0004); BL-720, which names the whole of `Original/Miller`, changes none of the same files. The API and MCP tests, the licence notices and the documents came with it.
+- ADR-0433: the search is bat's, but a match never becomes an option, standard input or the `cache` subcommand, because following bat there lets a file name choose the program that is started.
+- Measured on Windows: 113 command lines against bat (six differ, as ADR-0433 and `KnownDifferences.txt` say), and `cmd.exe`, PowerShell and Git Bash, a folder of 20,000 files and a junction that leads back.
 
 ## Log
 

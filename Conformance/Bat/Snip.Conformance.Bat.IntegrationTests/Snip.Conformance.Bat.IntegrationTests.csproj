@@ -14,4 +14,8 @@
     <ProjectReference Include="..\..\..\Hosts\Snip\Snip.Console\Snip.Console.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\Miller\Snip.Conformance.Miller.IntegrationTests\RawCommandLineRunner.cs" Link="RawCommandLineRunner.cs" />
+  </ItemGroup>
+
 </Project>

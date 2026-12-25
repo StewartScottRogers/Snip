@@ -5,6 +5,7 @@ using Snip.Bat.Diagnostics;
 using Snip.Bat.Pager;
 using Snip.Bat.Syntax.Selection.Mapping;
 using Snip.Bat.UserFiles;
+using Snip.Bat.Wildcards;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -72,6 +73,9 @@ internal sealed class BatTestSystem
         () => CurrentDirectory,
         Windows,
         MappingPlatform,
+        _ => false,
+        () => throw new InvalidOperationException("Only the executable has a command line."),
+        new FakeWildcardFiles(),
         "/config/bat",
         "/cache/bat");
 

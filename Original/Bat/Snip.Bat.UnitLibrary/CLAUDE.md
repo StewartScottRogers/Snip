@@ -16,7 +16,7 @@ Terminal colour-scheme detection (`ColourSchemes/`, and `TerminalColour` and `Te
 
 > Copyright (c) 2024 Tau Gärtli
 
-`Diagnostics/` is translated from the bugreport 0.6.0, shell-escape 0.1.5 and sysinfo 0.33.1 crates (MIT). Each crate's licence is a file in `Assets/Crates`, which
+`Wildcards/` is translated from the wild 2.2.1 and glob 0.3.3 crates (MIT). `Diagnostics/` is translated from the bugreport 0.6.0, shell-escape 0.1.5 and sysinfo 0.33.1 crates (MIT). Each crate's licence is a file in `Assets/Crates`, which
 `BatAcknowledgements` prints: add one with every crate translated.
 
 bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`, 94 Git submodules at v0.27.0) are **not** bat's code: each is a third-party work under its own licence. A syntax definition or theme may be read or bundled only after its own licence is recorded, one row each in `Documentation/Product/Upstreams/Bat.md`, and each one Snip ships adds its notice to Snip's acknowledgements, as `bat --acknowledgements` does (ADR-0044).
@@ -43,6 +43,8 @@ bat with its output piped (ADR-0044) and at a terminal, where it pages, colours 
 - `ColourSchemes/` (ADR-0217): `BatThemeChoice` chooses the run's theme; under `--theme=auto`
   `TerminalColourSchemeDetector` asks the terminal, at most once and only when the theme shows. It must never lose what the
   user types: read input only where it can be put back, or once the terminal answers.
+- `Wildcards/` (ADR-0433): on Windows, and for the snip executable only, `BatCommand` parses what `BatWindowsArguments` makes of the raw command line: wild's and
+  glob's rules, except that a match never becomes an option, standard input or the subcommand. Keep that. Only `DiskWildcardFiles` touches the disk.
 - `UserFiles/`, `Cache/` and `Diagnostics/` (ADR-0239): `ConfigFileGenerator`, `BatCacheRun` and `BatDiagnosticReport` go through the `IBatUserFiles` seam;
   only `DiskBatUserFiles` changes the disk. Never run `--generate-config-file` or `cache --build` or `--clear`, of snip or bat, against the real profile, nor any run without `BAT_CONFIG_DIR` and `BAT_CACHE_PATH` where custom files may be: tests use a fake or a temporary directory.
 - `Cache/` (ADR-0355): `CustomAssetsBuilder` reads and checks the sources, then writes `snip-assets.bin` under a new name and moves it into place. `CustomAssetsFile` replaces and

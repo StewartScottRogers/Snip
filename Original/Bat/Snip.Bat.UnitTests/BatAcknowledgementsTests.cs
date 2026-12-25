@@ -21,7 +21,7 @@ public sealed class BatAcknowledgementsTests
         StringAssert.Contains(text, "## bat 0.27.0\n\nCopyright (c) 2018-2023 bat-developers (https://github.com/sharkdp/bat).\n\nPermission is hereby granted");
         string[] crates = [.. text.Split('\n').Where(line => line.StartsWith("## crates/", StringComparison.Ordinal))];
         CollectionAssert.AreEqual(
-            new[] { "## crates/bugreport 0.6.0", "## crates/shell-escape 0.1.5", "## crates/syntect 5.3.0", "## crates/sysinfo 0.33.1", "## crates/terminal-colorsaurus 1.0.3", "## crates/xterm-color 1.0.2" },
+            new[] { "## crates/bugreport 0.6.0", "## crates/glob 0.3.3", "## crates/shell-escape 0.1.5", "## crates/syntect 5.3.0", "## crates/sysinfo 0.33.1", "## crates/terminal-colorsaurus 1.0.3", "## crates/wild 2.2.1", "## crates/xterm-color 1.0.2" },
             crates);
         StringAssert.Contains(text, "Copyright (c) 2024 Tau Gärtli");
         Assert.DoesNotContain("\r", text);

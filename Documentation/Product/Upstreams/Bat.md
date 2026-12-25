@@ -62,6 +62,17 @@ the checksum in bat 0.27.0's `Cargo.lock`. Snip takes each under the **MIT** lic
 `LICENSE.txt` of both was read on 2026-12-23 at <https://static.crates.io/crates/syntect/syntect-5.2.0.crate> and
 <https://static.crates.io/crates/syntect/syntect-5.3.0.crate>, and they are the same file.
 
+### Crates that expand wildcards on Windows
+
+bat takes its arguments from the crate `wild`, which finds files with `glob`. Licences confirmed on 2026-12-24 (BL-956), before their source was
+read, from `Cargo.toml` and the licence file in the packages crates.io serves, whose SHA-256 equals the checksum in bat 0.27.0's `Cargo.lock`. Snip
+takes each under the **MIT** licence, and `THIRD-PARTY-NOTICES.txt` holds the notice of each.
+
+| Crate | Version | Licence and copyright line | Read at |
+| --- | --- | --- | --- |
+| `wild` | 2.2.1 | Apache-2.0 OR MIT, "Copyright 2018 Kornel Lesiński" | <https://static.crates.io/crates/wild/wild-2.2.1.crate> |
+| `glob` | 0.3.3 | MIT OR Apache-2.0, "Copyright (c) 2014 The Rust Project Developers" | <https://static.crates.io/crates/glob/glob-0.3.3.crate> |
+
 ### Bundled syntaxes and themes
 
 bat's `assets/syntaxes` and `assets/themes` hold 94 Git submodules at v0.27.0 (`.gitmodules`):
@@ -438,6 +449,21 @@ Measured on Windows on 2026-12-23: with custom files below the config directory 
 cache before a file run, `-L`, `--list-themes` and `--help`, its progress on standard error; not before `--config-dir`, `--diagnostic` or
 `--version`. A cache of another minor version is an error (exit 1), a damaged `themes.bin` is ignored, and a folder named `cache` in
 the working directory makes `bat cache` take it for a file to print. bat never ends on a syntax whose `main` includes itself.
+
+### Wildcards on Windows
+
+Measured with bat.exe 0.27.0 on 2026-12-24 and read in `wild` and `glob` (the crates above). `BatWildcardDifferentialTests` compares both programs.
+
+- bat expands every argument of its command line, those of options and of `cache` too, but nothing in a config file or `BAT_OPTS`. snip does so
+  for the snip executable only, never for the .NET API or the MCP server (ADR-0433).
+- `?`, `*`, `[abc]`, `[a-z]` and `[!abc]` match within a name, ASCII letters in either case. `**` as a whole part of the path matches any number of
+  directories, and links are followed. Hidden files match. `***`, `a**` and `[a` are no patterns.
+- A wildcard in double quotes stands for itself. Single quotes are no quotes: `'*.txt'` looks for names that hold them.
+- Matches come in the order of their code points, part by part, joined with a backslash. `./` in front is dropped; the drive or share stays as
+  typed. `*` finds directories too, which bat then cannot print. `.*` also finds `.` and `..`. `a*/` finds directories only.
+- A pattern that matches nothing, or is none, is passed on as typed, and so reported as a file: `'*.zip': The filename, directory name, or volume
+  label syntax is incorrect. (os error 123)`, exit 1.
+- **snip differs on purpose:** bat takes a match named `-n` or `--pager=x` for an option. snip puts `.\` in front, so that a match is always a file.
 
 ### Errors and exit codes
 

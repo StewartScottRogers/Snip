@@ -6,6 +6,9 @@ using Snip.Bat.Options;
 using Snip.Bat.Pager;
 using Snip.Bat.Syntax.Selection.Mapping;
 using Snip.Bat.UserFiles;
+using Snip.Bat.Wildcards;
+using Snip.ProgramStart;
+using Snip.StandardStreams;
 
 namespace Snip.Bat;
 
@@ -24,6 +27,9 @@ namespace Snip.Bat;
 /// <param name="CurrentDirectory">Reads the working directory relative paths start from.</param>
 /// <param name="Windows">Whether this is Windows: backslashes separate folders and completion scripts end lines in CRLF.</param>
 /// <param name="MappingPlatform">The operating system whose builtin syntax mapping rules apply.</param>
+/// <param name="IsProcessOutput">Whether a run's standard output is the process's own; not so in the .NET API and the MCP server.</param>
+/// <param name="ReadCommandLine">Reads the command line of the process with its quotes. Only for a run whose arguments come from it.</param>
+/// <param name="WildcardFiles">Finds what the wildcards in that command line match.</param>
 /// <param name="DefaultConfigDirectory">bat's config directory when <c>BAT_CONFIG_DIR</c> is not set.</param>
 /// <param name="DefaultCacheDirectory">bat's cache directory when <c>BAT_CACHE_PATH</c> is not set.</param>
 internal sealed record BatSystem(
@@ -40,13 +46,19 @@ internal sealed record BatSystem(
     Func<string> CurrentDirectory,
     bool Windows,
     MappingPlatform MappingPlatform,
+    Func<TextWriter, bool> IsProcessOutput,
+    Func<string> ReadCommandLine,
+    IWildcardFiles WildcardFiles,
     string DefaultConfigDirectory,
     string DefaultCacheDirectory)
 {
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    // A field, because the compiler caches a method given as a delegate in ForThisProcess with a branch of its own there.
+    // Fields, because the compiler caches a method given as a delegate in ForThisProcess with a branch of its own there.
     private static readonly Func<string, string?> CanonicalPathOf = CanonicalPath.Of;
+
+    private static readonly Func<TextWriter, bool> IsOutputOfTheProcess = ProcessStandardStreams.IsWrittenToBy;
+    private static readonly Func<string> CommandLineOfTheProcess = WindowsCommandLine.OfThisProcess;
 
     /// <summary>Gets the config directory: <c>BAT_CONFIG_DIR</c>, else the default.</summary>
     public string ConfigDirectory => ReadVariable("BAT_CONFIG_DIR") ?? DefaultConfigDirectory;
@@ -98,6 +110,9 @@ internal sealed record BatSystem(
             () => Environment.CurrentDirectory,
             windows,
             BatBuiltinMappings.PlatformOf(windows, OperatingSystem.IsMacOS()),
+            IsOutputOfTheProcess,
+            CommandLineOfTheProcess,
+            new DiskWildcardFiles(),
             BatDirectories.DefaultConfigDirectory(windows, readVariable, Environment.GetFolderPath),
             BatDirectories.DefaultCacheDirectory(windows, readVariable, Environment.GetFolderPath));
     }

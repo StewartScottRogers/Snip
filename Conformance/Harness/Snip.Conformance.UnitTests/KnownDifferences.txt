@@ -218,3 +218,4 @@ find: ., a negated property and a negated class that names no character past U+F
 view: on Windows bat reports NUL, the device, with Incorrect function. (os error 1) and exit 1, where snip prints nothing for it, and / with os error 3, where snip says 5; a NUL in a bad option or value is left out of bat's message and kept in snip's (BL-825)
 data: a tee, split or redirect with JSON output of a record that holds an absent value fails with exit 1 and keeps standard output, where mlr mostly ends in a deadlock panic with exit 2 (ADR-0255, BL-720)
 data: histogram --auto counts no absent value, where mlr stops because it is not a number (BL-720)
+view: on Windows a file that a wildcard finds is never taken for an option, - or cache, where bat does so; a pattern below \\.\ is not expanded, where bat expands \\.\C:\*; \\server\sh?re is reported as a file, where bat panics; and errors for a folder given as a\ or \\?\C:\ say os error 5, where bat says 3 (ADR-0433, BL-956)
