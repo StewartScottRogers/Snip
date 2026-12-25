@@ -147,8 +147,26 @@ public sealed class MillerValueStringTests
     }
 
     [TestMethod]
-    public void Of_AbsentInArray_IsMillersNameForIt() =>
-        Assert.AreEqual("[1, (absent)]", MillerValueString.Of(MillerValue.FromArray([MillerValue.FromInt(1), MillerValue.Absent])));
+    public void EveryText_Absent_IsMillersNameForIt()
+    {
+        Assert.AreEqual("(absent)", MillerValueString.Of(MillerValue.Absent));
+        Assert.AreEqual("(absent)", MillerValueString.KeyOf(MillerValue.Absent));
+        Assert.AreEqual("(absent)", MillerValueString.OriginalKeyOf(MillerValue.Absent));
+        Assert.AreEqual(8L, MillerValueString.CodePointLengthOf(MillerValue.Absent));
+    }
+
+    /// <summary>mlr ends its program where it needs such a text.</summary>
+    [TestMethod]
+    public void EveryText_AbsentInArray_Throws()
+    {
+        MillerValue array = MillerValue.FromArray([MillerValue.FromInt(1), MillerValue.Absent]);
+
+        MillerAbsentTextException exception = Assert.ThrowsExactly<MillerAbsentTextException>(() => MillerValueString.Of(array));
+        Assert.AreEqual("mlr: internal coding error: absent-values should not have been assigned", exception.Message);
+        Assert.ThrowsExactly<MillerAbsentTextException>(() => MillerValueString.KeyOf(array));
+        Assert.ThrowsExactly<MillerAbsentTextException>(() => MillerValueString.OriginalKeyOf(array));
+        Assert.ThrowsExactly<MillerAbsentTextException>(() => MillerValueString.CodePointLengthOf(array));
+    }
 
     private static MillerValue NestedArrays(int levels) => NestedArrays(levels - 1, MillerValue.FromArray([]));
 

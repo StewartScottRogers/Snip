@@ -32,20 +32,20 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
   - `--igen` opens no input and ignores `-n`. Once `head` wants no more it stops after the batch; other inputs 10,000 records on, or not at all
     (`MillerEarlyStop`, ADR-0345).
-  - An input that fails to open or read stops only that input. The last such error is printed after the stream ends.
+  - An input that fails to open or read stops only that input. The last such error is printed after the stream.
   - `MillerInputOpener` opens every input, the main ones and join's left file: `file://` names, decompression by flag or by the end of the
     name (`MillerInputDecompression`), and what snip refuses (network and zstd input). A new way to read an input goes there, not in a reader.
     It decompresses as records are read. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
     `--prepipe` and `--prepipex` replace all of that: `MillerPrepipe` builds the command, asks `SideEffectGate` and stops what still runs at the end (ADR-0321).
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
-  - Assertions, verb runtime errors and `MillerStopException` lose the output.
+  - Assertions, verb runtime errors, `MillerAbsentTextException` and `MillerStopException` lose the output.
   - A failure of join's left file ends the verbs after it and the writer, and keeps the output, as one of `tee` does.
   - A passed comment goes to the held output in its place among the records, through `MillerPassedCommentOutput`. For JSON it comes before the
     records of its batch, so with `--pass-comments` a JSON batch is read whole before it is sent (ADR-0323).
   - A failure of `tee` or `split` (`MillerStopException.EndsLaterVerbs`) ends the verbs after it and the writer, and keeps the output (ADR-0255).
   - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
-  - A writer error keeps the output. So does the data error of `-x` (`MillerDataErrorCheck`, ADR-0374), held back to the end of the batch.
+  - A writer error and `-x`'s data error (`MillerDataErrorCheck`, ADR-0374) keep it, once the batch ends (ADR-0428).
   - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
 - `MillerByteStreams` makes the standard streams keep every byte (ADR-0420).
 - The real seams come from `MillerSystem.ForOneRun`:

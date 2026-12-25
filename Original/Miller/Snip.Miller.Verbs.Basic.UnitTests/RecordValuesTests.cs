@@ -82,4 +82,17 @@ public sealed class RecordValuesTests
 
         return value;
     }
+
+    /// <summary>Measured: <c>uniq -a</c> after <c>put '$b=[$nosuch]'</c> keeps the first record alone, whatever the others hold.</summary>
+    [TestMethod]
+    public void RecordKey_AbsentInside_IsTheSameForEveryRecord()
+    {
+        MillerMap first = new();
+        first.Put("a", MillerValue.FromArray([MillerValue.Absent]));
+        MillerMap second = new();
+        second.Put("b", MillerValue.Absent);
+
+        Assert.AreEqual(string.Empty, RecordValues.RecordKey(first));
+        Assert.AreEqual(string.Empty, RecordValues.RecordKey(second));
+    }
 }

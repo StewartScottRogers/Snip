@@ -18,6 +18,12 @@ public sealed class SparsifyVerbTests
         Assert.AreEqual(0, TransformerRun.On(SparsifyVerb.Entry, TransformerRun.Map(("a", MillerValue.FromMap(new MillerMap()))), "-s", "{}").Count);
 
     [TestMethod]
+    [DataRow("", 1)]
+    [DataRow("(absent)", 0)]
+    public void Run_Absent_IsTheTextMillerWritesForIt(string filler, int kept) =>
+        Assert.AreEqual(kept, TransformerRun.On(SparsifyVerb.Entry, TransformerRun.Map(("a", MillerValue.Absent)), "-s", filler).Count);
+
+    [TestMethod]
     [DataRow("-s")]
     [DataRow("-f")]
     public void Parse_FlagWithoutValue_IsRefused(string flag) =>

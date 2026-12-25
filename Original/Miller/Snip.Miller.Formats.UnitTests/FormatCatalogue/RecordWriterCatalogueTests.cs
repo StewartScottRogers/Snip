@@ -8,6 +8,7 @@ using Snip.Miller.Formats.Nidx;
 using Snip.Miller.Formats.Pprint;
 using Snip.Miller.Formats.Tsv;
 using Snip.Miller.Formats.Xtab;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.FormatCatalogue;
 
@@ -57,6 +58,41 @@ public sealed class RecordWriterCatalogueTests
     [DataRow("[]\n", "", "--ijson --ojsonl")]
     public void Create_ByTheFormatNameTheFlagsLeave_WritesAsMillerDoes(string input, string expected, string flags) =>
         Assert.AreEqual(expected, MillerFlagFormats.Cat(input, flags.Split(' ')));
+
+    /// <summary>Measured: <c>mlr -o NAME stats1 -i -a p50 -f x</c> gives an absent field for a map; YAML alone has a null for it.</summary>
+    [TestMethod]
+    [DataRow("csv", "a,b\n(absent),1\n")]
+    [DataRow("csvlite", "a,b\n(absent),1\n")]
+    [DataRow("tsv", "a\tb\n(absent)\t1\n")]
+    [DataRow("dkvp", "a=(absent),b=1\n")]
+    [DataRow("nidx", "(absent) 1\n")]
+    [DataRow("xtab", "a (absent)\nb 1\n")]
+    [DataRow("pprint", "a        b\n(absent) 1\n")]
+    [DataRow("markdown", "| a | b |\n| --- | --- |\n| (absent) | 1 |\n")]
+    [DataRow("yaml", "- a: null\n  b: 1\n")]
+    public void WriteRecord_AbsentField_WritesWhatMillerDoes(string formatName, string expected)
+    {
+        MillerMap record = new();
+        record.Put("a", MillerValue.Absent);
+        record.Put("b", MillerValue.FromInt(1));
+        IRecordWriter writer = RecordWriterCatalogue.Create(formatName, new OutputFormatSettings());
+        using StringWriter output = new();
+
+        writer.WriteRecord(record, output);
+        writer.EndOfStream(output);
+
+        Assert.AreEqual(expected, output.ToString());
+    }
+
+    [TestMethod]
+    public void WriteRecord_AbsentInAnArrayOfAFormatWithoutNesting_Throws()
+    {
+        MillerMap record = new();
+        record.Put("a", MillerValue.FromArray([MillerValue.Absent]));
+        using StringWriter output = new();
+
+        Assert.ThrowsExactly<MillerAbsentTextException>(() => RecordWriterCatalogue.Create("xtab", new OutputFormatSettings()).WriteRecord(record, output));
+    }
 
     [TestMethod]
     [DataRow("csv", typeof(CsvRecordWriter))]

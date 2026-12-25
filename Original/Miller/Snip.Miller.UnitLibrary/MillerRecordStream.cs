@@ -59,8 +59,8 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         }
         catch (MillerStopException exception) when (exception.EndsLaterVerbs)
         {
-            this.EndAfterFailedVerb(chain, writer);
-            return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: true);
+            MillerStopException reported = this.EndAfterFailedVerb(chain, writer, exception);
+            return this.Stop(reported.StandardErrorText, reported.ExitCode, keepOutput: true);
         }
         catch (MillerStopException exception) when (exception.IsDataError)
         {
@@ -70,7 +70,7 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         {
             return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: false);
         }
-        catch (MillerTextTooLongException exception)
+        catch (Exception exception) when (exception is MillerTextTooLongException or MillerAbsentTextException)
         {
             return this.Stop(exception.Message + "\n", 1, keepOutput: false);
         }
@@ -80,18 +80,25 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         }
     }
 
-    /// <summary>Lets the verbs after the failed one, then the writer, end the stream. The first failure is the one mlr reports, so one here is dropped.</summary>
-    private void EndAfterFailedVerb(MillerChain chain, IRecordWriter writer)
+    /// <summary>Lets the verbs after the failed one, then the writer, end the stream. The first failure is the one mlr reports, so one here is dropped, unless the
+    /// writer has stopped at a record: mlr then mostly ends before it closes the verb's file.</summary>
+    private MillerStopException EndAfterFailedVerb(MillerChain chain, IRecordWriter writer, MillerStopException first)
     {
         try
         {
             chain.EndAfterFailedVerb();
             writer.EndOfStream(output.Held);
         }
+        catch (MillerStopException exception) when (exception.IsDataError)
+        {
+            return exception;
+        }
         catch (Exception exception) when (MillerChain.EndsTheRun(exception))
         {
             // What was written before it is kept.
         }
+
+        return first;
     }
 
     private int Stop(string standardError, int exitCode, bool keepOutput)

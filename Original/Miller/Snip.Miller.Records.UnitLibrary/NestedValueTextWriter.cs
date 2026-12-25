@@ -36,6 +36,7 @@ internal sealed class NestedValueTextWriter(int widestIndentation, int capacity 
 
     /// <summary>Writes a value.</summary>
     /// <param name="value">The value.</param>
+    /// <exception cref="MillerAbsentTextException">It holds an absent.</exception>
     public void Write(MillerValue value)
     {
         this.WriteScalarOrStart(value);
@@ -158,11 +159,10 @@ internal sealed class NestedValueTextWriter(int widestIndentation, int capacity 
 
     private static bool IsText(MillerValue value) => value.Kind is MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Bytes;
 
-    // JSON has no text for an absent, and mlr stops at one; snip writes the name mlr prints for it (BL-607).
     private static string UnquotedText(MillerValue value) => value.Kind switch
     {
         MillerValueKind.Int or MillerValueKind.Float => NumberText(value),
-        MillerValueKind.Absent => "(absent)",
+        MillerValueKind.Absent => throw new MillerAbsentTextException(),
         _ => value.OutputText,
     };
 

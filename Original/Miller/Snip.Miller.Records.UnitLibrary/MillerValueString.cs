@@ -2,7 +2,8 @@ namespace Snip.Miller.Records;
 
 /// <summary>
 /// A value's text as mlr 6.24.0's <c>String()</c> gives it, which the verbs group, compare and split by: a scalar's own
-/// output text, and a map or an array as multi-line JSON, however deeply it nests (ADR-0265).
+/// output text, an absent as <c>(absent)</c>, and a map or an array as multi-line JSON, however deeply it nests (ADR-0265). A map or an array
+/// that holds an absent has no text: every method here throws <see cref="MillerAbsentTextException"/> for one.
 /// </summary>
 public static class MillerValueString
 {
@@ -24,7 +25,7 @@ public static class MillerValueString
         ArgumentNullException.ThrowIfNull(value);
         if (!NestedValueTextWriter.IsCollection(value))
         {
-            return value.OutputText;
+            return ScalarText(value, value.OutputText);
         }
 
         NestedValueTextWriter narrow = new(WidestKeyIndentation);
@@ -57,7 +58,7 @@ public static class MillerValueString
         ArgumentNullException.ThrowIfNull(value);
         if (!NestedValueTextWriter.IsCollection(value))
         {
-            return value.OutputText;
+            return ScalarText(value, value.OutputText);
         }
 
         NestedValueTextWriter writer = new(WidestKeyIndentation);
@@ -74,7 +75,7 @@ public static class MillerValueString
     public static string OriginalKeyOf(MillerValue value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return NestedValueTextWriter.IsCollection(value) ? KeyOf(value) : value.OriginalText;
+        return NestedValueTextWriter.IsCollection(value) ? KeyOf(value) : ScalarText(value, value.OriginalText);
     }
 
     /// <summary>
@@ -88,13 +89,15 @@ public static class MillerValueString
         ArgumentNullException.ThrowIfNull(value);
         if (!NestedValueTextWriter.IsCollection(value))
         {
-            return CodePointLength(value.OriginalText);
+            return CodePointLength(ScalarText(value, value.OriginalText));
         }
 
         NestedValueTextWriter writer = new(WidestKeyIndentation);
         writer.Write(value);
         return CodePointLength(writer.Text.ToString()) + writer.OmittedIndentation;
     }
+
+    private static string ScalarText(MillerValue value, string text) => value.Kind == MillerValueKind.Absent ? MillerAbsentValues.Text : text;
 
     private static long CodePointLength(string text) => text.EnumerateRunes().Count();
 }

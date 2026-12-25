@@ -34,7 +34,7 @@ internal static class JsonStringifyVerb
         return VerbFlagLoop.Run(cursor, settings, Flags, Usage)
             ?? VerbParseResult.Parsed(cursor.Index, _ => RecordMappingTransformer.OfValues(
                 settings.FieldNames,
-                value => MillerValue.FromString(JsonText.Write(value, settings.MultiLine))));
+                value => MillerAbsentValues.IsIn(value) ? MillerValue.Error : MillerValue.FromString(JsonText.Write(value, settings.MultiLine))));
     }
 
     private static VerbParseResult? SetMultiLine(Settings settings, bool multiLine)

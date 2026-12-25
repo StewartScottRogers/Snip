@@ -204,11 +204,10 @@ public sealed class TypeCastFunctionsTests
             ("g", ConversionCalls.S("é\\")),
             ("h", ConversionCalls.D("0x10")),
             ("i", ConversionCalls.D("+1.5")),
-            ("j", MillerValue.Error),
-            ("l", MillerValue.Absent));
+            ("j", MillerValue.Error));
 
         Assert.AreEqual(
-            "string {\n  \"a\": \"x\\\"y\",\n  \"b\": \"t\\tz\\b\\f\\n\\r\\u0001\",\n  \"c\": \"\",\n  \"d\": {},\n  \"e\": [],\n  \"k\\\"q\": true,\n  \"f\": 1.50,\n  \"g\": \"é\\\\\",\n  \"h\": 16,\n  \"i\": 1.5,\n  \"j\": (error),\n  \"l\": (absent)\n}",
+            "string {\n  \"a\": \"x\\\"y\",\n  \"b\": \"t\\tz\\b\\f\\n\\r\\u0001\",\n  \"c\": \"\",\n  \"d\": {},\n  \"e\": [],\n  \"k\\\"q\": true,\n  \"f\": 1.50,\n  \"g\": \"é\\\\\",\n  \"h\": 16,\n  \"i\": 1.5,\n  \"j\": (error)\n}",
             ConversionCalls.Call("string", map));
     }
 }
