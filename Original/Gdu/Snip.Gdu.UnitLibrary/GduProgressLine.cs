@@ -95,7 +95,7 @@ internal sealed class GduProgressLine
         }
     }
 
-    /// <summary>Reads an export, showing a line that says so. As in gdu, none is shown for a file that cannot be opened.</summary>
+    /// <summary>Reads an export, showing a line that says so. It is open already: gdu shows none for a file that cannot be opened.</summary>
     /// <param name="read">Reads it.</param>
     /// <returns>What <paramref name="read"/> gave.</returns>
     public JsonImportOutcome ReadExport(Func<JsonImportOutcome> read)
@@ -104,11 +104,7 @@ internal sealed class GduProgressLine
         try
         {
             JsonImportOutcome outcome = line.SpinWhile(read);
-            if (outcome.IsOpened)
-            {
-                WriteUnlessWritten(line);
-            }
-
+            WriteUnlessWritten(line);
             return outcome;
         }
         finally

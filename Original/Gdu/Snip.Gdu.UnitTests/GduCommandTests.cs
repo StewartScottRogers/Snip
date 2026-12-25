@@ -408,7 +408,7 @@ public sealed class GduCommandTests
     {
         GduTestMachine machine = new();
         string export = machine.Run("-np", "-o", "-", "t").Output;
-        machine.ReadAnalysisFile = (_, windows) => JsonAnalysisReader.Read(export, windows);
+        machine.OpenAnalysisFile = (_, windows) => new JsonAnalysisInput(true, () => JsonAnalysisReader.Read(export, windows));
 
         (int exitCode, string output, _) = machine.Run("-npa", "-f", "in.json");
 
