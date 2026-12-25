@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-946]
-touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlRowWriter.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlUniqueConstraint.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution/Statements/SqlRowWriterTests.cs, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Reading/SqliteSessionLoaderTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions/ADR-0172-snip-csvkit-sqlite-reads-a-database-file-whole-or-refuses-it.md]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlRowWriter.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlUniqueConstraint.cs, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Reading/SqliteSessionLoaderTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions/ADR-0172-snip-csvkit-sqlite-reads-a-database-file-whole-or-refuses-it.md, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlColumnsRead.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlIndexKeys.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlCheckRule.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements/SqlUniqueIndex.cs, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Reading/SqliteWithoutRowIdTests.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/README.md]
 requirement: none
 created: 2026-12-24
 completed:
@@ -28,7 +28,14 @@ Found by BL-946 (ADR-0172). Lost data, without a message: a database file with `
 - [ ] A unit test pins that an UPDATE that sets the column to NULL still gets the DEFAULT under REPLACE and still fails without it.
 - [ ] ADR-0172 and `KnownDifferences.txt` say what still differs.
 - [ ] `Snip.Csvkit.Sql.UnitLibrary` meets the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+
 ## Notes
+
+- `touches` changed: what an expression depends on moved from `SqlIndexKeys` to `SqlColumnsRead`, as a CHECK (`SqlCheckRule`) needs it too; `SqlUniqueIndex` and the WITHOUT ROWID tests only lose a wrong statement about SQLite. The tests need a file that breaks its constraints, so none is in `SqlRowWriterTests`. The README of `Execution` had no word on which constraints an UPDATE is held to. No other task in Doing names these files.
+- Observed on 2026-12-24 with SQLite 3.53.4 (the library Windows ships) and 3.49.1 (the one of a Python already here), called from a C# probe on files changed through `PRAGMA writable_schema`; both gave the same answers for every case, and the pinned 3.50.4, which lies between them, was not run. No SQLite source was read.
+- The same change ends the refusal of an UPDATE for a NOT NULL or CHECK it does not set, so that line of `KnownDifferences.txt` is gone. NOT NULL of a generated column is checked whatever is set, in SQLite too.
+- BL-946 counted a STORED key that writing the row corrects as set. SQLite keeps both rows, so that is gone: under OR REPLACE it deleted one.
+- Which of several rows of one key is taken: a binary search from the middle predicts SQLite for all 180 layouts of an index of one page tried (0 to 5 smaller keys, 2 to 6 equal, 0 to 5 larger), and not over several pages. It explains BL-726: two equal rows and one larger key give the larger rowid. Snip keeps the largest rowid; ADR-0172 says why.
 
 ## Log
 

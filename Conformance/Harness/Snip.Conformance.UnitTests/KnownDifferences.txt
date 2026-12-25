@@ -129,7 +129,7 @@ fuzzy: --color=ELEMENT:strip does not take the colours out of a header, footer, 
 data: --cpuprofile and --traceprofile are accepted and do nothing, where mlr writes a profile of its own Go program (BL-718)
 find: -g with a glob that does not parse is refused in snip's own words, with fd's exit code 1 (BL-723)
 csv: in csvsql --query, ORDER BY, LIMIT and OFFSET of a subquery see the outer row, and ORDER BY of a compound SELECT matches a column by its name, where SQLite refuses some of these; ORDER BY oid+1 after a compound of rowid+1 is refused, where SQLite sorts (BL-724)
-csv: in csvsql --query, an UPDATE of a row that already breaks a NOT NULL or CHECK constraint fails also when it sets none of that constraint's columns (ADR-0172)
+csv: in csvsql --query, when a database file already holds several rows of one unique key, OR REPLACE deletes and an upsert updates the one with the largest rowid, and an UPDATE that sets the key always finds another of them, where SQLite's choice depends on the page layout of its index (ADR-0172, BL-951)
 disk: in a container with a CPU limit, --max-cores and its completion name that limit as the largest value, where gdu names the machine's processors (BL-729)
 csv: on Windows csvsql names a table after the last part of a bare \\server\share or device path, where Python gives an empty name (BL-738)
 find, search, list, disk, view: in a Git Bash window without ConPTY (MSYS=disable_pcon, or an old Git) the output is taken for a pipe; what the upstreams do there was not measured (BL-742)

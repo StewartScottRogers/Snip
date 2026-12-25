@@ -50,8 +50,8 @@ public sealed class SqliteWithoutRowIdTests
     }
 
     /// <summary>
-    /// Such a table has no rowids. Of two rows with one key of another UNIQUE constraint, the later in the table's order is taken:
-    /// concluded from tables with rowids, not measured.
+    /// Such a table has no rowids. Of two rows with one key of another UNIQUE constraint, the later in the table's order is taken,
+    /// which is Snip's own choice: SQLite's depends on its index pages (ADR-0172).
     /// </summary>
     [TestMethod]
     [DataRow("INSERT OR REPLACE INTO t VALUES(5, 1)", "integer:2|integer:1", "integer:5|integer:1")]

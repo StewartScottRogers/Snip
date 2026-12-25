@@ -49,24 +49,11 @@ internal readonly record struct SqlUniqueConstraint(SqlUniqueIndex? Index)
     /// <summary>
     /// Whether an UPDATE is held to the constraint: when it sets a column the key depends on, or what names the row (its rowid, or
     /// a column of a WITHOUT ROWID table's PRIMARY KEY), whether or not the value differs (observed). A key it sets nothing of
-    /// may be another row's too in a database file, and is let be. A column Snip itself gives another value than the row had
-    /// (REPLACE's DEFAULT for a NULL, a STORED value the file had wrong) counts as set, so no second row of a key is made.
+    /// may be another row's too in a database file, and is let be, also when writing the row corrects a STORED value of the key
+    /// that the file had wrong (observed).
     /// </summary>
-    /// <param name="table">The table, which still has the row as it was.</param>
-    /// <param name="change">The change, its row as it is to be stored.</param>
-    private bool Holds(SqlTable table, SqlRowChange change)
-    {
-        if (Index is null || change.NewRowId is not null || IsSetIn(change, table.PrimaryKey?.Index.Keys.ColumnsRead))
-        {
-            return true;
-        }
-
-        SqlValue[] before = table.FindRow(change.RowId)!;
-        return IsSetIn(change, Index.ColumnsRead) || Index.ColumnsRead.Any(column => IsAnother(before[column], change.Row[column]));
-    }
+    private bool Holds(SqlTable table, SqlRowChange change) =>
+        Index is null || change.NewRowId is not null || IsSetIn(change, table.PrimaryKey?.Index.Keys.ColumnsRead) || IsSetIn(change, Index.ColumnsRead);
 
     private static bool IsSetIn(SqlRowChange change, IReadOnlySet<int>? columns) => columns is not null && change.ColumnsSet.Overlaps(columns);
-
-    // The place of a VIRTUAL column is null until it is read; the columns it is computed from are compared themselves.
-    private static bool IsAnother(SqlValue? before, SqlValue after) => before is not null && !SqlValue.AreIdentical(before, after);
 }

@@ -44,8 +44,9 @@ internal sealed class SqlUniqueIndex(
     internal SqlValue[]? KeyOf(long rowId, SqlValue[] row) => keyOf(rowId, row);
 
     /// <summary>
-    /// The largest rowid of another row with an equal key, or null. Only a database file can hold two such rows, and that is the
-    /// one SQLite finds (observed). Unless the key is null, this computes the keys of the rows that have not needed one yet.
+    /// The largest rowid of another row with an equal key, or null. Only a database file can hold two such rows; which of them
+    /// SQLite finds depends on its index's pages, so this is Snip's own choice (ADR-0172). Unless the key is null, this
+    /// computes the keys of the rows that have not needed one yet.
     /// </summary>
     /// <exception cref="SqlException">
     /// The key of one of those rows cannot be computed, so whether it is equal is not known. The index is as it was.

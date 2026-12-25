@@ -262,7 +262,7 @@ public sealed class SqliteSessionLoaderTests
     }
 
     // Observed, with the constraints added to the schema's text through PRAGMA writable_schema: SQLite checks them only on
-    // writing. The errors are its own, but for `SET a = 8`: SQLite checks only what an UPDATE sets, so it lets b stay NULL.
+    // writing, and an UPDATE only for what it sets, so `SET a = 8` lets b stay NULL.
     [TestMethod]
     public void Read_RowsBreakingCheckAndNotNull_AreReadAndLaterStatementsAreChecked()
     {
@@ -275,8 +275,8 @@ public sealed class SqliteSessionLoaderTests
         Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "INSERT INTO t VALUES(8, NULL)"));
         Assert.AreEqual("CHECK constraint failed: a>5", FailureOf(database, "UPDATE t SET a = 1 WHERE b = 3"));
         Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "UPDATE t SET b = b WHERE a = 1"));
-        Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "UPDATE t SET a = 8 WHERE a = 1"));
-        Assert.AreEqual(1, database.Session.Execute("UPDATE t SET a = 8, b = 9 WHERE a = 1").RowsAffected);
+        Assert.AreEqual(1, database.Session.Execute("UPDATE t SET a = 8 WHERE a = 1").RowsAffected);
+        CollectionAssert.AreEqual(new[] { "integer:8|null", "null|integer:2", "integer:7|integer:3" }, Query(database, "SELECT * FROM t"));
     }
 
     // Observed: a SELECT never evaluates the CHECK, an INSERT does. 400 million zeros would take seconds for each row.
@@ -317,9 +317,9 @@ public sealed class SqliteSessionLoaderTests
         CollectionAssert.AreEqual(new[] { "integer:2|text:z", "integer:1|text:n" }, Query(database, "SELECT * FROM t"));
     }
 
-    // Observed for two rows: OR REPLACE deletes only the one with the larger rowid, so the key is there twice again, and an
-    // upsert's DO UPDATE acts on that one. Concluded from that, not measured: of three rows it is still one, the largest, and
-    // UPDATE OR REPLACE picks as INSERT does. A row put in is the largest from then on.
+    // Observed: OR REPLACE deletes only one of the rows, so the key is still there twice, and an upsert's DO UPDATE acts on one.
+    // Which one depends on SQLite's index pages; the largest rowid is Snip's own choice (ADR-0172). A row put in is the largest
+    // from then on.
     [TestMethod]
     [DataRow("1,2", "INSERT OR REPLACE INTO t VALUES(1, 'r')", "1:r1,3:r")]
     [DataRow("1,2", "INSERT INTO t VALUES(1, 'r') ON CONFLICT(a) DO UPDATE SET a = 7, b = b || '+' || excluded.b", "1:r1,2:r2+r")]
@@ -365,7 +365,7 @@ public sealed class SqliteSessionLoaderTests
     }
 
     // Observed with SQLite 3.53.4, as for two rows with the 3.50.4 shell: an UPDATE is held to a key only when it sets a column
-    // the key depends on, so the rows it does not name stay as they are. The upsert's row is the one with the larger rowid (above).
+    // the key depends on, so the rows it does not name stay as they are. Which row the upsert takes is Snip's own (above).
     [TestMethod]
     [DataRow(UniqueA, null, "UPDATE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
     [DataRow(UniqueA, null, "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
@@ -427,18 +427,106 @@ public sealed class SqliteSessionLoaderTests
         CollectionAssert.AreEqual(new[] { "integer:1", "integer:2" }, Query(database, "SELECT a FROM t ORDER BY a"));
     }
 
-    // Snip's own: writing the row gives a column that is not set another value, so without the check a second row would get the key.
+    // Observed with SQLite 3.49.1 and 3.53.4: the STORED value is corrected, and both rows then have the key.
     [TestMethod]
-    [DataRow("CREATE TABLE t(a, b, c AS (a + 0) STORED UNIQUE)", 99L, DisplayName = "A STORED value that is not the expression's")]
-    [DataRow("CREATE TABLE t(a, b, c NOT NULL ON CONFLICT REPLACE DEFAULT 3 UNIQUE)", null, DisplayName = "A NULL that becomes the DEFAULT")]
-    public void Read_UpdateThatChangesAKeyItDoesNotSet_IsHeldToTheKey(string table, object? stored)
+    [DataRow("UPDATE t SET b = 'q' WHERE rowid = 2")]
+    [DataRow("UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2")]
+    public void Read_UpdateThatCorrectsAStoredKeyItDoesNotSet_KeepsBothRows(string sql)
     {
-        SqliteDatabase database = Read(new SqliteFileBuilder().Table("t", table, [3L, "x", 3L], [3L, "y", stored]).Build());
-        string[] before = Query(database, "SELECT * FROM t");
+        SqliteDatabase database = Read(new SqliteFileBuilder().Table("t", "CREATE TABLE t(a, b, c AS (a + 0) STORED UNIQUE)", [3L, "x", 3L], [3L, "y", 99L]).Build());
 
-        Assert.AreEqual("UNIQUE constraint failed: t.c", FailureOf(database, "UPDATE t SET b = 'q' WHERE rowid = 2"));
+        Assert.AreEqual(1, database.Session.Execute(sql).RowsAffected);
 
-        CollectionAssert.AreEqual(before, Query(database, "SELECT * FROM t"));
+        CollectionAssert.AreEqual(new[] { "integer:3|text:x|integer:3", "integer:3|text:q|integer:3" }, Query(database, "SELECT * FROM t"));
+    }
+
+    // Observed with SQLite 3.49.1 and 3.53.4: a NULL that breaks NOT NULL stays while the column is not set, so it neither becomes
+    // the DEFAULT nor puts another row in its way.
+    [TestMethod]
+    [DataRow("NOT NULL DEFAULT 1 UNIQUE", "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "integer:1|text:x", "null|text:q")]
+    [DataRow("NOT NULL DEFAULT 1 UNIQUE", "UPDATE t SET b = 'q' WHERE rowid = 2", "integer:1|text:x", "null|text:q")]
+    [DataRow("NOT NULL DEFAULT 1 UNIQUE", "UPDATE OR REPLACE t SET rowid = 5 WHERE rowid = 2", "integer:1|text:x", "null|text:y")]
+    [DataRow("NOT NULL ON CONFLICT REPLACE DEFAULT 1 UNIQUE", "UPDATE t SET b = 'q' WHERE rowid = 2", "integer:1|text:x", "null|text:q")]
+    [DataRow("NOT NULL ON CONFLICT REPLACE DEFAULT 1", "UPDATE t SET b = 'q'", "integer:1|text:q", "null|text:q")]
+    [DataRow("NOT NULL DEFAULT 3 UNIQUE", "UPDATE OR REPLACE t SET a = NULL WHERE rowid = 2", "integer:1|text:x", "integer:3|text:y", DisplayName = "Set, so it gets the DEFAULT")]
+    [DataRow("NOT NULL ON CONFLICT REPLACE DEFAULT 3 UNIQUE", "UPDATE t SET a = a WHERE rowid = 2", "integer:1|text:x", "integer:3|text:y")]
+    public void Save_AfterAnUpdateOfARowThatBreaksNotNull_ChangesOnlyWhatIsSet(string constraint, string sql, params string[] expected)
+    {
+        MemorySqliteFileStore files = new() { Files = { ["/db/x.db"] = new SqliteFileBuilder().Table("t", $"CREATE TABLE t(a {constraint}, b)", [1L, "x"], [null, "y"]).Build() } };
+        SqliteDatabaseFile database = SqliteDatabaseFile.Open("x.db", TimeProvider.System, files);
+        database.Session.Execute(sql);
+        database.Session.Commit();
+
+        database.Save();
+
+        CollectionAssert.AreEqual(expected, Query(Read(files.Files["/db/x.db"]), "SELECT * FROM t"));
+    }
+
+    // Observed with SQLite 3.49.1 and 3.53.4: what a CHECK reads, also through generated columns, decides whether an UPDATE is held
+    // to it, and a generated NOT NULL column is checked whatever is set.
+    [TestMethod]
+    [DataRow("a, b, c, CHECK(a > 5)", "b = 'q'", null)]
+    [DataRow("a, b, c, CHECK(a > 5)", "rowid = 5", null)]
+    [DataRow("a, b, c, CHECK(a > 5)", "a = a", "CHECK constraint failed: a > 5")]
+    [DataRow("a, b, c, CHECK(a > 5 AND c > 0)", "b = 'q'", null)]
+    [DataRow("a, b, c, CHECK(a > 5 AND c > 0)", "c = 2", "CHECK constraint failed: a > 5 AND c > 0")]
+    [DataRow("a, b, c, CHECK(FALSE)", "b = 'q', a = 9, c = 9", null)]
+    [DataRow("a, b, c, CHECK(rowid > 5)", "b = 'q'", null)]
+    [DataRow("a, b, c, CHECK(rowid > 5)", "rowid = 3", "CHECK constraint failed: rowid > 5")]
+    [DataRow("a, b, c, id INTEGER PRIMARY KEY CHECK(id > 5)", "b = 'q'", null)]
+    [DataRow("a, b, c, id INTEGER PRIMARY KEY CHECK(id > 5)", "rowid = 3", "CHECK constraint failed: id > 5")]
+    [DataRow("a, b, c, id INTEGER PRIMARY KEY, CHECK(rowid > 5)", "id = 3", "CHECK constraint failed: rowid > 5")]
+    [DataRow("a, b, c, v AS (a + 0), w AS (v + 0), CHECK(w > 5)", "b = 'q'", null)]
+    [DataRow("a, b, c, v AS (a + 0), w AS (v + 0), CHECK(w > 5)", "a = 1", "CHECK constraint failed: w > 5")]
+    [DataRow("a, b, c, v AS (nullif(a, 1)) NOT NULL", "b = 'q'", "NOT NULL constraint failed: t.v")]
+    public void Read_RowThatBreaksAConstraint_AnUpdateIsHeldToItOnlyForWhatItSets(string columns, string set, string? expected)
+    {
+        SqliteDatabase database = Read(new SqliteFileBuilder().Table("t", $"CREATE TABLE t({columns})", [1L, "x", 1L]).Build());
+
+        if (expected is null)
+        {
+            Assert.AreEqual(1, database.Session.Execute($"UPDATE t SET {set}").RowsAffected);
+            return;
+        }
+
+        Assert.AreEqual(expected, FailureOf(database, $"UPDATE t SET {set}"));
+        CollectionAssert.AreEqual(new[] { "integer:1|text:x|integer:1" }, Query(database, "SELECT a, b, c FROM t"));
+    }
+
+    // Observed with SQLite 3.49.1 and 3.53.4: every row the statement does not name keeps its values, in the saved file too, and a
+    // statement that fails changes nothing.
+    [TestMethod]
+    [DataRow("", "UPDATE OR REPLACE t SET b = b || 'q'", null, "1:1:xq,2:null:yq")]
+    [DataRow("", "UPDATE OR IGNORE t SET b = 'q' WHERE rowid = 2", null, "1:1:x,2:null:q")]
+    [DataRow("", "INSERT INTO t VALUES(9, 'y') ON CONFLICT(b) DO UPDATE SET b = 'q'", null, "1:1:x,2:null:q")]
+    [DataRow("", "INSERT INTO t VALUES(9, 'y') ON CONFLICT(b) DO UPDATE SET a = a", "NOT NULL constraint failed: t.a", "1:1:x,2:null:y")]
+    [DataRow("", "UPDATE t SET a = NULL WHERE rowid = 2", "NOT NULL constraint failed: t.a", "1:1:x,2:null:y")]
+    [DataRow("", "UPDATE OR REPLACE t SET a = NULL WHERE rowid = 2", null, "2:1:y", DisplayName = "Set, so its DEFAULT takes the key of row 1")]
+    [DataRow("ON CONFLICT REPLACE", "UPDATE t SET b = b || 'q'", null, "1:1:xq,2:null:yq")]
+    [DataRow("ON CONFLICT REPLACE", "INSERT INTO t VALUES(9, 'y') ON CONFLICT(b) DO UPDATE SET b = 'q'", null, "1:1:x,2:null:q")]
+    [DataRow("ON CONFLICT REPLACE", "UPDATE t SET a = NULL WHERE rowid = 2", "UNIQUE constraint failed: t.a", "1:1:x,2:null:y")]
+    public void Save_AfterAStatementOnARowThatBreaksNotNull_KeepsWhatItDoesNotName(string onConflict, string sql, string? error, string expected)
+    {
+        string table = $"CREATE TABLE t(a NOT NULL {onConflict} DEFAULT 1 UNIQUE, b UNIQUE)";
+        MemorySqliteFileStore files = new() { Files = { ["/db/x.db"] = new SqliteFileBuilder().Table("t", table, [1L, "x"], [null, "y"]).Build() } };
+        SqliteDatabaseFile database = SqliteDatabaseFile.Open("x.db", TimeProvider.System, files);
+
+        string? failure = null;
+        try
+        {
+            database.Session.Execute(sql);
+        }
+        catch (SqlException exception)
+        {
+            failure = exception.Message;
+        }
+
+        database.Session.Commit();
+        database.Save();
+
+        Assert.AreEqual(error, failure);
+        string[] saved = Query(Read(files.Files["/db/x.db"]), "SELECT rowid || ':' || coalesce(a, 'null') || ':' || b FROM t ORDER BY rowid");
+        CollectionAssert.AreEqual(expected.Split(',').Select(row => $"text:{row}").ToArray(), saved);
     }
 
     // It compares no key, so it needs none; the row whose key fails can be written too.

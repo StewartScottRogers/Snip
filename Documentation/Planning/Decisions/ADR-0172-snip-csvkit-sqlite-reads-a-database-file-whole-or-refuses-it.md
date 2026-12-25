@@ -40,15 +40,21 @@ whole, so damage it passed over would be lost or written on. The Sql library is 
   order is checked (ADR-0364).
 - Two rows of one unique key are both read, and the key stays taken until both are gone. SQLite trusts a unique index and
   NOT NULL when it plans a query, so there `WHERE key = 1` finds one of the two rows and `IS NULL` on a NOT NULL column finds
-  none; here every row is tested. `OR REPLACE` deletes and an upsert updates only the one with the larger rowid (observed for two
-  rows; concluded for more, and for the later row of a WITHOUT ROWID table) (BL-726).
+  none; here every row is tested. `OR REPLACE` deletes and an upsert updates only one of them.
+- **Which one is Snip's own choice:** the largest rowid, or the later row of a WITHOUT ROWID table (BL-951). SQLite takes the first
+  equal key that its search of the index meets. On an index of one page that is a binary search from the middle, right for all
+  180 layouts tried with 3.49.1 and 3.53.4, so the keys of other rows decide: of two equal rows it takes the smaller rowid when
+  they are alone and the larger with one larger key after them, as in the 3.50.4 shell BL-726 used. Over several pages it
+  depends on where the pages part (observed: the one-page rule then fails). An UPDATE whose search meets the row it changes finds no other one.
+  Snip does not read index pages, and a rule for one page would need every key of the index, so none is followed.
 - An UPDATE, and an upsert's DO UPDATE, is held to a unique key only when it sets a column the key depends on, the rowid, or a
   column of a WITHOUT ROWID table's PRIMARY KEY, whether or not the value differs (observed: 3.50.4 for a plain key, 3.53.4 for
   the rest). A key depends on the columns of its terms, of its expressions and of its partial index's WHERE, and on those a
   generated column among them is computed from. Checking the others deleted another row under `OR REPLACE` without a message
-  (BL-946). Snip's own: a column that writing the row changes though it is not set (a NULL that becomes a DEFAULT, a wrong STORED
-  value) counts as set, so that no second row gets the key. NOT NULL and CHECK are still checked for every column, SQLite's only
-  for those set.
+  (BL-946). That holds too when writing the row corrects a STORED value of the key the file had wrong (observed, 3.49.1 and 3.53.4).
+- NOT NULL of an ordinary column is checked by an UPDATE only when it sets the column, a CHECK only when it sets a column the
+  condition depends on or the rowid it reads; NOT NULL of a generated column always (observed, 3.49.1 and 3.53.4, BL-951).
+  Checking the others gave a NULL its DEFAULT under `OR REPLACE` and then deleted the row that had that key.
 - No expression of an index is evaluated on reading (BL-725). The first statement that compares a key of a UNIQUE index
   computes every row's; a SELECT, a DELETE, an INSERT of a NULL key and an UPDATE not held to the key compare none. While an expression fails for a stored
   row, its key is not known, as index b-trees are not read, so a statement that compares keys fails with that error, `OR

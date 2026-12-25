@@ -21,10 +21,9 @@ internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, 
     internal SqlExpression? Where { get; } = where;
 
     /// <summary>
-    /// The columns a row's key depends on: those the terms and the WHERE read, and those that a generated column among them is
-    /// computed from.
+    /// What a row's key depends on, as <see cref="SqlColumnsRead"/> gives it for the terms and the WHERE.
     /// </summary>
-    internal IReadOnlySet<int> ColumnsRead => columnsRead ??= FindColumnsRead();
+    internal IReadOnlySet<int> ColumnsRead => columnsRead ??= SqlColumnsRead.By(table, [Where, .. Parts.Select(part => part.Expression)]);
 
     /// <summary>A row's key, or null when the index leaves the row out.</summary>
     internal SqlValue[]? KeyOf(long rowId, SqlValue[] row)
@@ -60,33 +59,6 @@ internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, 
         return [.. entries.OrderBy(entry => entry.Values, Comparer<IReadOnlyList<SqlValue>>.Create((left, right) => SqlIndexTerm.Compare(terms, left, right)))];
     }
 
-    private HashSet<int> FindColumnsRead()
-    {
-        HashSet<int> read = [.. ColumnsNamedIn(Where), .. Parts.SelectMany(part => ColumnsNamedIn(part.Expression))];
-        Stack<int> unread = new(read);
-        while (unread.TryPop(out int column))
-        {
-            foreach (int needed in ColumnsNamedIn(table.Columns[column].Generated).Where(read.Add))
-            {
-                unread.Push(needed);
-            }
-        }
-
-        return read;
-    }
-
-    // Any column where there is a subquery, which a partial index's WHERE may have: what it reads is not looked into.
-    private IEnumerable<int> ColumnsNamedIn(SqlExpression? expression)
-    {
-        if (expression is null)
-        {
-            return [];
-        }
-
-        return SqlExpressionRules.HasSubquery(expression)
-            ? Enumerable.Range(0, table.Columns.Count)
-            : SqlExpressionRules.Nodes(expression).OfType<SqlColumnExpression>().Select(name => table.FindColumn(name.Name)).Where(column => column >= 0);
-    }
     // What ends a row's entry: its rowid, or the rest of a WITHOUT ROWID table's key.
     private Func<long, SqlValue[], IEnumerable<SqlValue>> EntrySuffix()
     {
