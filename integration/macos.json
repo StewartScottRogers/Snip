@@ -1,0 +1,14 @@
+{
+  "platform": "macOS",
+  "commit": "b5186df03d37887d0cdb7e6b3816889583c7b61e",
+  "runUrl": "https://github.com/StewartScottRogers/Snip/actions/runs/51790654236",
+  "measuredAt": "2026-12-25T13:49:30Z",
+  "resultFiles": 288,
+  "projects": 20,
+  "passed": 425,
+  "failed": 1,
+  "notRun": 5579,
+  "failedTests": [
+    "snip.conformance.gdu.integrationtests: Import_CraftedExport_MatchesGdu (1,\u0022{\\\u0022name\\\u0022:\\\u0022d\\\u0022},{\\\u0022name\\\u0022:\\\u0022a\\\u0022,\\\u0022dsize\\\u0022:1e19},{\\\u0022name\\\u0022:\\\u0022e\\\u0022,\\\u0022dsize\\\u0022:3}\u0022,\u0022-s --no-prefix\u0022)"
+  ]
+}

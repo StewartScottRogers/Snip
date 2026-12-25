@@ -1,0 +1,12 @@
+{
+  "platform": "Linux",
+  "commit": "b5186df03d37887d0cdb7e6b3816889583c7b61e",
+  "runUrl": "https://github.com/StewartScottRogers/Snip/actions/runs/51790654236",
+  "measuredAt": "2026-12-25T13:42:53Z",
+  "resultFiles": 288,
+  "projects": 20,
+  "passed": 5416,
+  "failed": 0,
+  "notRun": 589,
+  "failedTests": []
+}

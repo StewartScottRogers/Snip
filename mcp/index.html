@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Set up the Snip MCP server (snip-mcp)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem}pre{background:#f4f4f4;padding:.7rem;overflow-x:auto}.status{border-left:4px solid #d9822b;background:#fff7ec;padding:.6rem .9rem}</style></head>
+<body>
+<h1>Set up the Snip MCP server (snip-mcp)</h1>
+<p class="status"><strong>Status:</strong> <code>snip-mcp</code> answers MCP and lists one tool per Snip command, but none of the commands is ported yet: each tool says so in its description, and every call to it returns exit code 2.</p>
+
+<h2>What it is</h2>
+<p><code>snip-mcp</code> is Snip's MCP server: it runs Snip's commands (find, search, fuzzy, duplicates, disk, list, view, csv, json and data) for AI agents over the Model Context Protocol on standard input and output. It ships as the NuGet tool package <code>Snippy.Snip.Mcp</code> (package type McpServer) with one native-AOT runtime package per platform: <code>win-x64</code>, <code>win-arm64</code>, <code>linux-x64</code>, <code>linux-arm64</code>, <code>osx-x64</code> and <code>osx-arm64</code>. Snip never touches the network, and neither does the server.</p>
+
+<h2>Getting the packages</h2>
+<p>Every build of <code>master</code> attaches all seven <code>Snippy.Snip.Mcp</code> packages to the rolling <code>preview</code> pre-release; see <a href="../download/">the download page</a> (kind <code>mcp-server</code>). Put all seven <code>.nupkg</code> files in one folder; the tool package picks its runtime package from the same folder. Numbered releases also publish them to nuget.org, where <code>dnx Snippy.Snip.Mcp@&lt;version&gt;</code> finds them without a folder. The configurations below assume the folder is <code>/path/to/snip-packages</code>; change it.</p>
+<p>To install the command instead of running it through <code>dnx</code>:</p>
+<pre>dotnet tool install --global --add-source /path/to/snip-packages Snippy.Snip.Mcp --prerelease
+snip-mcp</pre>
+
+<h2>Claude Desktop</h2>
+<p>Edit <code>claude_desktop_config.json</code> (Settings, Developer, Edit Config) and restart Claude Desktop:</p>
+<pre>{
+  "mcpServers": {
+    "snip": {
+      "command": "dnx",
+      "args": ["Snippy.Snip.Mcp", "--yes", "--prerelease", "--add-source", "/path/to/snip-packages"]
+    }
+  }
+}</pre>
+
+<h2>Claude Code</h2>
+<pre>claude mcp add snip -- dnx Snippy.Snip.Mcp --yes --prerelease --add-source /path/to/snip-packages</pre>
+
+<h2>VS Code and GitHub Copilot</h2>
+<p>Add to <code>.vscode/mcp.json</code> in the workspace; Copilot in VS Code reads the same file in Agent mode. For Copilot in Visual Studio, put the same block in <code>.mcp.json</code> in the solution folder.</p>
+<pre>{
+  "servers": {
+    "snip": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["Snippy.Snip.Mcp", "--yes", "--prerelease", "--add-source", "/path/to/snip-packages"]
+    }
+  }
+}</pre>
+<p>With the tool installed globally, use <code>"command": "snip-mcp"</code> and no <code>args</code> instead.</p>
+<p>These shapes follow each client's own documentation; if a client rejects one, its documentation wins. The tools the server offers are described in <a href="https://github.com/StewartScottRogers/Snip/blob/master/Hosts/Mcp/Snip.Mcp/README.md">the Snip.Mcp README</a>; it reads no settings.</p>
+
+<p>See also: <a href="../llms.txt">llms.txt</a>, <a href="../download/">download page</a>.</p>
+</body></html>
