@@ -39,6 +39,20 @@ public sealed class IgnoreFileNamesTests
         Assert.AreEqual(@"\\?\UNC\" + share[2..] + ".ignore", Names(isWindows: true).Name(share + ".ignore", new WalkedRoot(share + "r", "r")));
     }
 
+    // As rg 16.0.0 names one folder given in several forms.
+    [TestMethod]
+    [DataRow(@"Q:\a", @"\\?\Q:\a")]
+    [DataRow(@"q:\a", @"\\?\Q:\a")]
+    [DataRow(@"\\?\Q:\a", @"\\?\Q:\a")]
+    [DataRow(@"\\.\q:\a", @"\\?\Q:\a")]
+    [DataRow(@"\\host\share\a", @"\\?\UNC\host\share\a")]
+    [DataRow(@"\\?\UNC\host\share\a", @"\\?\UNC\host\share\a")]
+    public void Canonical_EveryFormOfAWindowsPath_IsOne(string path, string expected)
+    {
+        Assert.AreEqual(expected, Names(isWindows: true).Canonical(path));
+        Assert.AreEqual(path, Names(isWindows: false).Canonical(path));
+    }
+
     [TestMethod]
     [DataRow("other/.ignore")]
     [DataRow("r/named")]

@@ -21,7 +21,7 @@ internal sealed class WalkedIgnoreRules
     private readonly AncestorsRead ancestors;
     private readonly string shownPrefix;
     private readonly bool readsAbove;
-    private readonly ConcurrentDictionary<string, WalkedDirectory> directories = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<DirectoryKey, WalkedDirectory> directories = new();
     private int explicitErrorCount;
     private int explicitReadCount;
     private readonly int globalReadCount;
@@ -40,7 +40,7 @@ internal sealed class WalkedIgnoreRules
         this.log = log;
         files = log is null ? environment.IgnoreFiles : new ReadIgnoreFiles(environment.IgnoreFiles);
         names = new IgnoreFileNames(options, environment.IsWindows);
-        ancestors = new AncestorsRead(walk.IsSerial);
+        ancestors = new AncestorsRead(walk.IsSerial, names);
 
         // What rg puts before a walked path in its messages.
         shownPrefix = walk.Paths.IsImplicit ? SearchPaths.WorkingDirectoryPath : string.Empty;
@@ -65,7 +65,7 @@ internal sealed class WalkedIgnoreRules
             read = ReadIgnoreFiles.Record(() => opened = Open(directory));
         }
 
-        directories[KeyOf(directory.Path)] = opened!;
+        directories[KeyOf(directory)] = opened!;
         IReadOnlyList<IgnoreFileError> errors = opened!.Rules.Errors;
         if (directory.Depth == 0)
         {
@@ -95,21 +95,23 @@ internal sealed class WalkedIgnoreRules
     /// <summary>The rules of the directory an entry is in.</summary>
     /// <param name="path">The entry's path, as the walk gives it.</param>
     /// <param name="name">The entry's name.</param>
-    public IgnoreDirectory ParentOf(string path, string name) => Find(path, name).Rules;
+    /// <param name="depth">How far the entry is below its search root.</param>
+    public IgnoreDirectory ParentOf(string path, string name, int depth) => Find(path, name, depth).Rules;
 
     /// <summary>The ignore file of a rule about an entry, as rg names it.</summary>
     /// <param name="rule">The rule.</param>
     /// <param name="path">The entry's path, as the walk gives it.</param>
     /// <param name="name">The entry's name.</param>
-    public string NameFile(IgnoreRule rule, string path, string name) => names.Name(rule.FilePath, Find(path, name).Root);
+    /// <param name="depth">How far the entry is below its search root.</param>
+    public string NameFile(IgnoreRule rule, string path, string name, int depth) => names.Name(rule.FilePath, Find(path, name, depth).Root);
 
     // rg does not look above a search root when no option needs it.
     private static bool ReadsAbove(IgnoreOptions options, WalkSettings walk) => options.UseParentDirectories || options.UseGitIgnore || walk.FollowsLinks;
 
-    // A search root may be given with a trailing separator, and the walk joins names with one.
-    private static string KeyOf(string directory) => directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+    // What the paths of its entries start with: the walk joins their names on, with a separator when one is missing.
+    private static DirectoryKey KeyOf(WalkEntry directory) => new(ShownPath.Join(directory.Path, "x")[..^1], directory.Depth);
 
-    private WalkedDirectory Find(string path, string name) => directories[KeyOf(path[..^name.Length])];
+    private WalkedDirectory Find(string path, string name, int depth) => directories[new DirectoryKey(path[..^name.Length], depth - 1)];
 
     private WalkedDirectory Open(WalkEntry directory)
     {
@@ -118,7 +120,7 @@ internal sealed class WalkedIgnoreRules
             return new WalkedDirectory(Open(options, directory.Path), new WalkedRoot(Path.TrimEndingDirectorySeparator(directory.FullPath), shownPrefix + directory.Path));
         }
 
-        WalkedDirectory parent = Find(directory.Path, directory.Name);
+        WalkedDirectory parent = Find(directory.Path, directory.Name, directory.Depth);
         return parent with { Rules = parent.Rules.OpenChild(directory.Name) };
     }
 
@@ -199,7 +201,7 @@ internal sealed class WalkedIgnoreRules
             report.ReportAbove([.. errors.Where(error => IsNew(error.Path))], path => names.Name(path, root));
         }
 
-        bool IsNew(string path) => !IsOwn(path, root) && !held.Contains(names.DirectoryOf(path) ?? path);
+        bool IsNew(string path) => !IsOwn(path, root) && !held.Contains(names.Canonical(names.DirectoryOf(path) ?? path));
     }
 
     // The exclude file of a linked worktree lies elsewhere, and is read for the directory that holds ".git".
@@ -213,6 +215,15 @@ internal sealed class WalkedIgnoreRules
             log!.Write(LogSource.IgnoreFileOpened, "opened gitignore file: " + nameFile(path));
         }
     }
+
+    /// <summary>
+    /// Tells apart the directories several walks at once go into. The start of the entries' paths is kept as it is written, for on Windows
+    /// <c>Z:</c> is not <c>Z:\</c>. The depth keeps <c>a/b</c> found below <c>a</c> apart from <c>a/b</c> given as a path of its own, which
+    /// may have other rules, as without those of the directories above it.
+    /// </summary>
+    /// <param name="Prefix">What the paths of the directory's entries start with.</param>
+    /// <param name="Depth">How far the directory is below its search root.</param>
+    private readonly record struct DirectoryKey(string Prefix, int Depth);
 
     /// <summary>A directory the walk went into.</summary>
     /// <param name="Rules">Its ignore rules.</param>
