@@ -117,7 +117,7 @@ public sealed class BatOptions
     /// <summary>Gets a value indicating whether -L/--list-languages was given.</summary>
     public bool ListLanguages { get; internal set; }
 
-    /// <summary>Gets a value indicating whether -u/--unbuffered was given (bat ignores it).</summary>
+    /// <summary>Gets a value indicating whether -u/--unbuffered was given: no line numbers, and a line of standard input printed in the pieces it arrives in.</summary>
     public bool Unbuffered { get; internal set; }
 
     /// <summary>Gets the --completion value, or null.</summary>

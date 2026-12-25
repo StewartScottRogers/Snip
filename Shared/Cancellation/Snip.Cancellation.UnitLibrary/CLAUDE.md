@@ -1,6 +1,6 @@
 # Snip.Cancellation.UnitLibrary
 
-How a port stops soon after its caller cancels the run (`SnipInvocation.Cancellation`, ADR-0381). Miller uses it; it is written so
+How a port stops soon after its caller cancels the run (`SnipInvocation.Cancellation`, ADR-0381). Miller and bat use it; it is written so
 that another port can do the same.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

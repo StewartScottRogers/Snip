@@ -30,7 +30,7 @@ internal sealed class SimpleBatPrinter(BatSettings settings, ContentType? conten
             return;
         }
 
-        StandardStreamBytes.Write(output, PlainLineRenderer.Render(line.Line, (int)line.Number, contentType, settings.Content));
+        StandardOutputBytes.Write(output, PlainLineRenderer.Render(line.Line, (int)line.Number, contentType, settings.Content));
     }
 
     /// <inheritdoc/>

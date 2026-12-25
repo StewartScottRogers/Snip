@@ -8,7 +8,7 @@ internal static class BatAiHelp
         ## snip view (bat 0.27.0)
 
         Usage: `snip view [options] [file]...` - bat's own options, output and exit codes. With no file,
-        or `-`, it reads standard input. Piped or redirected, each file is written as it is, byte for byte.
+        or `-`, it reads standard input and prints each line as it arrives. Piped or redirected, each file is written as it is, byte for byte.
         The .NET API and the MCP server give text, where bytes that are not UTF-8 read as U+FFFD.
         At a terminal the default is a pager (`less -R -F -K`), colour (unless `NO_COLOR` is set), a grid with line
         numbers and a header, and wrapped lines; `-pp` prints plain text with no pager, in colour. Control characters in
@@ -53,7 +53,7 @@ internal static class BatAiHelp
           terminal only; `--paging=never`, `-P` and a later `-pp` page nothing. `--help` and `-h` are paged unless
           `--paging=never` or `-P` is given. A pager that is not found gives a warning and the text is printed unpaged.
         - `--set-terminal-title`: when the output is paged, first set the terminal title to `bat: ` and the input names.
-        - `-u` is accepted.
+        - `-u`, `--unbuffered`: print pieces of a line of standard input as they arrive; no line numbers.
         - `--diagnostic`: a Markdown report of the system, the environment variables bat reads (with their values), the config
           file and the pager, for a bug report; read it before you share it.
         - `--acknowledgements`: the licence notices of bat and of the syntaxes and themes Snip bundles.

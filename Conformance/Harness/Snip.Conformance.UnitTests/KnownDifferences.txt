@@ -211,3 +211,4 @@ fuzzy: -f --no-sort piped to a program that stops reading ends at its next match
 fuzzy: on Windows -f --no-sort drops the carriage return of a CR LF that falls apart over two reads, as it does of every other CR LF, where fzf keeps that one (BL-754)
 view: at a terminal -pp --color=never shows a byte that is not UTF-8 as U+FFFD, because the console takes text; what bat shows there was not measured (ADR-0426, BL-953)
 data: string, format, substr and clean_whitespace of an array or map that holds an absent value take it for the text (absent), where mlr stops with an internal coding error (BL-665)
+view: -u prints a long line of a file whole, where bat prints it in pieces of its 8 KiB buffer, which shows only with decorations or colour, as extra line ends (ADR-0432, BL-773)

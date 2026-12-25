@@ -45,9 +45,26 @@ public sealed class BatCommand : ISnipCommand
     internal static string ProgramName => "bat" + Path.GetExtension(Environment.ProcessPath);
 
     /// <inheritdoc/>
+    /// <exception cref="OperationCanceledException">The run was cancelled (ADR-0432). What it wrote before stays written.</exception>
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
+        try
+        {
+            int exitCode = RunToItsEnd(invocation);
+
+            // A pager that cancellation stopped looks to the run like one that has quit.
+            invocation.Cancellation.ThrowIfCancellationRequested();
+            return exitCode;
+        }
+        catch (Exception exception) when (invocation.Cancellation.IsCancellationRequested && exception is not OperationCanceledException)
+        {
+            throw new OperationCanceledException(new OperationCanceledException().Message, exception, invocation.Cancellation);
+        }
+    }
+
+    private int RunToItsEnd(SnipInvocation invocation)
+    {
         BatOptionsParseResult parsed = BatOptionsParser.Parse(ProgramName, invocation.Arguments, system.ReadVariable, system.ConfigFiles);
         if (parsed.ErrorMessage is not null)
         {

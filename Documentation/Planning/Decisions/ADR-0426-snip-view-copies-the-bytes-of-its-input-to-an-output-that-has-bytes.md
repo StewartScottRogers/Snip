@@ -13,7 +13,7 @@ damaged a Latin-1, UTF-16 or binary file. What a pager was given, and what it wr
 
 ## Decision
 
-- **Under a `StreamReader` or `StreamWriter` snip view uses the stream** (`StandardStreamBytes`), as `snip search` does. The `snip` executable has them
+- **Under a `StreamReader` or `StreamWriter` snip view uses the stream** (`StandardInputBytes`, `StandardOutputBytes`), as `snip search` does. The `snip` executable has them
   wherever a standard stream is redirected, and a pager's standard input is one. The writer is flushed before bytes go to its stream, so text and
   bytes keep their order.
 - **A pager's standard output is copied as bytes** to an output that has a stream.
