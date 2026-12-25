@@ -34,3 +34,4 @@ Reading it showed a gap: the script trusts the exit code of `dotnet test` alone 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 21c4703d 51cd0218 9cefa96a.
