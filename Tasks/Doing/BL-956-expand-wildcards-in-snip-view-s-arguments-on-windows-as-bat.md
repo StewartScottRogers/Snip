@@ -31,3 +31,4 @@ Found by BL-825. `cmd.exe` and PowerShell pass `*.txt` on as it is. Measured on 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: e3551aaa 601b553c 655fc0cc.
