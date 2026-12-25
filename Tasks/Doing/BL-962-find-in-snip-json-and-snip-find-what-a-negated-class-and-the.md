@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-960]
-touches: [Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Strings.UnitTests, Original/Fd/Snip.Fd.Filters.UnitLibrary, Original/Fd/Snip.Fd.Filters.UnitTests, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests, Conformance/Fd/Snip.Conformance.Fd.IntegrationTests]
+touches: [Shared/DotNetRegex, Directory.Build.props, .claude/skills/new-project/SKILL.md, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Strings.UnitTests, Original/Fd/Snip.Fd.Filters.UnitLibrary, Original/Fd/Snip.Fd.Filters.UnitTests, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests, Conformance/Fd/Snip.Conformance.Fd.IntegrationTests]
 requirement: none
 created: 2026-12-25
 completed:
@@ -43,6 +43,9 @@ The rewriter reads expressions with `PatternAtomReader` of Snip.Ripgrep.Matcher,
 - [ ] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
 
 ## Notes
+
+- `touches` widened: the rewriter and the reader of .NET expressions move from Snip.Ripgrep.Matcher to a new library, `Shared/DotNetRegex`, which `snip search`,
+  `snip json` and `snip find` all use. It works on .NET expressions alone, so it assumes nothing of what jq or Rust mean by `\w`.
 
 ## Log
 
