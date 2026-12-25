@@ -344,6 +344,7 @@ as one line.
 | [0414](ADR-0414-snip-disk-shows-gdu-s-progress-line-at-a-terminal.md) | snip disk shows gdu's progress line at a terminal | Accepted | 2026-12-24 |
 | [0412](ADR-0412-jq-generators-await-their-sources-so-recursion-of-any-shape-runs-on-the-heap.md) | jq's generators await their sources, so recursion of any shape runs on the heap | Accepted | 2026-12-24 |
 | [0417](ADR-0417-the-snip-and-snip-mcp-executables-stop-ignoring-sigchld-when-they-are-started-with-it-ignored.md) | The snip and snip-mcp executables stop ignoring SIGCHLD when they are started with it ignored | Accepted | 2026-12-24 |
+| [0437](ADR-0437-snip-csvkit-sql-finds-rows-by-key-only-where-a-scan-would-give-the-same.md) | Snip.Csvkit.Sql finds rows by key only where a scan would give the same | Accepted | 2026-12-25 |
 | [0436](ADR-0436-an-update-of-snip-csvkit-sql-computes-each-row-at-its-turn.md) | An UPDATE of Snip.Csvkit.Sql computes each row at its turn | Accepted | 2026-12-24 |
 | [0429](ADR-0429-snip-csvkit-sql-runs-triggers.md) | Snip.Csvkit.Sql runs triggers | Accepted | 2026-12-24 |
 | [0425](ADR-0425-snip-fuzzy-f-no-sort-prints-what-each-read-completes.md) | snip fuzzy -f --no-sort prints the matches each read completes, and stops its command when nobody reads them | Accepted | 2026-12-24 |

@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-747]
-touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-24
 completed:
@@ -22,13 +22,23 @@ Found by BL-747 (ADR-0429). Every UPDATE, DELETE and SELECT evaluates WHERE for 
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin that UPDATE, DELETE and SELECT by rowid, INTEGER PRIMARY KEY and a unique key give the rows, order and errors a scan gives, with values of other types, NULL, affinities and collations included, observed from the pinned sqlite3 3.50.4 shell.
-- [ ] A test with a counting seam, not a clock, shows that the trigger above evaluates WHERE for a number of rows that does not grow with the table.
-- [ ] The changed library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+- [x] Unit tests pin that UPDATE, DELETE and SELECT by rowid, INTEGER PRIMARY KEY and a unique key give the rows, order and errors a scan gives, with values of other types, NULL, affinities and collations included, observed from the pinned sqlite3 3.50.4 shell.
+- [x] A test with a counting seam, not a clock, shows that the trigger above evaluates WHERE for a number of rows that does not grow with the table.
+- [x] The changed library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30.
 
 ## Notes
+
+- `touches` also names the ADR folder, for ADR-0437, its row in the index and the sentence of ADR-0429 that said this was slow.
+- Measured first: one evaluation of WHERE took about 3 microseconds in a Release build on a busy computer, so the 2 million of the case above were
+  most of its time.
+- The lookup only leaves out rows that WHERE cannot be true for and that raise no error; WHERE is still evaluated for the rest (ADR-0437).
+- The random test caught two of three faults put into the lookup on purpose (the collation, the NULL key) only with 400 cases for each seed; the
+  test in the repository runs 20. The other tests catch all of them. 400 cases for each of the 4 seeds passed on the code as it is.
 
 ## Log
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 2427392c 3df53455 d761f33b.
+- 2026-12-25: Lookup by rowid and unique key in place for UPDATE, DELETE and SELECT from one table. Release builds, best of 5 on a busy computer: the case
+  above took 5.6 s before and 2.5 s after, most of what is left being the join of 1,048,576 pairs that feeds its INSERT; with the same rows fed without that
+  join, 3.1 s before and 1.3 s after, of which 0.6 s to 1.0 s is start-up and filling the table.

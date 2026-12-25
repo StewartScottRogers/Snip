@@ -66,6 +66,10 @@ public sealed class SqlSelectFrame : ISqlEvaluationScope
         return TryResolveOutside(column, out binding);
     }
 
+    /// <summary>The place in the row that a name reads, as <see cref="SqlKeyLookup"/> asks for it in a FROM clause of one table.</summary>
+    internal int? PlaceOf(SqlColumnExpression column) =>
+        Context.Relation.Find(column)?.Slots[0] ?? (FindAlias(column) is null ? null : SqlKeyLookup.OtherOfRow);
+
     /// <inheritdoc/>
     public SqlValue BindParameter(SqlParameterExpression parameter)
     {

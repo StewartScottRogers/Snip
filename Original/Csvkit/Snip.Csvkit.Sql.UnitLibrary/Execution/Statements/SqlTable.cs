@@ -10,8 +10,11 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// ROWID table (<c>withoutrowid.html</c>) is scanned in the order of its PRIMARY KEY; here its rows are numbered as they come,
 /// and what is called a rowid is that number, which no statement and no file ever sees.
 /// </summary>
-internal sealed class SqlTable : SqlTableOrView
+internal sealed class SqlTable : SqlTableOrView, ISqlKeyedRows
 {
+    // The one whole REAL that is a rowid and that no affinity makes an INTEGER.
+    private const double SmallestRowId = long.MinValue;
+
     private readonly Dictionary<long, SqlValue[]> rowsByRowId = [];
     private readonly SortedSet<long> rowIds;
     private long largestRowNumber;
@@ -69,6 +72,16 @@ internal sealed class SqlTable : SqlTableOrView
     /// <summary>What the UNIQUE and PRIMARY KEY constraints' indexes, then the UNIQUE indexes, hold rows to, in the order they were made.</summary>
     internal List<SqlUniqueIndex> UniqueIndexes { get; } = [];
 
+    /// <summary>The rowid's place among the columns: the INTEGER PRIMARY KEY's, else the one after the last.</summary>
+    internal int RowIdPlace => Key.AliasColumn ?? Columns.Count;
+
+    /// <inheritdoc/>
+    int ISqlKeyedRows.Count => rowIds.Count;
+
+    /// <inheritdoc/>
+    IReadOnlyList<SqlRowKey> ISqlKeyedRows.Keys =>
+        [.. HasRowIds ? [new SqlRowKey([new SqlRowKeyTerm(RowIdPlace, null)], true, FindByRowId)] : Array.Empty<SqlRowKey>(), .. UniqueIndexes.Where(index => index.Terms is not null).Select(KeyOf)];
+
     /// <summary>The rowids in scan order.</summary>
     internal IReadOnlyCollection<long> RowIds => rowIds;
 
@@ -88,12 +101,21 @@ internal sealed class SqlTable : SqlTableOrView
     /// <summary>The columns and rows as the SELECT executor reads them, made again only after a change.</summary>
     internal SqlTableContents Contents => contents ??= new SqlTableContents(
         SelectColumns,
-        [.. rowIds.Select(rowId => (IReadOnlyList<SqlValue>)rowsByRowId[rowId])])
+        new SqlLazyRows(() => [.. rowIds.Select(rowId => (IReadOnlyList<SqlValue>)rowsByRowId[rowId])]))
     {
         RowIdColumn = Key.AliasColumn,
         RowIds = PrimaryKey is null ? rowIds : null,
+        KeyedRows = this,
         VirtualColumns = VirtualColumns,
     };
+
+    private bool HasRowIds => PrimaryKey is null && !IsViewRows;
+
+    /// <inheritdoc/>
+    bool ISqlKeyedRows.IsComputed(int column) => column < Columns.Count && Columns[column].IsVirtual;
+
+    /// <inheritdoc/>
+    IReadOnlyList<SqlValue> ISqlKeyedRows.RowOf(long rowId) => rowsByRowId[rowId];
 
     /// <summary>The position of the column with this name, or -1.</summary>
     internal int FindColumn(string name)
@@ -165,6 +187,20 @@ internal sealed class SqlTable : SqlTableOrView
 
         return previous;
     }
+
+    private long[] FindByRowId(SqlValue[] key)
+    {
+        SqlValue number = SqlAffinityConversion.Apply(key[0], SqlAffinity.Integer);
+        long? rowId = number.StorageClass switch
+        {
+            SqlStorageClass.Integer => number.Integer,
+            SqlStorageClass.Real when number.Real == SmallestRowId => long.MinValue,
+            _ => null,
+        };
+        return rowId is long found && rowsByRowId.ContainsKey(found) ? [found] : [];
+    }
+
+    private SqlRowKey KeyOf(SqlUniqueIndex index) => new(index.Terms!, false, key => [.. index.FindAll(key).Order(rowIds.Comparer)]);
 
     private int CompareInScanOrder(long left, long right)
     {

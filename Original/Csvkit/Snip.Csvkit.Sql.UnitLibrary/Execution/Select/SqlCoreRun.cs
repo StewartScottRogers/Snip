@@ -57,7 +57,19 @@ internal static class SqlCoreRun
     {
         bool Holds(SqlExpression condition, SqlValue[] row) => evaluator.IsTrue(condition, new SqlSelectFrame(plan.Filters, row)) == true;
         SqlExpression? where = plan.Core.Where;
-        return [.. plan.Joins.Rows(plan.Relation.Width, Holds).Where(row => where is null || Holds(where, row)).Select(row => new SqlSelectFrame(plan.Filters, row))];
+        return [.. JoinsFor(plan, evaluator).Rows(plan.Relation.Width, Holds).Where(row => where is null || Holds(where, row)).Select(row => new SqlSelectFrame(plan.Filters, row))];
+    }
+
+    // The rows of one table that a key in WHERE leaves, else every row of the FROM clause.
+    private static SqlJoinPlan JoinsFor(SqlCorePlan plan, SqlExpressionEvaluator evaluator)
+    {
+        if (plan.Core.Where is not SqlExpression where || plan.Joins is not SqlScanPlan { KeyedRows: ISqlKeyedRows table } scan)
+        {
+            return plan.Joins;
+        }
+
+        SqlSelectFrame names = new(plan.Filters, plan.Relation.NullRow());
+        return new SqlKeyLookup(evaluator, names, table, names.PlaceOf).Find(where) is IReadOnlyList<long> found ? scan.Of(found) : scan;
     }
 
     private static IReadOnlyList<SqlSelectFrame> FramesOf(SqlCorePlan plan, List<SqlSelectFrame> rows) =>

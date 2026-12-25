@@ -199,6 +199,8 @@ the catalogue's and its views (`SqlTablesAndViews`).
   reads the changed table only, by its own name: no alias, schema, `excluded` or FROM table. No aggregates.
 - UPDATE finds its rows first, then computes and writes them one by one. A subquery in SET or DO UPDATE runs once when nothing in it names a
   column outside it (`SqlKeptSubqueries`; `SqlCorrelationCheck` plans it to find out), else for each row, seeing the rows written so far.
+- UPDATE, DELETE and a SELECT from one table find rows by key (`SqlKeyLookup`, ADR-0437) where WHERE sets the rowid or every column of a
+  unique index equal to a value; WHERE is still evaluated for the rows found. Whatever could give other rows, order or errors is a scan.
 - UPDATE FROM (`SqlUpdateFromRun`): the table joined to the FROM clause, whose ON conditions and subqueries do not see the table.
   Each row changes once, from the last joined row WHERE is true for. Naming the target itself in FROM without another
   alias is `target object/alias may not appear in FROM clause: t`.

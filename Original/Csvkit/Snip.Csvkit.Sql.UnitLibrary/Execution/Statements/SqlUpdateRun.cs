@@ -53,20 +53,11 @@ internal static class SqlUpdateRun
         return () => RowsOf(context, table, update, assignments);
     }
 
-    private static List<SqlFoundRow> RowsOf(SqlStatementContext context, SqlTable table, SqlUpdateStatement update, SqlRowAssignments assignments)
+    private static SqlFoundRow[] RowsOf(SqlStatementContext context, SqlTable table, SqlUpdateStatement update, SqlRowAssignments assignments)
     {
-        List<SqlFoundRow> found = [];
-        foreach (long rowId in table.RowIds)
-        {
-            if (update.Where is null || context.Evaluator.IsTrue(update.Where, ScopeOf(rowId)) == true)
-            {
-                found.Add(new SqlFoundRow(rowId, table.FindRow(rowId)!, ChangeOf));
-            }
-        }
+        return [.. SqlMatchingRows.Find(context, table, update.Alias, update.Where).Select(rowId => new SqlFoundRow(rowId, table.FindRow(rowId)!, ChangeOf))];
 
-        return found;
-
-        SqlTableRowScope ScopeOf(long rowId) => new(context, table, update.Alias, rowId, table.FindRow(rowId));
-        SqlRowChange ChangeOf(long rowId) => assignments.ChangeOf(rowId, context.Evaluator, ScopeOf(rowId));
+        SqlRowChange ChangeOf(long rowId) =>
+            assignments.ChangeOf(rowId, context.Evaluator, new SqlTableRowScope(context, table, update.Alias, rowId, table.FindRow(rowId)));
     }
 }

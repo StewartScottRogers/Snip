@@ -12,6 +12,12 @@ internal sealed class SqlScanPlan(int offset, IReadOnlyList<IReadOnlyList<SqlVal
     /// <summary>A SELECT without FROM: one row of no values.</summary>
     internal static SqlScanPlan SingleRow { get; } = new(0, [[]]);
 
+    /// <summary>What finds the source's rows by key, or null when nothing does.</summary>
+    internal ISqlKeyedRows? KeyedRows { get; init; }
+
+    /// <summary>The same plan over only some of the rows of <see cref="KeyedRows"/>, in the order given.</summary>
+    internal SqlScanPlan Of(IReadOnlyList<long> found) => new(offset, [.. found.Select(KeyedRows!.RowOf)], rowIds is null ? null : found);
+
     /// <inheritdoc/>
     internal override IEnumerable<SqlValue[]> Rows(int width, Func<SqlExpression, SqlValue[], bool> holds) => rowIds is null
         ? rows.Select(source => Place(source, width))
