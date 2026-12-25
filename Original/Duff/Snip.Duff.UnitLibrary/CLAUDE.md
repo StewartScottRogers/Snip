@@ -29,6 +29,7 @@ duff publishes no release binary (ADR-0015). Its behaviour is read from tag 0.5.
   `DuffCommand` asks about standard output and standard error separately (`OutputIsTerminal`, `ErrorIsTerminal`).
 - `DuffPathCollector`: `stat_path`, `process_path`, `process_directory`, `kill_trailing_slashes`. Child paths join with `/` on every platform, as duff does, except after a bare `C:` on Windows, whose root `C:/` also keeps its slash.
 - `DuffNameInput`: `read_path`, the names on standard input. A name or argument ends at its first NUL. On Windows, without `-0`, a line loses one CR before its end, and the first line a byte order mark no file has in its name (ADR-0382).
+- `UncertainName`: why a path is left out, asked by `DuffPathCollector` before the disk (ADR-0447): one that is not valid Unicode, or a given one with U+FFFD. Off Windows directories are read and files opened by their bytes (`UnixFiles`); never through `System.IO`, which would take the file for the one beside it.
 - `WindowsExactPath`: the `\\?\` path that every disk call on Windows uses, so that `a.` never opens `a` (ADR-0382). Never print it. A named stream (`a:s`) has no identity.
 - `IDuffFileSystem` with `DiskDuffFileSystem` (Windows arm) and `UnixDuffFileStatus` (`lstat`/`stat` via the runtime's native shim, excluded from coverage as `Snip.Walk`'s is); `DuffErrorText` gives `strerror` text, or on Windows the system's, never .NET's message with the path. Tests use `FakeDuffFileSystem`.
 - `DuffAiHelp`: the `snip --ai-help duplicates` section. Keep it in step with every option and exit code.

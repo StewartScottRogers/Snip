@@ -76,6 +76,18 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
         }
     }
 
+    // Before the disk is asked about it: a call that takes text would find the other file (ADR-0447).
+    private bool IsLeftOut(string path, int depth)
+    {
+        string? reason = UncertainName.Describe(path, isGiven: depth == 0, isWindows);
+        if (reason is not null && !options.Quiet)
+        {
+            messages.Warn($"{reason}; skipping");
+        }
+
+        return reason is not null;
+    }
+
     private void WarnSkipped(string path, DuffPathKind kind)
     {
         if (!SkippedKinds.TryGetValue(kind, out string? description))
@@ -90,7 +102,7 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
     // followed link that leads to a directory is skipped without a word.
     private DuffPathStatus? StatPath(string path, int depth)
     {
-        if (path.Length == 0)
+        if (path.Length == 0 || IsLeftOut(path, depth))
         {
             return null;
         }

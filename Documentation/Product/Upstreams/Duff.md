@@ -107,7 +107,18 @@ duff writes a name to standard output and standard error as it is, at a terminal
 Snip differs at a terminal (ADR-0415): C0 controls but tab, DEL and C1 controls in names, also with `-e` and `-0`, and in whatever a warning or
 error quotes, are written as `snip find` writes them (`\x1B`, `\x0A`, `\x9B`). A backslash is not doubled, and bidirectional characters stay. The
 header of `-f` is the user's own text and is never changed. Standard output and standard error are asked about separately: a pipe or a file
-gets duff's bytes, but for a name on Linux or macOS that is not UTF-8, which snip does not find yet (BL-963).
+gets duff's bytes.
+
+### Names that could be another file's
+
+duff's names are bytes, so it lists a file named `bad` + `FF` like any other. Until BL-963 is done, snip leaves such a file out, so that it is never
+read or printed as the file named `bad` + U+FFFD beside it, and `-e` cannot name a file that is no copy (ADR-0447). Each gives a warning unless `-q`
+is given, and the exit code stays 0:
+
+- found by `-r`, a file, or a folder with all it holds: `duff: d/bad\xFF is a name that is not valid Unicode; skipping`. On Windows that goes for a
+  name with half a surrogate pair. A file really named with U+FFFD is found and listed.
+- given as an argument or on standard input, any path that holds U+FFFD, a real one too, because what wrote it may have lost another name:
+  `... is a name that may stand for another file's, because it holds U+FFFD; skipping`. Search the folder above it with `-r` instead.
 
 ## Exit codes
 

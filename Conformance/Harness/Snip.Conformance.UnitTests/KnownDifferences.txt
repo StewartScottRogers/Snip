@@ -237,3 +237,4 @@ json: a possessive or atomic repetition inside a group that may be left out, as 
 fuzzy: a combining mark that starts a line is not shown in the finder, where fzf puts it over the blank before the line (BL-894)
 data: once head is done, a --prepipe command is read for 10 seconds at most and then stopped, where mlr waits for a silent one and reads the input after the stopped one to its end, or for ever; so a count around head is lower for a command that takes longer (ADR-0451)
 data: a --prepipe command that goes on for 10 seconds after it closed its output is stopped, where mlr leaves it running (ADR-0451)
+duplicates: a file or folder whose name is not UTF-8 (on Windows, holds half a surrogate pair) is left out with a warning, and so is any name with U+FFFD given as an argument or on standard input, where duff lists it (ADR-0447, BL-963)
