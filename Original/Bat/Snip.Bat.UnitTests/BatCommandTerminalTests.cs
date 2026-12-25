@@ -107,6 +107,20 @@ public sealed class BatCommandTerminalTests
     }
 
     [TestMethod]
+    [DataRow("-n")]
+    [DataRow("-b")]
+    public void Run_NumberOptionInTheConfigFileAtATerminal_NumbersTheLines(string configured)
+    {
+        BatTestSystem system = AtTerminal();
+        system.Variables["BAT_CONFIG_PATH"] = "user.conf";
+        system.TextFiles["user.conf"] = configured;
+
+        BatRunResult result = system.Run("-P", "--color=never", "a.txt");
+
+        Assert.AreEqual(new BatRunResult(0, "   1 a\n   2 b\n", string.Empty), result);
+    }
+
+    [TestMethod]
     public void Run_StandardInputAtATerminal_IsShownAsAFile()
     {
         BatTestSystem system = new() { StandardInput = "a\n", Pagers = new FakePagerProcesses { OutputIsTerminal = true } };

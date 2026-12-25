@@ -19,7 +19,7 @@ internal static class BatAiHelp
         Options:
         - `-A`, `--show-all`: draw non-printable characters (`␊` for a line feed, a tab after one character as `├─┤`);
           `--nonprintable-notation <unicode|caret>`; `--binary <no-printing|as-text>`.
-        - `-n`, `--number` and `-b`, `--number-nonblank`: number the lines (even when piped).
+        - `-n`, `--number` and `-b`, `--number-nonblank`: number the lines; piped too, but then only from the command line, not from a config file or `BAT_OPTS`.
         - `--decorations <auto|never|always>`: `always` draws the `--style` components when piped.
         - `--style <components>`: `default`, `full`, `plain`, `auto`, `changes` (Git change markers),
           `header`, `header-filename`, `header-filesize`, `grid`, `rule`, `numbers`, `snip`; a list

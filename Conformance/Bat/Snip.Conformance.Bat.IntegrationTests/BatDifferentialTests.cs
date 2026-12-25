@@ -214,6 +214,29 @@ public sealed class BatDifferentialTests
             },
             new FixtureTreeBuilder().AddFile("a.txt", "a\nb\n").AddFile("options", Encoding.GetEncoding(encoding).GetBytes(text)));
 
+    [TestMethod]
+    [DataRow("BAT_CONFIG_PATH", "-n", "a.txt s.txt crlf.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-b", "a.txt s.txt crlf.txt")]
+    [DataRow("BAT_OPTS", "-n", "s.txt")]
+    [DataRow("BAT_OPTS", "-b", "s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-n", "-n s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-b", "-n s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-n", "-b s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-n", "-n -p s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-n", "--style=numbers s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-n", "--decorations=always s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-n", "--color=always s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-n", "-A s.txt")]
+    [DataRow("BAT_CONFIG_PATH", "-n", "-")]
+    public async Task NumberOptionOutsideTheCommandLine_MatchesBat(string source, string option, string commandLine) =>
+        await AssertMatchesBatAsync(
+            new(["view"], ["--terminal-width=40", .. commandLine.Split(' ')])
+            {
+                Environment = new Dictionary<string, string?>(Environment) { [source] = source == "BAT_OPTS" ? option : "options" },
+                StandardInput = "q\r\n\nz"u8.ToArray(),
+            },
+            new FixtureTreeBuilder().AddFile("a.txt", "a\nb\n").AddFile("s.txt", "a\n\n\n\nb\tc\n").AddFile("crlf.txt", "a\r\n\r\nb").AddFile("options", option));
+
     private async Task AssertMatchesBatAsync(DifferentialCase differentialCase, FixtureTreeBuilder? fixture = null)
     {
         string bat = FindBatOrEndInconclusive();

@@ -59,6 +59,41 @@ public sealed class BatCommandConfigFileTests
         Assert.IsEmpty(system.Pagers.Started);
     }
 
+    // Measured with bat 0.27.0: only -n or -b typed on the command line numbers the lines written to a pipe.
+    [TestMethod]
+    [DataRow("-n", "s.txt", "a\n\n\n\nb\tc\n")]
+    [DataRow("-b", "s.txt", "a\n\n\n\nb\tc\n")]
+    [DataRow("-n", "--style=numbers s.txt", "a\n\n\n\nb\tc\n")]
+    [DataRow("-n", "-n s.txt", "   1 a\n   2 \n   3 \n   4 \n   5 b   c\n")]
+    [DataRow("-b", "-b s.txt", "   1 a\n     \n     \n     \n   2 b   c\n")]
+    [DataRow("", "-n s.txt", "   1 a\n   2 \n   3 \n   4 \n   5 b   c\n")]
+    [DataRow("", "-b s.txt", "   1 a\n     \n     \n     \n   2 b   c\n")]
+    [DataRow("-n", "--decorations=always s.txt", "   1 a\n   2 \n   3 \n   4 \n   5 b   c\n")]
+    public void Run_NumberOptionWithPipedOutput_NumbersLinesOnlyWhenTheCommandLineAsks(string configured, string arguments, string expected)
+    {
+        BatTestSystem configFile = new();
+        configFile.Variables["BAT_CONFIG_PATH"] = "user.conf";
+        configFile.TextFiles["user.conf"] = configured;
+        BatTestSystem variable = new();
+        variable.Variables["BAT_OPTS"] = configured;
+
+        Assert.AreEqual(new BatRunResult(0, expected, string.Empty), configFile.Run(arguments.Split(' ')));
+        Assert.AreEqual(new BatRunResult(0, expected, string.Empty), variable.Run(arguments.Split(' ')));
+    }
+
+    [TestMethod]
+    [DataRow("-n")]
+    [DataRow("-b")]
+    public void Run_NumberOptionInTheConfigFileWithPipedOutput_KeepsLineEndingsAndStandardInput(string configured)
+    {
+        BatTestSystem system = new() { StandardInput = "q\r\n\nz" };
+        system.Variables["BAT_CONFIG_PATH"] = "user.conf";
+        system.TextFiles["user.conf"] = configured;
+        system.Files["crlf.txt"] = "a\r\n\r\nb"u8.ToArray();
+
+        Assert.AreEqual(new BatRunResult(0, "a\r\n\r\nbq\r\n\nz", string.Empty), system.Run("crlf.txt", "-"));
+    }
+
     // The real process starter, given a program that exists: only the gate keeps it from running.
     [TestMethod]
     [DataRow(true)]

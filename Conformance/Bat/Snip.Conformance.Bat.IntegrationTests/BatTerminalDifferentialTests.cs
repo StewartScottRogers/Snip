@@ -22,6 +22,7 @@ public sealed class BatTerminalDifferentialTests
         .AddFile("no-paging.conf", "--paging=never\n")
         .AddFile("no-decorations.conf", "--decorations=never\n")
         .AddFile("numbers.conf", "--style=numbers\n")
+        .AddFile("number-option.conf", "-n\n")
         .AddFile("a.txt", "a\nb\n")
         .AddFile("r.rs", "fn main() {\n\tlet x = 1; // hi\n}\n")
         .AddFile("long.txt", "one two three four five six seven eight nine ten eleven\n")
@@ -91,6 +92,7 @@ public sealed class BatTerminalDifferentialTests
     [DataRow("BAT_CONFIG_PATH", "no-paging.conf")]
     [DataRow("BAT_CONFIG_PATH", "no-decorations.conf")]
     [DataRow("BAT_CONFIG_PATH", "numbers.conf")]
+    [DataRow("BAT_CONFIG_PATH", "number-option.conf")]
     public Task Variable_AtATerminal_MatchesBat(string name, string? value) => AssertMatchesBatAsync("r.rs", 40, (name, value));
 
     [TestMethod]
