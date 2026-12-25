@@ -31,3 +31,4 @@ Found by BL-540: of files on an NTFS-compressed volume, the pinned gdu's export 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: bb02df20 74a7b326 96de3cbe.
