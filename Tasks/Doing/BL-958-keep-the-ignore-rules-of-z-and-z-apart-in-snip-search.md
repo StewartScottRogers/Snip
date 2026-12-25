@@ -39,3 +39,4 @@ Measured from `Q:\cur` with `--files`, where `Q:\.ignore` holds `/a.txt` and `Q:
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: fc584b2f f15cf202 48a3cda2.
