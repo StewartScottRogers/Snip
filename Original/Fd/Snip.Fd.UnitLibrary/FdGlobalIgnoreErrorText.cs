@@ -26,17 +26,8 @@ internal static class FdGlobalIgnoreErrorText
         }
 
         string problem = error.Exception is GlobSyntaxException glob
-            ? $"error parsing glob '{error.Line}': {Describe(glob)}"
+            ? FdGlobErrorText.Describe(error.Line!, glob)
             : "stream did not contain valid UTF-8";
         return $"line {line}: {problem}";
     }
-
-    // The rest of globset's errors do not occur here: fd reads an unclosed [ in an ignore file as itself, and groups may nest as deep as they like.
-    private static string Describe(GlobSyntaxException glob) => glob.Error switch
-    {
-        GlobSyntaxError.InvalidRange => $"invalid range; '{glob.InvalidRange.GetValueOrDefault().Start}' > '{glob.InvalidRange.GetValueOrDefault().End}'",
-        GlobSyntaxError.UnopenedAlternates => "unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)",
-        GlobSyntaxError.UnclosedAlternates => "unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)",
-        _ => "dangling '\\'",
-    };
 }

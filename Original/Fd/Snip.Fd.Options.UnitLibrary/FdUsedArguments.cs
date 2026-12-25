@@ -8,6 +8,9 @@ internal sealed class FdUsedArguments
 
     private readonly List<string> _tokens = [];
 
+    /// <summary>The usage tokens of what was used, in order.</summary>
+    public IReadOnlyList<string> Tokens => _tokens;
+
     /// <summary>Whether a pattern was given.</summary>
     public bool PatternGiven { get; set; }
 
@@ -49,14 +52,14 @@ internal sealed class FdUsedArguments
         return UsageLineOf(programName, _tokens);
     }
 
-    /// <summary>The usage line clap shows when one used argument conflicts with another: the used arguments without the other.</summary>
+    /// <summary>The usage line clap shows when one used argument conflicts with others: the used arguments without the others.</summary>
     /// <param name="programName">The program name.</param>
-    /// <param name="otherToken">The usage token of the argument the first conflicts with.</param>
+    /// <param name="otherTokens">The usage tokens of the arguments the first conflicts with.</param>
     /// <param name="requiredToken">The usage token of an option that is required and not used, which clap lists first, or <see langword="null"/>.</param>
     /// <returns>The line.</returns>
-    public string UsageLineWithout(string programName, string otherToken, string? requiredToken)
+    public string UsageLineWithout(string programName, IReadOnlyList<string> otherTokens, string? requiredToken)
     {
-        IEnumerable<string> tokens = _tokens.Where(token => token != otherToken);
+        IEnumerable<string> tokens = _tokens.Where(token => !otherTokens.Contains(token));
         return UsageLineOf(programName, requiredToken is null ? tokens : tokens.Prepend(requiredToken));
     }
 

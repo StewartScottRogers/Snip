@@ -132,7 +132,6 @@ fuzzy: with no scrollbar, the last column of the list keeps the colour of the bo
 fuzzy: around a list with a border or with coloured headers a few blanks have another colour than in fzf, and on screens of 12 columns or fewer the separator and the cursor can stand elsewhere (BL-712)
 fuzzy: --color=ELEMENT:strip does not take the colours out of a header, footer, prompt or label, where fzf does (BL-713)
 data: --cpuprofile and --traceprofile are accepted and do nothing, where mlr writes a profile of its own Go program (BL-718)
-find: -g with a glob that does not parse is refused in snip's own words, with fd's exit code 1 (BL-723)
 csv: in csvsql --query, ORDER BY, LIMIT and OFFSET of a subquery see the outer row, and ORDER BY of a compound SELECT matches a column by its name, where SQLite refuses some of these; ORDER BY oid+1 after a compound of rowid+1 is refused, where SQLite sorts (BL-724)
 csv: in csvsql --query, when a database file already holds several rows of one unique key, OR REPLACE deletes and an upsert updates the one with the largest rowid, and an UPDATE that sets the key always finds another of them, where SQLite's choice depends on the page layout of its index (ADR-0172, BL-951)
 disk: in a container with a CPU limit, --max-cores and its completion name that limit as the largest value, where gdu names the machine's processors (BL-729)
@@ -219,3 +218,5 @@ view: on Windows bat reports NUL, the device, with Incorrect function. (os error
 data: a tee, split or redirect with JSON output of a record that holds an absent value fails with exit 1 and keeps standard output, where mlr mostly ends in a deadlock panic with exit 2 (ADR-0255, BL-720)
 data: histogram --auto counts no absent value, where mlr stops because it is not a number (BL-720)
 view: on Windows a file that a wildcard finds is never taken for an option, - or cache, where bat does so; a pattern below \\.\ is not expanded, where bat expands \\.\C:\*; \\server\sh?re is reported as a file, where bat panics; and errors for a folder given as a\ or \\?\C:\ say os error 5, where bat says 3 (ADR-0433, BL-956)
+find: letter case is ignored by .NET's rules, so s does not find the long s, nor σ the final ς, nor a letter past U+FFFF its other case; a capital in a comment of (?x) makes the pattern case-sensitive; and . matches half of a surrogate pair in a name on Windows (BL-929)
+find: on Linux and macOS, $ in a regular expression also matches before a line feed that ends a name (BL-929)

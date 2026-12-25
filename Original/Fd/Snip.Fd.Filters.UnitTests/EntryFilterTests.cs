@@ -14,7 +14,7 @@ public sealed class EntryFilterTests
     {
         EntryFilter filter = new()
         {
-            Pattern = NamePattern.Create("big", PatternSyntax.Regex, CaseMode.Smart),
+            Patterns = NamePattern.CreateAll(["big", "bin"], PatternSyntax.Regex, CaseMode.Smart),
             Extensions = new ExtensionFilter(["bin"]),
             Types = new TypeFilter(EntryTypes.File),
             Sizes = [new SizeConstraint(SizeComparison.AtLeast, 1000)],
@@ -27,9 +27,19 @@ public sealed class EntryFilterTests
     [TestMethod]
     public void IsMatch_PatternNotMet_DropsEntry()
     {
-        EntryFilter filter = new() { Pattern = NamePattern.Create("zzz", PatternSyntax.Regex, CaseMode.Smart) };
+        EntryFilter filter = new() { Patterns = NamePattern.CreateAll(["big", "zzz"], PatternSyntax.Regex, CaseMode.Smart) };
 
         Assert.IsFalse(filter.IsMatch(FilterEntries.File("big.bin")));
+    }
+
+    [TestMethod]
+    public void IsMatch_ASearchedPath_IsMatchedInPlaceOfTheNameButNotForTheExtension()
+    {
+        EntryFilter filter = new() { Patterns = NamePattern.CreateAll(["^/sub"], PatternSyntax.Regex, CaseMode.Smart), Extensions = new ExtensionFilter(["bin"]) };
+
+        Assert.IsTrue(filter.IsMatch(FilterEntries.File("big.bin") with { SearchedPath = "/sub/big.bin" }));
+        Assert.IsFalse(filter.IsMatch(FilterEntries.File("big.bin")));
+        Assert.IsFalse(filter.IsMatch(FilterEntries.File("big.txt") with { SearchedPath = "/sub/big.bin" }));
     }
 
     [TestMethod]

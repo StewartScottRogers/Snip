@@ -1,3 +1,5 @@
+using Snip.Fd.Filters;
+
 namespace Snip.Fd.Options;
 
 /// <summary>
@@ -28,6 +30,14 @@ internal static class FdOptionCatalogue
     /// <summary>The usage token of <c>--strip-cwd-prefix</c>.</summary>
     public const string StripCwdPrefixUsage = "--strip-cwd-prefix[=<when>]";
 
+    private const string CaseSensitiveUsage = "--case-sensitive";
+    private const string IgnoreCaseUsage = "--ignore-case";
+    private const string GlobUsage = "--glob";
+    private const string RegexUsage = "--regex";
+    private const string FixedStringsUsage = "--fixed-strings";
+    private const string ExactUsage = "--exact";
+    private const string AndUsage = "--and <pattern>";
+    private const string FullPathUsage = "--full-path";
     private const string FormatUsage = "--format <fmt>";
     private const string PathSeparatorUsage = "--path-separator <separator>";
     private const string ThreadsUsage = "--threads <num>";
@@ -38,6 +48,9 @@ internal static class FdOptionCatalogue
     [
         (ExecUsage, ExecBatchUsage),
         (StripCwdPrefixUsage, FdUsedArguments.PathsToken),
+        (GlobUsage, FixedStringsUsage),
+        (GlobUsage, ExactUsage),
+        (FixedStringsUsage, ExactUsage),
     ];
 
     /// <summary>The ported options.</summary>
@@ -55,7 +68,14 @@ internal static class FdOptionCatalogue
         new("ignore-parent", '\0', FdOptionKind.Flag, "--ignore-parent", (o, _, _) => o with { NoIgnoreParent = false }) { Undoes = NoIgnoreParentUsage },
         new("no-global-ignore-file", '\0', FdOptionKind.Flag, "--no-global-ignore-file", (o, _, _) => o with { NoGlobalIgnoreFile = true }) { LeftOutOfUsage = true },
         new("unrestricted", 'u', FdOptionKind.Flag, "--unrestricted", (o, _, _) => o with { Unrestricted = true }),
-        new("glob", 'g', FdOptionKind.Flag, "--glob", (o, _, _) => o with { Glob = true }),
+        new("case-sensitive", 's', FdOptionKind.Flag, CaseSensitiveUsage, (o, _, _) => o with { CaseMode = CaseMode.Sensitive }) { Replaces = IgnoreCaseUsage },
+        new("ignore-case", 'i', FdOptionKind.Flag, IgnoreCaseUsage, (o, _, _) => o with { CaseMode = CaseMode.Insensitive }) { Replaces = CaseSensitiveUsage },
+        new("glob", 'g', FdOptionKind.Flag, GlobUsage, (o, _, _) => o with { Glob = true }) { Replaces = RegexUsage },
+        new("regex", '\0', FdOptionKind.Flag, RegexUsage, (o, _, _) => o with { Glob = false }) { Replaces = GlobUsage },
+        new("fixed-strings", 'F', FdOptionKind.Flag, FixedStringsUsage, (o, _, _) => o with { FixedStrings = true }),
+        new("exact", '\0', FdOptionKind.Flag, ExactUsage, (o, _, _) => o with { Exact = true }),
+        new("and", '\0', FdOptionKind.AppendedValue, AndUsage, (o, v, _) => o with { AndPatterns = o.AndPatterns.Add(v[0]) }) { TakesValueStartingWithDash = true },
+        new("full-path", 'p', FdOptionKind.Flag, FullPathUsage, (o, _, _) => o with { FullPath = true }),
         new("follow", 'L', FdOptionKind.Flag, FollowUsage, (o, _, _) => o with { Follow = true }),
         new("no-follow", '\0', FdOptionKind.Flag, "--no-follow", (o, _, _) => o with { Follow = false }) { Undoes = FollowUsage },
         new("absolute-path", 'a', FdOptionKind.Flag, "--absolute-path", (o, _, _) => o with { AbsolutePath = true }),
@@ -92,12 +112,12 @@ internal static class FdOptionCatalogue
         new("hidden", "--hidden"), new("no-hidden", null), new("no-ignore", "--no-ignore"), new("ignore", null),
         new("no-ignore-vcs", "--no-ignore-vcs"), new("ignore-vcs", null), new("no-require-git", "--no-require-git"),
         new("require-git", null), new("no-ignore-parent", "--no-ignore-parent"), new("ignore-parent", null),
-        new("no-global-ignore-file", null), new("unrestricted", "--unrestricted"), new("case-sensitive", "--case-sensitive"),
-        new("ignore-case", "--ignore-case"), new("glob", "--glob"), new("regex", "--regex"),
-        new("fixed-strings", "--fixed-strings"), new("literal", "--fixed-strings"), new("exact", "--exact"),
-        new("and", "--and <pattern>"), new("absolute-path", "--absolute-path"), new("relative-path", null),
+        new("no-global-ignore-file", null), new("unrestricted", "--unrestricted"), new("case-sensitive", CaseSensitiveUsage),
+        new("ignore-case", IgnoreCaseUsage), new("glob", GlobUsage), new("regex", RegexUsage),
+        new("fixed-strings", FixedStringsUsage), new("literal", FixedStringsUsage), new("exact", ExactUsage),
+        new("and", AndUsage), new("absolute-path", "--absolute-path"), new("relative-path", null),
         new("list-details", "--list-details"), new("follow", FollowUsage), new("dereference", FollowUsage),
-        new("no-follow", null), new("full-path", "--full-path"), new("print0", "--print0"),
+        new("no-follow", null), new("full-path", FullPathUsage), new("print0", "--print0"),
         new("max-depth", DepthUsage), new("maxdepth", DepthUsage), new("min-depth", "--min-depth <depth>"),
         new("mindepth", "--min-depth <depth>"), new("exact-depth", "--exact-depth <depth>"),
         new("exclude", "--exclude <glob>"), new("prune", "--prune"), new("type", TypeUsage),

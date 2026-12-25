@@ -18,6 +18,9 @@ public sealed record FilterEntry(
     bool IsExecutable,
     bool IsEmpty)
 {
+    /// <summary>The whole path the pattern is matched against (fd's <c>-p</c>), or null to match it against <see cref="Name"/>.</summary>
+    public string? SearchedPath { get; init; }
+
     /// <summary>The id of the user who owns it (fd's <c>-o user</c>), or null when unknown.</summary>
     public uint? UserId { get; init; }
 

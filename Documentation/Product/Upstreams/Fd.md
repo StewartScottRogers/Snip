@@ -82,6 +82,34 @@ exit 2. A search path that is not a directory prints
 `[fd error]: Search path "nosuchdir" is not a directory.` and, when no path is left,
 `[fd error]: No valid search paths given.`: exit 1.
 
+## Patterns
+
+`-s`, `-i`, `-g`, `--regex`, `-F`, `--exact`, `--and` and `-p` say how the patterns are read and what they are matched against. Measured on
+2026-12-24 (BL-929) with fd 10.5.2 on Windows. What is said of Linux and macOS alone was read in fd's source.
+
+- **Several patterns:** `--and <pattern>`, repeatable, adds one, and an entry must match them all. The next argument is always the value, even
+  `-F` or `--`. All are read in the same way. Of several that are not valid, the first `--and` one is reported, and the positional one last.
+- **Letter case:** `-s`/`--case-sensitive` and `-i`/`--ignore-case` undo each other, the last one given wins. With neither, one capital letter in
+  one pattern makes all of them case-sensitive. In a regular expression only a letter meant literally counts (`\D` does not); in every other
+  syntax each character does. Capitals are Unicode's, so `Ⅳ` is one.
+- **Syntax:** `--regex` and `-g`/`--glob` undo each other, the last one given wins, but `--regex` undoes neither `-F` nor `--exact`.
+  `-F`/`--fixed-strings` (alias `--literal`) finds plain text anywhere, `--exact` only as the whole name. `-g`, `-F` and `--exact` refuse each
+  other: `error: the argument '--glob' cannot be used with '--exact'`, exit 2; when all three are given, the first is said to conflict
+  `with:` the two others, each on a line of its own.
+- **Empty patterns:** an empty one matches everything, but with `--exact` nothing.
+- **Globs** match the whole name or path. `*` and `?` do not match a separator, a class does, and `**` crosses them. On Windows a `\`
+  in a glob is a separator too, so it escapes nothing; within `[...]` it matches nothing.
+- **`-p`/`--full-path`:** matches the absolute path, with the separators as they were given and `\` on Windows for the rest. It is the working
+  directory and the result's path joined, and only a leading `./` is dropped: `..`, a later `.` and a `/` stay. How the result is printed
+  (`--strip-cwd-prefix`, `-0`, `--path-separator`) changes nothing. On Windows a path below a drive's current folder is not joined, so below `Z:` it is
+  `Z:sub\b.rs`, unless `-a` is given. `-e` still looks at the file name.
+- **A path as the pattern:** without `-p`, a pattern that holds a `/`, or on Windows a `\` and names a directory, is refused with exit 1:
+  `[fd error]: The search pattern 'a/b' contains a path-separation character and will not lead to any search results.` and advice. The check comes
+  after the search paths' and before those of `--path-separator`, the time options and the patterns. `--and` patterns are checked only when there is a positional one as well.
+- **Only hidden names:** on Linux and macOS, without `-H`, a regular expression that starts with `^\.`, and a glob or `--exact` text that starts
+  with a dot, are refused with exit 1: `The pattern(s) seems to only match files with a leading dot, but hidden files are filtered by default.`
+  and advice. On Windows they find nothing and exit 0.
+
 ## Help and version
 
 Measured on 2026-12-23 (BL-795) with fd 10.5.2 on Windows x64 and Linux x64, not on macOS. ADR-0338 has the rules for width and colour.

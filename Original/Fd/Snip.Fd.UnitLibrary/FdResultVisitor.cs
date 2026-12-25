@@ -79,7 +79,10 @@ internal sealed class FdResultVisitor(
 
     private void ReportIfMatch(WalkEntry entry, WalkEntry read)
     {
-        FilterEntry described = inspector.Describe(read, reads.Details, reads.LastWriteTime, readsOwner);
+        FilterEntry described = inspector.Describe(read, reads.Details, reads.LastWriteTime, readsOwner) with
+        {
+            SearchedPath = reads.SearchedPath ? FdSearchedPath.Of(entry.Path, reads.WorkingDirectory, Path.DirectorySeparatorChar) : null,
+        };
         if (filter.MatchesNameTypeAndOwner(described) && filter.MatchesSizeAndTime(WithLengthIfNeeded(described, read)))
         {
             reportMatch(entry, read);

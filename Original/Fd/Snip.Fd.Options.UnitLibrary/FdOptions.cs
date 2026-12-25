@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Snip.Fd.Filters;
 using Snip.Output;
 
@@ -78,8 +79,38 @@ public sealed record FdOptions
     /// <summary><c>-0</c>/<c>--print0</c>: each result ends in NUL instead of a newline.</summary>
     public bool NullSeparator { get; init; }
 
-    /// <summary><c>-g</c>/<c>--glob</c>: the pattern is a glob, not a regular expression.</summary>
+    /// <summary><c>-g</c>/<c>--glob</c>: the patterns are globs, not regular expressions; <c>--regex</c> undoes it, and the last of them given wins.</summary>
     public bool Glob { get; init; }
+
+    /// <summary><c>-F</c>/<c>--fixed-strings</c> and its alias <c>--literal</c>: the patterns are plain text to find anywhere. <c>--regex</c> does not undo it.</summary>
+    public bool FixedStrings { get; init; }
+
+    /// <summary><c>--exact</c>: the patterns are plain text that must be all there is. <c>--regex</c> does not undo it.</summary>
+    public bool Exact { get; init; }
+
+    /// <summary>How the patterns are read; the parser refuses two of <see cref="Glob"/>, <see cref="FixedStrings"/> and <see cref="Exact"/> together, as fd does.</summary>
+    public PatternSyntax Syntax => (Glob, Exact, FixedStrings) switch
+    {
+        (true, _, _) => PatternSyntax.Glob,
+        (_, true, _) => PatternSyntax.Exact,
+        (_, _, true) => PatternSyntax.FixedString,
+        _ => PatternSyntax.Regex,
+    };
+
+    /// <summary>
+    /// <c>-s</c>/<c>--case-sensitive</c> or <c>-i</c>/<c>--ignore-case</c>, whichever was given last;
+    /// <see cref="CaseMode.Smart"/>, fd's default, when neither was.
+    /// </summary>
+    public CaseMode CaseMode { get; init; } = CaseMode.Smart;
+
+    /// <summary><c>--and</c>: more patterns an entry must match, in the order given.</summary>
+    public ImmutableList<string> AndPatterns { get; init; } = [];
+
+    /// <summary>Every pattern an entry must match, in fd's order: those of <c>--and</c>, then the first positional argument.</summary>
+    public IReadOnlyList<string> Patterns => Pattern is null ? AndPatterns : [.. AndPatterns, Pattern];
+
+    /// <summary><c>-p</c>/<c>--full-path</c>: the patterns are matched against the whole absolute path, not the file name.</summary>
+    public bool FullPath { get; init; }
 
     /// <summary><c>-x</c>/<c>--exec</c> commands, one per occurrence, each its program and arguments.</summary>
     public IReadOnlyList<IReadOnlyList<string>> ExecCommands { get; init; } = [];

@@ -7,13 +7,18 @@ using Snip.RustRegex.Structure;
 namespace Snip.Fd.Filters;
 
 /// <summary>
-/// fd's search pattern, matched against an entry's file name. A regular expression or fixed string
-/// matches anywhere in the name; a glob matches the whole name. A regular expression is written in fd's regex crate syntax and translated to .NET's (ADR-0031); it runs on .NET's
-/// non-backtracking engine, which, like fd's Rust engine, has no look-around or backreferences and
+/// One of fd's search patterns, matched against an entry's file name, or its whole path with <c>-p</c>. A regular expression or fixed string
+/// matches anywhere in the name; a glob and an exact string match the whole name. A regular expression
+/// is written in fd's regex crate syntax and translated to .NET's (ADR-0031); it runs on .NET's non-backtracking engine, which, like fd's Rust engine, has no look-around or backreferences and
 /// runs in linear time.
 /// </summary>
 public sealed class NamePattern
 {
+    private const string RustSyntaxCharacters = @"\.+*?()|[]{}^$#&-~";
+
+    /// <summary>What Rust counts as uppercase beside capital letters: Roman numerals and letters in a circle, square or box.</summary>
+    private static readonly (int First, int Last)[] OtherUppercase = [(0x2160, 0x216F), (0x24B6, 0x24CF), (0x1F130, 0x1F149), (0x1F150, 0x1F169), (0x1F170, 0x1F189)];
+
     private readonly Func<string, bool> isMatch;
 
     private NamePattern(string pattern, Func<string, bool> isMatch)
@@ -25,6 +30,36 @@ public sealed class NamePattern
     /// <summary>The pattern as given.</summary>
     public string Pattern { get; }
 
+    /// <summary>Compiles patterns that a name must all match, as fd does: with smart case, a capital letter in one makes them all case-sensitive.</summary>
+    /// <param name="patterns">The patterns as given, in fd's order. One that is empty, alone and not exact, is left out, for it matches every name.</param>
+    /// <param name="syntax">How to read them.</param>
+    /// <param name="caseMode">How to compare letter case.</param>
+    /// <returns>The compiled patterns.</returns>
+    /// <exception cref="NamePatternException">A pattern is not valid; the first that is not is named, and its inner exception is that of <see cref="Create"/>.</exception>
+    public static IReadOnlyList<NamePattern> CreateAll(IReadOnlyList<string> patterns, PatternSyntax syntax, CaseMode caseMode)
+    {
+        ArgumentNullException.ThrowIfNull(patterns);
+        if (patterns is [""] && syntax != PatternSyntax.Exact)
+        {
+            return [];
+        }
+
+        CaseMode shared = patterns.All(pattern => IgnoresCase(pattern, syntax, caseMode)) ? CaseMode.Insensitive : CaseMode.Sensitive;
+        return [.. patterns.Select(pattern => CreateOneOfAll(pattern, syntax, shared))];
+    }
+
+    private static NamePattern CreateOneOfAll(string pattern, PatternSyntax syntax, CaseMode caseMode)
+    {
+        try
+        {
+            return Create(pattern, syntax, caseMode);
+        }
+        catch (FormatException exception)
+        {
+            throw new NamePatternException(pattern, exception);
+        }
+    }
+
     /// <summary>Compiles <paramref name="pattern"/>.</summary>
     /// <param name="pattern">The pattern as given; an empty one matches every name.</param>
     /// <param name="syntax">How to read it.</param>
@@ -34,17 +69,20 @@ public sealed class NamePattern
     public static NamePattern Create(string pattern, PatternSyntax syntax, CaseMode caseMode)
     {
         ArgumentNullException.ThrowIfNull(pattern);
-        bool ignoreCase = IgnoresCase(pattern, caseMode);
+        bool ignoreCase = IgnoresCase(pattern, syntax, caseMode);
         return syntax switch
         {
-            PatternSyntax.Glob => CreateGlob(pattern, ignoreCase),
-            PatternSyntax.FixedString => CreateRegex(pattern, Regex.Escape(pattern), ignoreCase),
+            PatternSyntax.Glob => CreateGlob(pattern, ignoreCase, Path.DirectorySeparatorChar == '\\'),
+            PatternSyntax.FixedString when ignoreCase => CreateRegex(pattern, EscapeForRust(pattern), ignoreCase),
+            PatternSyntax.FixedString => new NamePattern(pattern, name => name.Contains(pattern, StringComparison.Ordinal)),
+            PatternSyntax.Exact when ignoreCase => CreateRegex(pattern, $@"\A{EscapeForRust(pattern)}\z", ignoreCase),
+            PatternSyntax.Exact => new NamePattern(pattern, name => string.Equals(name, pattern, StringComparison.Ordinal)),
             _ => CreateRegex(pattern, pattern, ignoreCase),
         };
     }
 
     /// <summary>Whether the pattern matches <paramref name="name"/>.</summary>
-    /// <param name="name">The entry's file name.</param>
+    /// <param name="name">The entry's file name, or its whole path.</param>
     public bool IsMatch(string name) => isMatch(name);
 
     /// <summary>
@@ -60,7 +98,7 @@ public sealed class NamePattern
         while (index < pattern.Length)
         {
             int skipped = SkipNonLiteral(pattern, index);
-            if (skipped == index ? char.IsUpper(pattern[index]) : IsUppercaseCodePoint(pattern, index))
+            if (skipped == index ? IsUppercaseAt(pattern, index) : IsUppercaseCodePoint(pattern, index))
             {
                 return true;
             }
@@ -70,6 +108,23 @@ public sealed class NamePattern
 
         return false;
     }
+
+    /// <summary>The pattern with a backslash before each character that means something in the regex crate's syntax, as its <c>escape</c> writes it.</summary>
+    private static string EscapeForRust(string text)
+    {
+        StringBuilder escaped = new(text.Length);
+        foreach (char character in text)
+        {
+            escaped.Append(RustSyntaxCharacters.Contains(character, StringComparison.Ordinal) ? "\\" : string.Empty).Append(character);
+        }
+
+        return escaped.ToString();
+    }
+
+    private static bool IsUppercaseAt(string text, int index) => Rune.TryGetRuneAt(text, index, out Rune character) && IsUppercase(character);
+
+    private static bool IsUppercase(Rune character) =>
+        Rune.IsUpper(character) || OtherUppercase.Any(range => character.Value >= range.First && character.Value <= range.Last);
 
     private static int SkipNonLiteral(string pattern, int index)
     {
@@ -95,7 +150,7 @@ public sealed class NamePattern
 
     /// <summary>Whether a <c>\x</c>, <c>\u</c> or <c>\U</c> escape at <paramref name="index"/> names an uppercase letter, as <c>\x{41}</c> does.</summary>
     private static bool IsUppercaseCodePoint(string pattern, int index) =>
-        TryReadCodePoint(pattern, index, out int codePoint, out _) && Rune.IsUpper(new Rune(codePoint));
+        TryReadCodePoint(pattern, index, out int codePoint, out _) && IsUppercase(new Rune(codePoint));
 
     /// <summary>Reads a well-formed <c>\x</c>, <c>\u</c> or <c>\U</c> escape at <paramref name="index"/>, and where it ends.</summary>
     private static bool TryReadCodePoint(string pattern, int index, out int codePoint, out int end)
@@ -136,17 +191,48 @@ public sealed class NamePattern
         return found < 0 ? pattern.Length : found + 1;
     }
 
-    private static bool IgnoresCase(string pattern, CaseMode caseMode) => caseMode switch
+    private static bool IgnoresCase(string pattern, PatternSyntax syntax, CaseMode caseMode) => caseMode switch
     {
         CaseMode.Sensitive => false,
         CaseMode.Insensitive => true,
-        _ => !HasUppercaseLiteral(pattern),
+        _ when syntax == PatternSyntax.Regex => !HasUppercaseLiteral(pattern),
+        _ => !Enumerable.Range(0, pattern.Length).Any(index => IsUppercaseAt(pattern, index)),
     };
 
-    private static NamePattern CreateGlob(string pattern, bool ignoreCase)
+    /// <summary>Compiles a glob as fd's globset does for one platform: on Windows a backslash is a separator and escapes nothing.</summary>
+    internal static NamePattern CreateGlob(string pattern, bool ignoreCase, bool isWindows)
     {
-        Glob glob = Glob.Parse(pattern, new GlobOptions { CaseInsensitive = ignoreCase });
-        return new NamePattern(pattern, glob.IsMatch);
+        GlobOptions options = new() { CaseInsensitive = ignoreCase, LiteralSeparator = true, BackslashEscapes = !isWindows };
+        Glob glob = Glob.Parse(isWindows ? WithSlashesOutsideClasses(pattern) : pattern, options);
+        return new NamePattern(pattern, isWindows ? name => glob.IsMatch(name.Replace('\\', '/')) : glob.IsMatch);
+    }
+
+    /// <summary>The glob with '/' for each backslash, but not within <c>[...]</c>, where a backslash is a character that no path holds.</summary>
+    private static string WithSlashesOutsideClasses(string glob)
+    {
+        char[] written = glob.ToCharArray();
+        for (int index = 0; index < written.Length; index++)
+        {
+            if (written[index] == '[')
+            {
+                index = ClassEnd(glob, index);
+            }
+            else if (written[index] == '\\')
+            {
+                written[index] = '/';
+            }
+        }
+
+        return new string(written);
+    }
+
+    /// <summary>Where the class that starts at <paramref name="start"/> ends; a <c>]</c> right at its start is one of its characters.</summary>
+    private static int ClassEnd(string glob, int start)
+    {
+        bool isNegated = glob.AsSpan(start + 1, Math.Min(1, glob.Length - start - 1)).ContainsAny('!', '^');
+        int firstMember = start + (isNegated ? 2 : 1);
+        int end = glob.IndexOf(']', Math.Min(firstMember + 1, glob.Length));
+        return end < 0 ? glob.Length : end;
     }
 
     private static NamePattern CreateRegex(string pattern, string rustExpression, bool ignoreCase)
@@ -166,7 +252,7 @@ public sealed class NamePattern
             throw tooDeep;
         }
 
-        RegexOptions options = RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+        RegexOptions options = RegexOptions.CultureInvariant | RegexOptions.Singleline | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
         try
         {
             return new NamePattern(pattern, Compile(translated.ToString(), options).IsMatch);
