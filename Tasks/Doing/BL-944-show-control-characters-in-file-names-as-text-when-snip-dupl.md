@@ -35,3 +35,4 @@ At a terminal, each control character of a name but a tab (C0, DEL, C1) is to be
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: d140d2d4 c02730e8 5c51b9df 45a3a303 4ee1942c.
