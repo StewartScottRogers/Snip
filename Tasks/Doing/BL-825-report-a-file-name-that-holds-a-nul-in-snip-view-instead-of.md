@@ -31,3 +31,4 @@ Found by BL-647. A config file with a line that holds only a NUL gives a file of
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 5c90aec2 d79881d9 8374a2f7.
