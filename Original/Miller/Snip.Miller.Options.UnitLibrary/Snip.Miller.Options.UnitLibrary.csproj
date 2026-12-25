@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Snip.Miller.Formats.UnitLibrary\Snip.Miller.Formats.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

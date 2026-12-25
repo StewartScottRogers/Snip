@@ -7,6 +7,7 @@ using Snip.Fzf.Source.Reading;
 using Snip.Fzf.Source.Walking;
 using Snip.Fzf.Terminal.Model;
 using Snip.Fzf.Terminal.Platform;
+using Snip.UserSettings;
 
 namespace Snip.Fzf;
 
@@ -38,7 +39,7 @@ internal sealed record FzfFinderSystem(
             : new FzfTerminalUnavailable("The run was given a text as its standard input, not this process's own."),
         FzfTerminalFactory.ColourDepth,
         FzfTerminalInput.IsTerminal,
-        Environment.GetEnvironmentVariable,
+        UserSettingsGate.ReadVariable,
         OperatingSystem.IsWindows(),
         new SystemProcessRunner(),
         TimeProvider.System,

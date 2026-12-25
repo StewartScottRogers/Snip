@@ -2,6 +2,7 @@ using Snip.Command.Abstractions;
 using Snip.Ignore;
 using Snip.Ripgrep.Searcher.Preprocessing;
 using Snip.Ripgrep.Searcher.Search;
+using Snip.UserSettings;
 using Snip.Walk;
 
 namespace Snip.Ripgrep;
@@ -47,7 +48,7 @@ internal sealed record RipgrepEnvironment(
     /// <summary>The real machine this process runs on.</summary>
     public static RipgrepEnvironment ForThisMachine() => new(
         Environment.CurrentDirectory,
-        Environment.GetEnvironmentVariable,
+        UserSettingsGate.ReadVariable,
         OperatingSystem.IsWindows(),
         Environment.ProcessorCount,
         TimeProvider.System,

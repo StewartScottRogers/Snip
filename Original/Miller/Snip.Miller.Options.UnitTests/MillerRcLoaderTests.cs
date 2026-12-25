@@ -1,3 +1,5 @@
+using Snip.UserSettings;
+
 namespace Snip.Miller.Options;
 
 [TestClass]
@@ -275,5 +277,38 @@ public sealed class MillerRcLoaderTests
         Assert.AreEqual(
             "mlr: --profile \"zz\" was specified, but no [zz] section was found in C:\\Users\\u/.mlrrc, ./.mlrrc",
             Parse(seams, "--icsv", "--profile", "zz", "cat", "in.csv").ErrorMessage);
+    }
+
+    [TestMethod]
+    [DataRow("ojson\n")]
+    [DataRow("no such flag\n")]
+    [DataRow("list-color-names\n")]
+    public void Load_UserSettingsAreIgnored_ReadsNoFile(string text)
+    {
+        FakeMillerSeams seams = new();
+        seams.Environment["MLRRC"] = "rc";
+        seams.Environment["HOME"] = "/home/u";
+        foreach (string path in new[] { "rc", "/home/u/.mlrrc", "/home/u/.config/miller/mlrrc", "./.mlrrc" })
+        {
+            seams.Files[path] = text;
+        }
+
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+        MillerCommandLine commandLine = Parse(seams, "cat");
+
+        Assert.AreEqual(MillerCommandLineOutcome.Run, commandLine.Outcome);
+        Assert.AreEqual("dkvp", commandLine.Options.Writer.OutputFileFormat);
+        Assert.IsEmpty(seams.FilesRead);
+    }
+
+    [TestMethod]
+    public void Load_ProfileWhileUserSettingsAreIgnored_SaysThatNoFileIsRead()
+    {
+        FakeMillerSeams seams = new();
+        seams.Files["./.mlrrc"] = "[p]\nojson\n";
+
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+
+        Assert.AreEqual("mlr: --profile \"p\" was specified, but .mlrrc files are not read here", Parse(seams, "--profile", "p", "cat").ErrorMessage);
     }
 }

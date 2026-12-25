@@ -1,4 +1,5 @@
 using Snip.Ignore;
+using Snip.UserSettings;
 
 namespace Snip.Fd;
 
@@ -40,13 +41,13 @@ internal sealed class FdGlobalIgnoreFiles(
 
     /// <summary>
     /// Finds fd's own global ignore file: <c>fd/ignore</c> in <c>APPDATA</c> on Windows, and elsewhere, macOS included, in
-    /// <c>XDG_CONFIG_HOME</c> when that is a full path, or else in <c>~/.config</c>.
+    /// <c>XDG_CONFIG_HOME</c> when that is a full path, or else in <c>~/.config</c>. It is a setting of fd's, so there is none where the user's settings are ignored (ADR-0440).
     /// </summary>
     /// <param name="workingDirectory">The full path relative paths start from.</param>
     /// <returns>Its path as fd's errors show it, or <see langword="null"/> when there is none to read.</returns>
     public string? LocateFdIgnore(string workingDirectory)
     {
-        if (ConfigurationDirectory() is not string configuration)
+        if (UserSettingsGate.IsIgnoring || ConfigurationDirectory() is not string configuration)
         {
             return null;
         }

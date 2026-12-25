@@ -370,6 +370,10 @@
     <Project Path="Shared/UnixPaths/Snip.UnixPaths.UnitLibrary/Snip.UnixPaths.UnitLibrary.csproj" />
     <Project Path="Shared/UnixPaths/Snip.UnixPaths.UnitTests/Snip.UnixPaths.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/UserSettings/">
+    <Project Path="Shared/UserSettings/Snip.UserSettings.UnitLibrary/Snip.UserSettings.UnitLibrary.csproj" />
+    <Project Path="Shared/UserSettings/Snip.UserSettings.UnitTests/Snip.UserSettings.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Walk/">
     <Project Path="Shared/Walk/Snip.Walk.IntegrationTests/Snip.Walk.IntegrationTests.csproj" />
     <Project Path="Shared/Walk/Snip.Walk.UnitLibrary/Snip.Walk.UnitLibrary.csproj" />

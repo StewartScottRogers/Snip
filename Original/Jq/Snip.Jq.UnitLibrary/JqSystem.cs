@@ -2,6 +2,7 @@ using System.Collections;
 using System.Runtime.InteropServices;
 using Snip.Cancellation;
 using Snip.Jq.Evaluator.Engine;
+using Snip.UserSettings;
 
 namespace Snip.Jq;
 
@@ -44,7 +45,7 @@ internal sealed record JqSystem(
     {
         bool windows = OperatingSystem.IsWindows();
         return new JqSystem(
-            Environment.GetEnvironmentVariable,
+            UserSettingsGate.ReadVariable,
             ReadProcessEnvironment,
             new JqDiskFiles(windows, calls),
             windows,

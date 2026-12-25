@@ -9,6 +9,7 @@ using Snip.Globset;
 using Snip.Ignore;
 using Snip.Output;
 using Snip.RustRegex;
+using Snip.UserSettings;
 using Snip.Walk;
 
 namespace Snip.Fd;
@@ -58,7 +59,7 @@ internal sealed class FdSearch(
     /// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
     /// <param name="clock">The clock time filters count back from.</param>
     public FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem ignoreFileSystem, FdGlobalIgnoreFiles globalIgnoreFiles, FdEntryInspector inspector, TimeProvider clock)
-        : this(walkFileSystem, ignoreFileSystem, globalIgnoreFiles, inspector, clock, Environment.GetEnvironmentVariable, StandardOutputIsTerminal, LaunchProcesses)
+        : this(walkFileSystem, ignoreFileSystem, globalIgnoreFiles, inspector, clock, UserSettingsGate.ReadVariable, StandardOutputIsTerminal, LaunchProcesses)
     {
     }
 

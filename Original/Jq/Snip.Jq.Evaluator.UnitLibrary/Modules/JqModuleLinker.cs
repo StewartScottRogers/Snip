@@ -2,6 +2,7 @@ using System.Text;
 using Snip.Jq.Evaluator.Engine;
 using Snip.Jq.Json.Values;
 using Snip.Jq.Parser;
+using Snip.UserSettings;
 using JqFunctionDefinition = Snip.Jq.Parser.Syntax.JqFunctionDefinition;
 using JqProgram = Snip.Jq.Parser.Syntax.JqProgram;
 
@@ -38,7 +39,8 @@ internal sealed class JqModuleLinker(JqModuleSettings settings, Func<string, int
 
     private IEnumerable<JqModuleRequest> HomeRequest()
     {
-        if (settings.Home is not null)
+        // ~/.jq is a setting of the user's. A module the program imports from there is not (ADR-0440).
+        if (settings.Home is not null && !UserSettingsGate.IsIgnoring)
         {
             JqObject metadata = new([new("optional", JqValue.True), new("search", new JqString(settings.Home))]);
             yield return new JqModuleRequest(string.Empty, null, false, metadata);

@@ -7,6 +7,7 @@ using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.ExclusiveUsage;
 using Snip.Gdu.Tui;
 using Snip.UnixPaths;
+using Snip.UserSettings;
 
 namespace Snip.Gdu;
 
@@ -57,7 +58,7 @@ internal sealed record GduEnvironment(
     {
         bool windows = OperatingSystem.IsWindows();
         SystemScanFileSystem disk = new();
-        Func<string, string?> readVariable = Environment.GetEnvironmentVariable;
+        Func<string, string?> readVariable = UserSettingsGate.ReadVariable;
         return new GduEnvironment(
             new SystemGduConfigFileSystem(windows, readVariable, File.ReadAllText),
             disk,

@@ -41,14 +41,21 @@ internal sealed class McpServerProcess : IDisposable
     /// <param name="cancellationToken">Stops waiting for the server.</param>
     /// <param name="runtimeSettings">Environment variables the server's runtime reads.</param>
     public static McpServerProcess Start(CancellationToken cancellationToken, params ReadOnlySpan<(string Name, string Value)> runtimeSettings) =>
-        Start("dotnet", [ServerPath], cancellationToken, runtimeSettings);
+        Start("dotnet", [ServerPath], folder: null, cancellationToken, runtimeSettings);
+
+    /// <summary>Starts the server this project's build made in a folder.</summary>
+    /// <param name="folder">The working folder.</param>
+    /// <param name="cancellationToken">Stops waiting for the server.</param>
+    /// <param name="variables">Environment variables the server gets besides this process's.</param>
+    public static McpServerProcess StartIn(string folder, CancellationToken cancellationToken, params ReadOnlySpan<(string Name, string Value)> variables) =>
+        Start("dotnet", [ServerPath], folder, cancellationToken, variables);
 
     /// <summary>Starts the server from a program that ignores <c>SIGCHLD</c>, off Windows (ADR-0417).</summary>
     /// <param name="cancellationToken">Stops waiting for the server.</param>
     public static McpServerProcess StartWithChildExitSignalIgnored(CancellationToken cancellationToken) =>
-        Start("bash", ["-c", "trap '' CHLD; exec dotnet \"$0\"", ServerPath], cancellationToken, []);
+        Start("bash", ["-c", "trap '' CHLD; exec dotnet \"$0\"", ServerPath], folder: null, cancellationToken, []);
 
-    private static McpServerProcess Start(string program, string[] arguments, CancellationToken cancellationToken, ReadOnlySpan<(string Name, string Value)> runtimeSettings)
+    private static McpServerProcess Start(string program, string[] arguments, string? folder, CancellationToken cancellationToken, ReadOnlySpan<(string Name, string Value)> variables)
     {
         ProcessStartInfo start = new(program, arguments)
         {
@@ -57,8 +64,9 @@ internal sealed class McpServerProcess : IDisposable
             RedirectStandardError = true,
             StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             StandardOutputEncoding = Encoding.UTF8,
+            WorkingDirectory = folder ?? string.Empty,
         };
-        foreach ((string name, string value) in runtimeSettings)
+        foreach ((string name, string value) in variables)
         {
             start.Environment[name] = value;
         }

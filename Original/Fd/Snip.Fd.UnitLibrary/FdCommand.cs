@@ -3,6 +3,7 @@ using Snip.Fd.Help;
 using Snip.Fd.Options;
 using Snip.Ignore;
 using Snip.StandardStreams;
+using Snip.UserSettings;
 using Snip.Walk;
 
 namespace Snip.Fd;
@@ -29,7 +30,7 @@ public sealed class FdCommand : ISnipCommand
         : this(
             search,
             currentDirectory,
-            new FdInformationTexts(ProgramName, !OperatingSystem.IsWindows(), Environment.GetEnvironmentVariable, FdSearch.StandardOutputIsTerminal, StandardStreamsTerminalWidth.Read))
+            new FdInformationTexts(ProgramName, !OperatingSystem.IsWindows(), UserSettingsGate.ReadVariable, FdSearch.StandardOutputIsTerminal, StandardStreamsTerminalWidth.Read))
     {
     }
 

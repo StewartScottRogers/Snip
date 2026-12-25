@@ -16,6 +16,7 @@
     <ProjectReference Include="..\Snip.Bat.Paging.UnitLibrary\Snip.Bat.Paging.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\ProgramStart\Snip.ProgramStart.UnitLibrary\Snip.ProgramStart.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
   </ItemGroup>
 
   <!-- bat 0.27.0's own help texts, completion scripts and config file (MIT), as the pinned binary printed them, with LF line

@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Snip.Gdu.Storage.UnitLibrary\Snip.Gdu.Storage.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Gdu.Tui.UnitLibrary\Snip.Gdu.Tui.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

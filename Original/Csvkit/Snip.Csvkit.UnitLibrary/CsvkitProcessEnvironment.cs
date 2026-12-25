@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Snip.Command.Abstractions;
 using Snip.Csvkit.Arguments.Input;
+using Snip.UserSettings;
 
 namespace Snip.Csvkit;
 
@@ -17,7 +18,7 @@ internal static class CsvkitProcessEnvironment
     /// <param name="invocation">The invocation.</param>
     /// <returns>The environment, with the terminal's width left unknown (0) so argparse reads <c>COLUMNS</c> or its default.</returns>
     public static CsvkitToolEnvironment For(SnipInvocation invocation) => new(
-        Environment.GetEnvironmentVariable,
+        UserSettingsGate.ReadVariable,
         ReferenceEquals(invocation.Input, Console.In) && !Console.IsInputRedirected,
         ReferenceEquals(invocation.Output, Console.Out) && !Console.IsOutputRedirected,
         0,

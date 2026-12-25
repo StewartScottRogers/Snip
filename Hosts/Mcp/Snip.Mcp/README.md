@@ -38,10 +38,31 @@ Each call runs in a process of its own, a second run of `snip-mcp`, and may hold
 three quarters of the memory that is free, and a call is refused when too little is. A call that needs more, or whose input is nested too deeply for its command, returns a tool
 error that says so, with none of the output; the server and the other calls go on. Cancelling a call ends its process.
 
+## A call reads its arguments, not the user's settings
+
+A call takes options from its arguments alone, so it means the same on every computer. The upstream tools' configuration files and
+option variables are not read, though `snip` at the command line reads them. Pass an option in the call instead. Ignored are:
+
+| Tool | Ignored |
+| --- | --- |
+| `snip_view` | bat's `config` files, `BAT_*`, `PAGER`, custom syntaxes and themes |
+| `snip_search` | `RIPGREP_CONFIG_PATH`, `RIPGREP_THREADS` |
+| `snip_fuzzy` | `FZF_DEFAULT_OPTS`, `FZF_DEFAULT_OPTS_FILE`, `FZF_DEFAULT_COMMAND` |
+| `snip_disk` | `gdu.yaml` files, `BLOCK_SIZE`, `BLOCKSIZE` |
+| `snip_data` | `.mlrrc` files, `MLRRC`, `MLR_*` |
+| `snip_json` | the file `~/.jq`, `JQ_COLORS` |
+| `snip_find` | fd's own `fd/ignore` file |
+| `snip_list` | `EZA_*`, `EXA_*` |
+| `snip_csv` | `PYTHONIOENCODING` |
+| every tool | `COLUMNS`, `LINES`, `LS_COLORS`, `NO_COLOR`, `CLICOLOR`, `CLICOLOR_FORCE` |
+
+Files that the arguments name are read, such as gdu's `--config-file`. So are ignore files such as `.gitignore`, git's own global
+excludes file, and the time zone. jq's `$ENV` and Miller's `ENV` show every variable.
+
 ## What a call may do
 
 A call only reads. No tool creates, changes or deletes a file, starts a program or opens the terminal, whatever its
-arguments, the upstream tool's configuration files or the environment say. The one program the server starts is itself, to run
+arguments or the environment say. The one program the server starts is itself, to run
 a call; nothing a client sends is on its command line. Refused, among others:
 
 | Tool | Refused |

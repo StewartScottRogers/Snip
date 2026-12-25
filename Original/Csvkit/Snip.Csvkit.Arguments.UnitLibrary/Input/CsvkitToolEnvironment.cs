@@ -1,4 +1,5 @@
 using Snip.Csvkit.Arguments.Parsing;
+using Snip.UserSettings;
 
 namespace Snip.Csvkit.Arguments.Input;
 
@@ -28,5 +29,5 @@ public sealed record CsvkitToolEnvironment(
     /// </summary>
     /// <returns>The environment.</returns>
     public static CsvkitToolEnvironment FromProcess() =>
-        new(Environment.GetEnvironmentVariable, !Console.IsInputRedirected, !Console.IsOutputRedirected, 0, PythonFileOpening.OpenForReading);
+        new(UserSettingsGate.ReadVariable, !Console.IsInputRedirected, !Console.IsOutputRedirected, 0, PythonFileOpening.OpenForReading);
 }

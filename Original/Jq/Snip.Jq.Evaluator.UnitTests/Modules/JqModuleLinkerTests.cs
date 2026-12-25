@@ -1,5 +1,6 @@
 using Snip.Jq.Evaluator.Engine;
 using Snip.Jq.Evaluator.Modules;
+using Snip.UserSettings;
 
 namespace Snip.Jq.Evaluator.UnitTests.Modules;
 
@@ -211,5 +212,28 @@ public sealed class JqModuleLinkerTests
         JqCompilation compilation = new JqCompiler(new Snip.Jq.Evaluator.Catalogue.JqBuiltinCatalogue()).Compile("include \"a\"; 1", []);
 
         Assert.AreEqual("jq: error: module not found: a\n\njq: 1 compile error\n", compilation.RenderErrors("\n"));
+    }
+
+    [TestMethod]
+    [DataRow("def map(f): \"changed\";")]
+    [DataRow("def broken")]
+    public void Link_HomeJqFileWhileUserSettingsAreIgnored_IsNotIncluded(string text)
+    {
+        FakeModuleFiles files = new FakeModuleFiles().With("/home/.jq", text);
+
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+
+        Assert.AreEqual("[2]", ModuleProgramRunner.Run("[1] | map(. + 1)", files, "/home"));
+    }
+
+    [TestMethod]
+    public void Link_ModuleOfTheHomeFolderWhileUserSettingsAreIgnored_IsImportedWhenTheProgramNamesIt()
+    {
+        FakeModuleFiles files = new FakeModuleFiles().WithDirectory("/home/.jq").With("/home/.jq/dm.jq", "def dm: \"dirmod\";");
+
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+        string output = ModuleProgramRunner.Run("import \"dm\" as d; d::dm", new JqModuleSettings(files) { Home = "/home", ProgramOrigin = "/work", JqOrigin = "/jq/bin" });
+
+        Assert.AreEqual("\"dirmod\"", output);
     }
 }

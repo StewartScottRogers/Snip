@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Snip.Bat.UserFiles;
 using Snip.SideEffects;
+using Snip.UserSettings;
 
 namespace Snip.Bat.Cache;
 
@@ -277,4 +278,15 @@ public sealed class CustomAssetsUseTests
 
     // Each language with its first extension: bat's mapping rules add globs to Plain Text.
     private static string FirstPatterns(string list) => string.Concat(list.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split(',')[0] + "\n"));
+
+    [TestMethod]
+    public void Run_CacheWhileUserSettingsAreIgnored_IsNotRead()
+    {
+        using AssetsDirectory directory = Built();
+        BatRunResult withoutCache = new BatTestSystem().Run("--list-themes");
+
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+
+        Assert.AreEqual(withoutCache, directory.System.Run("--list-themes"));
+    }
 }
