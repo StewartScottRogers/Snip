@@ -36,3 +36,4 @@ class that holds nothing but word characters or nothing but others; this was not
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: c9e2cb1c 14f1ad5c af55b009.
