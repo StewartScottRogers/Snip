@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Jq, Hosts/Api/Snip.Api.UnitLibrary/SnipClient.cs, Hosts/Api/Snip.Api.UnitTests/SnipClientTests.cs, Hosts/Mcp/Snip.Mcp.IntegrationTests/SnipMcpServerTests.cs, Shared/Cancellation/Snip.Cancellation.UnitLibrary/CLAUDE.md, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-25
 ---
 # BL-820 — Stop snip json when its call is cancelled
 
@@ -40,3 +40,4 @@ Found by BL-810. No jq project reads `SnipInvocation.Cancellation`, so a program
 
 - 2026-12-23: Created.
 - 2026-12-25: Backlog -> Doing. Criteria at claim: 1edce333 45a3a303.
+- 2026-12-25: Doing -> Done. snip json stops when cancelled, also inside one long operation; unit, API, MCP and differential tests pass and every gate is met
