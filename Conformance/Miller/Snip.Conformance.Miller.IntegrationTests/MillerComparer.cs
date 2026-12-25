@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Snip.Conformance.Miller;
@@ -203,6 +204,49 @@ internal static class MillerComparer
         };
         return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files, runner: runner));
     }
+
+    /// <summary>
+    /// Compares the two programs where mlr 6.24.0 now and then leaves the rest of an input unread once <c>head</c> is done, and so gives a smaller number than it
+    /// nearly always gives (ADR-0345). Such a run of mlr is written to the test's output and repeated, up to <see cref="DifferentialHarness.UpstreamRunLimit" />
+    /// runs; when mlr stops early in all of them, the test fails. snip runs once and has to give the whole number.
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
+    /// <param name="environment">The variables set over the neutral ones, or removed where the value is null.</param>
+    /// <param name="records">How many records the input has: both programs print this number and nothing else.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>A task that ends when the comparison has.</returns>
+    public static async Task AssertBothCountEveryRecordAsync(
+        TestContext context, FixtureTreeBuilder files, IReadOnlyDictionary<string, string?> environment, int records, params string[] arguments)
+    {
+        DifferentialCase differentialCase = new(["data"], arguments)
+        {
+            Environment = NeutralEnvironmentWith(environment),
+            UpstreamGaveNoAnswer = result =>
+            {
+                bool stoppedEarly = result.ExitCode == 0 && IsPartOf(records, Encoding.UTF8.GetString(result.StandardOutput.Span));
+                if (stoppedEarly)
+                {
+                    context.WriteLine($"mlr itself stopped early: {Encoding.UTF8.GetString(result.StandardOutput.Span)}");
+                }
+
+                return stoppedEarly;
+            },
+        };
+        ProcessResult result = AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files));
+        Assert.AreEqual($"{records}\n", Encoding.UTF8.GetString(result.StandardOutput.Span));
+    }
+
+    /// <summary>
+    /// Tells whether an output is the count of some whole batches of 500 records, but not of all records.
+    /// </summary>
+    /// <param name="records">The number of all records.</param>
+    /// <param name="output">The output.</param>
+    /// <returns>True for a smaller count.</returns>
+    public static bool IsPartOf(int records, string output) =>
+        output.EndsWith('\n')
+        && int.TryParse(output.AsSpan(0, output.Length - 1), NumberStyles.None, CultureInfo.InvariantCulture, out int count)
+        && count > 0 && count < records && count % 500 == 0;
 
     /// <summary>
     /// Tells whether a run ended in the Go runtime's deadlock report and nothing else: exit code 2, nothing on standard output, and the report as the first

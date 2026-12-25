@@ -160,36 +160,89 @@ public sealed class MillerPrepipeTests
         Assert.AreEqual((0, string.Empty, string.Empty), FakeMillerSystem.RunWith(system, string.Empty, "--prepipe", "c", "cat", "p"));
     }
 
-    /// <summary>It is asked for no more than a batch and what the reader reads ahead, and is stopped.</summary>
+    /// <summary>It is read 10,000 records on after the batch that <c>head</c> needs, as a file is, and is stopped.</summary>
     [TestMethod]
     [DataRow("dkvp", "a=1\n", "a=1\n")]
     [DataRow("nidx", "x\n", "1=x\n")]
     [DataRow("json", "{\"a\":1}\n", "a=1\n")]
-    public void Run_CommandWritesForEver_StopsAfterTheBatchThatHeadNeeds(string format, string text, string expected)
+    public void Run_CommandWritesForEver_IsStoppedAsAFileIs(string format, string text, string expected)
     {
         FakeMillerSystem system = SystemWith("p", string.Empty);
         EndlessOutput endless = new(text);
         system.RunCommand = (_, _) => endless;
 
         (int ExitCode, string Output, string Error) result =
-            FakeMillerSystem.RunWith(system, string.Empty, "-i", format, "--records-per-batch", "10", "--prepipe", "c", "head", "-n", "1", "p");
+            FakeMillerSystem.RunWith(system, string.Empty, "-i", format, "--records-per-batch", "10", "--prepipe", "c", "head", "-n", "1", "then", "put", "end{print NR}", "p");
 
-        Assert.AreEqual((0, expected, string.Empty), result);
+        Assert.AreEqual((0, expected + "10010\n", string.Empty), result);
         Assert.IsTrue(endless.IsDisposed);
     }
 
-    /// <summary>mlr counts the whole batch, though <c>head</c> has what it needs.</summary>
+    /// <summary>mlr reads the second command's output whole, and so never ends here. snip leaves it when the time is up (ADR-0451).</summary>
     [TestMethod]
-    [DataRow("500", "a=1\nn=3\n")]
-    [DataRow("2", "a=1\nn=2\n")]
-    public void Run_HeadIsDone_CommandIsReadToTheEndOfItsBatch(string recordsPerBatch, string expected)
+    [DataRow(new string[0], "a=1\n", DisplayName = "dkvp")]
+    [DataRow(new[] { "--ijsonl", "--odkvp" }, "{\"a\":1}\n", DisplayName = "json lines")]
+    public void Run_SecondCommandWritesForEverToo_IsStoppedWhenTheTimeIsUp(string[] format, string text)
+    {
+        FakeMillerSystem system = SystemWith("p", string.Empty);
+        ManualTimerClock clock = new();
+        system.Clock = clock;
+        EndlessOutput first = new(text);
+        EndlessOutput second = new(text) { ReadsBeforeTheTimeIsUp = 50, OnTimeUp = clock.GoOff };
+        Queue<EndlessOutput> outputs = new([first, second]);
+        system.RunCommand = (_, _) => outputs.Dequeue();
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(system, string.Empty, [.. format, "--prepipe", "c", "head", "-n", "1", "p", "p"]);
+
+        Assert.AreEqual((0, "a=1\n", string.Empty), result);
+        Assert.IsTrue(first.IsDisposed && second.IsDisposed);
+    }
+
+    /// <summary>No part of a record that the command had begun to write is read as one, and it is no error.</summary>
+    [TestMethod]
+    [DataRow("dkvp", "a=1\na=2\na=", "2")]
+    [DataRow("json", "{\"a\":1}\n{\"a\":2}\n{\"a\":", "2")]
+    [DataRow("csv", "a\n1\n2\n\"3", "2")]
+    [DataRow("tsv", "a\n1\n2\n3", "2")]
+    [DataRow("nidx", "1\n2\n3", "2")]
+    public void Run_CommandFallsSilentAfterWhatHeadNeeds_IsStoppedWhenTheTimeIsUp(string format, string text, string records)
+    {
+        FakeMillerSystem system = SystemWith("p", string.Empty);
+        ManualTimerClock clock = new();
+        system.Clock = clock;
+        using SilentAfter silent = new(text, clock.GoOff);
+        system.RunCommand = (_, _) => silent;
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(
+            system, string.Empty, "-i", format, "--records-per-batch", "1", "--prepipe", "c", "head", "-n", "1", "then", "put", "-q", "end{print NR}", "p");
+
+        Assert.AreEqual((0, records + "\n", string.Empty), result);
+        Assert.IsTrue(silent.IsDisposed);
+    }
+
+    /// <summary>mlr gave 5000 in each of 100 runs of the first on Windows, and of 60 of the second.</summary>
+    [TestMethod]
+    [DataRow(new[] { "put", "-q", "@c+=1;emit $*;end{print @c}", "then", "head", "-n", "1", "then", "put", "-q", "false" }, "", "a=1\n", "", DisplayName = "put counts before head")]
+    [DataRow(new[] { "--ijson", "--ojsonl", "head", "-n", "1", "then", "put", "-q", "end{print NR}" }, "[", "{\"a\":1},\n", "{\"a\":1}]\n", DisplayName = "a list of records")]
+    public void Run_HeadIsDone_NoRecordOfTheCommandIsLost(string[] arguments, string start, string line, string end)
+    {
+        int lines = end.Length == 0 ? 5_000 : 4_999;
+        FakeMillerSystem system = SystemWith("p", start + string.Concat(Enumerable.Repeat(line, lines)) + end);
+
+        Assert.AreEqual((0, "5000\n", string.Empty), FakeMillerSystem.RunWith(system, string.Empty, ["--prepipe", "c", .. arguments, "p"]));
+    }
+
+    [TestMethod]
+    [DataRow("500")]
+    [DataRow("2")]
+    public void Run_HeadIsDone_CommandIsReadPastTheEndOfItsBatch(string recordsPerBatch)
     {
         FakeMillerSystem system = SystemWith("p", "a=1\na=2\na=3\n");
 
         (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(
             system, string.Empty, "--records-per-batch", recordsPerBatch, "--prepipe", "c", "head", "-n", "1", "then", "put", "-q", "print \"a=\".$a; end{print \"n=\".NR}", "p");
 
-        Assert.AreEqual((0, expected, string.Empty), result);
+        Assert.AreEqual((0, "a=1\nn=3\n", string.Empty), result);
     }
 
     [TestMethod]
@@ -378,18 +431,30 @@ public sealed class MillerPrepipeTests
     private sealed class EndlessOutput(string text) : MemoryStream
     {
         private const int MostAskedFor = 10_000;
-        private readonly byte[] line = Encoding.UTF8.GetBytes(text);
+
+        /// <summary>A pipe gives several lines at a time.</summary>
+        private readonly byte[] lines = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat(text, 20)));
         private int reads;
 
         public bool IsDisposed { get; private set; }
+
+        /// <summary>Gets how many reads come before <see cref="OnTimeUp"/> is called.</summary>
+        public int ReadsBeforeTheTimeIsUp { get; init; } = MostAskedFor;
+
+        public Action OnTimeUp { get; init; } = () => { };
 
         public override int Read(byte[] buffer, int offset, int count) => this.Read(buffer.AsSpan(offset, count));
 
         public override int Read(Span<byte> buffer)
         {
             Assert.IsLessThan(MostAskedFor, this.reads++, "The command is read without end.");
-            this.line.CopyTo(buffer);
-            return this.line.Length;
+            if (this.reads == this.ReadsBeforeTheTimeIsUp)
+            {
+                this.OnTimeUp();
+            }
+
+            this.lines.CopyTo(buffer);
+            return this.lines.Length;
         }
 
         protected override void Dispose(bool disposing)

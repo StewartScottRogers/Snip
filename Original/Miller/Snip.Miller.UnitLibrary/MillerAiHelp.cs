@@ -43,7 +43,8 @@ internal static class MillerAiHelp
         - Input through a command: `--prepipe cmd` gives each file (or standard input, or `join`'s left file) to `cmd` as its standard
           input and reads what it writes; `--prepipex cmd` puts the file's name after `cmd`, quoted. Also `--prepipe-gunzip`,
           `--prepipe-zcat`, `--prepipe-zstdcat`, `--prepipe-bz2`. The command runs through `/bin/sh -c`, or `%COMSPEC% /c` on Windows
-          (`sh -c` inside MSYS2). Its exit code is ignored. Under `cmd.exe`, `--prepipex` refuses a name that holds any of `%!&|<>^"`, exit 1.
+          (`sh -c` inside MSYS2). Its exit code is ignored. Once `head` is done a command is
+          read for 10 seconds at most, then stopped. Under `cmd.exe`, `--prepipex` refuses a name that holds any of `%!&|<>^"`, exit 1.
         - Comments: `--pass-comments`, `--skip-comments`, `--pass-comments-with x`, `--skip-comments-with x`.
         - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,
           `--tz`, `--seed`, `-S`, `-A`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.

@@ -1,6 +1,6 @@
 # ADR-0321 — snip data gives a prepipe command the file itself, and stops what outlives its reading
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0451 in when a command is stopped once `head` is done and in how long one that has closed its output may go on; the rest stands
 - **Date:** 2026-12-23
 - **Decided by:** Claude under Stewart's delegation (BL-702)
 

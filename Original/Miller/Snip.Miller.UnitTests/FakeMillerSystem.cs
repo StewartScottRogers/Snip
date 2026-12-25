@@ -53,7 +53,10 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
     /// <summary>Gets or sets the command line of the process; without it, <see cref="RunWith"/> has each argument in double quotes, as .NET starts a program.</summary>
     public string? CommandLine { get; set; }
 
-    public MillerSystem System => new(this, this.Files, this, this, TimeProvider.System, "windows/amd64", _ => this.OutputIsTerminal, _ => this.OutputIsProcessOutput, () => this.CommandLine ?? string.Empty);
+    /// <summary>Gets or sets the clock.</summary>
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    public MillerSystem System => new(this, this.Files, this, this, this.Clock, "windows/amd64", _ => this.OutputIsTerminal, _ => this.OutputIsProcessOutput, () => this.CommandLine ?? string.Empty);
 
     public static (int ExitCode, string Output, string Error) RunWith(FakeMillerSystem system, string standardInput, params string[] arguments)
     {

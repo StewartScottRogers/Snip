@@ -235,3 +235,5 @@ find: on Linux and macOS, in a folder that may be listed but not searched, --col
 data: when several input files do not open, mlr names the last one in most runs and an earlier one in some (9 of 200 measured), and snip always the last (BL-819)
 json: a possessive or atomic repetition inside a group that may be left out, as in (?:a++)?a on aaa, is not given up again by .NET, and one that must repeat, as in (?:a++){2,}, matches once; (?<=(?:-|)-) is accepted (ADR-0147, BL-962)
 fuzzy: a combining mark that starts a line is not shown in the finder, where fzf puts it over the blank before the line (BL-894)
+data: once head is done, a --prepipe command is read for 10 seconds at most and then stopped, where mlr waits for a silent one and reads the input after the stopped one to its end, or for ever; so a count around head is lower for a command that takes longer (ADR-0451)
+data: a --prepipe command that goes on for 10 seconds after it closed its output is stopped, where mlr leaves it running (ADR-0451)
