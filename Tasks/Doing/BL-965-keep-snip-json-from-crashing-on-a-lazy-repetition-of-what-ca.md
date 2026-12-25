@@ -38,3 +38,4 @@ look-arounds, which jq's patterns can hold, so look first at writing the repetit
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 51a8ab9f 76644795 af55b009.
