@@ -169,7 +169,10 @@ With no file operand, file names are read from stdin, one per line (null-termina
 `-0`). On Windows a line may end in CR LF, and a name must be exact: a dot or space at its
 end counts. Delete such a file by its full path after `\\?\`, or Windows deletes the file
 whose name lacks the dot or space. Options may be bundled (`-rz`) and take their
-argument attached or as the next word.
+argument attached or as the next word. At a terminal, control characters in names are
+shown as `\x1B`; a pipe or a file gets the names as they are. A file whose name is not valid
+Unicode is left out with a warning, and so is a given name that holds U+FFFD: use `-r` on
+the folder above it.
 
 Options:
 - `-0`: read and write file names terminated by a null character.
@@ -287,7 +290,10 @@ Options:
   and names a directory, is refused with advice (exit 1), for no file name matches it.
 - `-e`, `--extension <ext>`: keep only files with this extension; repeatable.
 - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,
-  `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable.
+  `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable, and an entry of any type named is kept. `x` and `e` add files (`e` also directories,
+  unless one of `f`, `d` and `x` is named) and then keep only what is executable or empty: `-t x -t d` keeps directories the user may enter too.
+  `x` asks the system whether the user running snip may execute the entry. On Windows a file must also be named `*.exe`,
+  `*.com`, `*.bat` or `*.cmd`, in lower case, or have no extension.
 - `-d`, `--max-depth <depth>`: descend at most this many levels.
 - `-L`, `--follow` (alias `--dereference`): follow symbolic links: go into linked directories and
   judge every link by its target, so `-t l` keeps only links whose target is missing. Those are
@@ -638,7 +644,8 @@ Main flags:
 - Input through a command: `--prepipe cmd` gives each file (or standard input, or `join`'s left file) to `cmd` as its standard
   input and reads what it writes; `--prepipex cmd` puts the file's name after `cmd`, quoted. Also `--prepipe-gunzip`,
   `--prepipe-zcat`, `--prepipe-zstdcat`, `--prepipe-bz2`. The command runs through `/bin/sh -c`, or `%COMSPEC% /c` on Windows
-  (`sh -c` inside MSYS2). Its exit code is ignored. Under `cmd.exe`, `--prepipex` refuses a name that holds any of `%!&|<>^"`, exit 1.
+  (`sh -c` inside MSYS2). Its exit code is ignored. Once `head` is done a command is
+  read for 10 seconds at most, then stopped. Under `cmd.exe`, `--prepipex` refuses a name that holds any of `%!&|<>^"`, exit 1.
 - Comments: `--pass-comments`, `--skip-comments`, `--pass-comments-with x`, `--skip-comments-with x`.
 - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,
   `--tz`, `--seed`, `-S`, `-A`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.
@@ -772,6 +779,7 @@ What is printed:
 - `--files`: list the files that would be searched, and search nothing.
 - `--json`: one JSON message per line. `binary_offset` tells where the first NUL byte found is, or is null.
 - `-q`, `--quiet`; `--stats`; `-0`, `--null`; `--path-separator <byte>`.
+- At a terminal, each control character of a path is shown as U+FFFD; a pipe or a file gets the path as it is.
 - `--context-separator`, `--field-match-separator`, `--field-context-separator <text>`: escapes such as `\t` and `\x7F` work.
 - `--no-messages`, `--no-ignore-messages`: do not print errors about files, or about ignore files.
 - `--debug`: tell on standard error why each file is skipped, which ignore files are read, and how the options were resolved;
