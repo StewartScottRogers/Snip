@@ -37,8 +37,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   - A 300,000-byte line is one record.
 - Decided: fzf checks for that CR only within the read that holds the newline, so a CR LF split across two reads keeps
   its CR on Windows. `FzfRecordSplitter` drops it after joining, so a record never depends on where reads broke.
-- The headless `FzfCandidateReader` in `Snip.Fzf.Filter` reads the whole input at once and is internal; it is not
-  reused here.
+- The headless `FzfCandidateReader` in `Snip.Fzf.Filter` cuts records it has whole and is internal; it is not reused here.
 
 ## Commands
 

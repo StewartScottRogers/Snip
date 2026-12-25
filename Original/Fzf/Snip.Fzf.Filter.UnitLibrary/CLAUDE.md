@@ -7,7 +7,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Rules
 
 - Translated from fzf 0.76.0's `--filter` path of `src/core.go`, `src/result.go`, the reader and `src/ansi.go` (MIT); see ADR-0049.
-- `FzfFilter.RunAsync` reads every candidate, prints the ranked matches and returns 0 or 1. Parse its query with
+- `FzfFilter.RunAsync` reads the candidates, prints the matches and returns 0 or 1. Without sorting, `--tac` and `--sync` it prints what
+  each read completes before the next read (`FzfStreamingFilter`, ADR-0425); otherwise it ranks once the input has ended. Parse its query with
   `FzfQuerySettings.WithPositions` on: fzf ranks by where the best match begins.
 - Rank points live in `FzfRanking`, match order in `FzfMatchOrder`, input splitting in `FzfCandidateReader`.
 - `FzfFieldTemplate` is a `--with-nth`/`--accept-nth` template (fzf's `nthTransformer`); `FzfFilterItem.Create` is the one
@@ -19,4 +20,4 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   under `--ansi` (`FzfAnsiCodes.StripAndTrimEnd`). The colours left open at the end of one line run on into the next
   (`FzfCarriedColour`, ADR-0336), so items are built in input order: the filter's by `FzfFilterItem.CreateAll`, the finder's by `CreateNext`. An empty query with `--tail` skips the header
   count from the first record kept (`FzfCandidateReader.SelectCandidates`).
-- `--no-sort` without `--tac` or `--sync` ignores `--tail`: fzf streams there (`FzfFilter.AppliedTail`).
+- `--no-sort` without `--tac` or `--sync` ignores `--tail`: fzf streams there (`FzfStreamingFilter.Handles`).

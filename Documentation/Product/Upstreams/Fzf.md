@@ -101,7 +101,19 @@ that fails, prints nothing or has no shell to run it gives exit 1, with nothing 
 `--header-lines` and `--tail` apply to its output. A SIGINT or SIGTERM sent to fzf leaves the command running.
 
 snip gave the same output, exit codes and standard error in every case compared: 58 on Linux, and 26 on Windows, each of
-those with a `reload` (`cmd`, `powershell` and an MSYS `bash`). It prints once the command has ended; see "Known gaps" for `--no-sort`.
+those with a `reload` (`cmd`, `powershell` and an MSYS `bash`).
+
+### When `-f` prints
+
+Measured on 2026-12-24 with fzf 0.76.0 on Linux and Windows, lines sent at 0 and 2 seconds and the end at 4. With `--no-sort` and neither
+`--tac` nor `--sync`, each match is printed as its line is read, from standard input and from a `start:reload` or `start:reload-sync`
+command, and `--tail` is ignored. That stays so with `--read0`, `--print0`, `--header-lines`, `--with-nth`, `--nth`, `--accept-nth`,
+`--ansi`, `-0`, `-1`, `-m`, `--tiebreak`, an empty query and a query of only inverse terms; `--print-query` prints the query at once. A last
+line without an end is matched when the input ends. In every other case, a query of only inverse terms or `--tiebreak=index` included,
+nothing is printed before the input has ended. snip gave the same pieces at the same times in 35 cases on Linux.
+
+When the reader of the output goes, fzf on Linux ends at its next match (141) and on Windows goes on until its input ends. snip ends
+at its next match on both, with exit code 0, and stops the command it started (ADR-0425).
 
 ### Errors
 
@@ -318,7 +330,6 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | On Windows, a background child of a finished shell survives cancelling | BL-740 |
 | The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-638 |
 | `--history` under `-f`, and the order and wording of its errors | BL-471 |
-| `-f --no-sort` prints matches once the input has ended, where fzf prints each as it is read | BL-754 |
 | `--no-listen-unsafe` is refused as unknown | BL-524 |
 | Some combined option checks | BL-303 |
 
