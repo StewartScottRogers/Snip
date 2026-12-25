@@ -8,7 +8,7 @@ depends-on: [BL-731]
 touches: [Shared/UnixPaths, Original/Gdu, Original/Eza, Conformance/Gdu, Conformance/Eza, Snip.slnx, Directory.Build.props, CommandLine/Composition/Snip.Composition.UnitTests/SideEffectAudit/SideEffectCatalogue.cs, .claude/skills/new-project/SKILL.md, Documentation/Product/Upstreams/Eza.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-24
 ---
 # BL-745 — Take a path that is not UTF-8 on the command line of snip disk and snip list off Windows
 
@@ -24,10 +24,10 @@ BL-926 asked the same for `snip list` and was merged into this task on 2026-12-2
 
 ## Acceptance criteria
 
-- [ ] On Linux, `snip disk -np` with a root named `d` + `FF`, and without a root inside it, lists what the pinned gdu lists.
-- [ ] On Linux, `-i` with such a path leaves out that directory and not one named with U+FFFD beside it.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
-- [ ] A differential test on Linux compares such a file and such a directory as arguments of `snip list`, under `-1`, `-l` and `-T`, with eza byte for byte.
+- [x] On Linux, `snip disk -np` with a root named `d` + `FF`, and without a root inside it, lists what the pinned gdu lists.
+- [x] On Linux, `-i` with such a path leaves out that directory and not one named with U+FFFD beside it.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] A differential test on Linux compares such a file and such a directory as arguments of `snip list`, under `-1`, `-l` and `-T`, with eza byte for byte.
 
 ## Notes
 
@@ -42,3 +42,4 @@ BL-926 asked the same for `snip list` and was merged into this task on 2026-12-2
 
 - 2026-12-23: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: f755c29a 2019fa6e 45a3a303 6ccb7178.
+- 2026-12-24: Doing -> Done. snip disk roots and -i, and snip list FILE arguments, are read by their bytes on Linux and macOS
