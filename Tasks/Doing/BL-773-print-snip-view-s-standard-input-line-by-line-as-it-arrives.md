@@ -31,3 +31,4 @@ Measured on 2026-12-23 (BL-555): with a line written, a pause of a second and an
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 20d00b70 a9cd0fdc 45a3a303.
