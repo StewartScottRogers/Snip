@@ -112,7 +112,8 @@
 
     Defaults to a directory that belongs to this checkout alone:
     $env:TEMP\SnipCodeQuality\<checkout folder name>-<first 16 hex digits of the
-    SHA-256 of the checkout's full path>. Each git worktree (for example each dark
+    SHA-256 of the checkout's full path>, under the system's temporary directory where
+    TEMP is not set, as on Linux and macOS. Each git worktree (for example each dark
     factory lane under <repo>.lanes\lane-<n>) therefore gets its own directory, so two
     runs from different checkouts at the same time never delete or read each other's
     reports, and -SkipTestRun still finds the reports of this checkout's last run.
@@ -184,7 +185,9 @@ function Get-CheckoutResultsDirectory {
     }
     $hashText = -join ($hash[0..7] | ForEach-Object { $_.ToString('x2') })
     $checkoutName = Split-Path $fullPath -Leaf
-    return Join-Path (Join-Path $env:TEMP 'SnipCodeQuality') "$checkoutName-$hashText"
+    # Linux and macOS set no TEMP.
+    $temporary = if ($env:TEMP) { $env:TEMP } else { [System.IO.Path]::GetTempPath() }
+    return Join-Path (Join-Path $temporary 'SnipCodeQuality') "$checkoutName-$hashText"
 }
 
 if ([string]::IsNullOrWhiteSpace($ResultsDirectory)) {
@@ -460,6 +463,16 @@ if ($ShardCount -gt 0 -or $Shard -gt 0) {
     $manifest | Out-File -FilePath (Join-Path $ResultsDirectory "shard-$Shard-of-$ShardCount.txt") -Encoding utf8
     Write-Host "Shard $Shard of $ShardCount wrote $($shardReports.Count) Cobertura report(s) for $($shardProjects.Count) test project(s)." -ForegroundColor Cyan
     exit 0
+}
+
+# Scoring compiles C# with Add-Type, which in PowerShell 7 always reads the .NET reference
+# assemblies in PowerShell's own ref folder. The .NET tool package of PowerShell 7.7.0 and
+# 7.7.1 was published without them, so there no Add-Type of C# source works, whatever
+# assemblies it is told to use. Say so now rather than after the tests have run.
+if ($PSVersionTable.PSEdition -eq 'Core' -and -not (Test-Path -LiteralPath (Join-Path $PSHOME 'ref/System.Runtime.dll'))) {
+    throw ("This PowerShell $($PSVersionTable.PSVersion) cannot compile C#: $(Join-Path $PSHOME 'ref') has no System.Runtime.dll. " +
+        'The .NET tool package (dotnet tool install powershell) of 7.7.0 and 7.7.1 lacks it. Nothing was measured. ' +
+        'Run this script with Windows PowerShell (powershell) on Windows, or with PowerShell from its installer, archive or container image.')
 }
 
 if ($FromShards) {
