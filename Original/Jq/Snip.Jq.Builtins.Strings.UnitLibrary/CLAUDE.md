@@ -20,6 +20,9 @@ Part of the jq port behind `snip json`.
   answer was measured with the pinned jq-1.8.2 binary.
 
 - `JqCompiledRegex` writes `[^a-z]+` before `\b`, and the like, another way for .NET (`Snip.DotNetRegex`, ADR-0441).
-- Ask a `JqCompiledRegex` only through `JqRegexPatience`, which can stop a slow match (ADR-0439).
+- Ask a `JqCompiledRegex` only through `JqRegexPatience`, which can stop a slow match (ADR-0439) and turns a failure of .NET's engine into a
+  `Regex failure:` error (ADR-0449).
+- `JqPatternWriter` writes a lazy repetition of what can match no text, such as `(?:a?)+?`, another way for .NET (ADR-0449). Whatever writes a piece that can match
+  no text says so with `mayBeEmpty`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

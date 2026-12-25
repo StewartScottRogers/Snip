@@ -10,10 +10,13 @@ namespace Snip.Jq.Builtins.Strings.Oniguruma;
 internal sealed class JqPatternWriter
 {
     private const char NameMark = '\uE000';
+    private const string AlwaysTrue = @"(?=[\s\S]|\z)";
+    private const string MostTurns = "2147483646";
     private readonly StringBuilder output = new();
     private readonly Stack<(int Start, bool Quantifiable, bool Extended)> openGroups = [];
     private readonly List<string?> groupNames = [];
     private readonly List<string> referencedNames = [];
+    private readonly JqEmptyMatchTracker emptiness = new();
     private int atomStart;
     private JqAtomKind atomKind = JqAtomKind.None;
 
@@ -25,22 +28,32 @@ internal sealed class JqPatternWriter
 
     /// <summary>Appends something a quantifier may follow: a character, a class, an escape.</summary>
     /// <param name="text">The .NET text.</param>
-    public void Atom(string text) => Append(text, JqAtomKind.Quantifiable);
+    /// <param name="mayBeEmpty">Whether it can match no text, as a back-reference can.</param>
+    public void Atom(string text, bool mayBeEmpty = false) => Append(text, JqAtomKind.Quantifiable, mayBeEmpty);
 
     /// <summary>Appends something Oniguruma will not let a quantifier follow: an anchor.</summary>
     /// <param name="text">The .NET text.</param>
-    public void Anchor(string text) => Append(text, JqAtomKind.Unquantifiable);
+    public void Anchor(string text) => Append(text, JqAtomKind.Unquantifiable, true);
 
-    /// <summary>Appends something that leaves nothing to quantify: an alternation bar, an inline option.</summary>
+    /// <summary>Appends something that leaves nothing to quantify: an inline option.</summary>
     /// <param name="text">The .NET text.</param>
-    public void Separator(string text) => Append(text, JqAtomKind.None);
+    public void Separator(string text) => Append(text, JqAtomKind.None, true);
+
+    /// <summary>Appends the bar between two alternatives.</summary>
+    public void Bar()
+    {
+        Separator("|");
+        emptiness.Bar();
+    }
 
     /// <summary>Opens a group.</summary>
     /// <param name="text">The .NET opening, as <c>(?:</c>.</param>
     /// <param name="quantifiable">Whether a quantifier may follow the group once closed (not a look-around).</param>
-    public void OpenGroup(string text, bool quantifiable)
+    /// <param name="mayBeEmpty">Whether the group can match no text whatever is in it, as a look-around always can.</param>
+    public void OpenGroup(string text, bool quantifiable, bool mayBeEmpty = false)
     {
         openGroups.Push((output.Length, quantifiable, Extended));
+        emptiness.Open(mayBeEmpty || !quantifiable);
         Separator(text);
     }
 
@@ -62,6 +75,7 @@ internal sealed class JqPatternWriter
         }
 
         output.Append(')');
+        emptiness.Close();
         atomStart = group.Start;
         atomKind = group.Quantifiable ? JqAtomKind.Quantifiable : JqAtomKind.Unquantifiable;
         Extended = group.Extended;
@@ -82,7 +96,8 @@ internal sealed class JqPatternWriter
             Wrap("(?:");
         }
 
-        output.Append(quantifier);
+        output.Append(IsLazyRepetitionOfWhatMayBeEmpty(quantifier) ? WithoutDotNetsFault(quantifier) : quantifier);
+        emptiness.Repeat(quantifier);
         if (possessive)
         {
             Wrap("(?>");
@@ -96,7 +111,7 @@ internal sealed class JqPatternWriter
     public void NameReference(string name)
     {
         referencedNames.Add(name);
-        Atom($"(?:\\k<{NameMark}{referencedNames.Count - 1}{NameMark}>)");
+        Atom($"(?:\\k<{NameMark}{referencedNames.Count - 1}{NameMark}>)", mayBeEmpty: true);
     }
 
     /// <summary>Opens a conditional group testing whether the group with a name took part, resolved once every group is known.</summary>
@@ -104,7 +119,7 @@ internal sealed class JqPatternWriter
     public void OpenNamedConditional(string name)
     {
         referencedNames.Add(name);
-        OpenGroup($"(?({NameMark}{referencedNames.Count - 1}{NameMark})", true);
+        OpenGroup($"(?({NameMark}{referencedNames.Count - 1}{NameMark})", true, mayBeEmpty: true);
     }
 
     /// <summary>Gets the finished .NET pattern.</summary>
@@ -123,8 +138,31 @@ internal sealed class JqPatternWriter
         return pattern;
     }
 
-    private void Append(string text, JqAtomKind kind)
+    private bool IsLazyRepetitionOfWhatMayBeEmpty(string quantifier) =>
+        atomKind != JqAtomKind.None && emptiness.LastMayBeEmpty && quantifier.Length > 1 && quantifier.EndsWith('?');
+
+    /// <summary>
+    /// Writes the last atom, lazily repeated though it can match no text, so that .NET 10 does not lose count in it (ADR-0449).
+    /// It gets an assertion that is always true, which keeps .NET from joining the repetition to one around or inside it, and a
+    /// repetition without an upper bound gets the highest that .NET does not take for none.
+    /// </summary>
+    /// <param name="quantifier">The lazy quantifier.</param>
+    /// <returns>The quantifier to write after the atom.</returns>
+    private string WithoutDotNetsFault(string quantifier)
     {
+        output.Append(AlwaysTrue);
+        Wrap("(?:");
+        return quantifier switch
+        {
+            "*?" => $"{{0,{MostTurns}}}?",
+            "+?" => $"{{1,{MostTurns}}}?",
+            _ => quantifier.Replace(",}", $",{MostTurns}}}", StringComparison.Ordinal),
+        };
+    }
+
+    private void Append(string text, JqAtomKind kind, bool mayBeEmpty)
+    {
+        emptiness.Piece(mayBeEmpty);
         atomStart = output.Length;
         output.Append(text);
         atomKind = kind;

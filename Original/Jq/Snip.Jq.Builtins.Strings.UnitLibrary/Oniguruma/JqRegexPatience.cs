@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Snip.Cancellation;
+using Snip.Jq.Evaluator.Engine;
 
 namespace Snip.Jq.Builtins.Strings.Oniguruma;
 
@@ -7,6 +8,7 @@ namespace Snip.Jq.Builtins.Strings.Oniguruma;
 /// Asks a .NET regular expression a question that may take for ever. .NET stops a match at a time limit but knows no cancellation. So a run
 /// that can be cancelled asks with a limit of a moment, which nearly every match keeps. After that it asks again on a thread of its own,
 /// each time with twice the limit, and leaves the thread behind when it is cancelled: the match then ends at its limit (ADR-0439).
+/// Where .NET itself fails while it matches, the program gets an error it can catch (ADR-0449).
 /// </summary>
 internal static class JqRegexPatience
 {
@@ -27,6 +29,7 @@ internal static class JqRegexPatience
     /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The answer.</returns>
     /// <exception cref="OperationCanceledException">The run was cancelled.</exception>
+    /// <exception cref="JqError">.NET failed.</exception>
     public static T Ask<T>(JqCompiledRegex regex, Func<JqCompiledRegex, T> question, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
@@ -38,7 +41,18 @@ internal static class JqRegexPatience
         {
             return AskAgain(regex, question, cancellation);
         }
+        catch (Exception defect) when (IsDotNetsOwn(defect))
+        {
+            throw JqRegexFailure.OfMatching();
+        }
     }
+
+    /// <summary>
+    /// Whether an exception comes of a fault in .NET's engine, which has been seen to throw <see cref="IndexOutOfRangeException"/>. A lack
+    /// of memory, a cancelled run, the time limit and jq's own errors are none.
+    /// </summary>
+    private static bool IsDotNetsOwn(Exception defect) =>
+        defect is not (OutOfMemoryException or OperationCanceledException or RegexMatchTimeoutException or JqError);
 
     private static T AskAgain<T>(JqCompiledRegex regex, Func<JqCompiledRegex, T> question, CancellationToken cancellation)
     {
@@ -54,6 +68,10 @@ internal static class JqRegexPatience
             catch (RegexMatchTimeoutException)
             {
                 // It may only need longer.
+            }
+            catch (Exception defect) when (IsDotNetsOwn(defect))
+            {
+                throw JqRegexFailure.OfMatching();
             }
         }
     }

@@ -30,6 +30,13 @@ internal static class JqRegexFailure
     public static JqError Of(string message) => new($"Regex failure: {message}");
 
     /// <summary>
+    /// Gets the error for a pattern on which .NET itself failed while it matched (ADR-0449), in the form of the errors jq gives
+    /// when Oniguruma gives up a search, such as <c>Regex failure: retry-limit-in-match over</c>.
+    /// </summary>
+    /// <returns>The error to throw.</returns>
+    public static JqError OfMatching() => Of("snip cannot match this pattern: .NET's regular expressions failed on the text");
+
+    /// <summary>
     /// Gets the error for a pattern .NET would not parse: Oniguruma's message for the same mistake, or for a mistake
     /// with no counterpart, <c>invalid pattern</c> and .NET's name for it.
     /// </summary>

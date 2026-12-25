@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Snip.Jq.Builtins.Strings.Oniguruma;
+using Snip.Jq.Evaluator.Engine;
 using Snip.Jq.Json.Values;
 
 namespace Snip.Jq.Builtins.Strings.UnitTests.Oniguruma;
@@ -66,6 +67,49 @@ public sealed class JqRegexPatienceTests
     public void Ask_CancelledBefore_DoesNotAsk() =>
         Assert.ThrowsExactly<OperationCanceledException>(
             () => JqRegexPatience.Ask<int>(Compiled(TimeSpan.FromMilliseconds(100)), _ => throw new NotSupportedException(), new CancellationToken(canceled: true)));
+
+    /// <summary>.NET fails at once, or on the thread that asks again; either is an error a program can catch.</summary>
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(3)]
+    public void Ask_DotNetFails_IsARegexFailure(int failsAt)
+    {
+        using CancellationTokenSource cancelling = new();
+        int asked = 0;
+
+        JqError error = Assert.ThrowsExactly<JqError>(() => JqRegexPatience.Ask<int>(
+            Compiled(TimeSpan.FromMilliseconds(100)),
+            _ => ++asked < failsAt ? throw new RegexMatchTimeoutException() : throw new IndexOutOfRangeException(),
+            cancelling.Token));
+
+        Assert.AreEqual("Regex failure: snip cannot match this pattern: .NET's regular expressions failed on the text", error.Message);
+        Assert.AreEqual(failsAt, asked);
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(3)]
+    public void Ask_LackOfMemory_IsNoRegexFailure(int failsAt)
+    {
+        using CancellationTokenSource cancelling = new();
+        int asked = 0;
+
+        Assert.ThrowsExactly<OutOfMemoryException>(() => JqRegexPatience.Ask<int>(
+            Compiled(TimeSpan.FromMilliseconds(100)),
+            _ => ++asked < failsAt ? throw new RegexMatchTimeoutException() : throw new OutOfMemoryException(),
+            cancelling.Token));
+    }
+
+    [TestMethod]
+    public void Ask_JqErrorOrCancellation_StaysWhatItIs()
+    {
+        JqCompiledRegex regex = Compiled(TimeSpan.FromMilliseconds(100));
+
+        JqError error = Assert.ThrowsExactly<JqError>(() => JqRegexPatience.Ask<int>(regex, _ => throw new JqError("own"), CancellationToken.None));
+
+        Assert.AreEqual("own", error.Message);
+        Assert.ThrowsExactly<OperationCanceledException>(() => JqRegexPatience.Ask<int>(regex, _ => throw new OperationCanceledException(), CancellationToken.None));
+    }
 
     /// <summary>Every pattern made from the one compiled has its limit.</summary>
     [TestMethod]
