@@ -32,7 +32,8 @@ bat with its output piped (ADR-0044) and at a terminal, where it pages, colours 
 - `TerminalState` is all that the automatic choices depend on besides the options; `BatRun` asks once. Its output is a terminal only for the process's own
   `Console.Out`, so the API and the MCP server never page (ADR-0319).
 - A runtime error is a `BatErrorException` (exit 1); a feature not ported yet is a `BatNotYetPortedException` (exit 2).
-- `StandardStreamBytes` reads standard input and writes undecorated content as bytes (ADR-0426). Never pass content through a string on the way to
+- `ContentLines` reads each line when it is asked for (ADR-0432): never collect the lines of standard input, which may have no end.
+- `StandardInputBytes` reads standard input and `StandardOutputBytes` writes undecorated content, both as bytes (ADR-0426). Never pass content through a string on the way to
   `SimpleBatPrinter`: bytes that are not UTF-8 would be lost.
 - `BatPrinterFactory` picks the printer. A decorated line goes `LinePreparation` (tabs, `-A`, escapes) → `LineHighlighter` (syntax and theme runs) → `LinePainter` (`StyledLine`, `-H`, the input's `ActiveAnsiAttributes` again) → `StylePrinter` (Snip.Bat.Decorations: wrapping, panels, grid). Change the step that owns the behaviour (ADR-0190).
 - `BatRun.PrintInputs` is main.rs's `run_controller`: it writes the `TerminalTitle` (`--set-terminal-title`) to standard output, not to the pager, whenever paging is not never.

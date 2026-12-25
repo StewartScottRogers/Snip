@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.Gdu.Scanner;
 
 namespace Snip.Gdu.Report.Json;
 
@@ -24,9 +25,9 @@ public static class JsonAnalysisFile
         {
             bytes = readAllBytes(path);
         }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return new JsonImportOutcome(null, $"opening input file: open {path}: {OpenFailureText(failure, windows)}") { IsOpened = false };
+            return new JsonImportOutcome(null, $"opening input file: open {path}: {UnusablePath.ReasonFor(path, windows) ?? OpenFailureText(failure, windows)}") { IsOpened = false };
         }
 
         return JsonAnalysisReader.Read(Encoding.UTF8.GetString(bytes), windows);

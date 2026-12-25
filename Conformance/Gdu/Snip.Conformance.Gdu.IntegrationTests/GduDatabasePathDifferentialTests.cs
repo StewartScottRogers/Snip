@@ -81,7 +81,8 @@ public sealed class GduDatabasePathDifferentialTests
     [DataRow("NUL")]
     [DataRow(@"t\nul")]
     [DataRow(@"\\.\NUL")]
-    public async Task NulDevice_IsRefusedAsGduDoes(string path)
+    [DataRow(" ")]
+    public async Task NulDeviceOrOnlySpaces_IsRefusedAsGduDoes(string path)
     {
         string gdu = GduOrInconclusive();
         string directory = Directory.CreateTempSubdirectory("snip-conformance-gdu-db-path-").FullName;

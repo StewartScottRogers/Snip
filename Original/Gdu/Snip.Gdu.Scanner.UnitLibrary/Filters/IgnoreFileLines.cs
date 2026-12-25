@@ -43,13 +43,13 @@ public static class IgnoreFileLines
         {
             return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
         }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or ArgumentException)
         {
             throw new ScanFilterException(OpenFailure(path, failure, windows), failure);
         }
     }
 
-    /// <summary>Go's text for a file <c>os.Open</c> could not open.</summary>
+    /// <summary>Go's text for a file <c>os.Open</c> could not open, also for a path .NET refuses with an <see cref="ArgumentException"/>.</summary>
     /// <param name="path">The path as given.</param>
     /// <param name="failure">The failure .NET raised.</param>
     /// <param name="windows">Whether to word it as on Windows (measured) or on Linux and macOS.</param>
@@ -57,7 +57,8 @@ public static class IgnoreFileLines
     public static string OpenFailure(string path, Exception failure, bool windows)
     {
         ArgumentNullException.ThrowIfNull(failure);
-        return $"open {path}: {(windows ? WindowsReason(failure) : UnixReason(failure))}";
+        string reason = UnusablePath.ReasonFor(path, windows) ?? (windows ? WindowsReason(failure) : UnixReason(failure));
+        return $"open {path}: {reason}";
     }
 
     private static string WindowsReason(Exception failure) => failure switch

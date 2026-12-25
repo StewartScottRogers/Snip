@@ -5,7 +5,7 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 /// <summary>
 /// Miller's <c>substr</c> (an alias of <c>substr0</c>), <c>substr0</c>, <c>substr1</c>, <c>contains</c> and
 /// <c>index</c>, ported from <c>pkg/bifs/strings.go</c> and <c>MillerSliceAccess</c> in
-/// <c>pkg/bifs/collections.go</c>. Positions count code points; a number is sliced by its text,
+/// <c>pkg/bifs/collections.go</c>. Positions count code points; a number is sliced by its text, a map or an array by its JSON text,
 /// and the <c>substr</c> functions slice a bytes value by its bytes.
 /// </summary>
 internal static class SubstringFunctions
@@ -34,13 +34,7 @@ internal static class SubstringFunctions
             return SliceOfBytes(input.BytesValue, arguments, zeroUp);
         }
 
-        string? text = MillerStringText.ToText(input);
-        if (text is null)
-        {
-            return MillerValue.Error;
-        }
-
-        Rune[] runes = MillerStringText.ToRunes(text);
+        Rune[] runes = MillerStringText.ToRunes(MillerValueText.Format(input));
         return Slice(arguments[1], arguments[2], runes.Length, zeroUp) switch
         {
             MillerValue outcome => outcome,
@@ -107,7 +101,7 @@ internal static class SubstringFunctions
 
         return MillerStringText.IsCollection(input) || MillerStringText.IsCollection(sought)
             ? MillerValue.Error
-            : MillerValue.FromBoolean(input.OutputText.Contains(MillerStringText.ToText(sought)!, StringComparison.Ordinal));
+            : MillerValue.FromBoolean(input.OutputText.Contains(MillerValueText.Format(sought), StringComparison.Ordinal));
     }
 
     private static MillerValue Index(MillerValue input, MillerValue sought)
@@ -123,7 +117,7 @@ internal static class SubstringFunctions
         }
 
         string text = input.OutputText;
-        int at = text.IndexOf(MillerStringText.ToText(sought)!, StringComparison.Ordinal);
+        int at = text.IndexOf(MillerValueText.Format(sought), StringComparison.Ordinal);
         return MillerValue.FromInt(at < 0 ? -1 : MillerStringText.CountRunes(text[..at]) + 1);
     }
 }

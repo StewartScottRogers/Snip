@@ -72,6 +72,18 @@ public sealed class JsonAnalysisFileTests
     }
 
     [TestMethod]
+    [DataRow(" ", true, "The system cannot find the path specified.")]
+    [DataRow("a\0b", true, "invalid argument")]
+    [DataRow("a\0b", false, "invalid argument")]
+    public void Read_PathNoFileCanHave_GivesOpeningMessage(string path, bool windows, string reason)
+    {
+        JsonImportOutcome outcome = JsonAnalysisFile.Read(path, windows);
+
+        Assert.AreEqual($"opening input file: open {path}: {reason}", outcome.ErrorMessage);
+        Assert.IsFalse(outcome.IsOpened);
+    }
+
+    [TestMethod]
     public void Read_MalformedFile_GivesReadingMessage()
     {
         JsonImportOutcome outcome = JsonAnalysisFile.Read("e.json", windows: false, _ => "xyz"u8.ToArray(), _ => false);

@@ -88,27 +88,30 @@ public sealed class SystemScanFileSystem : IScanFileSystem
 
     private static string? ReasonNoPath(string path, bool windows)
     {
-        const string NulReason = "invalid argument";
         if (path.Contains('\0', StringComparison.Ordinal))
         {
-            return windows ? NulReason : GoErrorText.StatFailure(path, NulReason, windows);
+            return windows ? UnusablePath.InvalidArgument : GoErrorText.StatFailure(path, UnusablePath.InvalidArgument, windows);
         }
 
-        return windows && IsOnlySpaces(path) ? WindowsFullPath.NoPathSyntax : null;
+        return windows && UnusablePath.IsOnlySpaces(path) ? WindowsFullPath.NoPathSyntax : null;
     }
-
-    private static bool IsOnlySpaces(string path) => path.Length > 0 && path.AsSpan().Trim(' ').IsEmpty;
 
     private string FindUnixWorkingDirectory() =>
         UnixWorkingDirectory.Find(this, Environment.GetEnvironmentVariable("PWD"), PathFiles.WorkingDirectory);
 
     /// <inheritdoc/>
-    public ScanEntry? GetEntry(string fullPath) => _unixFiles is null ? GetSystemEntry(fullPath) : _unixFiles.GetEntry(fullPath);
+    public ScanEntry? GetEntry(string fullPath)
+    {
+        if (UnusablePath.ReasonFor(fullPath, IsWindows) is not null)
+        {
+            return null;
+        }
 
-    private ScanEntry? GetSystemEntry(string fullPath) => IsRefusedByDotNet(fullPath) ? null : FindSystemEntry(fullPath);
+        return _unixFiles is null ? GetSystemEntry(fullPath) : _unixFiles.GetEntry(fullPath);
+    }
 
-    // The empty path, and one of only spaces on Windows; nothing can have either.
-    private bool IsRefusedByDotNet(string path) => path.Length == 0 || (IsWindows && IsOnlySpaces(path));
+    // .NET refuses the empty path, and nothing can have it.
+    private ScanEntry? GetSystemEntry(string fullPath) => fullPath.Length == 0 ? null : FindSystemEntry(fullPath);
 
     private ScanEntry? FindSystemEntry(string fullPath)
     {
@@ -129,8 +132,15 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     }
 
     /// <inheritdoc/>
-    public string? ReadLinkText(string fullPath) =>
-        _unixFiles is null ? MountPoints.LinkTextOf(new FileInfo(fullPath)) : _unixFiles.ReadLinkText(fullPath);
+    public string? ReadLinkText(string fullPath)
+    {
+        if (UnusablePath.ReasonFor(fullPath, IsWindows) is not null)
+        {
+            return null;
+        }
+
+        return _unixFiles is null ? MountPoints.LinkTextOf(new FileInfo(fullPath)) : _unixFiles.ReadLinkText(fullPath);
+    }
 
     /// <inheritdoc/>
     public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath) =>

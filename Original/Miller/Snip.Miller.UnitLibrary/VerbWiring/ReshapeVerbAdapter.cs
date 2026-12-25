@@ -25,7 +25,7 @@ internal sealed class ReshapeVerbAdapter(ReshapeVerbEntry entry) : IMillerVerb
     public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams)
     {
         VerbParseResult parse = entry.Parse(arguments, 0);
-        VerbConstructionOptions options = new() { InferType = MillerTypeInferrer.For(seams.Options) };
+        VerbConstructionOptions options = new() { InferType = MillerTypeInferrer.ForProgramText(seams.Options) };
         try
         {
             return MillerVerbAnswer.Ran(parse.NextArgumentIndex, parse.Construct(options));

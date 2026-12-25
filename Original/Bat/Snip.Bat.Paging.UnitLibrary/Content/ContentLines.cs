@@ -1,92 +1,114 @@
 namespace Snip.Bat.Paging.Content;
 
 /// <summary>
-/// Splits an input into the lines bat 0.27.0 prints one at a time (InputReader in src/input.rs): each line
-/// keeps its line feed; a UTF-16 line ends only at an encoded line feed on a code-unit boundary.
+/// The lines bat 0.27.0 prints one at a time (InputReader in src/input.rs), each read only when it is asked for: each keeps
+/// its line feed; a UTF-16 line ends only at an encoded line feed on a code-unit boundary.
 /// </summary>
-public static class ContentLines
+public sealed class ContentLines
 {
     private const byte LineFeed = 0x0A;
     private const byte Zero = 0x00;
 
+    private readonly BufferedContent content;
+    private readonly bool givesPieces;
+
+    private ContentLines(BufferedContent content, bool givesPieces, byte[] firstLine, ContentType? contentType)
+    {
+        this.content = content;
+        this.givesPieces = givesPieces;
+        FirstLine = firstLine;
+        ContentType = contentType;
+    }
+
+    /// <summary>Gets the first line, empty when the input is.</summary>
+    public byte[] FirstLine { get; }
+
     /// <summary>
-    /// Splits <paramref name="content"/> into lines.
+    /// Gets the content type, or <see langword="null"/> for an empty input. As in bat it comes from what the first read gave, or from the first line
+    /// when that is longer, and no more than <see cref="ContentInspector.InspectionLimit"/> bytes of it.
     /// </summary>
-    /// <param name="content">The whole input.</param>
-    /// <param name="contentType">The type <see cref="ContentInspector.Inspect"/> gave the input.</param>
+    public ContentType? ContentType { get; }
+
+    /// <summary>Reads the first line of an input, and nothing after it that is not there yet.</summary>
+    /// <param name="content">The input.</param>
+    /// <param name="givesPieces">Whether, after the first line, what has arrived of a line is given without waiting for its end (<c>-u</c>); never of UTF-16.</param>
+    /// <returns>The lines.</returns>
+    /// <exception cref="InvalidDataException">The line is longer than can be read.</exception>
+    public static ContentLines Open(BufferedContent content, bool givesPieces)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ReadOnlySpan<byte> arrived = content.Peek();
+        byte[] prefix = arrived[..Math.Min(arrived.Length, ContentInspector.InspectionLimit)].ToArray();
+        List<byte> line = [];
+        if (prefix.Length > 0)
+        {
+            content.ReadUntil(line, LineFeed);
+        }
+
+        ContentType? contentType = ContentInspector.Inspect(line.Count > prefix.Length ? line.ToArray() : prefix);
+        if (contentType == Content.ContentType.Utf16LittleEndian)
+        {
+            ContinueUtf16Line(content, line, Zero, LineFeed);
+        }
+        else if (contentType == Content.ContentType.Utf16BigEndian && !EndsUtf16Line(line, LineFeed, Zero))
+        {
+            ContinueUtf16Line(content, line, LineFeed, Zero);
+        }
+
+        return new ContentLines(content, givesPieces, [.. line], contentType);
+    }
+
+    /// <summary>Reads every line, the first included. Only the first enumeration gives the later lines.</summary>
     /// <returns>The lines, each with its line ending; none for an empty input.</returns>
-    public static IReadOnlyList<byte[]> Split(ReadOnlySpan<byte> content, ContentType? contentType)
+    /// <exception cref="InvalidDataException">A line is longer than can be read.</exception>
+    public IEnumerable<byte[]> Read()
     {
-        List<byte[]> lines = [];
-        int position = 0;
-        while (position < content.Length)
+        for (byte[] line = FirstLine; line.Length > 0; line = ReadLine())
         {
-            List<byte> line = lines.Count == 0
-                ? ReadFirstLine(content, ref position, contentType)
-                : ReadLine(content, ref position, contentType);
-            lines.Add([.. line]);
+            yield return line;
         }
-
-        return lines;
     }
 
-    private static List<byte> ReadFirstLine(ReadOnlySpan<byte> content, ref int position, ContentType? contentType)
-    {
-        List<byte> line = [.. ReadUntil(content, ref position, LineFeed)];
-        if (contentType == ContentType.Utf16LittleEndian)
-        {
-            ContinueUtf16Line(content, ref position, line, Zero, LineFeed);
-        }
-        else if (contentType == ContentType.Utf16BigEndian && !EndsUtf16Line(line, LineFeed, Zero))
-        {
-            ContinueUtf16Line(content, ref position, line, LineFeed, Zero);
-        }
-
-        return line;
-    }
-
-    private static List<byte> ReadLine(ReadOnlySpan<byte> content, ref int position, ContentType? contentType)
+    private byte[] ReadLine()
     {
         List<byte> line = [];
-        switch (contentType)
+        switch (ContentType)
         {
-            case ContentType.Utf16LittleEndian:
-                ContinueUtf16Line(content, ref position, line, Zero, LineFeed);
+            case Content.ContentType.Utf16LittleEndian:
+                ContinueUtf16Line(content, line, Zero, LineFeed);
                 break;
-            case ContentType.Utf16BigEndian:
-                ContinueUtf16Line(content, ref position, line, LineFeed, Zero);
+            case Content.ContentType.Utf16BigEndian:
+                ContinueUtf16Line(content, line, LineFeed, Zero);
                 break;
             default:
-                line.AddRange(ReadUntil(content, ref position, LineFeed));
+                ReadByteLine(line);
                 break;
         }
 
-        return line;
+        return [.. line];
     }
 
-    private static void ContinueUtf16Line(ReadOnlySpan<byte> content, ref int position, List<byte> line, byte readUntil, byte precededBy)
+    private void ReadByteLine(List<byte> line)
     {
-        while (position < content.Length)
+        if (givesPieces)
         {
-            line.AddRange(ReadUntil(content, ref position, readUntil));
-            if (EndsUtf16Line(line, readUntil, precededBy))
-            {
-                return;
-            }
+            content.TakeUntil(line, LineFeed, out _);
+        }
+        else
+        {
+            content.ReadUntil(line, LineFeed);
+        }
+    }
+
+    private static void ContinueUtf16Line(BufferedContent content, List<byte> line, byte readUntil, byte precededBy)
+    {
+        while (content.ReadUntil(line, readUntil) && !EndsUtf16Line(line, readUntil, precededBy))
+        {
         }
     }
 
     private static bool EndsUtf16Line(List<byte> line, byte last, byte beforeLast)
     {
         return line.Count >= 2 && line.Count % 2 == 0 && line[^2] == beforeLast && line[^1] == last;
-    }
-
-    private static byte[] ReadUntil(ReadOnlySpan<byte> content, ref int position, byte delimiter)
-    {
-        ReadOnlySpan<byte> rest = content[position..];
-        int index = rest.IndexOf(delimiter);
-        int length = index < 0 ? rest.Length : index + 1;
-        position += length;
-        return rest[..length].ToArray();
     }
 }

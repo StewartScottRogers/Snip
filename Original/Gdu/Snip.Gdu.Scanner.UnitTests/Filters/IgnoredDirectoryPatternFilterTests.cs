@@ -220,6 +220,18 @@ public sealed class IgnoredDirectoryPatternFilterTests
     }
 
     [TestMethod]
+    [DataRow(" ", true, "The system cannot find the path specified.")]
+    [DataRow("a\0b", true, "invalid argument")]
+    [DataRow("a\0b", false, "invalid argument")]
+    public void Create_IgnoreFilePathNoFileCanHave_GivesGosOpenError(string path, bool windows, string reason)
+    {
+        InMemoryScanFileSystem disk = new(windows);
+
+        Assert.AreEqual($"open {path}: {reason}", Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([], path, string.Empty, [], disk)).Message);
+        Assert.AreEqual($"open {path}: {reason}", Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([], string.Empty, path, [], disk)).Message);
+    }
+
+    [TestMethod]
     public void Create_MissingGitignoreFileOffWindows_GivesGosOpenError()
     {
         string missing = Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

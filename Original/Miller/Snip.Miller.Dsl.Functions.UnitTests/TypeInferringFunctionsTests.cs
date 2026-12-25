@@ -22,6 +22,35 @@ public sealed class TypeInferringFunctionsTests
     public void CleanWhitespace_StringInference_GivesAString() =>
         Assert.AreEqual(MillerValueKind.String, CallWithoutInference("clean_whitespace", " 3 ").Kind);
 
+    /// <summary>As mlr has it with <c>-O</c>.</summary>
+    [TestMethod]
+    public void CleanWhitespace_OctalInference_GivesAnInt()
+    {
+        MillerFunctionContext context = MillerFunctionContextTests.CreateContext();
+        context.InferType = text => MillerValue.InferFromText(text, leadingZeroIsOctal: true);
+        MillerFunction function = MillerFunctionRegistrars.CreateRegistry().Resolve("clean_whitespace", 1).Implementation!;
+
+        MillerValue result = function(new MillerFunctionCall("clean_whitespace", [MillerValue.FromString(" 010 ")], context));
+
+        Assert.AreEqual(8L, result.IntValue);
+    }
+
+    /// <summary>A field of a record is never a boolean, but such a text is.</summary>
+    [TestMethod]
+    [DataRow("splita", "true;false", ";")]
+    [DataRow("splitnv", "true;false", ";")]
+    [DataRow("splitkv", "1=true;2=false", "=", ";")]
+    [DataRow("unformat", "{}:{}", "true:false")]
+    public void Call_BooleanWords_GiveBooleans(string name, params string[] arguments)
+    {
+        MillerFunction function = MillerFunctionRegistrars.CreateRegistry().Resolve(name, arguments.Length).Implementation!;
+
+        MillerValue result = function(new MillerFunctionCall(name, [.. arguments.Select(MillerValue.FromString)], MillerFunctionContextTests.CreateContext()));
+
+        MillerValue[] values = result.Kind == MillerValueKind.Array ? [.. result.ArrayValue] : [result.MapValue.Get("1"), result.MapValue.Get("2")];
+        CollectionAssert.AreEqual(new[] { MillerValue.True, MillerValue.False }, values);
+    }
+
     [TestMethod]
     public void InferType_SetNull_Throws()
     {

@@ -3,8 +3,8 @@ using System.Text;
 namespace Snip.Miller.Dsl.Functions.StringFunctions;
 
 /// <summary>
-/// The text and code-point helpers Miller's string functions share: Go's <c>Mlrval.String()</c> and its
-/// counting of a string in runes (Unicode code points), not UTF-16 units.
+/// The text and code-point helpers Miller's string functions share: which kinds of value
+/// they take, and Go's counting of a string in runes (Unicode code points), not UTF-16 units.
 /// </summary>
 internal static class MillerStringText
 {
@@ -22,21 +22,6 @@ internal static class MillerStringText
     /// <param name="value">The value.</param>
     /// <returns><see langword="true"/> for a map or an array.</returns>
     public static bool IsCollection(MillerValue value) => value.Kind is MillerValueKind.Map or MillerValueKind.Array;
-
-    /// <summary>
-    /// Gets the text Go's <c>Mlrval.String()</c> gives: a scalar's output text, <c>(absent)</c> for absent,
-    /// and <c>{}</c> or <c>[]</c> for an empty map or array. A map or array with members is written as JSON by
-    /// Miller; snip does not render it here and answers <see langword="null"/>.
-    /// </summary>
-    /// <param name="value">The value.</param>
-    /// <returns>The text, or <see langword="null"/> for a map or array with members.</returns>
-    public static string? ToText(MillerValue value) => value.Kind switch
-    {
-        MillerValueKind.Absent => "(absent)",
-        MillerValueKind.Map => value.MapValue.Count == 0 ? "{}" : null,
-        MillerValueKind.Array => value.ArrayValue.Count == 0 ? "[]" : null,
-        _ => value.OutputText,
-    };
 
     /// <summary>Splits <paramref name="text"/> into its code points, as Go's <c>[]rune(s)</c> does.</summary>
     /// <param name="text">The text.</param>

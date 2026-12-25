@@ -37,12 +37,14 @@ public sealed class LengthFunctionsTests
     [DataRow("leftpad", "map|i:5|s:x", "string:xxx{}")]
     [DataRow("leftpad", "arr|i:4|s:x", "string:xx[]")]
     [DataRow("leftpad", "f:1.5|i:5|i:0", "string:001.5")]
-    [DataRow("leftpad", "map1|i:5|s:x", "error")]
-    [DataRow("leftpad", "s:a|i:5|map1", "error")]
+    [DataRow("leftpad", "map1|i:14|s:x", "string:xx{\n  \"a\": 1\n}")]
+    [DataRow("leftpad", "map1|s:a|s:x", "error")]
+    [DataRow("leftpad", "s:a|i:8|arr1", "string:[1][1]a")]
     [DataRow("rightpad", "i:5|i:10|s:0", "string:5000000000")]
     [DataRow("rightpad", "s:ab|i:5|s:xy", "string:abxy")]
     [DataRow("rightpad", "s:é|i:3|s:ab", "string:éab")]
     [DataRow("rightpad", "s:a|f:5.0|s:x", "error")]
+    [DataRow("rightpad", "arr1|i:5|s:x", "string:[1]xx")]
     [DataRow("rightpad", "error|i:5|s:x", "error")]
     public void Call_Input_GivesMeasuredValue(string name, string input, string expected)
     {

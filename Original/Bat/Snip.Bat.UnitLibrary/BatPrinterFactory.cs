@@ -39,14 +39,14 @@ internal sealed class BatPrinterFactory(BatSettings settings, BatSystem system, 
     /// <summary>Creates the printer that decorates and colours.</summary>
     /// <param name="input">The input.</param>
     /// <param name="contentType">The input's content type.</param>
-    /// <param name="lines">The input's lines.</param>
+    /// <param name="firstLine">The input's first line, empty when the input is.</param>
     /// <param name="changes">The input's changes against the Git index, or <see langword="null"/>.</param>
     /// <returns>The printer.</returns>
     /// <exception cref="BatErrorException">The language, or the syntax a mapping names, is unknown.</exception>
-    public IBatPrinter CreateDecorated(BatInput input, ContentType? contentType, IReadOnlyList<byte[]> lines, IReadOnlyDictionary<int, LineChange>? changes)
+    public IBatPrinter CreateDecorated(BatInput input, ContentType? contentType, byte[] firstLine, IReadOnlyDictionary<int, LineChange>? changes)
     {
         Theme theme = settings.Assets.ResolveTheme(settings.ThemeName, error);
-        SyntaxDefinition? syntax = NeedsSyntax(contentType) ? SelectSyntax(input, lines) : null;
+        SyntaxDefinition? syntax = NeedsSyntax(contentType) ? SelectSyntax(input, firstLine) : null;
         LinePreparation preparation = new(
             contentType,
             StripAnsiResolver.Resolve(settings.StripAnsi, settings.Content.ShowNonprintable, syntax?.Name == PlainTextSyntax),
@@ -84,13 +84,13 @@ internal sealed class BatPrinterFactory(BatSettings settings, BatSystem system, 
         return printsContent && (settings.Coloured || settings.StripAnsi == StripAnsiMode.Auto);
     }
 
-    private SyntaxDefinition SelectSyntax(BatInput input, IReadOnlyList<byte[]> lines)
+    private SyntaxDefinition SelectSyntax(BatInput input, byte[] firstLine)
     {
         string? path = input.PathForSyntax is string given ? Path.GetFullPath(given, system.CurrentDirectory()) : null;
-        string? firstLine = lines.Count > 0 ? DecoratedBatPrinter.DecodeStrictly(lines[0]) : null;
+        string? firstLineText = firstLine.Length > 0 ? DecoratedBatPrinter.DecodeStrictly(firstLine) : null;
         try
         {
-            return new SyntaxSelector(settings.Assets.Catalogue, settings.Mapping).Select(new SyntaxSelectionRequest(settings.Language, settings.FallbackSyntax, path, null, firstLine))
+            return new SyntaxSelector(settings.Assets.Catalogue, settings.Mapping).Select(new SyntaxSelectionRequest(settings.Language, settings.FallbackSyntax, path, null, firstLineText))
                 ?? settings.Assets.Catalogue.Syntaxes.First(syntax => syntax.Name == PlainTextSyntax);
         }
         catch (SyntaxSelectionException unknown)

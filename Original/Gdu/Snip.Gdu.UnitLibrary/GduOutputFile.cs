@@ -73,9 +73,6 @@ internal sealed class GduOutputFile(string path, bool windows, IScanFileSystem f
     /// <param name="failure">What was thrown.</param>
     public static bool IsFileFailure(Exception failure) => failure is IOException or UnauthorizedAccessException;
 
-    // .NET refuses a path of only spaces on Windows, where nothing can have it.
-    private bool IsBlank => string.IsNullOrWhiteSpace(_target);
-
     // Go's EvalSymlinks, or the path as given. .NET cannot name a file whose name is not UTF-8, so a link to one is written through.
     private static string FindTarget(string path, IScanFileSystem files) =>
         EvaluatedLinkPath.Evaluate(path, files) is { } target && !PathBytes.HasByteOutsideUtf8(target) ? target : path;
@@ -100,7 +97,7 @@ internal sealed class GduOutputFile(string path, bool windows, IScanFileSystem f
 
     // NUL, CON and the like, which System.IO says are not there.
     private bool IsWindowsDevice() =>
-        files.IsWindows && !IsBlank && (RegularFileCheck.IsNulDevice(_target, isWindows: true) || Path.GetFullPath(_target).StartsWith(@"\\.\", StringComparison.Ordinal));
+        files.IsWindows && UnusablePath.ReasonFor(_target, windows: true) is null && (RegularFileCheck.IsNulDevice(_target, isWindows: true) || Path.GetFullPath(_target).StartsWith(@"\\.\", StringComparison.Ordinal));
 
     // A link still in the path leads nowhere, through a Windows junction, or to what no path names, such as the pipe behind /dev/stdout.
     // File.Exists is not asked: it also finds a link that leads nowhere.
@@ -166,6 +163,11 @@ internal sealed class GduOutputFile(string path, bool windows, IScanFileSystem f
         {
             string number = NextNumber().ToString(CultureInfo.InvariantCulture);
             string name = GoFilePath.Join(GoFilePath.DirectoryOf(_target), $".{GoFilePath.NameOf(_target)}.{number}.tmp");
+            if (UnusablePath.ReasonFor(name, windows) is string reason)
+            {
+                throw new GduOutputFileException($"{Opening}open {name}: {reason}", null);
+            }
+
             try
             {
                 return ReplacementFile.Create(name, isForOwnerAlone: true);

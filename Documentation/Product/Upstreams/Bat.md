@@ -301,6 +301,22 @@ Fixtures: `a.txt` is `a\nb\n`; `s.txt` is `a\n\n\n\nb\tc\n`; `b.bin` is `x\0y`.
 | `-r 2: a.txt` | `b\n` | 0 |
 | `-H 1 a.txt` | `a\nb\n` (highlighting is colour only) | 0 |
 
+
+### Standard input as it arrives
+
+Measured on 2026-12-24 on Windows with a pause after each piece written to the pipe; `src/input.rs` and `src/controller.rs` say the same.
+
+| Case | What bat 0.27.0 does |
+|---|---|
+| `-pp`, no option, `--paging=never`, `-n`, `--decorations=always`, colour with and without `-l`, a pager with `--paging=always` | prints each line, and the header before the first, once its line feed is there; a last line without one at the end |
+| Binary or text, and the encoding | from what the first read gave, or the first line when that is longer; at most 1,024 bytes of it. A NUL in a later piece does not make it binary |
+| The syntax | from the first line |
+| `-r 1:1`, `-r 2:2` | ends when the line after the last wanted one is there |
+| `-r=-1:`, `-r=:-1` | keeps as many lines back as the bound counts, plus one |
+| `-r 1:1 - -` on `a\nb\nc\nd\n` | `a\nc\n`: the second `-` goes on after the line that ended the first |
+| `-u` | after the first line, prints what has arrived of a line without waiting for its end |
+| `yes \| bat -pp \| head -1` | ends when the reader has gone, exit 0 |
+
 ### Decorations (`--decorations=always`, `--color=never`)
 
 The default style draws a grid of `─` with `┬`/`┼`/`┴` at the column, a header
@@ -407,7 +423,7 @@ From `bat --help` (263 lines). Short forms in brackets.
 | Syntax | `--language <language>` (`-l`), `--fallback-syntax <syntax>`, `--map-syntax <glob:syntax>` (`-m`), `--ignored-suffix <suffix>`, `--list-languages` (`-L`), `--file-name <name>` | Syntax |
 | Style | `--style <components>` (default, auto, full, plain, changes, header, header-filename, header-filesize, grid, rule, numbers, snip), `--number` (`-n`), `--number-nonblank` (`-b`), `--decorations <auto\|never\|always>`, `--wrap <auto\|never\|character\|word>`, `--chop-long-lines` (`-S`), `--terminal-width <width>`, `--plain` (`-p`, repeatable: `-pp` also disables paging) | Decorations |
 | Colour | `--color <auto\|never\|always>`, `--force-colorization` (`-f`), `--italic-text <always\|never>`, `--theme <theme>`, `--theme-light`, `--theme-dark`, `--list-themes` | Themes |
-| Paging | `--paging <auto\|never\|always>`, `-P` (`--paging=never`), `--pager <command>`, `--unbuffered` (`-u`, ignored), `--quiet-empty` (`-E`), `--set-terminal-title` | Paging; the pager in the hub (ADR-0198) |
+| Paging | `--paging <auto\|never\|always>`, `-P` (`--paging=never`), `--pager <command>`, `--unbuffered` (`-u`), `--quiet-empty` (`-E`), `--set-terminal-title` | Paging; the pager in the hub (ADR-0198) |
 | Info | `--completion <bash\|fish\|zsh\|ps1>`, `--diagnostic`, `--acknowledgements`, `--help` (`-h` short help), `--version` (`-V`) | hub |
 | Config (hidden from `--help`) | `--config-file`, `--config-dir`, `--cache-dir` (print a path, exit 0), `--generate-config-file`, `--no-config`, `--no-custom-assets` | Options, hub |
 

@@ -21,11 +21,34 @@ public sealed class WhitespaceFunctionsTests
     [DataRow("clean_whitespace", "absent", "string:(absent)")]
     [DataRow("clean_whitespace", "empty", "empty")]
     [DataRow("clean_whitespace", "map", "string:{}")]
-    [DataRow("clean_whitespace", "map1", "error")]
+    [DataRow("clean_whitespace", "map1", "string:{\n  \"a\": 1\n}")]
+    [DataRow("clean_whitespace", "arr1", "string:[1]")]
+    [DataRow("clean_whitespace", "true", "bool:true")]
+    [DataRow("clean_whitespace", "s: false ", "bool:false")]
+    [DataRow("clean_whitespace", "s: 010 ", "string:010")]
+    [DataRow("strip", "s: true ", "string:true")]
     public void Call_Input_GivesMeasuredValue(string name, string input, string expected)
     {
         string result = StringCalls.CallAndDescribe(name, input);
 
         Assert.AreEqual(expected, result);
+    }
+
+    [TestMethod]
+    public void CleanWhitespace_TextWithAByte_KeepsTheByte() =>
+        Assert.AreEqual("string:a\udcff b", StringCalls.Describe(StringCalls.Call("clean_whitespace", MillerValue.FromString(" a\udcff  b "))));
+
+    /// <summary>The whitespace inside a map or an array stays as it is, and so does a byte that is not UTF-8.</summary>
+    [TestMethod]
+    public void CleanWhitespace_MapAndArray_GiveTheirJsonTextUnchanged()
+    {
+        MillerMap plain = new();
+        plain.Put("c", MillerValue.FromString("a  b"));
+        MillerMap map = new();
+        map.Put("c  d", MillerValue.FromString("a  b\udcff"));
+
+        Assert.AreEqual("string:{\n  \"c\": \"a  b\"\n}", StringCalls.Describe(StringCalls.Call("clean_whitespace", MillerValue.FromMap(plain))));
+        Assert.AreEqual("string:{\n  \"c  d\": \"a  b\udcff\"\n}", StringCalls.Describe(StringCalls.Call("clean_whitespace", MillerValue.FromMap(map))));
+        Assert.AreEqual("string:[\"a  b\"]", StringCalls.Describe(StringCalls.Call("clean_whitespace", MillerValue.FromArray([MillerValue.FromString("a  b")]))));
     }
 }

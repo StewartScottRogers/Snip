@@ -78,6 +78,9 @@ internal sealed record BatSettings
     /// <summary>Gets a value indicating whether <c>-E</c> prints nothing for an empty input.</summary>
     public bool QuietEmpty { get; private init; }
 
+    /// <summary>Gets a value indicating whether <c>-u</c> prints what has arrived of a line without waiting for its end.</summary>
+    public bool Unbuffered { get; private init; }
+
     /// <summary>Gets what the options say about paging.</summary>
     public BatPaging Paging { get; private init; } = null!;
 
@@ -148,6 +151,7 @@ internal sealed record BatSettings
             SqueezeLimit = ResolveSqueezeLimit(options),
             NumberNonblank = options.NumberNonblank,
             QuietEmpty = options.QuietEmpty,
+            Unbuffered = options.Unbuffered,
             Paging = paging,
         };
     }

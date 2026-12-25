@@ -53,6 +53,12 @@ public sealed class MillerTypeInferenceDifferentialTests
     }
 
     [TestMethod]
+    [DynamicData(nameof(Flags))]
+    public async Task Run_BooleanWordInAProgram_MatchesMlr(params string[] flags) => await this.AssertSucceedsAlikeAsync(
+        "a=1,b=true\n",
+        [.. flags, "--ojson", "put", "-s", "x=true", "$c=splita(\"true,1\",\",\");$d=splitnv(\"false,1\",\",\");$e=splitkv(\"a=true\",\"=\",\",\");$f=unformat(\"{}\",\"true\");$g=splitax(\"true\",\",\");$h=typeof(@x).typeof($b)"]);
+
+    [TestMethod]
     [DataRow("-S")]
     [DataRow("-A")]
     [DataRow("-O")]

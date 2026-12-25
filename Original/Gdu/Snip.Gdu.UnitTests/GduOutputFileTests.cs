@@ -248,6 +248,35 @@ public sealed class GduOutputFileTests : IDisposable
         Assert.IsFalse(File.Exists(". .880.tmp"));
     }
 
+    // The C library would take what is before the NUL for the path, here a file or a link to one.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void CheckWritableAndWrite_NulInThePath_AreGosErrorAndLeaveTheFileBeforeIt(bool windows)
+    {
+        File.WriteAllText(Target, "kept");
+        GduOutputFile file = new(Target + "\0x", windows, new SystemScanFileSystem()) { NextNumber = () => 5 };
+        string expected = $"opening output file: open {Path.Join(Path.GetDirectoryName(Target), ".out.json\0x.5.tmp")}: invalid argument";
+
+        Assert.AreEqual(expected, file.CheckWritable());
+        Assert.AreEqual(expected, file.Write(Export));
+        AssertOnlyFileHolds("kept");
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Write_NulAfterTheNameOfALink_LeavesWhatTheLinkLeadsTo()
+    {
+        File.WriteAllText(Target, "kept");
+        string link = Path.Join(_directory, "link");
+        File.CreateSymbolicLink(link, "out.json");
+        GduOutputFile file = new(link + "\0x", windows: false, new SystemScanFileSystem());
+
+        Assert.IsNotNull(file.CheckWritable());
+        Assert.IsNotNull(file.Write(Export));
+        Assert.AreEqual("kept", File.ReadAllText(Target));
+    }
+
     [TestMethod]
     public void Write_LinkThatLeadsNowhere_IsReplaced()
     {

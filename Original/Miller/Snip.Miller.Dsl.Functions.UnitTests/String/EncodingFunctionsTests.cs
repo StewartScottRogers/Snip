@@ -67,4 +67,28 @@ public sealed class EncodingFunctionsTests
         Assert.AreEqual("string:é", StringCalls.Describe(StringCalls.Call("latin1_to_utf8", MillerValue.FromString("\udce9"))));
         Assert.AreEqual("string:ff61", StringCalls.Describe(StringCalls.Call("hex_encode", MillerValue.FromString("\udcffa"))));
     }
+
+    /// <summary>The keys stay, and so does every value that is not a string; a string that is not Latin-1 is an error in its own place.</summary>
+    [TestMethod]
+    [DataRow("latin1_to_utf8", "é", "map:{é=array:[string:Ã©,int:1,empty,array:[string:Ã©]]}")]
+    [DataRow("latin1_to_utf8", "a<FF>", "map:{é=array:[string:aÿ,int:1,empty,array:[string:aÿ]]}")]
+    [DataRow("utf8_to_latin1", "é", "map:{é=array:[string:<E9>,int:1,empty,array:[string:<E9>]]}")]
+    [DataRow("utf8_to_latin1", "a<FF>", "map:{é=array:[error,int:1,empty,array:[error]]}")]
+    [DataRow("utf8_to_latin1", "日", "map:{é=array:[error,int:1,empty,array:[error]]}")]
+    public void Latin1Functions_NestedStrings_ConvertACopy(string name, string text, string expected)
+    {
+        MillerValue leaf = MillerValue.FromString(WithBytes(text));
+        MillerMap map = new();
+        map.Put("é", MillerValue.FromArray([leaf, MillerValue.FromInt(1), MillerValue.Empty, MillerValue.FromArray([leaf])]));
+        MillerValue input = MillerValue.FromMap(map);
+        string before = StringCalls.Describe(input);
+
+        string result = StringCalls.Describe(StringCalls.Call(name, input));
+
+        Assert.AreEqual(WithBytes(expected), result);
+        Assert.AreEqual(before, StringCalls.Describe(input));
+    }
+
+    /// <summary>An attribute cannot hold a lone surrogate, which is how a byte that is not UTF-8 is held.</summary>
+    private static string WithBytes(string text) => text.Replace("<E9>", "\udce9", StringComparison.Ordinal).Replace("<FF>", "\udcff", StringComparison.Ordinal);
 }

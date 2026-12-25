@@ -52,6 +52,9 @@ public sealed class GduIgnoreFileDifferentialTests
 
     [TestMethod]
     [DataRow("-i", "   ")]
+    [DataRow("-X", " ")]
+    [DataRow("-G", " ")]
+    [DataRow("-f", " ")]
     [DataRow("-I", "   ")]
     [DataRow("-X", "t")]
     [DataRow("-G", "t")]

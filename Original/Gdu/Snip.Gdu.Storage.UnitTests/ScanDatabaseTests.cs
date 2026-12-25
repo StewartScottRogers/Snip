@@ -429,6 +429,29 @@ public sealed class ScanDatabaseTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow(" ", true, "GetFileAttributesEx", "The system cannot find the path specified.")]
+    [DataRow("a\0b", true, "GetFileAttributesEx", "invalid argument")]
+    [DataRow("a\0b", false, "stat", "invalid argument")]
+    public void PathNoFileCanHave_IsNoDatabaseToReadOrMake(string path, bool windows, string call, string reason)
+    {
+        Assert.AreEqual($"reading the database: {call} {path}: {reason}", ScanDatabase.MissingError(path, windows));
+        Assert.AreEqual("creating sqlite analyzer: unable to open database file (14)", new ScanDatabase(path, windows, '/').Prepare(replace: true));
+        Assert.AreEqual("creating sqlite analyzer: unable to open database file (14)", new ScanDatabase(path, windows, '/').Prepare(replace: false));
+    }
+
+    // The C library would take what is before the NUL for the path.
+    [TestMethod]
+    public void Prepare_NulAfterTheNameOfAFile_KeepsTheFile()
+    {
+        System.IO.File.WriteAllText(DatabasePath, string.Empty);
+
+        Assert.IsNotNull(new ScanDatabase(DatabasePath + "\0", OperatingSystem.IsWindows(), '/').Prepare(replace: true));
+
+        Assert.AreEqual(string.Empty, System.IO.File.ReadAllText(DatabasePath));
+        Assert.HasCount(1, Directory.GetFileSystemEntries(_directory));
+    }
+
+    [TestMethod]
     public void MissingError_NulDevice_IsLeftToTheCheckOnWindowsAlone()
     {
         Assert.IsNull(ScanDatabase.MissingError("NUL", windows: true, new AlteredScanFileSystem { IsWindows = true, See = _ => null }));
