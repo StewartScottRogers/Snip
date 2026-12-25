@@ -36,6 +36,7 @@ public sealed class RipgrepRunTests : IDisposable
     [DataRow("-i -w HELLO docs/readme.md", "Hello world\nhello again hello\n")]
     [DataRow("-S hello docs/readme.md", "Hello world\nhello again hello\n")]
     [DataRow("-x hello src/sub/deep.txt", "hello\n")]
+    [DataRow("-w -x hello src/sub/deep.txt", "hello\n")]
     [DataRow("--crlf hello$ src/sub/deep.txt", "hello\n")]
     [DataRow("-P (h)e(l)\\2o src/sub/deep.txt", "hello\n")]
     [DataRow("--engine auto (?=h)hello src/sub/deep.txt", "hello\n")]

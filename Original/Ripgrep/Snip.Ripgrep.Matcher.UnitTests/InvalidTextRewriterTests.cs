@@ -12,7 +12,7 @@ public sealed class InvalidTextRewriterTests
     [DataRow("\\w\\d\\s", false, "\\w\\d\\s")]
     [DataRow("[^a]", false, "[^a-[\\uFFFF]]")]
     [DataRow("[a-z]", false, "[a-z]")]
-    [DataRow("[^a-[b]]", false, "(?:(?!\\uFFFF)[^a-[b]])")]
+    [DataRow("[^a-[b]]", false, "[^a-[b\\uFFFF]]")]
     [DataRow("\\P{L}", false, "[\\P{L}-[\\uFFFF]]")]
     [DataRow("\\uFFFF", false, "[\\uFFFF-[\\uFFFF]]")]
     [DataRow("a\\.b", false, "a\\.b")]

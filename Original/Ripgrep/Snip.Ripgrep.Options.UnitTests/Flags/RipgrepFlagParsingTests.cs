@@ -43,6 +43,7 @@ public sealed class RipgrepFlagParsingTests
     [DataRow("--invert-match --no-invert-match", "InvertMatch", "False")]
     [DataRow("-x", "LineRegexp", "True")]
     [DataRow("--line-regexp", "LineRegexp", "True")]
+    [DataRow("-x -w", "LineRegexp", "False")]
     [DataRow("--x", "LineRegexp", "True")]
     [DataRow("--max-bytes 100", "MaxBytes", "100")]
     [DataRow("-m 3", "MaxCount", "3")]
@@ -83,6 +84,7 @@ public sealed class RipgrepFlagParsingTests
     [DataRow("--threads=2", "Threads", "2")]
     [DataRow("-w", "WordRegexp", "True")]
     [DataRow("--word-regexp", "WordRegexp", "True")]
+    [DataRow("-w -x", "WordRegexp", "False")]
     // Filter
     [DataRow("--binary", "Binary", "True")]
     [DataRow("--binary --no-binary", "Binary", "False")]

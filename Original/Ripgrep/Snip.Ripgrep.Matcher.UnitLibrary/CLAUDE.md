@@ -9,6 +9,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 rg's own error text. Default-engine patterns go through `Snip.RustRegex` (ADR-0031), and `CaptureGroups`
 makes .NET number their groups in the order they open, as rg does: .NET alone numbers unnamed groups first. Every expected match and error text in the tests is measured with rg 16.0.0.
 
+`LineTerminatorRewriter` gives `^`, `$`, `.` and, under `--crlf` line by line, every class ripgrep's view of what ends a line. The caller leaves a carriage return
+and line feed out of a line together (`LineText` in the searcher), or `^$` would match after the carriage return of every line. `AsciiRewriter` is for `--no-unicode`.
+
 `Pcre2/` reads -P patterns (ADR-0034): `Pcre2PatternReader` to nodes, `Pcre2Checks` in PCRE2's order, `Pcre2ExpressionWriter` to a new .NET
 expression. Never copy a part of the pattern into the expression: .NET reads much of PCRE2's syntax as something else without an error. What
 .NET cannot match as PCRE2 does is refused with `Pcre2Fault.Unsupported`, never approximated. PCRE2's source was not read: measure rg.

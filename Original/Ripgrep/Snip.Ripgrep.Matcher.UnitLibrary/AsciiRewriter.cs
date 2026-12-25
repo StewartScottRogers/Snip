@@ -5,13 +5,11 @@ using System.Text.RegularExpressions;
 namespace Snip.Ripgrep.Matcher;
 
 /// <summary>
-/// Rewrites a .NET expression so its anchors, <c>.</c> and Perl classes behave as ripgrep's do:
-/// <c>^</c> and <c>$</c> at a <c>--crlf</c> line terminator, or under <c>--null-data</c> at the ends of the record, <c>.</c> short of a
-/// carriage return under <c>--crlf</c>, and <c>\w</c>, <c>\d</c>, <c>\s</c> and <c>\b</c> ASCII only
-/// under <c>--no-unicode</c>, inside a character class (<c>[\W]</c>) too; under <c>--no-unicode</c> a non-ASCII
-/// character outside a class is matched with its case kept, since ripgrep then folds case for ASCII letters only.
+/// Rewrites a .NET expression for <c>--no-unicode</c>: <c>\w</c>, <c>\d</c>, <c>\s</c> and <c>\b</c> are ASCII only, inside a character class
+/// (<c>[\W]</c>) too, and a non-ASCII character outside a class is matched with its case kept, since ripgrep then folds case for ASCII
+/// letters only.
 /// </summary>
-internal sealed class ExpressionRewriter
+internal static class AsciiRewriter
 {
     /// <summary>
     /// The two non-ASCII case partners of ASCII letters, the long s and the Kelvin sign, matched exactly: under
@@ -57,30 +55,9 @@ internal sealed class ExpressionRewriter
     /// <summary>A character written as its code: <c>\u</c> and four digits, or <c>\x</c> and two.</summary>
     private static readonly Regex CodePoint = new(@"\G\\(?:u(?<digits>[0-9A-Fa-f]{4})|x(?<digits>[0-9A-Fa-f]{2}))", RegexOptions.CultureInvariant);
 
-    private readonly string lineStart;
-    private readonly string lineEnd;
-    private readonly string dot;
-    private readonly bool ascii;
-
-    /// <summary>Creates a rewriter for one set of options.</summary>
-    /// <param name="terminator">The line terminator <c>^</c> and <c>$</c> see.</param>
-    /// <param name="dotAll">Whether <c>.</c> matches a line terminator too.</param>
-    /// <param name="ascii">Whether Perl classes and <c>\b</c> are ASCII only (<c>--no-unicode</c>).</param>
-    public ExpressionRewriter(LineTerminator terminator, bool dotAll, bool ascii)
-    {
-        (lineStart, lineEnd) = terminator switch
-        {
-            // In a group, since a repetition may follow.
-            LineTerminator.CarriageReturnLineFeed => ("(?:(?<=\\A|[\\r\\n])(?!(?<=\\r)\\n))", "(?:(?=\\z|[\\r\\n])(?!(?<=\\r)\\n))"),
-            LineTerminator.Nul => ("\\A", "\\z"),
-            _ => ("^", "$"),
-        };
-        dot = terminator == LineTerminator.CarriageReturnLineFeed && !dotAll ? "[^\\r\\n]" : ".";
-        this.ascii = ascii;
-    }
-
-    /// <summary>The expression rewritten.</summary>
-    public string Rewrite(string expression)
+    /// <summary>Rewrites an expression.</summary>
+    /// <param name="expression">A valid .NET expression.</param>
+    public static string Rewrite(string expression)
     {
         StringBuilder output = new();
         int index = 0;
@@ -94,7 +71,7 @@ internal sealed class ExpressionRewriter
         return output.ToString();
     }
 
-    private int RewriteOutsideClass(string expression, int index, StringBuilder output)
+    private static int RewriteOutsideClass(string expression, int index, StringBuilder output)
     {
         Match syntax = Syntax.Match(expression, index);
         if (syntax.Success)
@@ -111,24 +88,19 @@ internal sealed class ExpressionRewriter
         }
 
         string token = ReadToken(expression, index);
-        string atom = token.Length == 2 ? Replace(token, AsciiOutsideClass) : RewriteCharacter(token[0]);
+        string atom = token.Length == 2 ? Replace(token, AsciiOutsideClass) : token;
         output.Append(KeepCase(atom, token.Length == 2 && char.IsAscii(token[1]) ? '\\' : token[^1]));
         return index + token.Length;
     }
 
     /// <summary>
-    /// Under <c>--no-unicode</c>, a non-ASCII character (or its escape) wrapped so <c>-i</c> does not fold it, and an
+    /// A non-ASCII character (or its escape) wrapped so <c>-i</c> does not fold it, and an
     /// ASCII <c>k</c> or <c>s</c> held to ASCII input, since <c>-i</c> would fold in the Kelvin sign or the long s.
     /// </summary>
     /// <param name="atom">The atom as written.</param>
     /// <param name="character">The character it matches; a backslash for an escape that names no one letter.</param>
-    private string KeepCase(string atom, char character)
+    private static string KeepCase(string atom, char character)
     {
-        if (!ascii)
-        {
-            return atom;
-        }
-
         if (!char.IsAscii(character))
         {
             return "(?-i:" + atom + ")";
@@ -137,16 +109,8 @@ internal sealed class ExpressionRewriter
         return "kKsS".Contains(character, StringComparison.Ordinal) ? $"(?:(?!{AsciiLetterPartners}){atom})" : atom;
     }
 
-    private string RewriteCharacter(char character) => character switch
-    {
-        '^' => lineStart,
-        '$' => lineEnd,
-        '.' => dot,
-        _ => character.ToString(),
-    };
-
     /// <summary>Copies the character class at <paramref name="open"/>, rewriting its Perl classes; returns the index after it.</summary>
-    private int CopyClass(string expression, int open, StringBuilder output)
+    private static int CopyClass(string expression, int open, StringBuilder output)
     {
         int index = ClassBodyStart(expression, open);
         output.Append(expression, open, index - open);
@@ -169,8 +133,8 @@ internal sealed class ExpressionRewriter
         return index + (CharAt(expression, index) == ']' ? 1 : 0);
     }
 
-    private string Replace(string token, Dictionary<string, string> asciiForms) =>
-        ascii && asciiForms.TryGetValue(token, out string? replacement) ? replacement : token;
+    private static string Replace(string token, Dictionary<string, string> asciiForms) =>
+        asciiForms.TryGetValue(token, out string? replacement) ? replacement : token;
 
     /// <summary>The escape at <paramref name="index"/> (a backslash and the character after it), or the one character there.</summary>
     private static string ReadToken(string expression, int index) =>

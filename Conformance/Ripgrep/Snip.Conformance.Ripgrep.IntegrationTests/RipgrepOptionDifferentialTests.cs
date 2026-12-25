@@ -18,6 +18,8 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("-S", "alpha", "data")]
     [DataRow("-w", "alpha", "data")]
     [DataRow("-x", "gamma three", "data")]
+    [DataRow("-x", "-w", "gamma", "data")]
+    [DataRow("-w", "-x", "gamma three", "data")]
     [DataRow("-v", "alpha", "data")]
     [DataRow("-P", "alpha(?! one)", "data")]
     [DataRow("--engine=auto", "(?=l)last", "data")]
@@ -38,6 +40,7 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("-E", "utf-16", "alpha", "utf16.txt")]
     [DataRow("alpha", "utf16.txt")]
     [DataRow("--crlf", "alpha$", "data")]
+    [DataRow("--crlf", "alpha\\s*$", "data")]
     [DataRow("alpha$", "data")]
     [DataRow("--in", "paths.txt", "alpha")]
     [DataRow("alpha", "late.bin")]
@@ -191,6 +194,7 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("-f", "empty.txt", "data")]
     [DataRow("-F", "a.b", "data")]
     [DataRow("-S", "Alpha", "data")]
+    [DataRow("--crlf", "\\s$", "data/crlf.txt")]
     public async Task Search_FindsNothing_MatchesRg(params string[] arguments) =>
         await RipgrepComparer.AssertMatchesAsync(TestContext, 1, arguments);
 

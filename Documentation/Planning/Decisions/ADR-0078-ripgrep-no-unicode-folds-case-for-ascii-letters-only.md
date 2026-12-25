@@ -13,7 +13,7 @@ the long s (U+017F) into `s` and the Kelvin sign (U+212A) into `k`.
 
 ## Decision
 
-`ExpressionRewriter` keeps `RegexOptions.IgnoreCase` and, under `--no-unicode`, rewrites the expression:
+`AsciiRewriter` keeps `RegexOptions.IgnoreCase` and, under `--no-unicode`, rewrites the expression:
 
 - a non-ASCII character outside a class (or its escape) is wrapped in `(?-i:...)`, so it matches with its case kept;
 - an ASCII `k` or `s` outside a class is guarded by `(?!(?-i:[\u017F\u212A]))`, and `\w` and `\W` outside a

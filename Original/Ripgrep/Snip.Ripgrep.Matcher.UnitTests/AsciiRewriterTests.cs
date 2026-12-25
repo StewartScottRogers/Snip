@@ -1,7 +1,7 @@
 namespace Snip.Ripgrep.Matcher;
 
 [TestClass]
-public sealed class ExpressionRewriterTests
+public sealed class AsciiRewriterTests
 {
     [TestMethod]
     [DataRow("[\\w]", "[a-zA-Z0-9_]")]
@@ -17,11 +17,9 @@ public sealed class ExpressionRewriterTests
     [DataRow("\\B", "(?:(?<=[a-zA-Z0-9_])(?=[a-zA-Z0-9_])|(?<![a-zA-Z0-9_])(?![a-zA-Z0-9_]))")]
     [DataRow("\\D\\s\\S\\w\\W", "[^0-9][\\t\\n\\v\\f\\r ][^\\t\\n\\v\\f\\r ](?:(?!(?-i:[\\u017F\\u212A]))[a-zA-Z0-9_])(?:(?-i:[\\u017F\\u212A])|[^a-zA-Z0-9_])")]
     [DataRow("[\\d\\s]", "[0-9\\t\\n\\v\\f\\r ]")]
-    public void Rewrite_Ascii_SpellsOutPerlClassesAsAscii(string expression, string expected)
+    public void Rewrite_PerlClass_SpellsOutPerlClassesAsAscii(string expression, string expected)
     {
-        ExpressionRewriter rewriter = new(LineTerminator.LineFeed, dotAll: false, ascii: true);
-
-        string rewritten = rewriter.Rewrite(expression);
+        string rewritten = AsciiRewriter.Rewrite(expression);
 
         Assert.AreEqual(expected, rewritten);
     }
@@ -31,9 +29,7 @@ public sealed class ExpressionRewriterTests
     [DataRow("\\bé", "aé", "1:é")]
     public void Rewrite_AsciiWordBoundary_SeesOnlyAsciiWordCharacters(string expression, string text, string expected)
     {
-        ExpressionRewriter rewriter = new(LineTerminator.LineFeed, dotAll: false, ascii: true);
-
-        System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(text, rewriter.Rewrite(expression));
+        System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(text, AsciiRewriter.Rewrite(expression));
 
         Assert.AreEqual(expected, match.Success ? $"{match.Index}:{match.Value}" : string.Empty);
     }
@@ -48,7 +44,7 @@ public sealed class ExpressionRewriterTests
     [DataRow("\\cK")]
     [DataRow("(?=a)(?<!b)(?>c)")]
     public void Rewrite_AsciiLettersThatAreNoLiterals_AreKept(string expression) =>
-        Assert.AreEqual(expression, new ExpressionRewriter(LineTerminator.LineFeed, dotAll: false, ascii: true).Rewrite(expression));
+        Assert.AreEqual(expression, AsciiRewriter.Rewrite(expression));
 
     [TestMethod]
     [DataRow("\\u006B", "(?:(?!(?-i:[\\u017F\\u212A]))\\u006B)")]
@@ -56,15 +52,5 @@ public sealed class ExpressionRewriterTests
     [DataRow("\\u00E9", "(?-i:\\u00E9)")]
     [DataRow("\\u0061", "\\u0061")]
     public void Rewrite_AsciiCodePointEscape_IsHeldAsItsCharacterIs(string expression, string expected) =>
-        Assert.AreEqual(expected, new ExpressionRewriter(LineTerminator.LineFeed, dotAll: false, ascii: true).Rewrite(expression));
-
-    [TestMethod]
-    public void Rewrite_UnicodeLineFeed_LeavesExpressionAlone()
-    {
-        ExpressionRewriter rewriter = new(LineTerminator.LineFeed, dotAll: false, ascii: false);
-
-        string rewritten = rewriter.Rewrite("^\\w.[\\w^$.]$");
-
-        Assert.AreEqual("^\\w.[\\w^$.]$", rewritten);
-    }
+        Assert.AreEqual(expected, AsciiRewriter.Rewrite(expression));
 }

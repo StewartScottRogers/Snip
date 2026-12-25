@@ -45,6 +45,11 @@ public sealed class RipgrepMatcher
     /// </summary>
     public bool TestsLinesOneByOne { get; }
 
+    /// <summary>
+    /// Whether a match may hold the carriage return before a line feed although <c>--crlf</c> makes it a part of what ends a line: under <c>-U</c>, as in <c>[\r]</c>.
+    /// </summary>
+    public bool MayMatchCarriageReturn { get; private init; }
+
     /// <summary>Builds the matcher for <paramref name="options"/>.</summary>
     /// <exception cref="RipgrepPatternException">ripgrep refuses the patterns; its error text is on the exception.</exception>
     /// <exception cref="NotSupportedException">A pattern uses a character class construct not yet translated.</exception>
@@ -57,28 +62,11 @@ public sealed class RipgrepMatcher
         }
 
         string joined = Join(options);
-        if (options.Pcre2)
-        {
-            // ripgrep does not look into these patterns, and so cannot tell whether a match may cross lines.
-            return new RipgrepMatcher(new Pcre2Expressions(joined, options).For, options.InvertMatch, options.Multiline, testsLinesOneByOne: true);
-        }
 
-        bool dotAll = options.Multiline && options.MultilineDotAll;
-        string wrapped = Wrap(CaptureGroups.NumberInOpeningOrder(TranslateRust(joined, options)), options);
-        IReadOnlyCollection<PatternAtom> atoms = PatternAtomReader.Read(wrapped, dotAll);
-        LineTerminator anchored = AnchoredTerminator(options);
-        (string rewritten, RegexOptions regexOptions) = FoldCase(
-            new ExpressionRewriter(anchored, dotAll, options.NoUnicode).Rewrite(wrapped), RegexOptionsFor(options, anchored, dotAll), options);
-        CompiledPattern compiled = new(rewritten, regexOptions, options);
-
-        // For text with bytes that are not UTF-8, which few files hold.
-        Lazy<CompiledPattern> compiledForInvalid = new(() =>
-            MatchesBytes(options) ? compiled : new CompiledPattern(InvalidTextRewriter.Rewrite(rewritten, dotAll), regexOptions, options));
-        return new RipgrepMatcher(
-            text => text.HasInvalidBytes ? compiledForInvalid.Value : compiled,
-            options.InvertMatch,
-            options.Multiline && NamedTerminator.MayMatch(atoms, options.LineTerminator),
-            atoms.Any(atom => atom.IsWholeTextAnchor));
+        // ripgrep does not look into PCRE2's patterns, and so cannot tell whether a match may cross lines.
+        return options.Pcre2
+            ? new RipgrepMatcher(new Pcre2Expressions(joined, options).For, options.InvertMatch, options.Multiline, testsLinesOneByOne: true)
+            : BuildForRust(joined, options);
     }
 
     /// <summary>Every match in <paramref name="text"/>, leftmost first; none when there are no patterns.</summary>
@@ -109,6 +97,35 @@ public sealed class RipgrepMatcher
     /// <summary>Whether ripgrep prints <paramref name="line"/>: it matches, or under <c>-v</c> it does not.</summary>
     /// <param name="line">A line without its terminator.</param>
     public bool SelectsLine(SearchedText line) => (patternFor?.Invoke(line).IsMatch(line.Characters) ?? false) != InvertsMatch;
+
+    /// <summary>Builds the matcher for patterns in the regex crate's syntax.</summary>
+    /// <param name="joined">The patterns joined as one.</param>
+    /// <param name="options">The search options.</param>
+    private static RipgrepMatcher BuildForRust(string joined, MatcherOptions options)
+    {
+        bool dotAll = options.Multiline && options.MultilineDotAll;
+        string wrapped = Wrap(CaptureGroups.NumberInOpeningOrder(TranslateRust(joined, options)), options);
+        IReadOnlyCollection<PatternAtom> atoms = PatternAtomReader.Read(wrapped, dotAll);
+        LineTerminator anchored = AnchoredTerminator(options);
+        string ending = new LineTerminatorRewriter(anchored, dotAll, options.Multiline).Rewrite(wrapped);
+        (string rewritten, RegexOptions regexOptions) = FoldCase(
+            options.NoUnicode ? AsciiRewriter.Rewrite(ending) : ending, RegexOptionsFor(options, anchored, dotAll), options);
+        CompiledPattern compiled = new(rewritten, regexOptions, options);
+
+        // For text with bytes that are not UTF-8, which few files hold.
+        Lazy<CompiledPattern> compiledForInvalid = new(() =>
+            MatchesBytes(options) ? compiled : new CompiledPattern(InvalidTextRewriter.Rewrite(rewritten, dotAll), regexOptions, options));
+        return new RipgrepMatcher(
+            text => text.HasInvalidBytes ? compiledForInvalid.Value : compiled,
+            options.InvertMatch,
+            options.Multiline && NamedTerminator.MayMatch(atoms, options.LineTerminator),
+            atoms.Any(atom => atom.IsWholeTextAnchor))
+        {
+            MayMatchCarriageReturn = SeesCarriageReturns(options),
+        };
+    }
+
+    private static bool SeesCarriageReturns(MatcherOptions options) => options.Multiline && options.LineTerminator == LineTerminator.CarriageReturnLineFeed;
 
     private static bool MatchesBytes(MatcherOptions options) =>
         options.NoUnicode || (!options.FixedStrings && options.Patterns.Any(ByteFlag.IsMatch));

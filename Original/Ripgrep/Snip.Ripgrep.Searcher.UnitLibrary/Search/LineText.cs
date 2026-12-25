@@ -5,12 +5,33 @@ namespace Snip.Ripgrep.Searcher.Search;
 /// <summary>What the matcher sees of a line.</summary>
 internal static class LineText
 {
-    /// <summary>The line's text without its terminator.</summary>
+    /// <summary>The line's text without what ends it.</summary>
     /// <param name="line">The line.</param>
-    /// <param name="terminator">The byte that ends a line.</param>
-    internal static SearchedText Of(ReadLine line, byte terminator)
+    /// <param name="matcher">What looks at the text.</param>
+    /// <param name="terminator">What ends a line. Under <c>--crlf</c> that is mostly a carriage return and line feed together.</param>
+    /// <param name="testsOneByOne">
+    /// Whether ripgrep tests this line by itself. Under <c>--crlf</c> it then leaves a line feed without a carriage return in the text.
+    /// </param>
+    internal static SearchedText Of(ReadLine line, RipgrepMatcher matcher, LineTerminator terminator, bool testsOneByOne)
     {
-        int length = line.Bytes[^1] == terminator ? line.Bytes.Length - 1 : line.Bytes.Length;
-        return SearchedText.Decode(line.Bytes.AsSpan(0, length));
+        ReadOnlySpan<byte> bytes = line.Bytes;
+        int endingLength = terminator == LineTerminator.CarriageReturnLineFeed
+            ? CrlfEndingLength(bytes, matcher, testsOneByOne)
+            : (bytes[^1] == LastByteOf(terminator) ? 1 : 0);
+        return SearchedText.Decode(bytes[..^endingLength]);
     }
+
+    private static int CrlfEndingLength(ReadOnlySpan<byte> bytes, RipgrepMatcher matcher, bool testsOneByOne)
+    {
+        if (bytes.EndsWith("\r\n"u8))
+        {
+            return testsOneByOne || !matcher.MayMatchCarriageReturn ? 2 : 1;
+        }
+
+        return !testsOneByOne && bytes[^1] == (byte)'\n' ? 1 : 0;
+    }
+
+    /// <summary>The byte that ends a line.</summary>
+    /// <param name="terminator">What ends a line.</param>
+    internal static byte LastByteOf(LineTerminator terminator) => terminator == LineTerminator.Nul ? (byte)0 : (byte)'\n';
 }

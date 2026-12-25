@@ -7,7 +7,7 @@ namespace Snip.Ripgrep.Searcher.Search;
 /// <param name="options">The search options.</param>
 public sealed class LineSearcher(RipgrepMatcher matcher, SearcherOptions options)
 {
-    private byte Terminator => options.LineTerminator == LineTerminator.Nul ? (byte)0 : (byte)'\n';
+    private byte Terminator => LineText.LastByteOf(options.LineTerminator);
 
     /// <summary>Searches <paramref name="input"/>, as <see cref="Search(Stream, SearchProgress)"/> does, without telling how far it got.</summary>
     /// <param name="input">The file or stream; it is left open.</param>
@@ -49,7 +49,7 @@ public sealed class LineSearcher(RipgrepMatcher matcher, SearcherOptions options
         bool isMapped = options.DetectBinaryInFirstBufferOnly;
         using Stream searched = SearchInput.Open(input, options, isMapped ? null : Terminator);
         long? mappedLength = isMapped ? Math.Min(input.Length, options.MaxBytes ?? long.MaxValue) : null;
-        LineByLineSearch search = new(matcher, options, Terminator, searched, mappedLength);
+        LineByLineSearch search = new(matcher, options, searched, mappedLength);
         progress.Locate = search.Locate;
         foreach (SearchEvent found in search.Search())
         {
