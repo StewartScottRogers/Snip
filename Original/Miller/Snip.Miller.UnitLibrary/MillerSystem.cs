@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Snip.Cancellation;
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
+using Snip.ProgramStart;
 using Snip.StandardStreams;
 
 namespace Snip.Miller;

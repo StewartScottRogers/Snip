@@ -50,7 +50,8 @@ internal sealed class GduTestMachine
 
     public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
 
-    public Func<string, bool, JsonImportOutcome> ReadAnalysisFile { get; set; } = (path, _) => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory") { IsOpened = false };
+    public Func<string, bool, JsonAnalysisInput> OpenAnalysisFile { get; set; } =
+        (path, _) => new JsonAnalysisInput(false, () => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory"));
 
     /// <summary>Reads the arguments again by their bytes; by default they stay as they are.</summary>
     public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = arguments => arguments;
@@ -64,7 +65,7 @@ internal sealed class GduTestMachine
         TimeZoneInfo.Utc,
         _ => OutputIsTerminal,
         4,
-        ReadAnalysisFile,
+        OpenAnalysisFile,
         path => new GduOutputFile(path, Disk.IsWindows, new SystemScanFileSystem()),
         name => Variables.GetValueOrDefault(name),
         Terminal.Machine)

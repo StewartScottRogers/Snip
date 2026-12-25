@@ -1,13 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 
-namespace Snip.Miller;
+namespace Snip.ProgramStart;
 
 /// <summary>
 /// The command line this process was started with, as one text with its quotes. <see cref="Environment.CommandLine"/> puts it together again from
 /// the arguments, so the quotes are not the ones that were typed.
 /// </summary>
-internal static class WindowsCommandLine
+public static class WindowsCommandLine
 {
     /// <summary>Reads the command line of this process.</summary>
     /// <returns>The text, the program included; without one outside Windows, where a process has none.</returns>
@@ -21,6 +21,7 @@ internal static class WindowsCommandLine
     /// <returns>The text from the first of these arguments on; the whole command line when it has fewer.</returns>
     public static string LastArguments(string commandLine, int count)
     {
+        ArgumentNullException.ThrowIfNull(commandLine);
         List<int> starts = [];
         int position = 0;
         while (position < commandLine.Length)

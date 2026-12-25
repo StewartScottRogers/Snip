@@ -16,6 +16,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `SearchPath` splits `PATH`; `ProgramFileSystem` is the seam: which system, its variables, its directories and what a path is. Every rule is tested for both systems everywhere.
 - `GoProgramSearch` is Go's `exec.LookPath` (fzf, gdu). fd's search is Rust's and lives in `Snip.Fd.Exec`; bat's is grep-cli's and lives in
   `Snip.Bat`. A program snip itself needs (`stty`, `tput`) comes from `ProgramFileSystem.FindInFullPathDirectories`.
+- `WindowsCommandLine` reads the command line of the process with its quotes, for the ports that expand wildcards (mlr, bat; ADR-0399, ADR-0433). Only the snip
+  executable's arguments come from it: ask first whether the run writes to the process's own output.
 - `RustBatchFileCommandLine` is how Rust's standard library starts a `.bat` or `.cmd` file (fd, bat). Go escapes nothing for `cmd.exe`.
 
 ## Licence

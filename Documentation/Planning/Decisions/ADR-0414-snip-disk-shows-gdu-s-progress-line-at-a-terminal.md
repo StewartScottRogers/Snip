@@ -27,8 +27,9 @@ options, but for `-o` neither `--no-prefix` nor `-k`.
   scan only counts, in `ScanTally`, and never waits for the terminal.
 - Each line goes out in one write, and the writing has ended before the line is blanked. A scan that fails or is cancelled blanks a line
   it has shown, and writes nothing if it has shown none.
-- The lines for reading and writing appear after 100 ms, or when the work is over if that is sooner, so that a file that cannot be
-  opened shows none. The bytes are gdu's.
+- The lines for reading and writing appear after 100 ms, or when the work is over if that is sooner. The bytes are gdu's.
+- As in gdu, the roots are looked at and the `-f` file is opened before any work a line covers, so an error about them never follows a
+  line, however slow the computer is (BL-957).
 - **`-o -` shows no line.** At a terminal gdu writes `Writing output file...` into the export's first line, which is of no use to
   anybody. snip prints there what a pipe gets.
 - Only the process's own standard output can be the terminal, so a pipe, a file, the .NET API and the MCP server get none of it.

@@ -240,14 +240,15 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return options.ReadFromStorage ? terminalUi.BrowseStored(database!.Load(roots[0])) : terminalUi.Scan(paths, roots);
         }
 
-        Func<ScanOutcome> analysis = AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation));
-        return options.OutputFile.Length > 0 ? Export(options, attributes, analysis, roots[0], database) : List(options, filters, analysis, roots);
+        return options.OutputFile.Length > 0
+            ? Export(options, attributes, AnalysisOf(options, database, roots[0], () => ScanAsDirectories(options, filters.All, roots, [], invocation.Cancellation)), roots[0], database)
+            : List(options, filters, AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation)), roots);
     }
 
     // The scans of the terminal UI. A database holds one root (gdu's checkMultiPathSupport), and so does an export.
     private Func<IReadOnlyList<string>, ScanTreeLoad> NewScansOf(
         GduOptions options, GduScanFilters filters, ScanDatabase? database, Func<IReadOnlyList<string>> findLeftOutMountPoints) => scanned => new ScanTreeLoad(
-        filter => ScanForTerminalUi(options, filter, scanned, findLeftOutMountPoints()),
+        filter => ScanAsDirectories(options, filter, scanned, findLeftOutMountPoints(), CancellationToken.None),
         filters.All,
         scanned,
         database is null ? null : (scan, isStopped) => database.StoreScan(scanned[0], scan, isStopped));
@@ -300,7 +301,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private int Import(GduOptions options, GduTuiRun? terminalUi)
     {
-        JsonImportOutcome imported = progress is null ? ReadExport(options.InputFile) : progress.ReadExport(() => ReadExport(options.InputFile));
+        JsonAnalysisInput input = OpenExport(options.InputFile);
+        JsonImportOutcome imported = progress is not null && input.IsOpened ? progress.ReadExport(input.Read) : input.Read();
         if (terminalUi is not null)
         {
             return terminalUi.Browse(imported);
@@ -309,8 +311,9 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return imported.Root is null ? GduExit.Failure(environment, invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
     }
 
-    private JsonImportOutcome ReadExport(string inputFile) =>
-        inputFile == "-" ? JsonAnalysisReader.Read(invocation.Input.ReadToEnd(), Windows) : environment.ReadAnalysisFile(inputFile, Windows);
+    private JsonAnalysisInput OpenExport(string inputFile) => inputFile == "-"
+        ? new JsonAnalysisInput(true, () => JsonAnalysisReader.Read(invocation.Input.ReadToEnd(), Windows))
+        : environment.OpenAnalysisFile(inputFile, Windows);
 
     private int Export(GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root, ScanDatabase? database)
     {
@@ -335,16 +338,15 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private int ExportThrough(Func<string, IReadOnlyList<string>?> write, GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
     {
         log.AnalysisStarts([root]);
-        string fileRefusal = $"scanning dir: exporting a file is not supported: {root}";
-        if (ScansPipeSocketOrDevice(options, root))
+        if ((ErrorBeforeScan(options, [root]) ?? FileRefusal(options, root)) is string refusal)
         {
-            return GduExit.Failure(environment, invocation, fileRefusal);
+            return GduExit.Failure(environment, invocation, refusal);
         }
 
         ScanOutcome outcome = progress is null || options.ReadFromStorage ? analysis() : progress.ScanForExport(analysis);
         if (outcome.Root is not DiskDirectory directory)
         {
-            return GduExit.Failure(environment, invocation, outcome.Error ?? fileRefusal);
+            return GduExit.Failure(environment, invocation, outcome.Error!);
         }
 
         return WriteShowingProgress(() => write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock)));
@@ -353,9 +355,15 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private int WriteShowingProgress(Func<IReadOnlyList<string>?> write) =>
         (progress is null ? write() : progress.WriteExport(write)) is { } error ? GduExit.Failure(environment, invocation, error) : GduExit.Success;
 
-    // A scan takes it for a directory that cannot be read, and such a directory is exported.
-    private bool ScansPipeSocketOrDevice(GduOptions options, string root) =>
-        !options.ReadFromStorage && ScanRoots.FollowedEntry(root, environment.ScanFiles) is { IsPipeSocketOrDevice: true };
+    // gdu looks at the roots before it scans, and so before it shows any progress. What a database holds need not be there any more.
+    private string? ErrorBeforeScan(GduOptions options, IReadOnlyList<string> roots) =>
+        options.ReadFromStorage ? null : ScanRoots.Resolve(roots, environment.ScanFiles).Error;
+
+    // Also a pipe, a socket or a device, which a scan takes for a directory that cannot be read.
+    private string? FileRefusal(GduOptions options, string root) =>
+        !options.ReadFromStorage && ScanRoots.FollowedEntry(root, environment.ScanFiles) is { IsPipeSocketOrDevice: true } or { Kind: not ScanEntryKind.Directory }
+            ? $"scanning dir: exporting a file is not supported: {root}"
+            : null;
 
     private static IReadOnlyList<string>? WriteExport(GduOutputFile file, string export, GduOptions options, ScanDatabase? database)
     {
@@ -366,6 +374,10 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private int List(GduOptions options, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
     {
         log.AnalysisStarts(roots);
+        if (ErrorBeforeScan(options, roots) is string error)
+        {
+            return GduExit.Failure(environment, invocation, error);
+        }
 
         // gdu measures a file given as the only root itself, and prints nothing when the time filter leaves it out.
         if (!options.ReadFromStorage && IsFileRootLeftOut(filters, roots))
@@ -394,17 +406,18 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private ScanEntry? OnlyFileRoot(List<string> roots) =>
         roots.Count == 1 && ScanRoots.FollowedEntry(roots[0], environment.ScanFiles) is { Kind: not ScanEntryKind.Directory } file ? file : null;
 
-    // gdu takes a quicker scan, which opens no archive, for a listing of nothing but the root's children or its total, but never for its terminal UI.
+    // For a listing. gdu takes a quicker scan, which opens no archive, for one of nothing but the root's children or its total, but never for an export or its terminal UI.
     private static bool BrowsesArchives(GduOptions options) =>
-        options.ArchiveBrowsing && (options.OutputFile.Length > 0 || options.Db.Length > 0 || options.Sequential || options.Top != 0 || options.Depth != 0);
+        options.ArchiveBrowsing && (options.Db.Length > 0 || options.Sequential || options.Top != 0 || options.Depth != 0);
 
     // ISnipCommand.Run is synchronous; a scan awaits only its own work, so waiting for it here cannot deadlock.
     private ScanOutcome Scan(GduOptions options, IScanFilter filter, IReadOnlyList<string> paths, CancellationToken cancellationToken) =>
         NewScanner(options, filter, BrowsesArchives(options), []).ScanAsync(paths, cancellationToken).GetAwaiter().GetResult();
 
-    // The UI has checked its roots by then, and what it scans again may be gone.
-    private ScanOutcome ScanForTerminalUi(GduOptions options, IScanFilter filter, IReadOnlyList<string> fullPaths, IReadOnlyList<string> leftOutMountPoints) =>
-        NewScanner(options, filter, options.ArchiveBrowsing, leftOutMountPoints).ScanAsDirectoriesAsync(fullPaths, CancellationToken.None).GetAwaiter().GetResult();
+    // For the terminal UI and an export, whose roots are checked by then. What the UI scans again may be gone.
+    private ScanOutcome ScanAsDirectories(
+        GduOptions options, IScanFilter filter, IReadOnlyList<string> fullPaths, IReadOnlyList<string> leftOutMountPoints, CancellationToken cancellationToken) =>
+        NewScanner(options, filter, options.ArchiveBrowsing, leftOutMountPoints).ScanAsDirectoriesAsync(fullPaths, cancellationToken).GetAwaiter().GetResult();
 
     private DirectoryScanner NewScanner(GduOptions options, IScanFilter filter, bool browsesArchives, IReadOnlyList<string> leftOutMountPoints)
     {

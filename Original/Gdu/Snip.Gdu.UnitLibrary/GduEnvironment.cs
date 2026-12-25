@@ -17,7 +17,7 @@ namespace Snip.Gdu;
 /// <param name="TimeZone">The local time zone a <c>YYYY-MM-DD</c> filter day is read in.</param>
 /// <param name="OutputIsTerminal">Whether a run's standard output is an interactive terminal.</param>
 /// <param name="ProcessorCount">The machine's processor count.</param>
-/// <param name="ReadAnalysisFile">Reads a JSON export from a path (<c>-f</c>), given whether the machine is Windows.</param>
+/// <param name="OpenAnalysisFile">Opens a JSON export at a path (<c>-f</c>), given whether the machine is Windows.</param>
 /// <param name="NewOutputFile">Gives the <c>-o</c> file on disk at a path as given.</param>
 /// <param name="ReadVariable">Reads an environment variable (<c>BLOCK_SIZE</c>, <c>BLOCKSIZE</c>, <c>NO_COLOR</c>, <c>TERM</c>), null when it is not set.</param>
 /// <param name="Terminal">What the terminal UI needs of the machine.</param>
@@ -28,7 +28,7 @@ internal sealed record GduEnvironment(
     TimeZoneInfo TimeZone,
     Func<SnipInvocation, bool> OutputIsTerminal,
     int ProcessorCount,
-    Func<string, bool, JsonImportOutcome> ReadAnalysisFile,
+    Func<string, bool, JsonAnalysisInput> OpenAnalysisFile,
     Func<string, GduOutputFile> NewOutputFile,
     Func<string, string?> ReadVariable,
     TuiMachine Terminal)
@@ -65,7 +65,7 @@ internal sealed record GduEnvironment(
             TimeZoneInfo.Local,
             invocation => IsTerminal(invocation.Output, Console.Out, Console.IsOutputRedirected),
             Environment.ProcessorCount,
-            JsonAnalysisFile.Read,
+            JsonAnalysisFile.Open,
             path => new GduOutputFile(path, windows, disk),
             readVariable,
             TuiMachine.ForThisMachine());

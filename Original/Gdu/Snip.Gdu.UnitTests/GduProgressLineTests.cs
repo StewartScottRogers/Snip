@@ -224,7 +224,7 @@ public sealed class GduProgressLineTests
     public void Run_InputFileAtATerminal_SaysThatItIsRead()
     {
         string export = new GduTestMachine().Run("-o", "-", "t").Output;
-        _machine.ReadAnalysisFile = (_, windows) => JsonAnalysisReader.Read(export, windows);
+        _machine.OpenAnalysisFile = (_, windows) => new JsonAnalysisInput(true, () => JsonAnalysisReader.Read(export, windows));
 
         Assert.AreEqual((0, Reading + ListingOfT, string.Empty), _machine.Run("-na", "-f", "in.json"));
         Assert.AreEqual((0, Reading + ListingOfT, string.Empty), _machine.RunWithInput(export, "-na", "-f", "-"));
@@ -243,17 +243,57 @@ public sealed class GduProgressLineTests
     public void Run_InputFileThatCannotBeOpened_WritesOnlyTheError() =>
         Assert.AreEqual((1, string.Empty, "Error: opening input file: open no.json: no such file or directory\n"), _machine.Run("-n", "-f", "no.json"));
 
+    /// <summary>gdu looks at the roots and opens the export before it shows any progress, so however long that takes no line comes before the error (BL-957).</summary>
+    [TestMethod]
+    [DataRow("scanning dir: exporting a file is not supported: /work/t/a/one.txt", "-o", "x.json", "t/a/one.txt")]
+    [DataRow("stat /work/nosuch: no such file or directory", "-o", "x.json", "nosuch")]
+    [DataRow("stat /work/nosuch: no such file or directory", "-n", "nosuch")]
+    [DataRow("stat /work/nosuch: no such file or directory", "-n", "t", "nosuch")]
+    [DataRow("opening input file: open e\\x1b.json: no such file or directory", "-n", "-f", "e\u001b.json")]
+    public void Run_ErrorBeforeTheWork_StartsNoProgressLine(string message, params string[] arguments)
+    {
+        using TemporaryDirectory directory = new();
+        _machine.ErrorIsTerminal = true;
+
+        (int exitCode, string output, string error) = _machine.Run([.. arguments.Select(argument => argument == "x.json" ? directory[argument] : argument)]);
+
+        Assert.AreEqual((1, string.Empty, $"Error: {message}\n"), (exitCode, output, error));
+        Assert.IsEmpty(_machine.Clock.TimerPeriods);
+    }
+
+    [TestMethod]
+    public void Run_WarningAfterALineWasShown_ShowsControlCharactersAsText()
+    {
+        string name = "/work/t/e\u001b[2J\n";
+        _machine.Disk.AddDirectory(name).MakeUnreadable(name, "permission denied");
+        using SemaphoreSlim shown = new(0);
+        List<string> written = [];
+        RecordingWriter output = new(text =>
+        {
+            written.Add(text);
+            shown.Release();
+        });
+        _machine.ErrorIsTerminal = true;
+        _machine.Disk.OnReadDirectory = path => TickAndWait(path == "/work/t/c" ? 1 : 0, shown);
+
+        Run(output, new RecordingWriter(written.Add), CancellationToken.None, "-ns", "--sequential", "t");
+
+        StringAssert.StartsWith(written[0], ScanBlank + "\r ⠇ Scanning...");
+        Assert.AreEqual(ScanBlank + "\r", written[1]);
+        Assert.AreEqual("gdu: cannot read directory '/work/t/e\\x1b[2J\\n': Permission denied\n", written[2]);
+    }
+
     [TestMethod]
     public void Run_LongerReading_WritesTheLineAtEachTick()
     {
         using SemaphoreSlim written = new(0);
         RecordingWriter output = new(_ => written.Release());
         string export = new GduTestMachine().Run("-o", "-", "t").Output;
-        _machine.ReadAnalysisFile = (_, windows) =>
+        _machine.OpenAnalysisFile = (_, windows) => new JsonAnalysisInput(true, () =>
         {
             TickAndWait(2, written);
             return JsonAnalysisReader.Read(export, windows);
-        };
+        });
 
         Run(output, TextWriter.Null, CancellationToken.None, "-ns", "-f", "in.json");
 
