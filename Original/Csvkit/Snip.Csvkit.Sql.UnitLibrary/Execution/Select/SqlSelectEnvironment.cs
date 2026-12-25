@@ -35,4 +35,13 @@ public sealed record SqlSelectEnvironment(ITableSource Tables, SqlFunctionRegist
     /// place of its tables' rows, which no condition leaves out, so that the names in its subqueries are looked up too.
     /// </summary>
     internal bool ChecksNamesOnly { get; init; }
+
+    /// <summary>What keeps the results of subqueries that read nothing outside themselves, or null when each runs every time.</summary>
+    internal SqlKeptSubqueries? Subqueries { get; init; }
+
+    /// <summary>What looks up the names in SELECTs, which are then planned and not run; else null.</summary>
+    internal SqlCorrelationCheck? Correlation { get; init; }
+
+    /// <summary>What notes the tables read; with none that can change, everything that is kept stays current.</summary>
+    internal SqlTableReads Reads { get; init; } = new(_ => null, () => 0);
 }

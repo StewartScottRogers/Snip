@@ -22,7 +22,7 @@ public sealed class SqlStatementExecutor
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(environment);
         Catalogue = catalogue;
-        Select = new SqlSelectExecutor(environment with { Tables = new SqlTablesAndViews(catalogue, environment) });
+        Select = new SqlSelectExecutor(SqlTablesAndViews.In(catalogue, environment));
     }
 
     /// <summary>The database the statements change.</summary>

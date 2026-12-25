@@ -82,7 +82,7 @@ internal sealed class SqlCorePlan
     // a HAVING or an aggregate ORDER BY term in any other core is an error (observed, sqlite3 3.50.4).
     private void Check(SqlExpression? limit, SqlExpression? offset)
     {
-        SqlReferenceCheck check = new(Sources.Executor.Environment.Functions);
+        SqlReferenceCheck check = Sources.Executor.NewReferenceCheck();
         SqlSelectFrame limits = NoSources.In(NoSources.Context with { ResolvesOnly = true });
         check.Check(limit, limits, aggregatesAllowed: false);
         check.Check(offset, limits, aggregatesAllowed: false);
@@ -91,6 +91,7 @@ internal sealed class SqlCorePlan
         RequireAggregateQueryForHaving(groups);
         SqlSelectFrame filters = ResolverIn(Filters);
         CheckFilters(check, filters);
+        CheckGroupByForCorrelation(check, filters);
         Ordering = SqlOrdering.Plan(OrderBy, Projection, filters, check);
         RequireAggregateQueryForAggregates(groups, check);
         Distinct = Core.IsDistinct ? new SqlDistinctRows([.. Projection.Columns.Select(ComparerOf)]) : null;
@@ -121,6 +122,15 @@ internal sealed class SqlCorePlan
         }
 
         check.Check(Core.Having, filters, aggregatesAllowed: true);
+    }
+
+    // Where the core is only planned, the grouping stage, which checks these names, does not run.
+    private void CheckGroupByForCorrelation(SqlReferenceCheck check, SqlSelectFrame filters)
+    {
+        foreach (SqlExpression term in Sources.Executor.Environment.Correlation is null ? [] : Core.GroupBy)
+        {
+            check.Check(term, filters, aggregatesAllowed: false);
+        }
     }
 
     private static SqlValueComparer ComparerOf(SqlSelectedColumn column) => new(column.FindCollation() ?? SqlCollations.Binary);

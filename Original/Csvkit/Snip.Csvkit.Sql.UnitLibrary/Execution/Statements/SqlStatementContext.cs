@@ -74,7 +74,7 @@ internal sealed class SqlStatementContext
     internal SqlStatementContext ForTrigger(string triggerSchema, SqlConflictResolution? conflict)
     {
         string? schema = triggerSchema == SqlCatalogue.TempSchema ? null : triggerSchema;
-        SqlSelectEnvironment environment = Select.Environment with { Tables = schema is null ? tables : new SqlTablesOfOneSchema(tables, schema), UnqualifiedSchema = schema };
+        SqlSelectEnvironment environment = InOneSchema(Select.Environment with { Tables = tables, Subqueries = null }, schema);
         return new SqlStatementContext(this, new SqlSelectExecutor(environment), conflict, null);
     }
 
@@ -130,6 +130,19 @@ internal sealed class SqlStatementContext
         ITableSource bound = binder.Bind(with, Select, null);
         return new SqlStatementContext(this, new SqlSelectExecutor(Select.Environment with { Tables = bound }), InheritedConflict, TriggerRow);
     }
+
+    /// <summary>
+    /// The same context for the expressions of an UPDATE or DO UPDATE that are evaluated between the rows it writes: its subqueries that read nothing outside
+    /// themselves run once (<see cref="SqlKeptSubqueries"/>).
+    /// </summary>
+    internal SqlStatementContext KeepingSubqueries()
+    {
+        SqlSelectEnvironment environment = SqlTablesAndViews.In(Catalogue, Select.Environment with { Subqueries = new SqlKeptSubqueries() });
+        return new SqlStatementContext(this, new SqlSelectExecutor(InOneSchema(environment, environment.UnqualifiedSchema)), InheritedConflict, TriggerRow);
+    }
+
+    private static SqlSelectEnvironment InOneSchema(SqlSelectEnvironment environment, string? schema) =>
+        environment with { Tables = schema is null ? environment.Tables : new SqlTablesOfOneSchema(environment.Tables, schema), UnqualifiedSchema = schema };
 
     private SqlQualifiedName InSchema(SqlQualifiedName name) =>
         name.Schema is null && Select.Environment.UnqualifiedSchema is string schema ? name with { Schema = schema } : name;
