@@ -1,5 +1,5 @@
 ---
-id: BL-961
+id: BL-962
 title: Find in snip json and snip find what a negated class and then a word boundary match
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-25
 completed:
 ---
-# BL-961 — Find in snip json and snip find what a negated class and then a word boundary match
+# BL-962 — Find in snip json and snip find what a negated class and then a word boundary match
 
 ## Goal
 

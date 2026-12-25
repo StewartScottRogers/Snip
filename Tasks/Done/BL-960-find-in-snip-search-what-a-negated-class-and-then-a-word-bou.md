@@ -38,7 +38,7 @@ class that holds nothing but word characters or nothing but others; this was not
   negated and leaves out only word characters (`[^a-z]`, `[^0-9]`, `[^\u00E8-\u00EA]`; ignoring case also `[^a]`), and before `\B` when it is `\W` or `\D`,
   also written `[^\w]` or `\P{Nd}`, or one character outside words, such as `-` (also `(?:-|)-`, which .NET reads as `-{1,2}`). `[^a-z ]`, `[^\W]`, `[\W_]`, `\S`, `.`, `\w`, `\d` and positive classes of several characters are right, as are `$` and look-aheads after them.
 - The classes are written as `[\s\S-[a-z]]` for the backtracking engine only (ADR-0441).
-- Other ports, not changed: `snip json` gives wrong results and `snip find` does with `\b{start}` and the like (BL-961). `snip data`, `csvgrep -r` and the
+- Other ports, not changed: `snip json` gives wrong results and `snip find` does with `\b{start}` and the like (BL-962). `snip data`, `csvgrep -r` and the
   syntaxes of `snip view` are not concerned.
 - Random patterns against rg, each with a repetition before a boundary: 15,000 on the last rules, 6,000 of them on the final code, 0 differ; the code before differs in 76 of 400.
 - Speed (17 MB, Release, alternating, 30 rounds, median CPU ms before BL-936 / before this task / now): `\w+\b` 2,781 / 2,773 / 2,672 and `\w+` 2,594 / 2,672 / 2,719,
@@ -49,4 +49,4 @@ class that holds nothing but word characters or nothing but others; this was not
 
 - 2026-12-25: Created.
 - 2026-12-25: Backlog -> Doing. Criteria at claim: c9e2cb1c 14f1ad5c af55b009.
-- 2026-12-25: Doing -> Done. snip search finds these matches as rg does, and the same fault in snip json and snip find is BL-961
+- 2026-12-25: Doing -> Done. snip search finds these matches as rg does, and the same fault in snip json and snip find is BL-962
