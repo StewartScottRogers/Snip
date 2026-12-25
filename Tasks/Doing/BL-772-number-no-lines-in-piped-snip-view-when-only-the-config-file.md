@@ -31,3 +31,4 @@ Measured on 2026-12-23 (BL-555): with a config file holding -n, bat a.txt piped 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 4109ec65 b2532551 45a3a303.
