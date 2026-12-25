@@ -9,7 +9,8 @@ namespace Snip.Jq.Json.Reading;
 /// lines and byte columns. Feed it buffers with <see cref="SetBuffer"/> and take results with <see cref="Next"/>.
 /// </summary>
 /// <param name="options">How to read: whole values, <c>--seq</c>, <c>--stream</c>, <c>--stream-errors</c>.</param>
-public sealed class JqJsonParser(JqParserOptions options)
+/// <param name="cancellation">The cancellation of the run.</param>
+public sealed class JqJsonParser(JqParserOptions options, CancellationToken cancellation = default)
 {
     private const byte RecordSeparator = 0x1E;
     private static readonly byte[] ByteOrderMark = [0xEF, 0xBB, 0xBF];
@@ -89,6 +90,7 @@ public sealed class JqJsonParser(JqParserOptions options)
     {
         while (!buffer.IsEmpty)
         {
+            cancellation.ThrowIfCancellationRequested();
             byte character = buffer.Span[0];
             buffer = buffer[1..];
             JqReadResult? result = ReadByte(character);

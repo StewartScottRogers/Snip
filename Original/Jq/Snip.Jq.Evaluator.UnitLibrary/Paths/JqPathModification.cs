@@ -10,7 +10,8 @@ namespace Snip.Jq.Evaluator.Paths;
 /// seen when a <c>?//</c> recovers), goes on from <c>null</c>.
 /// </summary>
 /// <param name="input">The value to change.</param>
-internal sealed class JqPathModification(JqValue input)
+/// <param name="cancellation">The cancellation of the run.</param>
+internal sealed class JqPathModification(JqValue input, CancellationToken cancellation)
 {
     private JqValue result = input;
 
@@ -34,13 +35,13 @@ internal sealed class JqPathModification(JqValue input)
         (JqValue Result, List<JqValue>? Deletions) taken = (result, deletions);
         (result, deletions) = (JqValue.Null, null);
         return new JqFirstOutputs<JqValue, JqPathModification>(
-            update(JqPathEditing.GetPath(taken.Result, path)),
+            update(JqPathEditing.GetPath(taken.Result, path, cancellation)),
             breakToken,
             updated =>
             {
                 (JqValue Result, List<JqValue>? Deletions) state = taken;
                 taken = (JqValue.Null, null);
-                result = JqPathEditing.SetPath(state.Result, path, updated);
+                result = JqPathEditing.SetPath(state.Result, path, updated, cancellation);
                 deletions = state.Deletions;
             },
             () =>
@@ -52,6 +53,6 @@ internal sealed class JqPathModification(JqValue input)
     }
 
     /// <summary>Gets the changed value with the marked paths deleted, together.</summary>
-    public JqValue Finish() => JqPathEditing.DeletePaths(result, deletions is null ? JqValue.Null : new JqArray(deletions));
+    public JqValue Finish() => JqPathEditing.DeletePaths(result, deletions is null ? JqValue.Null : new JqArray(deletions), cancellation);
 
 }

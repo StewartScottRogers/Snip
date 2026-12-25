@@ -5,6 +5,15 @@ namespace Snip.Jq.Json.Reading;
 public sealed class JqJsonParserTests
 {
     [TestMethod]
+    public void Next_WhenCancelled_Stops()
+    {
+        JqJsonParser parser = new(JqParserOptions.None, new CancellationToken(canceled: true));
+        parser.SetBuffer("[1]"u8.ToArray(), isPartial: false);
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => parser.Next());
+    }
+
+    [TestMethod]
     [DataRow("1 2", "1|2")]
     [DataRow("true false", "true|false")]
     [DataRow("\"a\"1", "\"a\"|1")]

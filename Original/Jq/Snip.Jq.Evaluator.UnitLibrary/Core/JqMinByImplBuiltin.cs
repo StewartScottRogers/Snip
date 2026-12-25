@@ -6,14 +6,14 @@ namespace Snip.Jq.Evaluator.Core;
 /// <summary>
 /// jq's <c>_min_by_impl(keys)</c>, behind builtin.jq's <c>min_by</c>: the value with the least key.
 /// </summary>
-internal sealed class JqMinByImplBuiltin : IJqBuiltin
+internal sealed class JqMinByImplBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "_min_by_impl";
+    public override string Name => "_min_by_impl";
 
     /// <inheritdoc/>
-    public int Arity => 1;
+    public override int Arity => 1;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments) => JqSorting.Extreme(input, arguments[0], least: true);
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation) => JqSorting.Extreme(input, arguments[0], least: true, cancellation);
 }

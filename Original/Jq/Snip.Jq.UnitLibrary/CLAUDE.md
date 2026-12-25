@@ -29,3 +29,4 @@ The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002); `Documen
 - `JqSystem` holds the seams; `JqDiskFiles` is the real disk (text mode on Windows; a directory is `Permission denied` on Windows, `It's a directory` for `jv_load_file` and `Is a directory` for an input file elsewhere; Linux and macOS answers are from the source, not measured). Tests use `FakeJqFiles` and `JqRunner`.
 - `halt_error(n)` keeps its sign in `JqHalt.Code`; `JqRun.ExitCode` gives `abs(n)` under `-e` and 0 for a negative n without it. `-4` is also jq's "no output" code, so after an earlier input gave output `-e` exits by that output instead (measured).
 - Known difference: `realpath` on Linux and macOS is `Path.GetFullPath` of an existing path, without resolving symbolic links.
+- A cancelled run throws `OperationCanceledException` (ADR-0381, ADR-0439): `JqCommand` makes one `CancellableCalls` for it, and `JqSystem.ForOneRun` reads files through that.

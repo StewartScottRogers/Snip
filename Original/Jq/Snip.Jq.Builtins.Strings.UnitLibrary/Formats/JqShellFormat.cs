@@ -12,16 +12,17 @@ internal static class JqShellFormat
 
     /// <summary>Formats a value as shell words.</summary>
     /// <param name="input">The value.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The words.</returns>
-    public static JqValue Format(JqValue input)
+    public static JqValue Format(JqValue input, CancellationToken cancellation)
     {
         IReadOnlyList<JqValue> words = input is JqArray array ? array.Elements : [input];
-        return new JqString(string.Join(' ', words.Select(Word)));
+        return new JqString(string.Join(' ', words.Select(word => Word(word, cancellation))));
     }
 
-    private static string Word(JqValue word) => word switch
+    private static string Word(JqValue word, CancellationToken cancellation) => word switch
     {
-        JqString text => "'" + JqStringEscaping.Escape(text.Value, Escapes) + "'",
+        JqString text => "'" + JqStringEscaping.Escape(text.Value, Escapes, cancellation) + "'",
         JqArray or JqObject => throw JqTypeErrorText.For(word, "can not be escaped for shell"),
         _ => JqTypeErrorText.ToJson(word),
     };

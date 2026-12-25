@@ -13,7 +13,8 @@ namespace Snip.Jq;
 /// <param name="inputs">The inputs, which say which file and line is being read.</param>
 /// <param name="dump">The options results are dumped with, which <c>debug</c> uses less pretty printing.</param>
 /// <param name="streams">Where messages go.</param>
-internal sealed class JqProcessHost(JqObject environment, JqInputs inputs, JqDumpOptions dump, JqStreams streams) : IJqProcessHost
+/// <param name="cancellation">The cancellation of the run.</param>
+internal sealed class JqProcessHost(JqObject environment, JqInputs inputs, JqDumpOptions dump, JqStreams streams, CancellationToken cancellation) : IJqProcessHost
 {
     /// <inheritdoc/>
     public JqObject Environment => environment;
@@ -25,8 +26,8 @@ internal sealed class JqProcessHost(JqObject environment, JqInputs inputs, JqDum
     public int CurrentLine => inputs.CurrentLine;
 
     /// <inheritdoc/>
-    public void WriteDebug(JqValue message) => streams.WriteError(JqMessageText.Debug(message, dump, "\n"));
+    public void WriteDebug(JqValue message) => streams.WriteError(JqMessageText.Debug(message, dump, "\n", cancellation));
 
     /// <inheritdoc/>
-    public void WriteStderr(JqValue message) => streams.WriteError(JqMessageText.Stderr(message, "\n"));
+    public void WriteStderr(JqValue message) => streams.WriteError(JqMessageText.Stderr(message, "\n", cancellation));
 }

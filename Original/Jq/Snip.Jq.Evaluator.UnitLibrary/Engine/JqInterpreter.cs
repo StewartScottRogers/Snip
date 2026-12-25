@@ -61,11 +61,14 @@ internal sealed partial class JqInterpreter
         paths = new JqPathEvaluator(this);
     }
 
+    /// <summary>Gets the cancellation of the run, for a single step that may take long.</summary>
+    public CancellationToken Cancellation => context.Cancellation;
+
     /// <summary>
     /// Evaluates a node against an input in a scope.
     /// </summary>
     /// <returns>The node's outputs, produced lazily.</returns>
-    public IEnumerable<JqValue> Evaluate(JqNode node, JqValue input, JqScope scope) => JqDriver<JqValue>.Outputs(Generate(node, input, scope), context.GeneratorLimit);
+    public IEnumerable<JqValue> Evaluate(JqNode node, JqValue input, JqScope scope) => JqDriver<JqValue>.Outputs(Generate(node, input, scope), context.GeneratorLimit, Cancellation);
 
     /// <summary>
     /// Makes the generator of a node against an input in a scope; nothing is evaluated until a driver runs it.

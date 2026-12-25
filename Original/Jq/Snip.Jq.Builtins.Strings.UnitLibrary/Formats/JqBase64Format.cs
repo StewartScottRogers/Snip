@@ -13,15 +13,17 @@ internal static class JqBase64Format
 
     /// <summary>Encodes a value's text as base64.</summary>
     /// <param name="input">The value.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The base64 text.</returns>
-    public static JqValue Encode(JqValue input) => new JqString(Convert.ToBase64String(Encoding.UTF8.GetBytes(JqTypeErrorText.ToText(input))));
+    public static JqValue Encode(JqValue input, CancellationToken cancellation) => new JqString(Convert.ToBase64String(Encoding.UTF8.GetBytes(JqTypeErrorText.ToText(input, cancellation))));
 
     /// <summary>Decodes a value's text from base64.</summary>
     /// <param name="input">The value.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The decoded text.</returns>
-    public static JqValue Decode(JqValue input)
+    public static JqValue Decode(JqValue input, CancellationToken cancellation)
     {
-        JqString text = new(JqTypeErrorText.ToText(input));
+        JqString text = new(JqTypeErrorText.ToText(input, cancellation));
         List<byte> decoded = [];
         int code = 0;
         int sextets = 0;

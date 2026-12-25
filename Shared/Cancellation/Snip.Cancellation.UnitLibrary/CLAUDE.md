@@ -1,6 +1,6 @@
 # Snip.Cancellation.UnitLibrary
 
-How a port stops soon after its caller cancels the run (`SnipInvocation.Cancellation`, ADR-0381). Miller and bat use it; it is written so
+How a port stops soon after its caller cancels the run (`SnipInvocation.Cancellation`, ADR-0381). Miller, bat and jq use it; it is written so
 that another port can do the same.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
@@ -21,4 +21,5 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - A token that cannot be cancelled (`CancellationToken.None`, as at the console) costs nothing: each method then gives back what it was given.
 - A call that is left behind keeps its thread, and the pipe or terminal it waits for, until the other end does something.
   Nothing in .NET can end it. So `Call` holds only the one call that waits, never work that goes on afterwards.
+  The exception is work that nothing can interrupt but that ends by itself: a regular expression with a time limit, a C function (ADR-0439).
 - Whether something may wait is decided by whether it can seek.

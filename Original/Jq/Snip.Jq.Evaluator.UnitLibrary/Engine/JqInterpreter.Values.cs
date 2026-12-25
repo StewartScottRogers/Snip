@@ -46,10 +46,10 @@ internal sealed partial class JqInterpreter
 
     private JqValue Format(string name, JqValue value) => name switch
     {
-        "text" => new JqStringValue(JqValueText.ToText(value)),
-        "json" => new JqStringValue(JqValueText.ToJson(value)),
+        "text" => new JqStringValue(JqValueText.ToText(value, Cancellation)),
+        "json" => new JqStringValue(JqValueText.ToJson(value, Cancellation)),
         _ => catalogue.TryFind("format", 1, out Catalogue.IJqBuiltin? format)
-            ? format.Invoke(value, [new JqStringValue(name)])
+            ? format.Invoke(value, [new JqStringValue(name)], Cancellation)
             : throw new JqError($"{name} is not a valid format"),
     };
 
@@ -99,7 +99,7 @@ internal sealed partial class JqInterpreter
 
     private JqGenerator<JqValue> EntryValues(JqObjectEntry entry, JqValue key, JqValue input, JqScope scope)
     {
-        return entry.Value is JqNode value ? Generate(value, input, scope) : new JqSingleOutput<JqValue>(JqIndexing.Index(input, key));
+        return entry.Value is JqNode value ? Generate(value, input, scope) : new JqSingleOutput<JqValue>(JqIndexing.Index(input, key, Cancellation));
     }
 
     // Gives an object for every combination of the entries from an index on, the first varying slowest; the members

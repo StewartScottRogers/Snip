@@ -9,6 +9,21 @@ public sealed class JqValueDumperTests
     private const string Nested = """{"b":[1,{"z":1}],"a":{}}""";
 
     [TestMethod]
+    [DataRow(1, "[")]
+    [DataRow(6, "[\"abc\"")]
+    [DataRow(1000, "[\"abc\",2]")]
+    public void Dump_Enough_LeavesOutWhatComesAfter(int enough, string expected)
+    {
+        string dumped = JqValueDumper.Dump(JqWritingTestValues.Parse("[\"abc\",2]"), new JqDumpOptions { Pretty = false }, enough: enough);
+
+        Assert.AreEqual(expected, dumped);
+    }
+
+    [TestMethod]
+    public void Dump_WhenCancelled_Stops() =>
+        Assert.ThrowsExactly<OperationCanceledException>(() => JqValueDumper.Dump(JqValue.Null, new JqDumpOptions(), new CancellationToken(canceled: true)));
+
+    [TestMethod]
     public void Dump_Default_IsPrettyWithTwoSpaces()
     {
         string dumped = JqValueDumper.Dump(JqWritingTestValues.Parse(Nested), new JqDumpOptions());

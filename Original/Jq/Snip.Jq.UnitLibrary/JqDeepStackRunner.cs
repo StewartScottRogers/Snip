@@ -32,7 +32,8 @@ internal static class JqDeepStackRunner
                     failure = ExceptionDispatchInfo.Capture(exception);
                 }
             },
-            StackSize);
+            StackSize)
+        { IsBackground = true };
         thread.Start();
         thread.Join();
         failure?.Throw();

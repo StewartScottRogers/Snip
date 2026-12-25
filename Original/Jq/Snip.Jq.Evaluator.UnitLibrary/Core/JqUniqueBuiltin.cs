@@ -6,16 +6,16 @@ namespace Snip.Jq.Evaluator.Core;
 /// <summary>
 /// jq's <c>unique</c>: an array sorted, with each value once.
 /// </summary>
-internal sealed class JqUniqueBuiltin : IJqBuiltin
+internal sealed class JqUniqueBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "unique";
+    public override string Name => "unique";
 
     /// <inheritdoc/>
-    public int Arity => 0;
+    public override int Arity => 0;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments) => input is JqArray
-        ? JqSorting.Unique(input, input)
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation) => input is JqArray
+        ? JqSorting.Unique(input, input, cancellation)
         : throw JqTypeErrors.For(input, "cannot be sorted, as it is not an array");
 }

@@ -41,5 +41,5 @@ characters to a file, and that a server can raise that to 500,000 at most. Of an
   limit: Miller holds up to 16 million characters before it writes any (BL-819).
 - This bounds what is written, not what a command holds to compute it: `tac` in Miller, or an array in jq (BL-818).
 - A command that neither writes nor looks at its cancellation token cannot be stopped, and 16 of them leave no room for others (BL-719
-  for `snip data`, BL-820 for `snip json`).
+  for `snip data`, BL-820 for `snip json`; both do now, ADR-0381 and ADR-0439).
 - A client that wants more than 500,000 characters asks in parts, or runs `snip` in a shell.

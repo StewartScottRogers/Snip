@@ -9,61 +9,61 @@ namespace Snip.Jq.Evaluator.Engine;
 /// </summary>
 internal static class JqArithmetic
 {
-    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, JqValue>> Additions = new()
+    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, CancellationToken, JqValue>> Additions = new()
     {
-        [(JqValueKind.Number, JqValueKind.Number)] = (left, right) => new JqNumber(Number(left) + Number(right)),
-        [(JqValueKind.String, JqValueKind.String)] = (left, right) => new JqString(Text(left) + Text(right)),
-        [(JqValueKind.Array, JqValueKind.Array)] = (left, right) => new JqArray(Elements(left).Concat(Elements(right))),
-        [(JqValueKind.Object, JqValueKind.Object)] = (left, right) => new JqObject(Members((JqObject)left).Concat(Members((JqObject)right))),
+        [(JqValueKind.Number, JqValueKind.Number)] = (left, right, _) => new JqNumber(Number(left) + Number(right)),
+        [(JqValueKind.String, JqValueKind.String)] = (left, right, _) => new JqString(Text(left) + Text(right)),
+        [(JqValueKind.Array, JqValueKind.Array)] = (left, right, _) => new JqArray(Elements(left).Concat(Elements(right))),
+        [(JqValueKind.Object, JqValueKind.Object)] = (left, right, _) => new JqObject(Members((JqObject)left).Concat(Members((JqObject)right))),
     };
 
-    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, JqValue>> Subtractions = new()
+    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, CancellationToken, JqValue>> Subtractions = new()
     {
-        [(JqValueKind.Number, JqValueKind.Number)] = (left, right) => new JqNumber(Number(left) - Number(right)),
-        [(JqValueKind.Array, JqValueKind.Array)] = (left, right) => new JqArray(Elements(left).Where(element => !Elements(right).Any(other => JqValueOrder.AreEqual(element, other)))),
+        [(JqValueKind.Number, JqValueKind.Number)] = (left, right, _) => new JqNumber(Number(left) - Number(right)),
+        [(JqValueKind.Array, JqValueKind.Array)] = (left, right, cancellation) => new JqArray(Elements(left).Where(element => !IsElement(element, Elements(right), cancellation))),
     };
 
-    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, JqValue>> Multiplications = new()
+    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, CancellationToken, JqValue>> Multiplications = new()
     {
-        [(JqValueKind.Number, JqValueKind.Number)] = (left, right) => new JqNumber(Number(left) * Number(right)),
-        [(JqValueKind.String, JqValueKind.Number)] = (left, right) => Repeat(Text(left), Number(right)),
-        [(JqValueKind.Number, JqValueKind.String)] = (left, right) => Repeat(Text(right), Number(left)),
-        [(JqValueKind.Object, JqValueKind.Object)] = (left, right) => DeepMerge((JqObject)left, (JqObject)right),
+        [(JqValueKind.Number, JqValueKind.Number)] = (left, right, _) => new JqNumber(Number(left) * Number(right)),
+        [(JqValueKind.String, JqValueKind.Number)] = (left, right, cancellation) => Repeat(Text(left), Number(right), cancellation),
+        [(JqValueKind.Number, JqValueKind.String)] = (left, right, cancellation) => Repeat(Text(right), Number(left), cancellation),
+        [(JqValueKind.Object, JqValueKind.Object)] = (left, right, cancellation) => DeepMerge((JqObject)left, (JqObject)right, cancellation),
     };
 
-    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, JqValue>> Divisions = new()
+    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, CancellationToken, JqValue>> Divisions = new()
     {
         [(JqValueKind.Number, JqValueKind.Number)] = DivideNumbers,
-        [(JqValueKind.String, JqValueKind.String)] = (left, right) => Split(Text(left), Text(right)),
+        [(JqValueKind.String, JqValueKind.String)] = (left, right, cancellation) => new JqArray(JqTextSearch.Split(Text(left), Text(right), cancellation).Select(piece => (JqValue)new JqString(piece))),
     };
 
-    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, JqValue>> Remainders = new()
+    private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, CancellationToken, JqValue>> Remainders = new()
     {
         [(JqValueKind.Number, JqValueKind.Number)] = Remainder,
     };
 
     /// <summary>Adds: numbers, strings, arrays, objects (right wins), and <c>null</c> as the identity.</summary>
-    public static JqValue Add(JqValue left, JqValue right)
+    public static JqValue Add(JqValue left, JqValue right, CancellationToken cancellation)
     {
         if (left.Kind == JqValueKind.Null)
         {
             return right;
         }
 
-        return right.Kind == JqValueKind.Null ? left : Apply(Additions, left, right, "added");
+        return right.Kind == JqValueKind.Null ? left : Apply(Additions, left, right, "added", cancellation);
     }
 
     /// <summary>Subtracts: numbers, and arrays less every element equal to one on the right.</summary>
-    public static JqValue Subtract(JqValue left, JqValue right) => Apply(Subtractions, left, right, "subtracted");
+    public static JqValue Subtract(JqValue left, JqValue right, CancellationToken cancellation) => Apply(Subtractions, left, right, "subtracted", cancellation);
 
     /// <summary>Multiplies: numbers, a string repeated a number of times, and objects merged recursively.</summary>
-    public static JqValue Multiply(JqValue left, JqValue right) => Apply(Multiplications, left, right, "multiplied");
+    public static JqValue Multiply(JqValue left, JqValue right, CancellationToken cancellation) => Apply(Multiplications, left, right, "multiplied", cancellation);
 
     /// <summary>Divides: numbers, and a string split on a separator.</summary>
-    public static JqValue Divide(JqValue left, JqValue right) => Apply(Divisions, left, right, "divided");
+    public static JqValue Divide(JqValue left, JqValue right, CancellationToken cancellation) => Apply(Divisions, left, right, "divided", cancellation);
 
     /// <summary>Takes the remainder of numbers truncated to integers, by the divisor's magnitude.</summary>
-    public static JqValue Modulo(JqValue left, JqValue right) => Apply(Remainders, left, right, "divided (remainder)");
+    public static JqValue Modulo(JqValue left, JqValue right, CancellationToken cancellation) => Apply(Remainders, left, right, "divided (remainder)", cancellation);
 
     /// <summary>
     /// Negates a number. One that still has its literal keeps the literal's digits (<c>-1.10</c>), and a zero literal
@@ -89,10 +89,10 @@ internal static class JqArithmetic
     // Read from the digits, because a literal such as 1E-1000 is not zero although its double is.
     private static bool IsZeroLiteral(string magnitude) => magnitude.Split('E')[0].All(character => character is '0' or '.');
 
-    private static JqValue Apply(Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, JqValue>> operations, JqValue left, JqValue right, string verb)
+    private static JqValue Apply(Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, CancellationToken, JqValue>> operations, JqValue left, JqValue right, string verb, CancellationToken cancellation)
     {
-        return operations.TryGetValue((left.Kind, right.Kind), out Func<JqValue, JqValue, JqValue>? operation)
-            ? operation(left, right)
+        return operations.TryGetValue((left.Kind, right.Kind), out Func<JqValue, JqValue, CancellationToken, JqValue>? operation)
+            ? operation(left, right, cancellation)
             : throw Cannot(left, right, verb);
     }
 
@@ -107,14 +107,14 @@ internal static class JqArithmetic
 
     private static IReadOnlyList<JqValue> Elements(JqValue value) => ((JqArray)value).Elements;
 
-    private static JqValue DivideNumbers(JqValue left, JqValue right)
+    private static JqValue DivideNumbers(JqValue left, JqValue right, CancellationToken cancellation)
     {
         return Number(right) == 0
             ? throw Cannot(left, right, "divided because the divisor is zero")
             : new JqNumber(Number(left) / Number(right));
     }
 
-    private static JqValue Remainder(JqValue left, JqValue right)
+    private static JqValue Remainder(JqValue left, JqValue right, CancellationToken cancellation)
     {
         long divisor = Math.Abs((long)Number(right));
         return divisor == 0
@@ -133,34 +133,35 @@ internal static class JqArithmetic
         return member!;
     }
 
-    private static JqValue Repeat(string text, double count)
+    private static JqValue Repeat(string text, double count, CancellationToken cancellation)
     {
-        return count < 0 || double.IsNaN(count)
-            ? JqValue.Null
-            : new JqString(string.Concat(Enumerable.Repeat(text, (int)Math.Min(count, int.MaxValue))));
-    }
-
-    private static JqObject DeepMerge(JqObject left, JqObject right)
-    {
-        return new JqObject(Members(left).Concat(right.Keys.Select(key => new KeyValuePair<string, JqValue>(key, MergedMember(left, right, key)))));
-    }
-
-    private static JqValue MergedMember(JqObject left, JqObject right, string key)
-    {
-        JqValue value = Member(right, key);
-        return left.TryGetValue(key, out JqValue? existing) && existing is JqObject a && value is JqObject b ? DeepMerge(a, b) : value;
-    }
-
-    private static JqArray Split(string text, string separator)
-    {
-        if (text.Length == 0)
+        if (count < 0 || double.IsNaN(count))
         {
-            return new JqArray([]);
+            return JqValue.Null;
         }
 
-        IEnumerable<string> pieces = separator.Length == 0
-            ? text.EnumerateRunes().Select(rune => rune.ToString())
-            : text.Split(separator);
-        return new JqArray(pieces.Select(piece => (JqValue)new JqString(piece)));
+        return new JqString(string.Concat(Enumerable.Repeat(text, (int)Math.Min(count, int.MaxValue)).Select(copy =>
+        {
+            cancellation.ThrowIfCancellationRequested();
+            return copy;
+        })));
+    }
+
+    private static bool IsElement(JqValue wanted, IReadOnlyList<JqValue> elements, CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        return elements.Any(element => JqValueOrder.AreEqual(wanted, element, cancellation));
+    }
+
+    private static JqObject DeepMerge(JqObject left, JqObject right, CancellationToken cancellation)
+    {
+        return new JqObject(Members(left).Concat(right.Keys.Select(key => new KeyValuePair<string, JqValue>(key, MergedMember(left, right, key, cancellation)))));
+    }
+
+    private static JqValue MergedMember(JqObject left, JqObject right, string key, CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        JqValue value = Member(right, key);
+        return left.TryGetValue(key, out JqValue? existing) && existing is JqObject a && value is JqObject b ? DeepMerge(a, b, cancellation) : value;
     }
 }

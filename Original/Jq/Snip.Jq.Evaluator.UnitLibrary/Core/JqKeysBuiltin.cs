@@ -7,13 +7,13 @@ namespace Snip.Jq.Evaluator.Core;
 /// <summary>
 /// jq's <c>keys</c>: an object's keys sorted by their UTF-8 bytes, or an array's indices.
 /// </summary>
-internal sealed class JqKeysBuiltin : IJqBuiltin
+internal sealed class JqKeysBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "keys";
+    public override string Name => "keys";
 
     /// <inheritdoc/>
-    public int Arity => 0;
+    public override int Arity => 0;
 
     /// <summary>
     /// Gets an array's indices, 0 up; any value but an array or object has no keys.
@@ -23,13 +23,13 @@ internal sealed class JqKeysBuiltin : IJqBuiltin
         : throw JqTypeErrors.For(input, "has no keys");
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments) => input is JqObject value
-        ? SortedKeys(value)
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation) => input is JqObject value
+        ? SortedKeys(value, cancellation)
         : Indices(input);
 
-    private static JqArray SortedKeys(JqObject value)
+    private static JqArray SortedKeys(JqObject value, CancellationToken cancellation)
     {
         JqArray keys = new(value.Keys.Select(key => (JqValue)new JqString(key)));
-        return JqSorting.Sort(keys, keys);
+        return JqSorting.Sort(keys, keys, cancellation);
     }
 }

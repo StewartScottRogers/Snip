@@ -10,14 +10,14 @@ namespace Snip.Jq.Evaluator.Core;
 /// </summary>
 /// <param name="name">The function's name.</param>
 /// <param name="operation">The operator applied to the two arguments.</param>
-internal sealed class JqOperatorBuiltin(string name, Func<JqValue, JqValue, JqValue> operation) : IJqBuiltin
+internal sealed class JqOperatorBuiltin(string name, Func<JqValue, JqValue, CancellationToken, JqValue> operation) : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => name;
+    public override string Name => name;
 
     /// <inheritdoc/>
-    public int Arity => 2;
+    public override int Arity => 2;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments) => operation(arguments[0], arguments[1]);
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation) => operation(arguments[0], arguments[1], cancellation);
 }

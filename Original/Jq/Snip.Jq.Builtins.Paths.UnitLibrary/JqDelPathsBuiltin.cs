@@ -8,17 +8,17 @@ namespace Snip.Jq.Builtins.Paths;
 /// jq's <c>delpaths(paths)</c> (<c>jv_delpaths</c>): a copy of the input without the values at an array of paths,
 /// deleted longest path first; deleting the empty path gives null.
 /// </summary>
-internal sealed class JqDelPathsBuiltin : IJqBuiltin
+internal sealed class JqDelPathsBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "delpaths";
+    public override string Name => "delpaths";
 
     /// <inheritdoc/>
-    public int Arity => 1;
+    public override int Arity => 1;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments)
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation)
     {
-        return JqPathEditing.DeletePaths(input, arguments[0]);
+        return JqPathEditing.DeletePaths(input, arguments[0], cancellation);
     }
 }

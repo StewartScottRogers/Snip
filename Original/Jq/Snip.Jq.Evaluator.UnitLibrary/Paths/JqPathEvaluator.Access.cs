@@ -14,9 +14,9 @@ namespace Snip.Jq.Evaluator.Paths;
 internal sealed partial class JqPathEvaluator
 {
     /// <summary>Follows one key from a tracked value, after checking the value is the one at its path.</summary>
-    public static JqTrackedValue Access(JqTrackedValue target, JqValue key)
+    public static JqTrackedValue Access(JqTrackedValue target, JqValue key, CancellationToken cancellation = default)
     {
-        return target.IsIntact ? target.Step(key, JqIndexing.Index(target.Value, key)) : throw JqPathErrors.InvalidAccess(key, target.Value);
+        return target.IsIntact ? target.Step(key, JqIndexing.Index(target.Value, key, cancellation)) : throw JqPathErrors.InvalidAccess(key, target.Value);
     }
 
     private static JqGenerator<JqTrackedValue> Reach(JqTrackedValue target, JqValue key, bool optional, Func<JqValue> child)
@@ -66,7 +66,7 @@ internal sealed partial class JqPathEvaluator
             interpreter.Generate(node.Key, input.Value, scope),
             key => new JqFlatMap<JqTrackedValue, JqTrackedValue>(
                 Generate(node.Target, input, scope),
-                target => Reach(target, key, node.Optional, () => JqIndexing.Index(target.Value, key))));
+                target => Reach(target, key, node.Optional, () => JqIndexing.Index(target.Value, key, interpreter.Cancellation))));
     }
 
     private JqFlatMap<JqValue[], JqTrackedValue> EvaluateSlice(JqSlice node, JqTrackedValue input, JqScope scope)

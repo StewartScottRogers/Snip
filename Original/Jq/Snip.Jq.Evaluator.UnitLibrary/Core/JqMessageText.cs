@@ -20,13 +20,14 @@ public static class JqMessageText
     /// <param name="message">The value <c>debug</c> received.</param>
     /// <param name="options">The options the host dumps its outputs with.</param>
     /// <param name="newline">The newline to write.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The text.</returns>
-    public static string Debug(JqValue message, JqDumpOptions options, string newline)
+    public static string Debug(JqValue message, JqDumpOptions options, string newline, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(newline);
-        return JqValueDumper.Dump(new JqArray([DebugPrefix, message]), options with { Pretty = false }) + newline;
+        return JqValueDumper.Dump(new JqArray([DebugPrefix, message]), options with { Pretty = false }, cancellation) + newline;
     }
 
     /// <summary>
@@ -34,12 +35,13 @@ public static class JqMessageText
     /// </summary>
     /// <param name="message">The value <c>stderr</c> received.</param>
     /// <param name="newline">The newline each LF in a string becomes.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The text.</returns>
-    public static string Stderr(JqValue message, string newline)
+    public static string Stderr(JqValue message, string newline, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(newline);
-        return message is JqString text ? text.Value.Replace("\n", newline, StringComparison.Ordinal) : JqValueText.ToJson(message);
+        return message is JqString text ? text.Value.Replace("\n", newline, StringComparison.Ordinal) : JqValueText.ToJson(message, cancellation);
     }
 
     /// <summary>
@@ -48,13 +50,14 @@ public static class JqMessageText
     /// </summary>
     /// <param name="halt">The halt.</param>
     /// <param name="newline">The newline to write.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The text.</returns>
-    public static string HaltMessage(JqHalt halt, string newline)
+    public static string HaltMessage(JqHalt halt, string newline, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(halt);
         ArgumentNullException.ThrowIfNull(newline);
         return halt.Value.Kind == JqValueKind.Null ? string.Empty
-            : halt.Value is JqString ? Stderr(halt.Value, newline)
-            : JqValueText.ToJson(halt.Value) + newline;
+            : halt.Value is JqString ? Stderr(halt.Value, newline, cancellation)
+            : JqValueText.ToJson(halt.Value, cancellation) + newline;
     }
 }

@@ -14,12 +14,14 @@ internal static class JqUriFormat
 
     /// <summary>Percent-encodes a value's text.</summary>
     /// <param name="input">The value.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The encoded text.</returns>
-    public static JqValue Encode(JqValue input)
+    public static JqValue Encode(JqValue input, CancellationToken cancellation)
     {
         StringBuilder encoded = new();
-        foreach (byte octet in Encoding.UTF8.GetBytes(JqTypeErrorText.ToText(input)))
+        foreach (byte octet in Encoding.UTF8.GetBytes(JqTypeErrorText.ToText(input, cancellation)))
         {
+            cancellation.ThrowIfCancellationRequested();
             encoded.Append(Unreserved.Contains((char)octet, StringComparison.Ordinal) ? ((char)octet).ToString() : $"%{octet:X2}");
         }
 
@@ -28,14 +30,16 @@ internal static class JqUriFormat
 
     /// <summary>Percent-decodes a value's text, which must decode to valid UTF-8.</summary>
     /// <param name="input">The value.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The decoded text.</returns>
-    public static JqValue Decode(JqValue input)
+    public static JqValue Decode(JqValue input, CancellationToken cancellation)
     {
-        JqString text = new(JqTypeErrorText.ToText(input));
+        JqString text = new(JqTypeErrorText.ToText(input, cancellation));
         byte[] encoded = Encoding.UTF8.GetBytes(text.Value);
         List<byte> decoded = new(encoded.Length);
         for (int index = 0; index < encoded.Length; index++)
         {
+            cancellation.ThrowIfCancellationRequested();
             decoded.Add(encoded[index] == '%' ? Escaped(encoded, ref index, text) : encoded[index]);
         }
 

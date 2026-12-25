@@ -1,3 +1,5 @@
+using Snip.Cancellation;
+
 namespace Snip.Jq;
 
 [TestClass]
@@ -25,9 +27,11 @@ public sealed class JqSystemTests
     }
 
     [TestMethod]
-    public void ForThisProcess_ReadsThisProcess()
+    public void ForOneRun_ReadsThisProcess()
     {
-        JqSystem system = JqSystem.ForThisProcess();
+        using CancellableCalls calls = new(CancellationToken.None);
+
+        JqSystem system = JqSystem.ForOneRun(calls);
 
         Assert.AreEqual(OperatingSystem.IsWindows(), system.Windows);
         Assert.AreEqual(Environment.GetEnvironmentVariable("PATH"), system.ReadVariable("PATH"));

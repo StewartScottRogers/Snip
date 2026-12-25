@@ -27,4 +27,6 @@ jq-1.8.2's math builtins (BL-217, ADR-0149). Part of the jq port behind `snip js
   (the sign of `infinite * 0`). Rows of managed functions, errors and exact integers run everywhere.
   `LinuxCMath` and `MacOSCMath` are excluded from coverage, which is measured on Windows.
 
+- `jn` and `yn` of a high order take minutes: `JqAnyOrderLibmBuiltin` leaves them behind when the run is cancelled (ADR-0439).
+
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

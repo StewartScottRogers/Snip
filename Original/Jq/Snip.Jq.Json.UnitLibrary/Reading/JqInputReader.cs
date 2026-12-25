@@ -21,13 +21,14 @@ public sealed class JqInputReader
     /// <summary>Initializes a new instance of the <see cref="JqInputReader"/> class.</summary>
     /// <param name="inputs">The contents of each input in order (standard input, or each file).</param>
     /// <param name="options">The input options.</param>
-    public JqInputReader(IEnumerable<ReadOnlyMemory<byte>> inputs, JqInputOptions options)
+    /// <param name="cancellation">The cancellation of the run.</param>
+    public JqInputReader(IEnumerable<ReadOnlyMemory<byte>> inputs, JqInputOptions options, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(options);
         this.inputs = inputs.GetEnumerator();
         this.options = options;
-        parser = new JqJsonParser(options.ParserOptions);
+        parser = new JqJsonParser(options.ParserOptions, cancellation);
     }
 
     /// <summary>Reads the next input value.</summary>

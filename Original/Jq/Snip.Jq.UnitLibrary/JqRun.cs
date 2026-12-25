@@ -23,7 +23,8 @@ namespace Snip.Jq;
 /// <param name="commandLine">The options read.</param>
 /// <param name="standardInput">Standard input.</param>
 /// <param name="streams">Standard output and standard error.</param>
-internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextReader standardInput, JqStreams streams)
+/// <param name="cancellation">Stops the run.</param>
+internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextReader standardInput, JqStreams streams, CancellationToken cancellation)
 {
     /// <summary>jq's <c>JQ_OK_NULL_KIND</c>: the last output was <c>false</c> or <c>null</c>.</summary>
     private const int OkNullKind = -1;
@@ -44,7 +45,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
     /// <summary>The exit code of the same abort in jq's Windows build, <c>0xC0000409</c>.</summary>
     private const int AbortedOnWindows = -1073740791;
 
-    private readonly JqInputs inputs = new(commandLine.InputFiles, commandLine.ToInputOptions(), standardInput, system, commandLine.Binary, streams.WriteError);
+    private readonly JqInputs inputs = new(commandLine.InputFiles, commandLine.ToInputOptions(), standardInput, system, commandLine.Binary, streams.WriteError, cancellation);
     private JqOutputOptions output = new();
     private bool halted;
 
@@ -116,7 +117,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
     {
         JqObject environment = new(system.ReadEnvironment().Select(variable => new KeyValuePair<string, JqValue>(variable.Key, new JqString(variable.Value))));
         JqModuleSettings modules = ModuleSettings(programOrigin);
-        JqProcessHost host = new(environment, inputs, output.Dump, streams);
+        JqProcessHost host = new(environment, inputs, output.Dump, streams, cancellation);
         Dictionary<string, JqValue> variables = GlobalVariables();
         JqCompilation compilation = new JqCompiler(Catalogue(modules, host), modules).Compile(program, variables.Keys);
         if (!compilation.Succeeded)
@@ -125,7 +126,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
             return CompileError;
         }
 
-        JqRunContext context = new() { Inputs = inputs, Environment = environment, Variables = variables, GeneratorLimit = system.GeneratorLimit };
+        JqRunContext context = new() { Inputs = inputs, Environment = environment, Variables = variables, GeneratorLimit = system.GeneratorLimit, Cancellation = cancellation };
         try
         {
             int result = commandLine.NullInput ? Process(compilation, JqValue.Null, context) : ProcessInputs(compilation, context);
@@ -198,7 +199,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         {
             foreach (JqValue value in compilation.Run(input, context))
             {
-                if (!JqResultWriter.TryFormat(value, output, out string text))
+                if (!JqResultWriter.TryFormat(value, output, out string text, cancellation))
                 {
                     return ReportError(new JqError(JqResultWriter.NulWithRawOutput0Message));
                 }
@@ -211,7 +212,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         catch (JqHalt halt)
         {
             halted = true;
-            streams.WriteError(JqMessageText.HaltMessage(halt, "\n"));
+            streams.WriteError(JqMessageText.HaltMessage(halt, "\n", cancellation));
             return halt.Code;
         }
         catch (JqError error)
@@ -235,7 +236,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
     private int ReportError(JqError error)
     {
         string kind = error.IsString ? string.Empty : " (not a string)";
-        streams.WriteError($"jq: error (at {inputs.Position}){kind}: {error.Message}\n");
+        streams.WriteError($"jq: error (at {inputs.Position}){kind}: {error.Describe(cancellation)}\n");
         return UnknownError;
     }
 

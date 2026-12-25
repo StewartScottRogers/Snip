@@ -356,3 +356,4 @@ as one line.
 | [0431](ADR-0431-snip-search-puts-one-surrogate-in-the-place-of-a-character-past-u-ffff.md) | snip search puts one surrogate in the place of a character past U+FFFF, in the text and the expression | Accepted | 2026-12-24 |
 | [0428](ADR-0428-snip-data-stops-where-a-map-or-array-with-an-absent-value-needs-a-text.md) | snip data stops where a map or array with an absent value needs a text | Accepted | 2026-12-24 |
 | [0433](ADR-0433-snip-view-expands-wildcards-on-windows-as-bat-does-but-never-into-an-option.md) | snip view expands wildcards on Windows as bat does, but never into an option | Accepted | 2026-12-24 |
+| [0439](ADR-0439-snip-json-looks-at-its-cancellation-at-every-step-and-inside-each-long-operation.md) | snip json looks at its cancellation at every step and inside each long operation | Accepted | 2026-12-25 |

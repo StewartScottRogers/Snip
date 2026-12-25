@@ -19,4 +19,6 @@ Part of the jq port behind `snip json`.
 - Tests run whole programs through `StringsProgramRunner` (core + string builtins); every expected
   answer was measured with the pinned jq-1.8.2 binary.
 
+- Ask a `JqCompiledRegex` only through `JqRegexPatience`, which can stop a slow match (ADR-0439).
+
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

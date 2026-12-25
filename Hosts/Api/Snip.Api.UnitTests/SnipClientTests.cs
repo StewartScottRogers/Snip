@@ -31,6 +31,17 @@ public sealed class SnipClientTests
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => SnipClients.CreateDefault().RunAsync(["data", "-n", "put", "end{print 1}"], cancellationToken: new CancellationToken(canceled: true)));
 
+    // ADR-0439: the program has no end, and catches every error it can.
+    [TestMethod]
+    [Timeout(120_000)]
+    public async Task RunAsync_JsonCancelledWhileItRuns_Throws()
+    {
+        using CancellationTokenSource cancelling = new(TimeSpan.FromMilliseconds(200));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => SnipClients.CreateDefault().RunAsync(["json", "-n", "try last(repeat(1)) catch 1"], cancellationToken: cancelling.Token));
+    }
+
     [TestMethod]
     public async Task RunAsync_ViewOfANameWithANul_GivesAnErrorResult()
     {

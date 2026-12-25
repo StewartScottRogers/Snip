@@ -13,14 +13,14 @@ namespace Snip.Jq.Evaluator.Paths;
 /// </summary>
 internal sealed partial class JqPathEvaluator
 {
-    private static readonly Dictionary<JqAssignmentOperator, Func<JqValue, JqValue, JqValue>> Operations = new()
+    private static readonly Dictionary<JqAssignmentOperator, Func<JqValue, JqValue, CancellationToken, JqValue>> Operations = new()
     {
         [JqAssignmentOperator.Add] = JqArithmetic.Add,
         [JqAssignmentOperator.Subtract] = JqArithmetic.Subtract,
         [JqAssignmentOperator.Multiply] = JqArithmetic.Multiply,
         [JqAssignmentOperator.Divide] = JqArithmetic.Divide,
         [JqAssignmentOperator.Modulo] = JqArithmetic.Modulo,
-        [JqAssignmentOperator.Alternative] = (current, operand) => JqValueOrder.IsTruthy(current) ? current : operand,
+        [JqAssignmentOperator.Alternative] = (current, operand, _) => JqValueOrder.IsTruthy(current) ? current : operand,
     };
 
     /// <summary>Runs an assignment: its outputs, each the input changed.</summary>
@@ -50,7 +50,7 @@ internal sealed partial class JqPathEvaluator
         return JqFolding.Fold(
             EvaluatePath(target, input, scope),
             input,
-            (state, path) => new JqComputedOutput<JqValue>(() => JqPathEditing.SetPath(state, path, value)));
+            (state, path) => new JqComputedOutput<JqValue>(() => JqPathEditing.SetPath(state, path, value, interpreter.Cancellation)));
     }
 
     private JqGenerator<JqPathModification> Modifications(JqAssignment node, JqValue input, JqScope scope)
@@ -60,16 +60,16 @@ internal sealed partial class JqPathEvaluator
             return Modify(node.Target, input, scope, current => interpreter.Generate(node.Value, current, scope));
         }
 
-        Func<JqValue, JqValue, JqValue> operation = Operations[node.Operator];
+        Func<JqValue, JqValue, CancellationToken, JqValue> operation = Operations[node.Operator];
         return new JqFlatMap<JqValue, JqPathModification>(
             interpreter.Generate(node.Value, input, scope),
-            operand => Modify(node.Target, input, scope, current => new JqComputedOutput<JqValue>(() => operation(current, operand))));
+            operand => Modify(node.Target, input, scope, current => new JqComputedOutput<JqValue>(() => operation(current, operand, interpreter.Cancellation))));
     }
 
     // Runs the update of one path after another; the updates themselves have no outputs.
     private JqConcatenation<JqPathModification> Modify(JqNode target, JqValue input, JqScope scope, Func<JqValue, JqGenerator<JqValue>> update)
     {
-        JqPathModification modification = new(input);
+        JqPathModification modification = new(input, interpreter.Cancellation);
         return new JqConcatenation<JqPathModification>(
             new JqFlatMap<JqValue, JqPathModification>(EvaluatePath(target, input, scope), path => modification.UpdatePath(path, update, interpreter.NewLabelToken())),
             () => new JqSingleOutput<JqPathModification>(modification));

@@ -30,7 +30,7 @@ internal static class JqPathErrors
     /// </summary>
     public static string Truncate(JqValue value)
     {
-        byte[] dump = Encoding.UTF8.GetBytes(JqValueText.ToJson(value));
+        byte[] dump = Encoding.UTF8.GetBytes(JqValueText.Beginning(value, BufferBytes));
         if (dump.Length < BufferBytes)
         {
             return Encoding.UTF8.GetString(dump);

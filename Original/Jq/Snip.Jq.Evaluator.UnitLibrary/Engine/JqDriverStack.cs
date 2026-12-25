@@ -6,7 +6,8 @@ namespace Snip.Jq.Evaluator.Engine;
 /// stops an evaluation that has too many, as jq-1.8.2 stops when its stack cannot grow.
 /// </summary>
 /// <param name="generatorLimit">The most generators alive at once.</param>
-internal sealed class JqDriverStack(int generatorLimit)
+/// <param name="cancellation">Stops the evaluation at its next step.</param>
+internal sealed class JqDriverStack(int generatorLimit, CancellationToken cancellation = default)
 {
     // The driver at work, and those awaiting it, the nearest on top.
     private JqDriver? current;
@@ -39,6 +40,10 @@ internal sealed class JqDriverStack(int generatorLimit)
             }
         }
     }
+
+    /// <summary>Stops the evaluation once it is cancelled. Every step of every driver asks, so a program without end stops too.</summary>
+    /// <exception cref="OperationCanceledException">The evaluation was cancelled. It is not a <see cref="JqError"/>, so no generator recovers from it.</exception>
+    public void ThrowIfCancelled() => cancellation.ThrowIfCancellationRequested();
 
     /// <summary>Counts a generator put on a driver.</summary>
     public void CountIn()
