@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Conformance/Bat/Snip.Conformance.Bat.IntegrationTests, Shared/ProgramStart, Original/Miller/Snip.Miller.UnitLibrary, Original/Miller/Snip.Miller.UnitTests/WindowsCommandLineTests.cs, Hosts/Api/Snip.Api.UnitTests/SnipClientWildcardTests.cs, Hosts/Mcp/Snip.Mcp.UnitTests/SnipToolCatalogueWildcardTests.cs, Documentation/Product/Upstreams/Bat.md, THIRD-PARTY-NOTICES.txt]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-956 — Expand wildcards in snip view's arguments on Windows as bat does
 
@@ -36,3 +36,4 @@ Found by BL-825. `cmd.exe` and PowerShell pass `*.txt` on as it is. Measured on 
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: e3551aaa 601b553c 655fc0cc.
+- 2026-12-24: Doing -> Done. snip view expands wildcards on Windows as bat does, checked against bat.exe
