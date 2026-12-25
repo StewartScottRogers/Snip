@@ -107,7 +107,7 @@ duff writes a name to standard output and standard error as it is, at a terminal
 Snip differs at a terminal (ADR-0415): C0 controls but tab, DEL and C1 controls in names, also with `-e` and `-0`, and in whatever a warning or
 error quotes, are written as `snip find` writes them (`\x1B`, `\x0A`, `\x9B`). A backslash is not doubled, and bidirectional characters stay. The
 header of `-f` is the user's own text and is never changed. Standard output and standard error are asked about separately: a pipe or a file
-gets duff's bytes, but for a name on Linux or macOS that is not UTF-8, which snip does not find yet (BL-962).
+gets duff's bytes, but for a name on Linux or macOS that is not UTF-8, which snip does not find yet (BL-963).
 
 ## Exit codes
 

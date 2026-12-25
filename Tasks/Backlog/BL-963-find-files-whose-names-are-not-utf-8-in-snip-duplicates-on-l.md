@@ -1,5 +1,5 @@
 ---
-id: BL-962
+id: BL-963
 title: Find files whose names are not UTF-8 in snip duplicates on Linux and macOS
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-25
 completed:
 ---
-# BL-962 — Find files whose names are not UTF-8 in snip duplicates on Linux and macOS
+# BL-963 — Find files whose names are not UTF-8 in snip duplicates on Linux and macOS
 
 ## Goal
 

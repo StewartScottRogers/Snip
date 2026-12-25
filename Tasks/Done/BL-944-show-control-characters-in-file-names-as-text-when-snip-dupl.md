@@ -36,7 +36,7 @@ At a terminal, each control character of a name but a tab (C0, DEL, C1) is to be
 - `touches` was widened after checking that no other task in Doing names these files: every warning goes through the new `DuffMessageWriter`, which the option parser and the path collector use, and `DuffTerminalDifferentialTests` (Linux, against duff) and `WindowsConsoleNamesTests` run at real pseudo-terminals.
 - Arguments that an error quotes, as in `-d` and `-l`, are shown as text too (ADR-0415, rule 3).
 - No shared library holds this text form: `snip find` has its own, which also escapes invisible characters, and a port may not use another port (ADR-0004).
-- A name on Linux that is not UTF-8 is not found, before and after this task: BL-962. So its bytes reach no pipe yet.
+- A name on Linux that is not UTF-8 is not found, before and after this task: BL-963. So its bytes reach no pipe yet.
 
 ## Log
 
