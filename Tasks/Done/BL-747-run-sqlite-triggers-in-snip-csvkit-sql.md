@@ -43,7 +43,7 @@ ON CONFLICT then skips; a DO UPDATE runs BEFORE INSERT, BEFORE UPDATE and AFTER 
   parse here still refuses every write to its table. The depth limit is the pinned shell's, 100.
 - A write from a trigger is held only to the constraints of what it sets (BL-946, BL-951): pinned in `SqlTriggerErrorTests`.
 - BL-866 is not done: without triggers an UPDATE's subqueries still see the old rows; with triggers they see the changed ones, as SQLite's do.
-- Follow-up: BL-954, as a trigger's `WHERE id = new.id` scans the table for every row.
+- Follow-up: BL-955, as a trigger's `WHERE id = new.id` scans the table for every row.
 
 ## Log
 
@@ -51,4 +51,4 @@ ON CONFLICT then skips; a DO UPDATE runs BEFORE INSERT, BEFORE UPDATE and AFTER 
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 51f4b3ef 45ed30a4 bf91aaab 5f9da278.
 - 2026-12-24: Measured: Snip.Csvkit.Sql, .Sqlite and Snip.Csvkit 100% line and branch, complexity and CRAP at most 10; `-warnaserror` clean; 5,483 and 807 unit tests
   pass. `snip csv csvsql --insert` into a view with an INSTEAD OF trigger in a real file wrote what the trigger does, read back with the shell.
-- 2026-12-24: Doing -> Done. Triggers run as the pinned shell's do; ADR-0429; follow-up BL-954
+- 2026-12-24: Doing -> Done. Triggers run as the pinned shell's do; ADR-0429; follow-up BL-955

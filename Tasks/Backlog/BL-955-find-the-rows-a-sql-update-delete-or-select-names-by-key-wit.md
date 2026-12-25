@@ -1,5 +1,5 @@
 ---
-id: BL-954
+id: BL-955
 title: Find the rows a SQL UPDATE, DELETE or SELECT names by key without scanning the table in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-954 — Find the rows a SQL UPDATE, DELETE or SELECT names by key without scanning the table in Snip.Csvkit.Sql
+# BL-955 — Find the rows a SQL UPDATE, DELETE or SELECT names by key without scanning the table in Snip.Csvkit.Sql
 
 ## Goal
 

@@ -34,4 +34,4 @@ csvsql 2.2.0 inserts into a view with an INSTEAD OF trigger, and into a table wi
 - An error in a trigger's names is found when the trigger runs, not when the statement is compiled: a write of no row, or one whose WHEN
   is false, succeeds here where SQLite reports it. The other differences are in the library's `Execution/README.md`.
 - Every statement of a trigger scans its table, as every statement here does, so an INSERT of many rows whose trigger updates a large
-  table by its key is slow (BL-954).
+  table by its key is slow (BL-955).
