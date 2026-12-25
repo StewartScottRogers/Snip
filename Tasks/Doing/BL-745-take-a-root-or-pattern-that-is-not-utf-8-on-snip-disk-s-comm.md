@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-731]
-touches: [Original/Gdu/Snip.Gdu.UnitLibrary/GduDiskRun.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/SystemScanFileSystem.cs, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Unix, Original/Eza/Snip.Eza.UnitLibrary, Original/Eza/Snip.Eza.UnitTests, Original/Eza/Snip.Eza.Metadata.UnitLibrary/Reading, Original/Eza/Snip.Eza.Tree.UnitLibrary/FileSystemDirectorySource.cs]
+touches: [Shared/UnixPaths, Original/Gdu, Original/Eza, Conformance/Gdu, Conformance/Eza, Snip.slnx, Directory.Build.props, CommandLine/Composition/Snip.Composition.UnitTests/SideEffectAudit/SideEffectCatalogue.cs, .claude/skills/new-project/SKILL.md, Documentation/Product/Upstreams/Eza.md]
 requirement: none
 created: 2026-12-23
 completed:
@@ -30,6 +30,13 @@ BL-926 asked the same for `snip list` and was merged into this task on 2026-12-2
 - [ ] A differential test on Linux compares such a file and such a directory as arguments of `snip list`, under `-1`, `-l` and `-T`, with eza byte for byte.
 
 ## Notes
+
+- `touches` widened on 2026-12-24: `PathBytes` moved to the new shared library `Snip.UnixPaths` (ADR-0423), which changes a `using` line in most gdu
+  projects, and eza's sorting, tree, code and metadata libraries all carry a path. No task in Doing named any of these.
+- Measured on Linux by hand with the framework-dependent and the native AOT snip: 28 `snip disk` runs with such roots, `-i` paths and working directories answer as gdu
+  6.0.0 (each byte that is not UTF-8 read as U+FFFD on both sides, BL-744), and `snip list` answers as eza but for the git columns, `-I` and message wording that
+  `KnownDifferences.txt` names. In a chroot without `/proc` both report the path as missing. macOS was not run by hand.
+- `snip find` has the same limit still. Its walk (`Snip.Walk`) reads names through .NET, so it needs more than one call to `ProcessArguments`.
 
 ## Log
 
