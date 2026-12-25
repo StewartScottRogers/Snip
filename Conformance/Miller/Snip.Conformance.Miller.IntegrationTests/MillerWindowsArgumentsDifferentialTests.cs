@@ -154,15 +154,12 @@ public sealed class MillerWindowsArgumentsDifferentialTests
     [DataRow("--icsv --ojson put '$c = $a * $b' a.csv")]
     [DataRow("--icsv --ojson put '$c = \"x  y\" . \"z\"' a.csv")]
     [DataRow("--icsv --ojson put -q 'print FILENAME' '*.csv'")]
-    [DataRow("--icsv --ojson cat 'with space.csv'")]
-    [DataRow("--icsv --ojson cat 'with s*'")]
     [DataRow("--icsv --ojson cat \"with s*\" \"a\".csv")]
     [DataRow("--icsv --ojson cat one\\c.csv 'a.csv'")]
     [DataRow("--icsv --ojson cat \"one\\\\c.csv\" 'a.csv'")]
     [DataRow("--icsv --ojson put \"$c = \\\"it's\\\"\" a.csv")]
     [DataRow("--icsv --ojson cat it's.csv")]
     [DataRow("--icsv --ojson cat 'a.csv")]
-    [DataRow("--icsv --ojson cat 'a.csv *")]
     [DataRow("--icsv --ojson cat a.csv \"")]
     [DataRow("--icsv --ojson put '$c = 1\\n' a.csv")]
     [DataRow("--icsv --ojson cat   'a.csv'   \"b.csv\"  ")]
@@ -172,6 +169,27 @@ public sealed class MillerWindowsArgumentsDifferentialTests
     {
         await MatchAsync(Files, OutsideMsys, new RawCommandLineRunner(), commandLine);
         await MatchAsync(Files, InsideMsys, new RawCommandLineRunner(), commandLine);
+    }
+
+    /// <summary>
+    /// Inside MSYS2 the single quotes are part of two names here. Of two files that are missing mlr names now the one, now the other (the first in 8 of 200
+    /// runs), so all but one of the names exist there, and which of them was read or was missing shows how the line was split.
+    /// </summary>
+    [TestMethod]
+    [DataRow("--icsv --ojson cat 'with space.csv'", "'with", "space.csv'")]
+    [DataRow("--icsv --ojson cat 'with s*'", "'with")]
+    [DataRow("--icsv --ojson cat 'a.csv *", "'a.csv")]
+    public async Task CommandLineWithAQuotedSpaceAsCmdPassesIt_MatchesMlr(string commandLine, params string[] namesInsideMsys)
+    {
+        await MatchAsync(Files, OutsideMsys, new RawCommandLineRunner(), commandLine);
+
+        FixtureTreeBuilder filesInsideMsys = new FixtureTreeBuilder().AddFile("with space.csv", "a,b\n11,12\n").AddFile("a.csv", "a,b\n1,2\n");
+        foreach (string name in namesInsideMsys)
+        {
+            filesInsideMsys.AddFile(name, "a,b\n27,28\n");
+        }
+
+        await MatchAsync(filesInsideMsys, InsideMsys, new RawCommandLineRunner(), commandLine);
     }
 
     [TestMethod]
