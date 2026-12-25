@@ -36,3 +36,4 @@ colours `--format` output, not even with `--color always`, so nothing should be 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: a0c7345d d176c7b4 b2475260.
