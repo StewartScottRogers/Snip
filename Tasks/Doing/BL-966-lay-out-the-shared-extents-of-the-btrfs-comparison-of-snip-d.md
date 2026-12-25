@@ -35,3 +35,4 @@ answered `56+968`. So all three agree and the fixed expectation is wrong for tha
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: b6e783c7 48aa3c6f 3a991279 afa6a2f6.
