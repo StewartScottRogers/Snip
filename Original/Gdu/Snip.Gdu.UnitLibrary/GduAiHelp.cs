@@ -21,7 +21,9 @@ internal static class GduAiHelp
         - `-n`, `--non-interactive`; `-p`, `--no-progress`: run without the terminal UI.
         - `-a`, `--show-apparent-size`: apparent sizes instead of disk usage.
         - `-s`, `--summarize`: only the total. `-t`, `--top <n>`: the n largest files, by absolute path.
-        - `--depth <n>`: every item to depth n, by absolute path. `--reverse-sort`: smallest first.
+        - `--depth <n>`: every item to depth n, by absolute path. `--reverse-sort`: the order turned round, so smallest first by default.
+        - The config file's `sorting:` orders a listing and each level of `--depth`, not `--top`: `by` is `size`, `name`, `itemCount`
+          or `mtime` (anything else is `size`), and `order` is `asc`, or descending for anything else.
         - `-C`, `--show-item-count`: an item count column. `--si`: decimal prefixes (kB);
           `--no-prefix`: raw byte counts; `-k`, `--show-in-kib`: every size in KiB (kB with `--si`).
           `--show-symlink-target`: a listed symbolic link as `name -> target`.
@@ -31,8 +33,11 @@ internal static class GduAiHelp
           decimal prefixes; `human-readable` or a value gdu cannot read changes nothing.
         - At a terminal a listing and the `-d` table are coloured, in wider columns; `-c`, `--no-color` (or `no-color: true` in the
           config file) prints the form a pipe gets. `NO_COLOR` set to anything but nothing, or `TERM=dumb`, takes away the
-          colours and keeps the wide columns. gdu's progress line is not shown. As in gdu, names are written unchanged, control
+          colours and keeps the wide columns. As in gdu, names are written unchanged, control
           characters included.
+        - At a terminal without `-p` a line shows how far a scan has come, or that an export is being read or written, and is blanked
+          before the listing or an error; `-u` gives its spinner ASCII characters. A pipe, a file, `-o -` and a listing from `-r` never
+          get it.
         - Filters: `-i`, `--ignore-dirs <paths>`; `-I`, `--ignore-dirs-pattern <regexes>`;
           `-X`, `--ignore-from <file>`; `-G`, `--ignore-from-gitignore <file>`; `-H`, `--no-hidden`;
           `-T`, `--type <exts>`; `-E`, `--exclude-type <exts>`; `--min-size <bytes>`;
@@ -92,8 +97,9 @@ internal static class GduAiHelp
           `show-item-count-bar`) and `sorting:` (`by`: `size`, `name`, `itemCount`, `mtime`; `order`: `asc`, `desc`)
           change it. A colour is a W3C name in lower case or `#rrggbb`.
 
-        Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
-        file's `browse-parent-dirs` in the terminal UI, and `--db` naming a `.badger` directory.
+        Not yet ported (exit 2, "not yet ported from gdu"): `--interactive --mouse` and
+        `--interactive --collapse-path` (at a terminal these two also without the first), the config file's
+        `browse-parent-dirs` in the terminal UI, and a database directory such as `--db scan.badger`.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.

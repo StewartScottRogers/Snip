@@ -1,8 +1,8 @@
 // Ported to C# from resolve.go of go.yaml.in/yaml/v3 v3.0.6 (Apache-2.0, Canonical Ltd), and changed. See Snip.Miller.Yaml.UnitLibrary/Licences.
 using System.Buffers;
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Miller.Records;
 using Snip.Miller.Yaml;
 using Snip.Miller.Yaml.Nodes;
 
@@ -129,7 +129,7 @@ internal static class YamlScalarResolver
     {
         byte[] bytes = new byte[text.Length];
         return !text.AsSpan().ContainsAny(SpacesDotNetSkips) && Convert.TryFromBase64String(text, bytes, out int length)
-            ? Encoding.UTF8.GetString(bytes, 0, length)
+            ? MillerTextEncoding.Instance.GetString(bytes, 0, length)
             : throw new YamlException("yaml: !!binary value contains invalid base64 data");
     }
 }

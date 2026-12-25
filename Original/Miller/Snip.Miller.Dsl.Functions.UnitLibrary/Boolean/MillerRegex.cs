@@ -68,7 +68,7 @@ internal static class MillerRegex
     {
         try
         {
-            return new CompiledGoRegex(pattern, GoRegexVersion.Go126);
+            return PatternOfText.Compile(pattern);
         }
         catch (GoRegexSyntaxException exception)
         {

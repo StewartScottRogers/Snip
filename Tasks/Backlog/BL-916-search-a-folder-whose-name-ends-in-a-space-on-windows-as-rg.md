@@ -1,0 +1,54 @@
+---
+id: BL-916
+title: Search and list a folder whose name ends in a space on Windows as rg and eza do
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: []
+touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Selecting, Original/Ripgrep/Snip.Ripgrep.UnitTests, Shared/Walk/Snip.Walk.UnitLibrary, Shared/Walk/Snip.Walk.UnitTests, Original/Eza/Snip.Eza.Tree.UnitLibrary/FileSystemDirectorySource.cs, Original/Eza/Snip.Eza.Tree.UnitTests, Original/Eza/Snip.Eza.UnitLibrary/Listing, Original/Eza/Snip.Eza.UnitTests]
+requirement: none
+created: 2026-12-24
+completed:
+---
+# BL-916 — Search and list a folder whose name ends in a space on Windows as rg and eza do
+
+## Goal
+
+On Windows `snip search` searches, and `snip list` lists, the files of a folder whose name ends in a space, as the pinned rg and eza do.
+
+## Context
+
+Measured in BL-904 with the pinned rg on Windows. The fixture has, made by `\\?\` paths: `a` (empty, 2001) beside `a.` (4 bytes, 2010), `b` (4 bytes, 2010) beside `b␠` (empty, 2001), and folders `e` (holds `one`) beside `e␠` (holds `two`). `␠` stands for a space at the end of a name.
+
+| Arguments | rg | snip search |
+|---|---|---|
+| `--sort path . .` | ends in `.\e␠\two:22`, exit 0 | `rg: .\e␠\one: The system cannot find the file specified. (os error 2)`, exit 2 |
+| `. e␠` | `e␠\two:22` | `e␠\one:1` |
+| `--files e␠` | `e␠\two` | `e␠\one` |
+| `--files --max-filesize 1 .` | `a`, `b␠`, `d\one`, `d.\one`, `e\one` | `a`, `a.`, `d\one`, `d.\one`, `e\one`, `e␠\one` |
+
+Reading a file named on the command line is the same in both: `a.` reads `a`, and a folder `d.` reads `d`. Match that too. The walk asks `DiskWalkFileSystem.List` for `e␠` and .NET opens `e`; BL-915 needs the same change in `Snip.Walk`, so do that one first.
+
+BL-917 asked the same for `snip list` and was merged into this task on 2026-12-24 (BL-928): .NET drops the space from the path in both, and snip then shows the files of the folder beside it. Measured in BL-904 on the same fixture by running the pinned eza (never read its source):
+
+| Arguments | eza | snip list |
+|---|---|---|
+| `d. e␠` | `two` under `'e ':` | `one` |
+| `-l --no-time e␠` | `-a--- 2 two` | `-a--- 1 one` |
+| `-lR --no-time .`, `-T .`, `-lT --total-size .` | `two` under `e␠` | `one` |
+| `--absolute=on -1 e␠` | `…\e␠\two` | `…\e␠\one` |
+
+The sizes and times of `a.` and `b␠` are the neighbour's in eza and in snip, and so are the files of a folder named `d.`: keep that. `FileSystemDirectorySource` takes `Path.GetFullPath` of the folder, which drops the space.
+
+## Acceptance criteria
+
+- [ ] A differential test on Windows compares each row above with the pinned rg.
+- [ ] A unit test in the changed library covers a folder whose name ends in a space.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
+- [ ] A differential test on Windows compares each `snip list` row above with the pinned eza.
+
+## Notes
+
+## Log
+
+- 2026-12-24: Created.

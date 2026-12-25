@@ -71,7 +71,7 @@ internal static class FdUsageErrors
     }
 
     /// <summary>An option fd knows that Snip has not ported yet.</summary>
-    /// <param name="shown">The option as given, e.g. <c>--size</c> or <c>-S</c>.</param>
+    /// <param name="shown">The option as given, e.g. <c>--quiet</c> or <c>-q</c>.</param>
     /// <returns>The exception to throw.</returns>
     public static FdCommandLineException NotYetPorted(string shown) =>
         new($"snip find: option '{shown}' is not yet ported from fd.\n", UsageExitCode);

@@ -64,7 +64,7 @@ internal static class SqlInsertRun
         SqlValue[] row = [.. Enumerable.Range(0, table.Columns.Count).Select(column => ValueAt(source, Array.IndexOf(targets, column)) ?? SqlDefaultValues.Of(context, table, column))];
         long rowId = RowIdOf(context, table, row, ValueAt(source, Array.IndexOf(targets, SqlColumnTargets.RowId)));
         SqlStoredRows.Store(table, rowId, row);
-        SqlTableRow? written = writer.Write(null, rowId, row);
+        SqlTableRow? written = writer.Write(rowId, row);
 
         // Observed: a row that is skipped or turned into an update uses up its rowid all the same.
         SqlSequence.Note(context.Catalogue, table, rowId);

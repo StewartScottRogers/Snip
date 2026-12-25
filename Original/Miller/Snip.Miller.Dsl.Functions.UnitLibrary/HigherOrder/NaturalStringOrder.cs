@@ -51,7 +51,7 @@ internal static class NaturalStringOrder
         bool rightIsInteger = long.TryParse(right, NumberStyles.None, CultureInfo.InvariantCulture, out long rightNumber);
         return leftIsInteger && rightIsInteger
             ? leftNumber.CompareTo(rightNumber)
-            : string.CompareOrdinal(left, right);
+            : MillerTextEncoding.CompareBytes(left, right);
     }
 
     private static List<string> Chunk(string text)

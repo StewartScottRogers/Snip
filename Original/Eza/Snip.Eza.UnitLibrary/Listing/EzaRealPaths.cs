@@ -1,3 +1,6 @@
+using Snip.Eza.Metadata.Reading;
+using Snip.UnixPaths;
+
 namespace Snip.Eza.Listing;
 
 /// <summary>
@@ -62,7 +65,7 @@ internal sealed class EzaRealPaths(bool windows)
 
     private string FullPath(string path)
     {
-        string full = windows ? Path.GetFullPath(path) : Path.Combine(Environment.CurrentDirectory, path);
+        string full = windows ? Path.GetFullPath(path) : Path.Combine(PathFiles.WorkingDirectory(), path);
         return Path.TrimEndingDirectorySeparator(full);
     }
 
@@ -81,7 +84,7 @@ internal sealed class EzaRealPaths(bool windows)
         while (segments.TryPop(out string? segment))
         {
             current = Next(current, segment);
-            if (new FileInfo(current).LinkTarget is not string target)
+            if (SystemLinkTargetMetadataReader.FollowedTextOf(current) is not string target)
             {
                 continue;
             }

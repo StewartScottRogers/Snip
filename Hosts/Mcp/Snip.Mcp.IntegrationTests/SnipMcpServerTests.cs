@@ -31,6 +31,20 @@ public sealed class SnipMcpServerTests
         Assert.AreEqual(string.Empty, await server.StandardError);
     }
 
+    // ADR-0417: the server waits for each worker to end, and would wait for ever.
+    [TestMethod]
+    [TestCategory("Integration")]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [Timeout(120_000, CooperativeCancellation = true)]
+    public async Task SnipMcp_StartedWithChildExitSignalIgnored_AnswersEachCallAndExitsWhenInputEnds()
+    {
+        using McpServerProcess server = McpServerProcess.StartWithChildExitSignalIgnored(TestContext.CancellationToken);
+
+        AssertIsTwo(await server.RequestAsync(McpServerProcess.CreateJsonCall(1, Small)));
+        AssertIsTwo(await server.RequestAsync(McpServerProcess.CreateJsonCall(2, Small)));
+        Assert.AreEqual(0, await server.EndInputAsync());
+    }
+
     // ADR-0348: more calls at once than the server runs, each with more output than it returns, and then one it answers.
     [TestMethod]
     [TestCategory("Integration")]

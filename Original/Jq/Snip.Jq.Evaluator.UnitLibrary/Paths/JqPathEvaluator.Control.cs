@@ -79,14 +79,16 @@ internal sealed partial class JqPathEvaluator
         return new JqFlatMap<JqTrackedValue, JqTrackedBinding>(Generate(source, input, scope), value => JqPathPatterns.Bind(interpreter, patterns, value, scope));
     }
 
-    private JqMappedOutputs<JqTrackedValue, JqTrackedValue> EvaluateReduce(JqReduce node, JqTrackedValue input, JqScope scope)
+    private JqFlatMap<JqTrackedValue, JqTrackedValue> EvaluateReduce(JqReduce node, JqTrackedValue input, JqScope scope)
     {
-        return new JqMappedOutputs<JqTrackedValue, JqTrackedValue>(Generate(node.Initial, input, scope), initial => initial.WithValue(JqFolding.Fold(
-            BindEach(node.Patterns, node.Source, initial.WithValue(input.Value), scope),
-            initial.Value,
-            (state, bound) => new JqMappedOutputs<JqTrackedValue, JqValue>(
-                Generate(node.Update, bound.Tracked.WithValue(state), bound.Scope),
-                updated => updated.Value))));
+        return new JqFlatMap<JqTrackedValue, JqTrackedValue>(Generate(node.Initial, input, scope), initial => new JqMappedOutputs<JqValue, JqTrackedValue>(
+            JqFolding.Fold(
+                BindEach(node.Patterns, node.Source, initial.WithValue(input.Value), scope),
+                initial.Value,
+                (state, bound) => new JqMappedOutputs<JqTrackedValue, JqValue>(
+                    Generate(node.Update, bound.Tracked.WithValue(state), bound.Scope),
+                    updated => updated.Value)),
+            initial.WithValue));
     }
 
     private JqFlatMap<JqTrackedValue, JqTrackedValue> EvaluateForeach(JqForeach node, JqTrackedValue input, JqScope scope)

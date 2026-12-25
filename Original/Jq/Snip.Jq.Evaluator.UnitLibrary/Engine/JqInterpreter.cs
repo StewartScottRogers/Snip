@@ -7,10 +7,10 @@ namespace Snip.Jq.Evaluator.Engine;
 
 /// <summary>
 /// Runs a jq syntax tree as generators: each node, given an input value and a scope, makes a
-/// <see cref="JqGenerator{T}"/> that yields its outputs lazily and raises <see cref="JqError"/> for a jq error. The
-/// nodes a jq recursion runs through (pipes, commas, <c>if</c>, calls, <c>try</c>, <c>label</c>) hand their
-/// sub-generators to the driver rather than nest them, so a recursive generator or a call in tail position runs in
-/// constant thread stack (ADR-0143). One method per kind of node, found through a table by node type.
+/// <see cref="JqGenerator{T}"/> that yields its outputs lazily and raises <see cref="JqError"/> for a jq error. Every
+/// node hands its sub-generators to the drivers rather than run them itself, so jq recursion of any shape grows the
+/// heap, and in tail position nothing, never the thread's stack (ADR-0143, ADR-0412). One method per kind of node, found
+/// through a table by node type.
 /// </summary>
 internal sealed partial class JqInterpreter
 {
@@ -21,7 +21,7 @@ internal sealed partial class JqInterpreter
         [typeof(JqConstant)] = (_, node, _, _) => new JqSingleOutput<JqValue>(ConstantValue((JqConstant)node)),
         [typeof(Parser.Syntax.JqString)] = (interpreter, node, input, scope) => interpreter.EvaluateString((Parser.Syntax.JqString)node, input, scope),
         [typeof(JqFormat)] = (interpreter, node, input, _) => new JqComputedOutput<JqValue>(() => interpreter.Format(((JqFormat)node).Name, input)),
-        [typeof(Parser.Syntax.JqArray)] = (interpreter, node, input, scope) => new JqComputedOutput<JqValue>(() => interpreter.EvaluateArray((Parser.Syntax.JqArray)node, input, scope)),
+        [typeof(Parser.Syntax.JqArray)] = (interpreter, node, input, scope) => interpreter.EvaluateArray((Parser.Syntax.JqArray)node, input, scope),
         [typeof(Parser.Syntax.JqObject)] = (interpreter, node, input, scope) => interpreter.EvaluateObject((Parser.Syntax.JqObject)node, input, scope),
         [typeof(JqLocation)] = (_, node, _, _) => new JqSingleOutput<JqValue>(LocationValue((JqLocation)node)),
         [typeof(JqVariable)] = (interpreter, node, _, scope) => new JqSingleOutput<JqValue>(interpreter.VariableValue((JqVariable)node, scope)),
@@ -35,7 +35,7 @@ internal sealed partial class JqInterpreter
         [typeof(JqIf)] = (interpreter, node, input, scope) => interpreter.EvaluateIf((JqIf)node, input, scope),
         [typeof(JqTry)] = (interpreter, node, input, scope) => interpreter.EvaluateTry((JqTry)node, input, scope),
         [typeof(JqLabel)] = (interpreter, node, input, scope) => new JqDeferredGenerator<JqValue>(() => interpreter.EvaluateLabel((JqLabel)node, input, scope)),
-        [typeof(JqBreak)] = (_, node, _, scope) => new JqComputedOutput<JqValue>(() => throw new JqError(scope.FindLabel(((JqBreak)node).Label))),
+        [typeof(JqBreak)] = (_, node, _, scope) => new JqBreakGenerator<JqValue>(scope.FindLabel(((JqBreak)node).Label)),
         [typeof(JqBind)] = (interpreter, node, input, scope) => interpreter.EvaluateBind((JqBind)node, input, scope),
         [typeof(JqReduce)] = (interpreter, node, input, scope) => interpreter.EvaluateReduce((JqReduce)node, input, scope),
         [typeof(JqForeach)] = (interpreter, node, input, scope) => interpreter.EvaluateForeach((JqForeach)node, input, scope),
@@ -65,7 +65,7 @@ internal sealed partial class JqInterpreter
     /// Evaluates a node against an input in a scope.
     /// </summary>
     /// <returns>The node's outputs, produced lazily.</returns>
-    public IEnumerable<JqValue> Evaluate(JqNode node, JqValue input, JqScope scope) => JqDriver<JqValue>.Outputs(Generate(node, input, scope));
+    public IEnumerable<JqValue> Evaluate(JqNode node, JqValue input, JqScope scope) => JqDriver<JqValue>.Outputs(Generate(node, input, scope), context.GeneratorLimit);
 
     /// <summary>
     /// Makes the generator of a node against an input in a scope; nothing is evaluated until a driver runs it.

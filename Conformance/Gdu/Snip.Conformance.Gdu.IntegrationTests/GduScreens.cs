@@ -13,7 +13,8 @@ namespace Snip.Conformance.Gdu;
 /// same keys (ADR-0310). After each key it waits until both show what the test names and their screens are the same.
 /// </summary>
 /// <remarks>
-/// gdu's UI deletes files and starts programs, so only the keys of <see cref="HarmlessKeys"/> are ever sent, the tree is a
+/// gdu's UI deletes files and starts programs, so only the keys of <see cref="HarmlessKeys"/> are sent, besides those
+/// <see cref="PressInArchiveAsync"/> and <see cref="RunShellAsync"/> make safe; the tree is a
 /// temporary directory this makes and deletes, and the config file and home directory of both are in it.
 /// </remarks>
 [SupportedOSPlatform("windows")]
@@ -37,6 +38,8 @@ internal sealed class GduScreens : IAsyncDisposable
 
     private const string ConfigFile = "gdu.yaml";
     private const string HomeDirectory = "home";
+    private const string GduShellRecord = "gdu-shell";
+    private const string SnipShellRecord = "snip-shell";
 
     /// <summary>The keys that only look: never add one that deletes, writes, copies or starts a program (d, e, D, E, y, v, o, b, Ctrl+Z).</summary>
     private static readonly FrozenSet<string> HarmlessKeys = new[]
@@ -59,6 +62,7 @@ internal sealed class GduScreens : IAsyncDisposable
     private readonly ConPtySession snip;
     private readonly CancellationToken cancellation;
     private readonly bool areKeysTurnedOff;
+    private readonly bool hasStandInShell;
     private string[] expectedTree;
 
     private GduScreens(DirectoryInfo temporary, string gduPath, GduScreenCase screenCase, CancellationToken cancellation)
@@ -66,11 +70,12 @@ internal sealed class GduScreens : IAsyncDisposable
         this.temporary = temporary;
         this.cancellation = cancellation;
         areKeysTurnedOff = screenCase.Configuration == GduScreenCase.KeysTurnedOff;
+        hasStandInShell = screenCase.HasStandInShell;
         expectedTree = ListTree();
-        gdu = ConPtySession.Start(CommandFor(gduPath, [], screenCase.Arguments), screenCase.Size);
+        gdu = ConPtySession.Start(CommandFor(gduPath, [], screenCase.Arguments, GduShellRecord), screenCase.Size);
         try
         {
-            snip = ConPtySession.Start(CommandFor(Path.Combine(AppContext.BaseDirectory, "snip.exe"), ["disk"], screenCase.Arguments), screenCase.Size);
+            snip = ConPtySession.Start(CommandFor(Path.Combine(AppContext.BaseDirectory, "snip.exe"), ["disk"], screenCase.Arguments, SnipShellRecord), screenCase.Size);
         }
         catch
         {
@@ -79,7 +84,8 @@ internal sealed class GduScreens : IAsyncDisposable
         }
     }
 
-    private string TreePath => Path.Combine(temporary.FullName, "tree");
+    /// <summary>Gets the absolute path of the tree, in whose root both programs run.</summary>
+    public string TreePath => Path.Combine(temporary.FullName, "tree");
 
     /// <summary>Starts both programs, or ends the test Inconclusive where gdu is not installed.</summary>
     /// <param name="screenCase">What both run on.</param>
@@ -174,6 +180,24 @@ internal sealed class GduScreens : IAsyncDisposable
         Assert.EndsWith(archive + PathEnd, snip.CopyScreen().RowText(PathRow).TrimEnd());
         SendBytes(key);
         return WaitForSameScreenAsync(GduScreenText.Contains(text), $"'{text}' after {key}", KeyTimeout);
+    }
+
+    /// <summary>Presses b, which runs <see cref="StandInShell"/> in both, types a line for it, and waits for the listing again.</summary>
+    /// <param name="typed">The line, in ASCII.</param>
+    /// <param name="text">A text of the listing.</param>
+    /// <remarks>Once in a session: the prompt would otherwise be the last one, still on the screen the UI gives back.</remarks>
+    /// <returns>What gdu's stand-in shell wrote down, and what snip's did.</returns>
+    public async Task<(string Upstream, string Snip)> RunShellAsync(string typed, string text)
+    {
+        Assert.IsTrue(hasStandInShell, "Without a stand-in, b would start a real shell.");
+        SendBytes("b");
+        await gdu.WaitForScreenAsync(GduScreenText.Contains(StandInShell.Prompt), "gdu's stand-in shell", StartTimeout, cancellation);
+        await snip.WaitForScreenAsync(GduScreenText.Contains(StandInShell.Prompt), "snip's stand-in shell", StartTimeout, cancellation);
+        byte[] line = Encoding.ASCII.GetBytes(typed + "\r");
+        gdu.Send(line);
+        snip.Send(line);
+        await WaitForSameScreenAsync(GduScreenText.Contains(text), $"'{text}' after the shell", KeyTimeout);
+        return (File.ReadAllText(Path.Combine(temporary.FullName, GduShellRecord)), File.ReadAllText(Path.Combine(temporary.FullName, SnipShellRecord)));
     }
 
     /// <summary>Presses a key snip may not have ported; the test ends Inconclusive when snip says so.</summary>
@@ -317,15 +341,22 @@ internal sealed class GduScreens : IAsyncDisposable
         return await session.CollectResultAsync([], wasKilled: false);
     }
 
-    private ProcessCommand CommandFor(string program, string[] subcommand, IReadOnlyList<string> arguments)
+    private ProcessCommand CommandFor(string program, string[] subcommand, IReadOnlyList<string> arguments, string shellRecord)
     {
         string home = Path.Combine(temporary.FullName, HomeDirectory);
 
+        // COMSPEC as well, so that no real shell starts even if --shell were not heeded.
+        string[] shell = hasStandInShell ? ["--shell", StandInShell.ExecutablePath] : [];
+        KeyValuePair<string, string?>[] shellVariables = hasStandInShell
+            ? [new("COMSPEC", StandInShell.ExecutablePath), new(StandInShell.RecordVariable, Path.Combine(temporary.FullName, shellRecord))]
+            : [];
+
         // gdu asks before it quits once a scan took three seconds, as one does on a busy computer.
-        return new ProcessCommand(program, [.. subcommand, "--config-file", Path.Combine(temporary.FullName, ConfigFile), "--no-confirm-quit", .. arguments], TreePath)
+        return new ProcessCommand(program, [.. subcommand, "--config-file", Path.Combine(temporary.FullName, ConfigFile), "--no-confirm-quit", .. shell, .. arguments], TreePath)
         {
             Environment = HomeVariables.Select(name => (Name: name, Value: (string?)home))
                 .Concat(RemovedVariables.Select(name => (Name: name, Value: (string?)null)))
+                .Concat(shellVariables.Select(variable => (Name: variable.Key, variable.Value)))
                 .ToDictionary(variable => variable.Name, variable => variable.Value),
         };
     }

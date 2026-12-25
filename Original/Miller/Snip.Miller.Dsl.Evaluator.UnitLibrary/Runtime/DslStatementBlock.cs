@@ -4,11 +4,16 @@ namespace Snip.Miller.Dsl.Evaluator.Runtime;
 /// <param name="statements">The statements.</param>
 internal sealed class DslStatementBlock(IReadOnlyList<DslExecutable> statements)
 {
-    /// <summary>Runs the block in a new frame for its locals.</summary>
+    /// <summary>
+    /// Runs the block in a new frame for its locals. Every pass of a loop and every function call comes here, so here a cancelled run stops,
+    /// also in a loop or a recursion without end (ADR-0381).
+    /// </summary>
     /// <param name="state">The program's state.</param>
     /// <returns>How a statement left the block early, or <see langword="null"/>.</returns>
+    /// <exception cref="OperationCanceledException">The run is cancelled.</exception>
     public DslBlockExit? Execute(DslState state)
     {
+        state.ThrowIfCancelled();
         state.Locals.PushFrame();
         try
         {

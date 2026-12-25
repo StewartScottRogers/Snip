@@ -8,7 +8,7 @@ public sealed class GoSliceSortTests
     {
         int[] items = [.. Enumerable.Range(0, 40).Select(index => (index * 17) % 40)];
 
-        GoSliceSorter<int>.Sort(items, (left, right) => left < right, 0);
+        GoSliceSorter<int>.Sort(items, (left, right) => left < right, 0, CancellationToken.None);
 
         CollectionAssert.AreEqual(Enumerable.Range(0, 40).ToArray(), items);
     }
@@ -24,6 +24,28 @@ public sealed class GoSliceSortTests
 
             CollectionAssert.AreEqual(expected, items);
         }
+    }
+
+    [TestMethod]
+    public void Sort_CancelledAtAComparison_MakesNoOther()
+    {
+        using CancellationTokenSource cancelling = new();
+        int comparisons = 0;
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => GoSliceSort.Sort(
+            [.. Enumerable.Range(0, 1000).Reverse()],
+            (left, right) =>
+            {
+                if (++comparisons == 5)
+                {
+                    cancelling.Cancel();
+                }
+
+                return left < right;
+            },
+            cancelling.Token));
+
+        Assert.AreEqual(5, comparisons);
     }
 
     private static IEnumerable<int[]> ShapedInputs()

@@ -31,9 +31,13 @@ internal sealed class ReadIgnoreFiles(IIgnoreFileSystem files) : IIgnoreFileSyst
     public bool Exists(string path) => files.Exists(path);
 
     /// <inheritdoc/>
-    public byte[]? ReadFile(string path)
+    public byte[]? ReadFile(string path) => Note(path, files.ReadFile(path));
+
+    /// <inheritdoc/>
+    public byte[]? ReadNamedFile(string path) => Note(path, files.ReadNamedFile(path));
+
+    private static byte[]? Note(string path, byte[]? content)
     {
-        byte[]? content = files.ReadFile(path);
         if (content is not null)
         {
             recorded?.Add(path);

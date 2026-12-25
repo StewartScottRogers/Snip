@@ -38,6 +38,12 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
     private const int CompileError = 3;
     private const int UnknownError = 5;
 
+    /// <summary>What a shell reports for a program that <c>abort</c> ended, as jq does when its stack cannot grow: 128 and SIGABRT's number.</summary>
+    private const int Aborted = 134;
+
+    /// <summary>The exit code of the same abort in jq's Windows build, <c>0xC0000409</c>.</summary>
+    private const int AbortedOnWindows = -1073740791;
+
     private readonly JqInputs inputs = new(commandLine.InputFiles, commandLine.ToInputOptions(), standardInput, system, commandLine.Binary, streams.WriteError);
     private JqOutputOptions output = new();
     private bool halted;
@@ -119,9 +125,17 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
             return CompileError;
         }
 
-        JqRunContext context = new() { Inputs = inputs, Environment = environment, Variables = variables };
-        int result = commandLine.NullInput ? Process(compilation, JqValue.Null, context) : ProcessInputs(compilation, context);
-        return ExitCode(commandLine.ExitStatus, inputs.Failures > 0 ? SystemError : result, lastResult);
+        JqRunContext context = new() { Inputs = inputs, Environment = environment, Variables = variables, GeneratorLimit = system.GeneratorLimit };
+        try
+        {
+            int result = commandLine.NullInput ? Process(compilation, JqValue.Null, context) : ProcessInputs(compilation, context);
+            return ExitCode(commandLine.ExitStatus, inputs.Failures > 0 ? SystemError : result, lastResult);
+        }
+        catch (JqStackExhausted exhausted)
+        {
+            streams.WriteError(exhausted.Message + "\n");
+            return system.Windows ? AbortedOnWindows : Aborted;
+        }
     }
 
     /// <summary>The main loop: each input through the program until the inputs end, a file fails to open, a parse error (not ignored under <c>--seq</c>) or a halt.</summary>

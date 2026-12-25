@@ -9,9 +9,8 @@ namespace Snip.Ripgrep.Searcher.Search;
 /// </summary>
 /// <param name="matcher">Selects lines.</param>
 /// <param name="options">The search options.</param>
-/// <param name="terminator">The byte that ends a line, left out of the text the matcher sees.</param>
 /// <param name="inverted">Follows the position under <c>-v</c>, while ripgrep looks through whole buffers.</param>
-internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions options, byte terminator, InvertedSearchPosition inverted)
+internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions options, InvertedSearchPosition inverted)
 {
     private readonly Queue<SearchEvent> before = new();
     private long lineNumber;
@@ -56,7 +55,7 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
 
         lineNumber++;
         SearchEvent line = new(SearchEventKind.Context, lineNumber, read.ByteOffset, read.Bytes);
-        bool selected = matcher.SelectsLine(LineText.Of(read, terminator));
+        bool selected = matcher.SelectsLine(LineText.Of(read, matcher, options.LineTerminator, testsOneByOne));
         if (LimitReached)
         {
             return AcceptAfterLimit(read, line, selected, testsOneByOne);

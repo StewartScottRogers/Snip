@@ -225,15 +225,18 @@ internal static partial class UngatedSamples
     [SampleSideEffect("CreateProcessW (P/Invoke)")]
     [SampleSideEffect("open (P/Invoke)")]
     [SampleSideEffect("CreateFileW (P/Invoke)")]
+    [SampleSideEffect("DeviceIoControl (P/Invoke)")]
     public static void CallsNativeFunctions()
     {
         const uint GenericWrite = 0x40000000;
+        const uint SetReparsePoint = 0x000900A4;
         _ = Unlink(0);
         _ = Rename(0, 0);
         _ = Spawn(0, 0, 0, 0, 0, 0);
         _ = CreateProcess(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         _ = Open(0, 0x41);
         _ = CreateFile(0, GenericWrite, 0, 0, 3, 0, 0);
+        _ = DeviceIoControl(0, SetReparsePoint, 0, 0, 0, 0, 0, 0);
         _ = DeleteFile("file");
     }
 
@@ -384,6 +387,9 @@ internal static partial class UngatedSamples
 
     [DllImport("kernel32", EntryPoint = "CreateFileW", ExactSpelling = true)]
     private static extern nint CreateFile(nint name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
+
+    [DllImport("kernel32", ExactSpelling = true)]
+    private static extern int DeviceIoControl(nint file, uint code, nint input, int inputLength, nint output, int outputLength, nint returned, nint overlapped);
 
     private interface IRemover
     {

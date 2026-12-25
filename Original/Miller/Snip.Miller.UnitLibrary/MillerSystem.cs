@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Snip.Cancellation;
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
 using Snip.StandardStreams;
@@ -19,6 +20,7 @@ namespace Snip.Miller;
 /// <param name="Platform">Go's name of the platform, such as <c>windows/amd64</c>, which <c>mlr version</c> prints.</param>
 /// <param name="IsTerminal">Whether a run's standard output is a terminal, which only the process's own can be.</param>
 /// <param name="IsProcessOutput">Whether a run's standard output is the process's own; not so in the .NET API and the MCP server.</param>
+/// <param name="CommandLine">Gives the command line of the process as one text, with its quotes. Only for a run whose arguments come from it.</param>
 internal sealed record MillerSystem(
     IDslEnvironmentVariables Environment,
     IMillerFiles Files,
@@ -27,24 +29,27 @@ internal sealed record MillerSystem(
     TimeProvider Clock,
     string Platform,
     Func<TextWriter, bool> IsTerminal,
-    Func<TextWriter, bool> IsProcessOutput)
+    Func<TextWriter, bool> IsProcessOutput,
+    Func<string> CommandLine)
 {
     /// <summary>The surroundings of one run: its own copy of the process's environment variables, which the programs it starts get, and the real disk, time zones and clock.</summary>
+    /// <param name="calls">Makes what the run waits for stop when the run is cancelled.</param>
     /// <returns>The system.</returns>
-    public static MillerSystem ForOneRun()
+    public static MillerSystem ForOneRun(CancellableCalls calls)
     {
         MillerRunEnvironment variables = MillerRunEnvironment.CopyOfThisProcess();
-        MillerDiskFiles files = new(OperatingSystem.IsWindows());
+        MillerDiskFiles files = new(OperatingSystem.IsWindows(), calls: calls);
         string platform = GoPlatformName(RuntimeInformation.RuntimeIdentifier);
         return new MillerSystem(
             variables,
             files,
-            new MillerProcesses(variables, files),
+            new MillerProcesses(variables, files.OpenExisting, calls),
             new MillerSystemTimeZones(platform),
             TimeProvider.System,
             platform,
             output => IsProcessTerminal(output, Console.Out, Console.IsOutputRedirected, MsysTerminal.IsWrittenToBy(output)),
-            ProcessStandardStreams.IsWrittenToBy);
+            ProcessStandardStreams.IsWrittenToBy,
+            WindowsCommandLine.OfThisProcess);
     }
 
     /// <summary>

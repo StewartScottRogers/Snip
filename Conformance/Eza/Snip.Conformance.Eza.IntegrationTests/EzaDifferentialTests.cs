@@ -159,6 +159,21 @@ public sealed class EzaDifferentialTests
     public async Task TreeAndRecurse_DescendIntoDirectories_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(arguments);
 
+    // The argument's own path components use up levels of -R, and none of -T.
+    [TestMethod]
+    [DataRow("-1R", "-L", "1", ".")]
+    [DataRow("-1R", "-L", "2", ".")]
+    [DataRow("-1R", "-L", "3", ".")]
+    [DataRow("-1R", "-L", "2", "src")]
+    [DataRow("-1R", "-L", "3", "./src/.")]
+    [DataRow("-1R", "-L", "4", "src/../src")]
+    [DataRow("-1R", "-L", "5", "src/../src")]
+    [DataRow("-1R", "-L", "3", "src", ".", "src/..")]
+    [DataRow("-T", "-L", "1", "src/../src")]
+    [DataRow("-T", "-R", "-L", "2", "src/../src")]
+    public async Task Level_CountsTheArgumentsComponentsForRecurseOnly_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
     [TestMethod]
     public async Task SeveralFiles_ListsFilesThenEachDirectoryUnderAHeading_MatchesEza() =>
         await AssertMatchesEzaAsync("-1", "a.txt", "src");
@@ -217,6 +232,22 @@ public sealed class EzaDifferentialTests
     [DataRow("-1", "-X", "--color=always", "links")]
     public async Task LinksOnUnix_ShowTheirTargets_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true, Links = SymbolicLinks }, arguments);
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("-l", "--no-time", ".")]
+    [DataRow("-1", "-F", "--color=always", ".")]
+    [DataRow("-T", "-l", ".")]
+    [DataRow("-l", "-X", ".")]
+    [DataRow("-1", "--group-directories-first", ".")]
+    [DataRow("-1", "gone junction")]
+    [DataRow("-l", "gone junction")]
+    [DataRow("-1", "whole")]
+    [DataRow("-l", "-d", "whole")]
+    public async Task JunctionsOnWindows_ShowSizeAndTarget_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(
+            new EzaRun { SharesOneTree = true, Junctions = [("whole", "src"), ("gone junction", "gone"), ("gone deep", @"no such\directory"), ("chain", "whole")] },
+            arguments);
 
     [TestMethod]
     [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
@@ -402,6 +433,73 @@ public sealed class EzaDifferentialTests
         await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(names) }, arguments);
 
     [TestMethod]
+    [DataRow("a.txt\0src/main.rs\0")]
+    [DataRow("\0\n")]
+    [DataRow("a.txt\nno\0such\nsrc\0/sub\nsrc\n")]
+    public async Task StandardInputWithNul_IsReportedAndTheRestListed_MatchesEza(string names)
+    {
+        foreach (string[] arguments in new string[][] { ["-1"], ["-1", "--stdin"], ["-l"], ["-R"], ["-T"], ["-l", "--git"], ["-l", "-@"], ["-l", "--total-size"], ["-a"], ["-d"] })
+        {
+            await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(names) }, arguments);
+        }
+    }
+
+    // The CR stays in the name: on Windows no file has it, and on Linux the message shows it.
+    [TestMethod]
+    [DataRow("a.txt\r\nbig.bin\r\n", "-1")]
+    [DataRow("a.txt\r\nbig.bin\r\n", "-1", "--stdin")]
+    [DataRow("src\r\na.txt\n", "-l")]
+    [DataRow("\r\n", "-1")]
+    public async Task StandardInputWithCrLf_KeepsTheCrInTheName_MatchesEza(string names, params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(names) }, arguments);
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow(" ")]
+    [DataRow("   ")]
+    [DataRow(":")]
+    [DataRow("*?<>|")]
+    [DataRow("a\"b")]
+    [DataRow("nosuch/")]
+    [DataRow("a.txt/")]
+    [DataRow("nul")]
+    [DataRow("CON")]
+    [DataRow("src ")]
+    [DataRow("src..")]
+    [DataRow("...")]
+    [DataRow(@"\\?\")]
+    [DataRow(@"\\.\")]
+    [DataRow(@"\\.\nul")]
+    [DataRow(@"\\")]
+    public async Task NameThatCannotBeRead_IsReported_MatchesEza(string name)
+    {
+        foreach (string[] options in new string[][] { ["-1"], ["-l"], ["-R"], ["-T"], ["-d"], ["-l", "--git"] })
+        {
+            await AssertMatchesEzaAsync([.. options, name, "a.txt"]);
+        }
+    }
+
+    // Only on Windows: the pinned Linux eza is built with musl, whose text for "name too long" is not the system's own.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(300)]
+    [DataRow(33000)]
+    public async Task LongName_IsReported_MatchesEza(int length) =>
+        await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(new string('x', length) + "\na.txt\n") }, "-1");
+
+    // eza crashes on such input, with an exit code of its platform; Snip says what is wrong (ADR-0388).
+    [TestMethod]
+    public async Task StandardInputThatIsNotUtf8_ListsNothingAsEzaDoes()
+    {
+        DifferentialOutcome outcome = await RunBothAsync(new EzaRun { StandardInput = [.. "a.txt\n"u8, 0xFF, 0x0A] }, "-1");
+
+        Assert.AreEqual(0, outcome.Upstream.StandardOutput.Length);
+        Assert.AreNotEqual(0, outcome.Upstream.ExitCode);
+        Assert.AreEqual(0, outcome.Snip.StandardOutput.Length);
+        Assert.AreEqual(2, outcome.Snip.ExitCode);
+    }
+
+    [TestMethod]
     public async Task StdinSeparator_SplitsTheNamesOnIt_MatchesEza() =>
         await AssertMatchesEzaAsync(
             new EzaRun { StandardInput = Encoding.UTF8.GetBytes("a.txt;big.bin"), Environment = { ["EZA_STDIN_SEPARATOR"] = ";" } },
@@ -475,8 +573,19 @@ public sealed class EzaDifferentialTests
             File.CreateSymbolicLink(link, target);
         }
 
+        foreach ((string path, string target) in run.Junctions)
+        {
+            await CreateJunctionAsync(Path.Combine(tree.RootPath, path), Path.Combine(tree.RootPath, target));
+        }
+
         ProcessResult upstream = await RunAsync(eza, differentialCase.Arguments);
         ProcessResult snip = await RunAsync(SnipExecutablePath, [.. differentialCase.Subcommand, .. differentialCase.Arguments]);
+        foreach ((string path, _) in run.Junctions)
+        {
+            // The link alone, before the tree is deleted: a recursive delete fails on a junction that leads nowhere.
+            Directory.Delete(Path.Combine(tree.RootPath, path));
+        }
+
         return new DifferentialOutcome(upstream, snip, ProcessResultComparer.DescribeDifferences(upstream, snip));
 
         Task<ProcessResult> RunAsync(string executablePath, IReadOnlyList<string> arguments) =>
@@ -487,6 +596,14 @@ public sealed class EzaDifferentialTests
                     Environment = differentialCase.Environment,
                 },
                 TestContext.CancellationToken);
+    }
+
+    private async Task CreateJunctionAsync(string path, string target)
+    {
+        ProcessResult made = await new ChildProcessRunner().RunAsync(
+            new ProcessCommand("cmd.exe", ["/d", "/c", "mklink", "/J", path, target], Path.GetDirectoryName(path)!),
+            TestContext.CancellationToken);
+        Assert.AreEqual(0, made.ExitCode, Encoding.UTF8.GetString(made.StandardError.Span));
     }
 
     private sealed class EzaRun
@@ -500,6 +617,9 @@ public sealed class EzaDifferentialTests
 
         // Symbolic links added to that one tree.
         public IReadOnlyList<(string Path, string Target)> Links { get; init; } = [];
+
+        // Windows junctions added to that one tree, each to a path in it, which need not be there when the junction is listed.
+        public IReadOnlyList<(string Path, string Target)> Junctions { get; init; } = [];
 
         public Dictionary<string, string?> Environment { get; } = [];
     }

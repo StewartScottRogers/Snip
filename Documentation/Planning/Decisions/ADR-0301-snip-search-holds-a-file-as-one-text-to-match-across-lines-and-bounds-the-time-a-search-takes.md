@@ -29,7 +29,8 @@ the two never disagreed on whether anything matches.
 - `CompiledPattern` asks the linear engine whether a line matches. Where a match is comes from the backtracking engine, for at
   most 5 seconds a search; after that the pattern stays with the linear engine for the rest of the run. A pattern that only the
   backtracking engine can run is given up after 30 seconds: the file is reported and the exit code is 2. For `-P` the message is
-  PCRE2's own `match limit exceeded`, which rg prints for the same patterns.
+  PCRE2's own `match limit exceeded`, which rg prints for the same patterns. Patterns that repeat what can match no text go to neither engine
+  (ADR-0385).
 
 ## Consequences
 

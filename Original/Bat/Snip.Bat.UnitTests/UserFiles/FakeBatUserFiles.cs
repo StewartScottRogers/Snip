@@ -52,9 +52,11 @@ internal sealed class FakeBatUserFiles : IBatUserFiles
 
     public BatFileContents ReadStart(string path, int most) => Read(path) is { Bytes: byte[] bytes } ? new BatFileContents(bytes[..Math.Min(bytes.Length, most)], null) : Read(path);
 
-    public BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison)
+    /// <summary>The disk's own order is that in which <see cref="Files"/> was filled.</summary>
+    public BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison, bool inNameOrder)
     {
-        string[] paths = [.. Files.Keys.Where(path => path.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.Ordinal) && path.EndsWith(extension, comparison)).Order(StringComparer.Ordinal)];
+        IEnumerable<string> found = Files.Keys.Where(path => path.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.Ordinal) && path.EndsWith(extension, comparison));
+        string[] paths = [.. inNameOrder ? found.Order(StringComparer.Ordinal) : found];
         return new BatSourceFiles(directory, paths.Length > 0, paths, null);
     }
 

@@ -69,4 +69,16 @@ public sealed class WordCaserTests
 
     [TestMethod]
     public void ToTitle_BreakBetweenASigmaAndALetter_StartsAWord() => Assert.AreEqual("Ασ\u200BΑ", WordCaser.ToTitle("ΑΣ\u200BΑ"));
+
+    /// <summary>Sentence case alone gives U+FFFD, as in mlr. A real U+FFFD stays one.</summary>
+    [TestMethod]
+    public void AnyCase_BytesThatAreNotUtf8_AreKeptButInSentenceCase()
+    {
+        const string text = "\udcffa\uFFFDB\udc80\U0001F480c";
+
+        Assert.AreEqual("\udcffA\uFFFDB\udc80\U0001F480C", WordCaser.ToUpper(text));
+        Assert.AreEqual("\udcffa\uFFFDb\udc80\U0001F480c", WordCaser.ToLower(text));
+        Assert.AreEqual("X\udcffY Z", WordCaser.ToTitle("x\udcffy z"));
+        Assert.AreEqual("X\uFFFDy z", WordCaser.ToSentence("x\udcffY z"));
+    }
 }

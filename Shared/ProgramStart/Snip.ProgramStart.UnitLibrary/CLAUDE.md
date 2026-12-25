@@ -1,0 +1,24 @@
+# Snip.ProgramStart.UnitLibrary
+
+Decides which file a program given by name is, so that a file somebody put in the current directory never runs where the upstream
+would not run it (ADR-0380). It starts nothing itself. `ChildExitSignal` lets an executable of Snip's
+own see its programs end when it was started with `SIGCHLD` ignored (ADR-0417). Shared by the ports that start programs, which may not reference each other
+(ADR-0004).
+
+Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Rules
+
+- References only the BCL. The caller asks `SideEffectGate` and starts the program.
+- `ChildExitSignal.StopIgnoring` is the first line of `Main` in `Snip.Console` and `Snip.Mcp`, and is called nowhere else: in the .NET API the process is the caller's.
+- Never give `Process.Start` a bare name that was not first through `ProgramStartName.For`: `CreateProcess` and .NET look in snip's own
+  directory and the current directory before `PATH`.
+- `SearchPath` splits `PATH`; `ProgramFileSystem` is the seam: which system, its variables, its directories and what a path is. Every rule is tested for both systems everywhere.
+- `GoProgramSearch` is Go's `exec.LookPath` (fzf, gdu). fd's search is Rust's and lives in `Snip.Fd.Exec`; bat's is grep-cli's and lives in
+  `Snip.Bat`. A program snip itself needs (`stty`, `tput`) comes from `ProgramFileSystem.FindInFullPathDirectories`.
+- `RustBatchFileCommandLine` is how Rust's standard library starts a `.bat` or `.cmd` file (fd, bat). Go escapes nothing for `cmd.exe`.
+
+## Licence
+
+`GoProgramSearch` follows Go's `os/exec` (BSD-3-Clause, Copyright (c) 2009 The Go Authors) and `RustBatchFileCommandLine` Rust's
+`library/std` (MIT or Apache-2.0, The Rust Project Developers), both checked against the pinned upstream binaries.

@@ -26,5 +26,5 @@ internal sealed class EzaGitIgnoreSource(IEzaDirectorySource source, EzaGitRepos
     /// <summary>Returns whether git ignores an entry of the directory read last.</summary>
     /// <param name="entry">The entry.</param>
     /// <returns><see langword="true"/> when <c>--git-ignore</c> leaves it out.</returns>
-    public bool IsGitIgnored(EzaEntry entry) => repositories.IsIgnored(Path.Join(directoryReadLast, entry.Name), entry.IsDirectory);
+    public bool IsGitIgnored(EzaEntry entry) => repositories.IsIgnored(Path.Join(directoryReadLast, entry.NameInDirectory), entry.IsDirectory);
 }

@@ -1,3 +1,5 @@
+using Snip.Cancellation;
+
 namespace Snip.Miller;
 
 [TestClass]
@@ -16,7 +18,8 @@ public sealed class MillerSystemTests
     [TestMethod]
     public void ForOneRun_UsesTheRealSurroundings()
     {
-        MillerSystem system = MillerSystem.ForOneRun();
+        using CancellableCalls calls = new(CancellationToken.None);
+        MillerSystem system = MillerSystem.ForOneRun(calls);
 
         Assert.IsInstanceOfType<MillerDiskFiles>(system.Files);
         Assert.AreSame(TimeProvider.System, system.Clock);

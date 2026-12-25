@@ -60,6 +60,45 @@ public sealed partial class GduNameDifferentialTests
     [DataRow("-npL -o - n")]
     public async Task Scan_NamesOfAnyBytes_MatchesGdu(string commandLine) => await AssertMatchesGduAsync(MakeNamesOfAnyBytes, commandLine);
 
+    /// <summary>A shell gives both programs their arguments, because .NET cannot hand a byte that is not UTF-8 to a child process (ADR-0423).</summary>
+    /// <param name="workingDirectory">The directory both run in, below the tree, as sh reads it.</param>
+    /// <param name="arguments">The options and roots, as sh reads them; <c>$d</c> is a directory that is not UTF-8 and <c>$r</c> the one with U+FFFD beside it.</param>
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
+    [DataRow(".", "-np \"$d\"")]
+    [DataRow(".", "-np \"$d/\"")]
+    [DataRow(".", "-np \"$PWD/$d\"")]
+    [DataRow(".", "-npa \"$d\" \"$r\"")]
+    [DataRow(".", "-np \"$d/inner\"")]
+    [DataRow(".", "-np \"$(printf 'l\\377')\"")]
+    [DataRow(".", "-np -o - \"$d\"")]
+    [DataRow(".", "-np \"$(printf 'none\\377')\"")]
+    [DataRow(".", "-np \"$(printf '\\377-n')\"")]
+    [DataRow(".", "-np -i \"$d\" .")]
+    [DataRow(".", "-np -i \"$r\" .")]
+    [DataRow(".", "-np -i \"$PWD/$d\" \"$PWD\"")]
+    [DataRow(".", "-np --ignore-dirs=\"$d,/proc\" .")]
+    [DataRow("\"$d\"", "-np")]
+    [DataRow("\"$d\"", "-np .")]
+    [DataRow("\"$d\"", "-np -i \"../$d\" ..")]
+    public async Task Scan_RootOrIgnoredPathThatIsNotUtf8_MatchesGdu(string workingDirectory, string arguments)
+    {
+        string gdu = FindGdu();
+        string directory = Directory.CreateTempSubdirectory("snip-conformance-gdu-names-").FullName;
+        try
+        {
+            await RunShellAsync(MakeNamesOfAnyBytes, directory);
+            string script = $"d=$(printf 'd\\377'); r=$(printf 'd\\357\\277\\275'); config=$PWD/empty.yaml; cd n; cd {workingDirectory}; exec \"$0\" \"$@\" --config-file \"$config\" {arguments}";
+
+            Assert.AreEqual(await RunAsync("/bin/sh", ["-c", script, gdu], directory), await RunAsync("/bin/sh", ["-c", script, SnipExecutablePath, "disk"], directory));
+        }
+        finally
+        {
+            await RunShellAsync("rm -rf n", directory);
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [TestMethod]
     [DataRow("-np u")]
     [DataRow("-npa u")]
@@ -87,7 +126,7 @@ public sealed partial class GduNameDifferentialTests
     [DataRow("-npa p/ok p/closed")]
     public async Task Scan_ClosedDirectories_MatchesGdu(string commandLine) => await AssertMatchesGduAsync(MakeClosedDirectories, commandLine);
 
-    private async Task AssertMatchesGduAsync(string makeTree, string commandLine)
+    private static string FindGdu()
     {
         string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
         if (gdu is null)
@@ -95,6 +134,12 @@ public sealed partial class GduNameDifferentialTests
             Assert.Inconclusive($"gdu is not installed: set {UpstreamEnvironment.VariableName("gdu")} with Set-DifferentialEnvironment.ps1.");
         }
 
+        return gdu;
+    }
+
+    private async Task AssertMatchesGduAsync(string makeTree, string commandLine)
+    {
+        string gdu = FindGdu();
         string directory = Directory.CreateTempSubdirectory("snip-conformance-gdu-names-").FullName;
         try
         {

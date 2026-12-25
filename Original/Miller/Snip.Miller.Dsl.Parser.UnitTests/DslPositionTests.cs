@@ -96,4 +96,14 @@ public sealed class DslPositionTests
 
         Assert.AreEqual(new DslToken(DslToken.LexerErrorType, "`", 2, 2), lexer.Next());
     }
+
+    /// <summary>mlr's lexer reads such a byte as U+FFFD, one column wide.</summary>
+    [TestMethod]
+    public void Next_ByteThatIsNotUtf8_IsReplacedInTheTokenAndCountsOneColumn()
+    {
+        DslLexer lexer = new("\"\udcff\udc80\U0001F480\" 1");
+
+        Assert.AreEqual(new DslToken("string_literal", "\"\uFFFD\uFFFD\U0001F480\"", 1, 1), lexer.Next());
+        Assert.AreEqual(new DslToken("int_literal", "1", 1, 10), lexer.Next());
+    }
 }

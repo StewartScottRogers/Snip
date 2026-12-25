@@ -21,7 +21,7 @@ internal static class In2csvFiles
             stream.CopyTo(buffer);
             return buffer.ToArray();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (PythonOpenError.Translates(error))
         {
             throw PythonOpenError.From(error, path);
         }
@@ -37,7 +37,7 @@ internal static class In2csvFiles
     {
         if (path.Contains('\0'))
         {
-            throw new PythonException("ValueError", EmbeddedNullMessage(OperatingSystem.IsWindows()));
+            throw PythonOpenError.ForEmbeddedNull();
         }
 
         try
@@ -50,10 +50,38 @@ internal static class In2csvFiles
         }
     }
 
-    /// <summary>What CPython says of a path with a NUL: <c>Modules/_io/fileio.c</c> converts it to wide characters on Windows and to bytes elsewhere.</summary>
-    /// <param name="isWindows">Whether the platform is Windows.</param>
-    /// <returns>The message.</returns>
-    internal static string EmbeddedNullMessage(bool isWindows) => isWindows ? "embedded null character" : "embedded null byte";
+    /// <summary>
+    /// Creates a sheet's file and writes it. One whose writing or closing fails keeps what reached it, as Python leaves it, and the
+    /// first failure is the one reported.
+    /// </summary>
+    /// <param name="path">The file's path.</param>
+    /// <param name="bytes">The file's whole content.</param>
+    /// <param name="createFile">Creates (or truncates) a file for writing.</param>
+    /// <exception cref="PythonException">What <see cref="CreateSheetFile"/> gives, or <see cref="PythonWriteError"/> for a write that failed.</exception>
+    /// <exception cref="SideEffectRefusedException">File writes are refused here (ADR-0213).</exception>
+    public static void WriteSheetFile(string path, byte[] bytes, Func<string, Stream> createFile)
+    {
+        Stream file = CreateSheetFile(path, createFile);
+        Exception? writing = WriteFailureOf(() => file.Write(bytes));
+        Exception? closing = WriteFailureOf(file.Dispose);
+        if ((writing ?? closing) is Exception error)
+        {
+            throw PythonWriteError.From(error);
+        }
+    }
+
+    private static Exception? WriteFailureOf(Action write)
+    {
+        try
+        {
+            write();
+            return null;
+        }
+        catch (Exception error) when (PythonWriteError.IsWriteFailure(error))
+        {
+            return error;
+        }
+    }
 
     /// <summary>Reads every byte of the file, or returns <see langword="null"/> when it does not exist (a glob that finds nothing).</summary>
     /// <param name="path">The file's path.</param>

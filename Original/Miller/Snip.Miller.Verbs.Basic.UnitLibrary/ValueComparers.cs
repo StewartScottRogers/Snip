@@ -6,13 +6,13 @@ namespace Snip.Miller.Verbs.Basic;
 internal static class ValueComparers
 {
     /// <summary>Lexical ascending: compares the values' texts.</summary>
-    public static int LexicalAscending(MillerValue left, MillerValue right) => GoStringOrder.Compare(MillerValueString.KeyOf(left), MillerValueString.KeyOf(right));
+    public static int LexicalAscending(MillerValue left, MillerValue right) => MillerTextEncoding.CompareBytes(MillerValueString.KeyOf(left), MillerValueString.KeyOf(right));
 
     /// <summary>Lexical descending.</summary>
     public static int LexicalDescending(MillerValue left, MillerValue right) => LexicalAscending(right, left);
 
     /// <summary>Case-folded ascending: compares the texts with strings lower-cased.</summary>
-    public static int CaseFoldAscending(MillerValue left, MillerValue right) => GoStringOrder.Compare(Folded(left), Folded(right));
+    public static int CaseFoldAscending(MillerValue left, MillerValue right) => MillerTextEncoding.CompareBytes(Folded(left), Folded(right));
 
     /// <summary>Case-folded descending.</summary>
     public static int CaseFoldDescending(MillerValue left, MillerValue right) => CaseFoldAscending(right, left);
@@ -31,7 +31,7 @@ internal static class ValueComparers
         {
             0 => CompareNumbers(left, right),
             1 => left.BooleanValue.CompareTo(right.BooleanValue),
-            2 => Math.Sign(GoStringOrder.Compare(left.OutputText, right.OutputText)),
+            2 => Math.Sign(MillerTextEncoding.CompareBytes(left.OutputText, right.OutputText)),
             _ => 0,
         };
     }
@@ -71,7 +71,7 @@ internal static class ValueComparers
     private static string Folded(MillerValue value)
     {
         string text = MillerValueString.KeyOf(value);
-        return value.Kind is MillerValueKind.String ? text.ToLowerInvariant() : text;
+        return value.Kind is MillerValueKind.String ? MillerTextEncoding.WithoutLoneBytes(text).ToLowerInvariant() : text;
     }
 
     private static int Rank(MillerValue value) => value.Kind switch

@@ -63,13 +63,18 @@ public sealed class TemplateFileHeaderTests
     [DataRow(new byte[] { (byte)'a', (byte)'\n', 0xE9 }, new[] { "a" }, DisplayName = "Latin-1 below the header")]
     public void Read_UnusualBytes_AreKept(byte[] bytes, string[] expected) => Assert.AreSequenceEqual(expected, TemplateFileHeader.Read(new MemoryStream(bytes)));
 
-    /// <summary>mlr keeps the byte; snip would write U+FFFD in its place, so it says so. A fault in the header itself comes first.</summary>
     [TestMethod]
-    [DataRow(new byte[] { (byte)'b', (byte)',', 0xE9 }, "a field name has a byte that is not UTF-8, which snip cannot keep yet")]
-    [DataRow(new byte[] { 0xFF, 0xFE, (byte)'a', 0, (byte)'\n', 0 }, "a field name has a byte that is not UTF-8, which snip cannot keep yet")]
-    [DataRow(new byte[] { 0xE9, (byte)',', (byte)'"', (byte)'a' }, "parse error on line 1, column 5: extraneous or missing \" in quoted-field")]
-    public void Read_ByteThatIsNotUtf8_IsRefused(byte[] bytes, string expected) =>
-        Assert.AreEqual(expected, Assert.ThrowsExactly<FormatException>(() => TemplateFileHeader.Read(new MemoryStream(bytes))).Message);
+    public void Read_BytesThatAreNotUtf8_AreKept()
+    {
+        Assert.AreSequenceEqual(["b", "\udce9"], TemplateFileHeader.Read(new MemoryStream([(byte)'b', (byte)',', 0xE9])));
+        Assert.AreSequenceEqual(["\udcff\udcfea\0"], TemplateFileHeader.Read(new MemoryStream([0xFF, 0xFE, (byte)'a', 0, (byte)'\n', 0])));
+    }
+
+    [TestMethod]
+    public void Read_FaultAfterAByteThatIsNotUtf8_NamesItsColumn() =>
+        Assert.AreEqual(
+            "parse error on line 1, column 5: extraneous or missing \" in quoted-field",
+            Assert.ThrowsExactly<FormatException>(() => TemplateFileHeader.Read(new MemoryStream([0xE9, (byte)',', (byte)'"', (byte)'a']))).Message);
 
     private static IReadOnlyList<string> Read(string text) => TemplateFileHeader.Read(new MemoryStream(Encoding.UTF8.GetBytes(text)));
 

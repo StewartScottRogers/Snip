@@ -32,7 +32,7 @@ a plain file. `_wopen` shares the file with other readers and writers, which `Fi
 
 - **snip writes where in2csv writes, and refuses nothing more**: a name may leave the folder wherever csvkit lets it, as ADR-0002
   asks. Through the MCP server no sheet is written at all (ADR-0213).
-- **Off Windows a path's `..` is followed on the disk**, by `SheetFilePath`, since .NET takes `x/..` out of the text before the
+- **Off Windows a path's `..` is followed on the disk**, by `SystemPathFollowing`, since .NET takes `x/..` out of the text before the
   system sees it. A directory in front of a `..` must exist, and links are followed.
 - **A failure is worded by `PythonOpenError`**, for the path as in2csv has it. A refusal by `SideEffectGate`, also an
   `IOException`, passes through unchanged, and the gate is asked before the disk is looked at.
@@ -43,6 +43,6 @@ a plain file. `_wopen` shares the file with other readers and writers, which `Fi
 ## Consequences
 
 - A person who converts a workbook they do not trust should leave `--use-sheet-names` out: the files are then numbered.
-- A path through a file is `FileNotFoundError` where CPython says `NotADirectoryError`, as ADR-0184 records.
+- A sheet's path through a file is `FileNotFoundError` where CPython says `NotADirectoryError`, as ADR-0184 records.
 - Off Windows a directory in front of `..` that may not be searched is passed, where the system refuses with `EACCES`.
-- The input file itself is still opened with .NET's reading of `..`, as in every csvkit tool.
+- The input file itself is opened by the system, which follows `..` (ADR-0308, amended by BL-752).

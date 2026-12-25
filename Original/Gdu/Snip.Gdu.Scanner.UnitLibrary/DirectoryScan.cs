@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Snip.Gdu.Scanner.Annex;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Scanner;
 
@@ -12,6 +13,7 @@ internal sealed class DirectoryScan(
     bool showAnnexedSize,
     HashSet<string> skippedMounts,
     IScanLog? log,
+    ScanTally? tally,
     SemaphoreSlim gate,
     CancellationToken cancellationToken)
 {
@@ -33,6 +35,7 @@ internal sealed class DirectoryScan(
     {
         DiskDirectory directory = new(name, entry);
         IReadOnlyList<ScanEntry> entries = await ReadEntriesAsync(directory).ConfigureAwait(false);
+        tally?.AddDirectory();
         foreach (DiskItem? child in await ScanChildrenAsync(directory, entries).ConfigureAwait(false))
         {
             AddIfKept(directory, child);
@@ -139,7 +142,13 @@ internal sealed class DirectoryScan(
             return null;
         }
 
-        return filter.IncludesFile(file) ? new DiskFile(child.Name, file) { SymlinkTarget = LinkTextOf(child) } : null;
+        return filter.IncludesFile(file) ? KeepFile(child, file) : null;
+    }
+
+    private DiskFile KeepFile(ScanEntry child, ScanEntry followed)
+    {
+        tally?.AddFile(followed.DiskUsage);
+        return new DiskFile(child.Name, followed) { SymlinkTarget = LinkTextOf(child) };
     }
 
     // gdu keeps a listed link's own text, followed or not; a scanned root keeps none.

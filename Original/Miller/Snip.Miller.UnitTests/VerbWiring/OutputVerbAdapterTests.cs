@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Miller.Dsl.Functions;
 using Snip.SideEffects;
@@ -207,7 +208,8 @@ public sealed class OutputVerbAdapterTests
         try
         {
             string folder = directory.FullName.Replace('\\', '/');
-            MillerProcesses processes = new(MillerRunEnvironment.CopyOfThisProcess(), new MillerDiskFiles(OperatingSystem.IsWindows()));
+            using CancellableCalls calls = new(CancellationToken.None);
+            MillerProcesses processes = new(MillerRunEnvironment.CopyOfThisProcess(), File.OpenRead, calls);
 
             using SideEffectRefusalScope refusing = SideEffectGate.StartRefusing();
 
@@ -224,7 +226,8 @@ public sealed class OutputVerbAdapterTests
     private static (int ExitCode, string Error) RunOnTheRealDisk(string[] arguments)
     {
         FakeMillerSystem fake = new();
-        MillerSystem system = fake.System with { Files = new MillerDiskFiles(OperatingSystem.IsWindows()), Processes = new MillerProcesses(MillerRunEnvironment.CopyOfThisProcess(), new MillerDiskFiles(OperatingSystem.IsWindows())) };
+        using CancellableCalls calls = new(CancellationToken.None);
+        MillerSystem system = fake.System with { Files = new MillerDiskFiles(OperatingSystem.IsWindows()), Processes = new MillerProcesses(MillerRunEnvironment.CopyOfThisProcess(), File.OpenRead, calls) };
         using StringReader input = new(FakeMillerSystem.InCsv);
         using StringWriter output = new();
         using StringWriter error = new();

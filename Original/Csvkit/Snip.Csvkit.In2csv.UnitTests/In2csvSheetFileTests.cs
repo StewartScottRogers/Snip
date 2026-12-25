@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.In2csv.UnitTests.Xls;
 using Snip.SideEffects;
@@ -5,7 +6,7 @@ using Snip.SideEffects;
 namespace Snip.Csvkit.In2csv.UnitTests;
 
 /// <summary>
-/// The files <c>--write-sheets</c> cannot create, or must not. The Linux answers were measured from csvkit 2.2.0's in2csv on the
+/// The files <c>--write-sheets</c> cannot create or finish, or must not create. The Linux answers were measured from csvkit 2.2.0's in2csv on the
 /// same workbooks; Windows' from the C runtime's <c>_wopen</c>, which CPython calls there (ADR-0305).
 /// </summary>
 [TestClass]
@@ -13,6 +14,7 @@ public sealed class In2csvSheetFileTests
 {
     private const string SheetCsv = "k\nv\n";
     private const int InvalidName = unchecked((int)0x8007007B);
+    private const int NoSpaceLeft = 28;
 
     private string directory = string.Empty;
 
@@ -72,6 +74,42 @@ public sealed class In2csvSheetFileTests
         Assert.AreEqual(1, exitCode);
     }
 
+    /// <summary>The error and exit code were measured on Linux, the second sheet's file a link to <c>/dev/full</c>. That the third is not tried follows from in2csv.py's loop.</summary>
+    [TestMethod]
+    [DataRow(true, false, DisplayName = "When written")]
+    [DataRow(false, true, DisplayName = "When closed")]
+    public void Run_SecondSheetsFileOnAFullDisk_ExitsOneWithPythonsErrorWithoutAPath(bool failsToWrite, bool failsToClose)
+    {
+        List<string> asked = [];
+        using MemoryStream first = new();
+        using FailingStream second = new(failsToWrite ? new IOException("full", NoSpaceLeft) : null, failsToClose ? new IOException("full", NoSpaceLeft) : null);
+
+        (int exitCode, string output, string error) = RunOver(["--write-sheets", "-", "book.xls"], _ => new MemoryStream(Book("d")), path =>
+        {
+            asked.Add(path);
+            return asked.Count == 1 ? first : second;
+        });
+
+        Assert.AreEqual("OSError: [Errno 28] No space left on device\n", error);
+        Assert.AreEqual(SheetCsv, output);
+        Assert.AreEqual(1, exitCode);
+        Assert.IsTrue(second.IsClosed);
+        Assert.AreEqual(SheetCsv.Replace("\n", Environment.NewLine, StringComparison.Ordinal), Encoding.UTF8.GetString(first.ToArray()));
+        CollectionAssert.AreEqual(new[] { "book_0.csv", "book_1.csv" }, asked);
+    }
+
+    [TestMethod]
+    public void Run_SheetFileThatFailsToBeWrittenAndThenClosed_ReportsTheFirstFailure()
+    {
+        using FailingStream file = new(new IOException("full", NoSpaceLeft), new UnauthorizedAccessException());
+
+        (int exitCode, _, string error) = RunOver(["--write-sheets", "-", "book.xls"], _ => new MemoryStream(Book("d")), _ => file);
+
+        Assert.AreEqual("OSError: [Errno 28] No space left on device\n", error);
+        Assert.AreEqual(1, exitCode);
+        Assert.IsTrue(file.IsClosed);
+    }
+
     [TestMethod]
     [DataRow("a\n\u001b\u0001b", @"a\n\x1b\x01b", DisplayName = "Control characters")]
     [DataRow("a\u0085\u202Eb", @"a\x85\u202eb", DisplayName = "C1 and a direction override")]
@@ -94,17 +132,9 @@ public sealed class In2csvSheetFileTests
             return new MemoryStream();
         });
 
-        Assert.AreEqual($"ValueError: {In2csvFiles.EmbeddedNullMessage(OperatingSystem.IsWindows())}\n", error);
+        Assert.AreEqual(OperatingSystem.IsWindows() ? "ValueError: embedded null character\n" : "ValueError: embedded null byte\n", error);
         Assert.IsEmpty(asked);
         Assert.AreEqual(1, exitCode);
-    }
-
-    [TestMethod]
-    [DataRow(true, "embedded null character")]
-    [DataRow(false, "embedded null byte")]
-    public void EmbeddedNullMessage_Platform_IsCPythons(bool isWindows, string expected)
-    {
-        Assert.AreEqual(expected, In2csvFiles.EmbeddedNullMessage(isWindows));
     }
 
     [TestMethod]
@@ -208,4 +238,31 @@ public sealed class In2csvSheetFileTests
 
     private string[] FilesOnDisk() =>
         [.. Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(directory, path).Replace('\\', '/'))];
+
+    /// <summary>A file that fails to be written, to be closed (where a buffered file writes its last bytes), or both.</summary>
+    private sealed class FailingStream(Exception? whenWritten, Exception? whenClosed) : MemoryStream
+    {
+        internal bool IsClosed { get; private set; }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            if (whenWritten is not null)
+            {
+                throw whenWritten;
+            }
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer) => Write(buffer.ToArray(), 0, buffer.Length);
+
+        protected override void Dispose(bool disposing)
+        {
+            bool isFirst = !IsClosed;
+            IsClosed = true;
+            base.Dispose(disposing);
+            if (isFirst && whenClosed is not null)
+            {
+                throw whenClosed;
+            }
+        }
+    }
 }

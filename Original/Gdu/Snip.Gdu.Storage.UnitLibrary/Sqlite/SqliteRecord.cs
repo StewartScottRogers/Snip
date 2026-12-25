@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Snip.Gdu.Scanner;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Storage.Sqlite;
 

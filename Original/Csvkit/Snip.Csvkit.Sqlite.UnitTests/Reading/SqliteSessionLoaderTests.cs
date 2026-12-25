@@ -1,6 +1,7 @@
 using Snip.Csvkit.Sql;
 using Snip.Csvkit.Sql.Execution.Statements;
 using Snip.Csvkit.Sqlite.Reading;
+using Snip.Csvkit.Sqlite.UnitTests.Writing;
 using Snip.Csvkit.Sqlite.Writing;
 using static Snip.Csvkit.Sqlite.UnitTests.Reading.DatabaseFiles;
 
@@ -261,7 +262,7 @@ public sealed class SqliteSessionLoaderTests
     }
 
     // Observed, with the constraints added to the schema's text through PRAGMA writable_schema: SQLite checks them only on
-    // writing. The errors are its own, but for `SET a = 8`: SQLite checks only what an UPDATE sets, so it lets b stay NULL.
+    // writing, and an UPDATE only for what it sets, so `SET a = 8` lets b stay NULL.
     [TestMethod]
     public void Read_RowsBreakingCheckAndNotNull_AreReadAndLaterStatementsAreChecked()
     {
@@ -274,8 +275,8 @@ public sealed class SqliteSessionLoaderTests
         Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "INSERT INTO t VALUES(8, NULL)"));
         Assert.AreEqual("CHECK constraint failed: a>5", FailureOf(database, "UPDATE t SET a = 1 WHERE b = 3"));
         Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "UPDATE t SET b = b WHERE a = 1"));
-        Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "UPDATE t SET a = 8 WHERE a = 1"));
-        Assert.AreEqual(1, database.Session.Execute("UPDATE t SET a = 8, b = 9 WHERE a = 1").RowsAffected);
+        Assert.AreEqual(1, database.Session.Execute("UPDATE t SET a = 8 WHERE a = 1").RowsAffected);
+        CollectionAssert.AreEqual(new[] { "integer:8|null", "null|integer:2", "integer:7|integer:3" }, Query(database, "SELECT * FROM t"));
     }
 
     // Observed: a SELECT never evaluates the CHECK, an INSERT does. 400 million zeros would take seconds for each row.
@@ -316,18 +317,233 @@ public sealed class SqliteSessionLoaderTests
         CollectionAssert.AreEqual(new[] { "integer:2|text:z", "integer:1|text:n" }, Query(database, "SELECT * FROM t"));
     }
 
-    // Observed: OR REPLACE deletes one of the two rows, so the key is there twice again.
+    // Observed: OR REPLACE deletes only one of the rows, so the key is still there twice, and an upsert's DO UPDATE acts on one.
+    // Which one depends on SQLite's index pages; the largest rowid is Snip's own choice (ADR-0172). A row put in is the largest
+    // from then on.
     [TestMethod]
-    public void Read_TwoRowsOfOneUniqueKey_OrReplaceDeletesOne()
+    [DataRow("1,2", "INSERT OR REPLACE INTO t VALUES(1, 'r')", "1:r1,3:r")]
+    [DataRow("1,2", "INSERT INTO t VALUES(1, 'r') ON CONFLICT(a) DO UPDATE SET a = 7, b = b || '+' || excluded.b", "1:r1,2:r2+r")]
+    [DataRow("1,2", "INSERT INTO t VALUES(1, 'r') ON CONFLICT(a) DO UPDATE SET a = 7 WHERE b = 'r1'", "1:r1,2:r2")]
+    [DataRow("1,2,3", "INSERT OR REPLACE INTO t VALUES(1, 'r')", "1:r1,2:r2,4:r")]
+    [DataRow("1,2,3", "INSERT INTO t VALUES(1, 'r') ON CONFLICT DO UPDATE SET a = 7, b = 'u'", "1:r1,2:r2,3:u")]
+    [DataRow("1,2", "INSERT OR REPLACE INTO t VALUES(1, 'r'), (1, 's')", "1:r1,4:s")]
+    [DataRow("-9,-2", "INSERT OR REPLACE INTO t VALUES(1, 'r')", "-9:r-9,-1:r")]
+    [DataRow("-9,4", "INSERT INTO t VALUES(1, 'r') ON CONFLICT(a) DO UPDATE SET a = 7, b = 'u'", "-9:r-9,4:u")]
+    [DataRow("1,2", "INSERT OR REPLACE INTO t(rowid, a, b) VALUES(2, 1, 'r')", "2:r", DisplayName = "The rowid's row goes first, then the largest left")]
+    [DataRow("1,2,3", "UPDATE OR REPLACE t SET a = 1 WHERE rowid = 3", "1:r1,3:r3")]
+    [DataRow("1,2,3", "UPDATE OR REPLACE t SET a = 1 WHERE rowid = 1", "1:r1,2:r2")]
+    public void Read_RowsOfOneUniqueKey_TheOneWithTheLargestRowIdIsReplacedOrUpdated(string rowIds, string sql, string expected)
     {
-        byte[] file = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a UNIQUE, b)", [1L, "x"], [1L, "y"]).Build();
-        SqliteDatabase database = Read(file);
+        SqliteFileBuilder builder = new();
+        (long, byte[])[] rows = [.. rowIds.Split(',').Select(rowId => (long.Parse(rowId, System.Globalization.CultureInfo.InvariantCulture), builder.Record(1L, "r" + rowId)))];
+        SqliteDatabase database = Read(builder.Schema("table", "t", "t", (long)builder.AddLeaf(rows), "CREATE TABLE t(a UNIQUE, b)").Build());
+        string before = string.Join(',', Query(database, NamedRows));
 
-        database.Session.Execute("INSERT OR REPLACE INTO t VALUES(1, 'r')");
+        database.Session.Execute(sql);
 
-        CollectionAssert.AreEqual(new[] { "integer:2" }, Query(database, "SELECT count(*) FROM t WHERE a = 1"));
+        Assert.AreEqual("text:" + expected.Replace(",", ",text:", StringComparison.Ordinal), string.Join(',', Query(database, NamedRows)));
         database.Session.Rollback();
-        CollectionAssert.AreEqual(new[] { "text:x", "text:y" }, Query(database, "SELECT b FROM t"));
+        Assert.AreEqual(before, string.Join(',', Query(database, NamedRows)));
+        Assert.AreEqual("UNIQUE constraint failed: t.a", FailureOf(database, "INSERT INTO t VALUES(1, 'n')"));
+    }
+
+    // Each constraint finds its own row, the latest made first (observed for rows that break none; concluded for these). A row
+    // that is gone by then is in nobody's way.
+    [TestMethod]
+    [DataRow("1,4 1,5 2,3 3,3", "1:r1,3:r3,5:r")]
+    [DataRow("1,4 2,3 1,3", "2:r2,4:r", DisplayName = "One row is the largest of both, so the other index's next one goes too")]
+    public void Read_RowsOfTwoUniqueKeys_OrReplaceDeletesOneForEachIndex(string keys, string expected)
+    {
+        object?[][] rows = [.. keys.Split(' ').Select((key, index) => new object?[] { (long)(key[0] - '0'), (long)(key[2] - '0'), $"r{index + 1}" })];
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a UNIQUE, c, b)", rows).Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(c)");
+        SqliteDatabase database = Read(builder.Build());
+
+        database.Session.Execute("INSERT OR REPLACE INTO t VALUES(1, 3, 'r')");
+
+        Assert.AreEqual("text:" + expected.Replace(",", ",text:", StringComparison.Ordinal), string.Join(',', Query(database, NamedRows)));
+    }
+
+    // Observed with SQLite 3.53.4, as for two rows with the 3.50.4 shell: an UPDATE is held to a key only when it sets a column
+    // the key depends on, so the rows it does not name stay as they are. Which row the upsert takes is Snip's own (above).
+    [TestMethod]
+    [DataRow(UniqueA, null, "UPDATE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(UniqueA, null, "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(UniqueA, null, "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 1", "1:q,2:y,3:z")]
+    [DataRow(UniqueA, null, "UPDATE OR REPLACE t SET b = b || 'q'", "1:xq,2:yq,3:zq", DisplayName = "Every row")]
+    [DataRow(UniqueA, null, "UPDATE OR IGNORE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(UniqueA, null, "UPDATE OR FAIL t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(UniqueA, null, "UPDATE OR ROLLBACK t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(UniqueA, null, "UPDATE OR REPLACE t SET b = n FROM (SELECT 'q' AS n) WHERE t.rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(UniqueA, null, "INSERT INTO t(a, b) VALUES(1, 'q') ON CONFLICT(a) DO UPDATE SET b = excluded.b", "1:x,2:q,3:z")]
+    [DataRow(UniqueA, null, "INSERT INTO t(a, b) VALUES(1, 'q') ON CONFLICT DO UPDATE SET b = excluded.b", "1:x,2:q,3:z")]
+    [DataRow("CREATE TABLE t(a UNIQUE ON CONFLICT REPLACE, b, c)", null, "UPDATE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow("CREATE TABLE t(a UNIQUE ON CONFLICT REPLACE, b, c)", null, "UPDATE t SET b = 'q' WHERE rowid = 1", "1:q,2:y,3:z")]
+    [DataRow("CREATE TABLE t(a UNIQUE ON CONFLICT IGNORE, b, c)", null, "UPDATE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow("CREATE TABLE t(a PRIMARY KEY, b, c)", null, "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(NoKey, "t(a)", "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(NoKey, "t(abs(a))", "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow(NoKey, "t(a) WHERE c > 0", "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    [DataRow("CREATE TABLE t(a, b, c, v AS (a + 0), w AS (v + 0))", "t(w)", "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "1:x,2:q,3:z")]
+    public void Save_AfterAnUpdateThatSetsNoColumnOfASharedKey_KeepsEveryOtherRow(string table, string? index, string sql, string expected)
+    {
+        MemorySqliteFileStore files = FileWithASharedKey(table, index);
+        SqliteDatabaseFile database = SqliteDatabaseFile.Open("x.db", TimeProvider.System, files);
+
+        Assert.AreEqual(sql.Contains("b || 'q'", StringComparison.Ordinal) ? 3 : 1, database.Session.Execute(sql).RowsAffected);
+        database.Session.Commit();
+        database.Save();
+
+        SqliteDatabase saved = Read(files.Files["/db/x.db"]);
+        CollectionAssert.AreEqual(expected.Split(',').Select(row => $"text:{row}").ToArray(), Query(saved, NamedRows));
+        CollectionAssert.AreEqual(new[] { "integer:1|integer:1", "integer:1|integer:1", "integer:2|integer:1" }, Query(saved, "SELECT a, c FROM t"));
+    }
+
+    // Observed with SQLite 3.53.4 for each kind of column: what is set decides, not whether its value differs, and setting the
+    // rowid holds the row to every key.
+    [TestMethod]
+    [DataRow(UniqueA, null, "a = 1")]
+    [DataRow(UniqueA, null, "b = 'q', a = a")]
+    [DataRow(UniqueA, null, "rowid = 5")]
+    [DataRow(UniqueA, null, "rowid = rowid")]
+    [DataRow("CREATE TABLE t(a UNIQUE, b, c, id INTEGER PRIMARY KEY)", null, "id = 5")]
+    [DataRow("CREATE TABLE t(a, b, c, UNIQUE(c, a))", null, "c = 1")]
+    [DataRow(NoKey, "t(abs(a))", "a = 1")]
+    [DataRow(NoKey, "t(a) WHERE c > 0", "c = 2")]
+    [DataRow(NoKey, "t(a) WHERE TRUE", "a = 1", DisplayName = "TRUE is no column")]
+    [DataRow(NoKey, "t(c) WHERE (SELECT a) = 1", "a = 1", DisplayName = "Snip's own: SQLite makes no index with a subquery")]
+    [DataRow("CREATE TABLE t(a, b, c, v AS (a + 0), w AS (v + 0))", "t(w)", "a = 1")]
+    [DataRow("CREATE TABLE t(a, b, c, v AS (a + 0), w AS (v + 0))", "t(c) WHERE w = 1", "a = 1")]
+    public void Read_UpdateThatSetsWhatASharedKeyDependsOn_IsHeldToTheKey(string table, string? index, string set)
+    {
+        SqliteDatabase database = Read(FileWithASharedKey(table, index).Files["/db/x.db"]);
+        string[] before = Query(database, "SELECT rowid, * FROM t");
+
+        StringAssert.StartsWith(FailureOf(database, $"UPDATE t SET {set} WHERE rowid = 2"), "UNIQUE constraint failed: ");
+        CollectionAssert.AreEqual(before, Query(database, "SELECT rowid, * FROM t"));
+        Assert.AreEqual(0, database.Session.Execute($"UPDATE OR IGNORE t SET {set} WHERE rowid = 2").RowsAffected);
+        CollectionAssert.AreEqual(before, Query(database, "SELECT rowid, * FROM t"));
+        Assert.AreEqual(1, database.Session.Execute($"UPDATE OR REPLACE t SET {set} WHERE rowid = 2").RowsAffected);
+        CollectionAssert.AreEqual(new[] { "integer:1", "integer:2" }, Query(database, "SELECT a FROM t ORDER BY a"));
+    }
+
+    // Observed with SQLite 3.49.1 and 3.53.4: the STORED value is corrected, and both rows then have the key.
+    [TestMethod]
+    [DataRow("UPDATE t SET b = 'q' WHERE rowid = 2")]
+    [DataRow("UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2")]
+    public void Read_UpdateThatCorrectsAStoredKeyItDoesNotSet_KeepsBothRows(string sql)
+    {
+        SqliteDatabase database = Read(new SqliteFileBuilder().Table("t", "CREATE TABLE t(a, b, c AS (a + 0) STORED UNIQUE)", [3L, "x", 3L], [3L, "y", 99L]).Build());
+
+        Assert.AreEqual(1, database.Session.Execute(sql).RowsAffected);
+
+        CollectionAssert.AreEqual(new[] { "integer:3|text:x|integer:3", "integer:3|text:q|integer:3" }, Query(database, "SELECT * FROM t"));
+    }
+
+    // Observed with SQLite 3.49.1 and 3.53.4: a NULL that breaks NOT NULL stays while the column is not set, so it neither becomes
+    // the DEFAULT nor puts another row in its way.
+    [TestMethod]
+    [DataRow("NOT NULL DEFAULT 1 UNIQUE", "UPDATE OR REPLACE t SET b = 'q' WHERE rowid = 2", "integer:1|text:x", "null|text:q")]
+    [DataRow("NOT NULL DEFAULT 1 UNIQUE", "UPDATE t SET b = 'q' WHERE rowid = 2", "integer:1|text:x", "null|text:q")]
+    [DataRow("NOT NULL DEFAULT 1 UNIQUE", "UPDATE OR REPLACE t SET rowid = 5 WHERE rowid = 2", "integer:1|text:x", "null|text:y")]
+    [DataRow("NOT NULL ON CONFLICT REPLACE DEFAULT 1 UNIQUE", "UPDATE t SET b = 'q' WHERE rowid = 2", "integer:1|text:x", "null|text:q")]
+    [DataRow("NOT NULL ON CONFLICT REPLACE DEFAULT 1", "UPDATE t SET b = 'q'", "integer:1|text:q", "null|text:q")]
+    [DataRow("NOT NULL DEFAULT 3 UNIQUE", "UPDATE OR REPLACE t SET a = NULL WHERE rowid = 2", "integer:1|text:x", "integer:3|text:y", DisplayName = "Set, so it gets the DEFAULT")]
+    [DataRow("NOT NULL ON CONFLICT REPLACE DEFAULT 3 UNIQUE", "UPDATE t SET a = a WHERE rowid = 2", "integer:1|text:x", "integer:3|text:y")]
+    public void Save_AfterAnUpdateOfARowThatBreaksNotNull_ChangesOnlyWhatIsSet(string constraint, string sql, params string[] expected)
+    {
+        MemorySqliteFileStore files = new() { Files = { ["/db/x.db"] = new SqliteFileBuilder().Table("t", $"CREATE TABLE t(a {constraint}, b)", [1L, "x"], [null, "y"]).Build() } };
+        SqliteDatabaseFile database = SqliteDatabaseFile.Open("x.db", TimeProvider.System, files);
+        database.Session.Execute(sql);
+        database.Session.Commit();
+
+        database.Save();
+
+        CollectionAssert.AreEqual(expected, Query(Read(files.Files["/db/x.db"]), "SELECT * FROM t"));
+    }
+
+    // Observed with SQLite 3.49.1 and 3.53.4: what a CHECK reads, also through generated columns, decides whether an UPDATE is held
+    // to it, and a generated NOT NULL column is checked whatever is set.
+    [TestMethod]
+    [DataRow("a, b, c, CHECK(a > 5)", "b = 'q'", null)]
+    [DataRow("a, b, c, CHECK(a > 5)", "rowid = 5", null)]
+    [DataRow("a, b, c, CHECK(a > 5)", "a = a", "CHECK constraint failed: a > 5")]
+    [DataRow("a, b, c, CHECK(a > 5 AND c > 0)", "b = 'q'", null)]
+    [DataRow("a, b, c, CHECK(a > 5 AND c > 0)", "c = 2", "CHECK constraint failed: a > 5 AND c > 0")]
+    [DataRow("a, b, c, CHECK(FALSE)", "b = 'q', a = 9, c = 9", null)]
+    [DataRow("a, b, c, CHECK(rowid > 5)", "b = 'q'", null)]
+    [DataRow("a, b, c, CHECK(rowid > 5)", "rowid = 3", "CHECK constraint failed: rowid > 5")]
+    [DataRow("a, b, c, id INTEGER PRIMARY KEY CHECK(id > 5)", "b = 'q'", null)]
+    [DataRow("a, b, c, id INTEGER PRIMARY KEY CHECK(id > 5)", "rowid = 3", "CHECK constraint failed: id > 5")]
+    [DataRow("a, b, c, id INTEGER PRIMARY KEY, CHECK(rowid > 5)", "id = 3", "CHECK constraint failed: rowid > 5")]
+    [DataRow("a, b, c, v AS (a + 0), w AS (v + 0), CHECK(w > 5)", "b = 'q'", null)]
+    [DataRow("a, b, c, v AS (a + 0), w AS (v + 0), CHECK(w > 5)", "a = 1", "CHECK constraint failed: w > 5")]
+    [DataRow("a, b, c, v AS (nullif(a, 1)) NOT NULL", "b = 'q'", "NOT NULL constraint failed: t.v")]
+    public void Read_RowThatBreaksAConstraint_AnUpdateIsHeldToItOnlyForWhatItSets(string columns, string set, string? expected)
+    {
+        SqliteDatabase database = Read(new SqliteFileBuilder().Table("t", $"CREATE TABLE t({columns})", [1L, "x", 1L]).Build());
+
+        if (expected is null)
+        {
+            Assert.AreEqual(1, database.Session.Execute($"UPDATE t SET {set}").RowsAffected);
+            return;
+        }
+
+        Assert.AreEqual(expected, FailureOf(database, $"UPDATE t SET {set}"));
+        CollectionAssert.AreEqual(new[] { "integer:1|text:x|integer:1" }, Query(database, "SELECT a, b, c FROM t"));
+    }
+
+    // Observed with SQLite 3.49.1 and 3.53.4: every row the statement does not name keeps its values, in the saved file too, and a
+    // statement that fails changes nothing.
+    [TestMethod]
+    [DataRow("", "UPDATE OR REPLACE t SET b = b || 'q'", null, "1:1:xq,2:null:yq")]
+    [DataRow("", "UPDATE OR IGNORE t SET b = 'q' WHERE rowid = 2", null, "1:1:x,2:null:q")]
+    [DataRow("", "INSERT INTO t VALUES(9, 'y') ON CONFLICT(b) DO UPDATE SET b = 'q'", null, "1:1:x,2:null:q")]
+    [DataRow("", "INSERT INTO t VALUES(9, 'y') ON CONFLICT(b) DO UPDATE SET a = a", "NOT NULL constraint failed: t.a", "1:1:x,2:null:y")]
+    [DataRow("", "UPDATE t SET a = NULL WHERE rowid = 2", "NOT NULL constraint failed: t.a", "1:1:x,2:null:y")]
+    [DataRow("", "UPDATE OR REPLACE t SET a = NULL WHERE rowid = 2", null, "2:1:y", DisplayName = "Set, so its DEFAULT takes the key of row 1")]
+    [DataRow("ON CONFLICT REPLACE", "UPDATE t SET b = b || 'q'", null, "1:1:xq,2:null:yq")]
+    [DataRow("ON CONFLICT REPLACE", "INSERT INTO t VALUES(9, 'y') ON CONFLICT(b) DO UPDATE SET b = 'q'", null, "1:1:x,2:null:q")]
+    [DataRow("ON CONFLICT REPLACE", "UPDATE t SET a = NULL WHERE rowid = 2", "UNIQUE constraint failed: t.a", "1:1:x,2:null:y")]
+    public void Save_AfterAStatementOnARowThatBreaksNotNull_KeepsWhatItDoesNotName(string onConflict, string sql, string? error, string expected)
+    {
+        string table = $"CREATE TABLE t(a NOT NULL {onConflict} DEFAULT 1 UNIQUE, b UNIQUE)";
+        MemorySqliteFileStore files = new() { Files = { ["/db/x.db"] = new SqliteFileBuilder().Table("t", table, [1L, "x"], [null, "y"]).Build() } };
+        SqliteDatabaseFile database = SqliteDatabaseFile.Open("x.db", TimeProvider.System, files);
+
+        string? failure = null;
+        try
+        {
+            database.Session.Execute(sql);
+        }
+        catch (SqlException exception)
+        {
+            failure = exception.Message;
+        }
+
+        database.Session.Commit();
+        database.Save();
+
+        Assert.AreEqual(error, failure);
+        string[] saved = Query(Read(files.Files["/db/x.db"]), "SELECT rowid || ':' || coalesce(a, 'null') || ':' || b FROM t ORDER BY rowid");
+        CollectionAssert.AreEqual(expected.Split(',').Select(row => $"text:{row}").ToArray(), saved);
+    }
+
+    // It compares no key, so it needs none; the row whose key fails can be written too.
+    [TestMethod]
+    [DataRow("t(abs(a))")]
+    [DataRow("t(c) WHERE abs(a) > 0")]
+    public void Read_UpdateThatSetsNoColumnOfAKeyThatFails_EvaluatesNoKey(string index)
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", NoKey, [1L, "x", 1L], [long.MinValue, "y", 1L]).Schema("index", "i", "t", 90L, $"CREATE UNIQUE INDEX i ON {index}");
+        SqliteDatabase database = Read(builder.Build());
+
+        Assert.AreEqual(2, database.Session.Execute("UPDATE t SET b = b || 'q'").RowsAffected);
+
+        CollectionAssert.AreEqual(new[] { "text:1:xq", "text:2:yq" }, Query(database, NamedRows));
+        Assert.AreEqual("integer overflow", FailureOf(database, "UPDATE t SET a = 1 WHERE rowid = 1"));
+        CollectionAssert.AreEqual(new[] { "text:1:xq", "text:2:yq" }, Query(database, NamedRows));
     }
 
     [TestMethod]
@@ -343,14 +559,38 @@ public sealed class SqliteSessionLoaderTests
         CollectionAssert.AreEqual(new[] { "integer:1|null|integer:1", "integer:1|null|integer:1" }, Query(Read(written.ToArray()), "SELECT * FROM t"));
     }
 
-    // Unlike a CHECK, a UNIQUE index's expression is evaluated for each row, for the keys later statements are held to.
+    // Like a CHECK, a UNIQUE index's expression is evaluated only for a statement that writes. SQLite would then look in the
+    // index itself; Snip does not read it (ADR-0172), so it cannot tell whether that row has the key.
     [TestMethod]
-    public void Read_UniqueIndexExpressionThatFails_IsRefused()
+    [DataRow("t(abs(a))", "integer overflow", DisplayName = "Fails for one row")]
+    [DataRow("t(a) WHERE abs(a) > 0", "integer overflow", DisplayName = "A partial index's WHERE fails for one row")]
+    [DataRow("t(CASE a WHEN 3 THEN 3 ELSE zeroblob(2000000000) END)", "string or blob too big", DisplayName = "Past the limit on a value's size")]
+    public void Read_UniqueIndexExpressionThatFails_ReadsTheRowsAndFailsALaterInsert(string index, string expected)
     {
         SqliteFileBuilder builder = new();
-        builder.Table("t", "CREATE TABLE t(a)", [long.MinValue]).Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(abs(a))");
+        builder.Table("t", "CREATE TABLE t(a)", [1L], [long.MinValue], [2L]).Schema("index", "i", "t", 90L, $"CREATE UNIQUE INDEX i ON {index}");
 
-        Assert.AreEqual("cannot load table t: integer overflow", ErrorOf(builder.Build()));
+        SqliteDatabase database = Read(builder.Build());
+
+        string[] rows = ["integer:1", "integer:-9223372036854775808", "integer:2"];
+        CollectionAssert.AreEqual(rows, Query(database, "SELECT a FROM t"));
+        Assert.AreEqual(expected, FailureOf(database, "INSERT INTO t VALUES(3)"));
+        CollectionAssert.AreEqual(rows, Query(database, "SELECT a FROM t"));
+    }
+
+    // 400 million zeros would take seconds for each row.
+    [TestMethod]
+    public void Read_SlowUniqueIndexExpression_IsNotEvaluatedToReadOrDelete()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a)", [1L], [2L]).Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(length(hex(zeroblob(400000000))) + a)");
+
+        SqliteDatabase database = Read(builder.Build());
+
+        CollectionAssert.AreEqual(new[] { "integer:1", "integer:2" }, Query(database, "SELECT a FROM t"));
+        Assert.AreEqual(1, database.Session.Execute("DELETE FROM t WHERE a = 1").RowsAffected);
+        database.Session.Rollback();
+        CollectionAssert.AreEqual(new[] { "integer:1", "integer:2" }, Query(database, "SELECT a FROM t"));
     }
 
     // Observed: a missing value is NULL when its DEFAULT is anything but a constant, and in a NOT NULL column without one.
@@ -384,6 +624,25 @@ public sealed class SqliteSessionLoaderTests
 
         Assert.AreEqual("database disk image is malformed", ErrorOf(new SqliteFileBuilder().Schema("table", 1L, "t", 0L, null).Build()));
         Assert.AreEqual("database disk image is malformed", ErrorOf(builder.SchemaRecord(builder.Record("table", "t", "t", 2L)).Build()));
+    }
+
+    private const string NamedRows = "SELECT rowid || ':' || b FROM t";
+
+    private const string UniqueA = "CREATE TABLE t(a UNIQUE, b, c)";
+
+    private const string NoKey = "CREATE TABLE t(a, b, c)";
+
+    // Rows 1 and 2 have the same a and c; the table may have more columns.
+    private static MemorySqliteFileStore FileWithASharedKey(string table, string? index)
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", table, [1L, "x", 1L], [1L, "y", 1L], [2L, "z", 1L]);
+        if (index is not null)
+        {
+            builder.Schema("index", "i", "t", 90L, $"CREATE UNIQUE INDEX i ON {index}");
+        }
+
+        return new MemorySqliteFileStore { Files = { ["/db/x.db"] = builder.Build() } };
     }
 
     private static byte[] SchemaOnly(string type, string? sql)

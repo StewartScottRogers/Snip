@@ -25,7 +25,7 @@ internal static class DigestFunctions
         MillerValue input = call.Arguments[0];
         return input.Kind switch
         {
-            MillerValueKind.String or MillerValueKind.Empty => HexDigest(hash, Encoding.UTF8.GetBytes(input.OutputText)),
+            MillerValueKind.String or MillerValueKind.Empty => HexDigest(hash, MillerTextEncoding.Instance.GetBytes(input.OutputText)),
             MillerValueKind.Bytes => HexDigest(hash, input.BytesValue.ToArray()),
             _ => MillerValue.Error,
         };

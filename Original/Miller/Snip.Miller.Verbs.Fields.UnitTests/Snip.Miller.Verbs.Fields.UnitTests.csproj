@@ -17,7 +17,6 @@
   <ItemGroup>
     <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitTests\GoStableSortTests.cs" Link="GoStableSortTests.cs" />
     <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitTests\NaturalOrderTests.cs" Link="NaturalOrderTests.cs" />
-    <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitTests\Utf8OrdinalTests.cs" Link="Utf8OrdinalTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -26,18 +26,27 @@ public sealed class EntryFilter
 
     /// <summary>Whether <paramref name="entry"/> meets every filter.</summary>
     /// <param name="entry">The entry.</param>
-    public bool IsMatch(FilterEntry entry)
+    public bool IsMatch(FilterEntry entry) => MatchesNameTypeAndOwner(entry) && MatchesSizeAndTime(entry);
+
+    /// <summary>Whether <paramref name="entry"/> meets the filters fd asks before the size: name, extension, type and owner.</summary>
+    /// <param name="entry">The entry; its length need not have been read.</param>
+    public bool MatchesNameTypeAndOwner(FilterEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return MatchesName(entry.Name) && MatchesType(entry) && MatchesSizeAndTime(entry);
+        return MatchesName(entry.Name) && MatchesTypeAndOwner(entry);
+    }
+
+    /// <summary>Whether <paramref name="entry"/> meets every size and time constraint.</summary>
+    /// <param name="entry">The entry, with its length and last write time read.</param>
+    public bool MatchesSizeAndTime(FilterEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return Sizes.All(size => size.IsSatisfiedBy(entry)) && Times.All(time => time.IsSatisfiedBy(entry));
     }
 
     private bool MatchesName(string name) =>
         (Pattern is null || Pattern.IsMatch(name)) && (Extensions is null || Extensions.IsMatch(name));
 
-    private bool MatchesType(FilterEntry entry) =>
+    private bool MatchesTypeAndOwner(FilterEntry entry) =>
         (Types is null || Types.IsMatch(entry)) && (Owner is null || Owner.IsMatch(entry));
-
-    private bool MatchesSizeAndTime(FilterEntry entry) =>
-        Sizes.All(size => size.IsSatisfiedBy(entry)) && Times.All(time => time.IsSatisfiedBy(entry));
 }

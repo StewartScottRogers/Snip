@@ -34,7 +34,8 @@ internal static class FzfAiHelp
           `--accept-nth <ranges>`: print only these fields. `-d`, `--delimiter <str>`: field delimiter
           (default: AWK-style whitespace). `--with-nth` and `--accept-nth` also take a template such as
           `{n}: {1} - {3..}`: `{1}` is a field without its delimiter, `{n}` the line's position from 0.
-        - `+s`, `--no-sort`: keep input order. `--tiebreak <length|chunk|pathname|begin|end|index,...>`.
+        - `+s`, `--no-sort`: keep input order; under `-f` without `--tac` or `--sync`, each match is printed as soon as its line has been read, so an input that never ends works.
+          `--tiebreak <length|chunk|pathname|begin|end|index>`, or several of these with commas between them.
         - `--tac`: reverse input order. `--tail <n>`: keep only the last n input lines (ignored by `-f --no-sort` without `--tac` or `--sync`).
         - `--header-lines <n>`: the first n lines are a header, not candidates.
         - `--read0` / `--print0`: NUL-separated input / output. `--print-query`: print the query first.
@@ -45,8 +46,8 @@ internal static class FzfAiHelp
           shell, byte for byte as fzf 0.76.0 prints it (the script calls `fzf`, not `snip fuzzy`), exit 0.
           They join the last-wins rule of `--version`/`--help`/`--man`, and win over `-f`.
         Interactive options (`--height`, `--layout`, `--bind`, `--preview`, `-m`/`--multi`, `-q`/`--query`, `--history`,
-        `--expect`, `--color` and the rest) work as in fzf; under `-f` they are checked and ignored, except `start:reload`, `--with-shell` and `--walker*`.
-        Not supported: `--listen` and `--listen-unsafe` exit 2 without `-f`, because snip never opens a network port.
+        `--expect`, `--color` and the rest) work as in fzf; under `-f` they are checked and ignored, except `start:reload`, `--with-shell`, `--walker`, `--walker-root` and `--walker-skip`.
+        Not supported: `--listen` and `--listen-unsafe` exit 2 in the interactive finder, because snip never opens a network port.
         Not yet as in fzf: `--tmux`/`--popup` inside tmux or Zellij draw in the current terminal, and a preview shows no images.
 
         Exit codes: 0 at least one match, 1 no match, 2 an error (the message on stderr, no prefix),

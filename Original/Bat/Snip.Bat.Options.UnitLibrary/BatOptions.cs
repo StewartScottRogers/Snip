@@ -54,6 +54,9 @@ public sealed class BatOptions
     /// <summary>Gets a value indicating whether -b/--number-nonblank was given.</summary>
     public bool NumberNonblank { get; internal set; }
 
+    /// <summary>Gets a value indicating whether the command line itself, not a config file or BAT_OPTS, gave -n/--number or -b/--number-nonblank: only then does bat number lines it writes to a pipe.</summary>
+    public bool NumbersFromCommandLine { get; internal set; }
+
     /// <summary>Gets the --color value, or null.</summary>
     public BatWhen? Color { get; internal set; }
 

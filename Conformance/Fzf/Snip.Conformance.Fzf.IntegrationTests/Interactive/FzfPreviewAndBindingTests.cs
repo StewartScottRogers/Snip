@@ -39,6 +39,65 @@ public sealed class FzfPreviewAndBindingTests
         Assert.AreEqual((previewRow, previewColumn), FindText(fzf.FinalFrame, SecondPreview));
     }
 
+    /// <summary>The finder draws its list, runs its preview and ends on Escape also when the program that starts it ignores <c>SIGCHLD</c> (ADR-0417).</summary>
+    [TestMethod]
+    public async Task Preview_StartedWithChildExitSignalIgnored_MatchesFzf()
+    {
+        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForEndedPreview(FirstPreview).Press("esc");
+
+        PtyResult fzf = await CompareAsync(new FzfFinderCase(EchoPreview) { StartsWithChildExitSignalIgnored = true }, script);
+
+        Assert.AreEqual(130, fzf.ExitCode);
+    }
+
+    /// <summary>Programs named like those the finder starts, put in the current directory, do not run (ADR-0380).</summary>
+    /// <param name="action">What starts a shell.</param>
+    [TestMethod]
+    [DataRow("become(echo became)")]
+    [DataRow("execute-silent(echo a > done)+become(cat done)")]
+    public async Task ShellOfTheCurrentDirectory_DoesNotRun_MatchesFzf(string action) =>
+        await AssertPlantedDoesNotRunAsync(["--bind", "ctrl-t:" + action], "/usr/bin:/bin", "sh", "stty", "tput");
+
+    /// <summary>fzf refuses a program that an empty or relative directory of <c>PATH</c> gives, with exit code 127.</summary>
+    /// <param name="searchPath">The value of <c>PATH</c>.</param>
+    [TestMethod]
+    [DataRow("/usr/bin:/bin")]
+    [DataRow(":/usr/bin:/bin")]
+    [DataRow(".:/usr/bin:/bin")]
+    public async Task WithShellOfTheCurrentDirectory_IsRefused_MatchesFzf(string searchPath) =>
+        Assert.AreEqual(127, (await AssertPlantedDoesNotRunAsync(["--with-shell", "planted -c", "--bind", "ctrl-t:become(echo became)"], searchPath, "planted", "tput")).ExitCode);
+
+    // No SHELL, so that the shell is sh; and a terminal without 256 colours in its name, for which tput is asked.
+    private async Task<PtyResult> AssertPlantedDoesNotRunAsync(string[] arguments, string searchPath, params string[] names)
+    {
+        FzfFinderCase finderCase = new(arguments)
+        {
+            Environment = new Dictionary<string, string?> { ["SHELL"] = null, ["PATH"] = searchPath, ["TERM"] = "xterm" },
+        };
+        List<string> marks = [];
+        PtyResult fzf = await FzfFinderComparer.AssertMatchesFzfAsync(finderCase, folder => Plant(folder, names, marks), TestContext.CancellationToken);
+
+        Assert.IsEmpty(marks.Where(File.Exists));
+        return fzf;
+    }
+
+    // Each program leaves a file beside the folder, which is gone once its run has ended.
+    private PtyScript Plant(string folder, string[] names, List<string> marks)
+    {
+        string mark = Path.Combine(TestContext.TestRunDirectory!, Path.GetFileName(folder) + "-planted-ran");
+        marks.Add(mark);
+        foreach (string path in names.Select(name => Path.Combine(folder, name)))
+        {
+            File.WriteAllText(path, $"#!/bin/sh\necho \"$0\" >> '{mark}'\n");
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
+        // The key only once the screen has settled, so that both programs stop at the same drawing.
+        return new PtyScript().WaitForCount("5/5").Press("ctrl-t");
+    }
     [TestMethod]
     public async Task TogglePreview_ShowsAHiddenPreview_MatchesFzf()
     {

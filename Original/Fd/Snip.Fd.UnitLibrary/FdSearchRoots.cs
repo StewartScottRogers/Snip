@@ -12,6 +12,10 @@ internal static class FdSearchRoots
 
     private const string Dash = "-";
 
+    private const string ExactPrefix = @"\\?\";
+
+    private const string ExactNetworkPrefix = @"\\?\UNC\";
+
     /// <summary>
     /// Checks each search path (the working directory when none is given) and returns the roots to walk.
     /// A path that is not a directory is reported and left out. The working directory, however it is spelt,
@@ -46,7 +50,7 @@ internal static class FdSearchRoots
     {
         if (options.AbsolutePath)
         {
-            return AbsoluteRoot(workingDirectory, path, Path.DirectorySeparatorChar);
+            return AbsoluteRoot(workingDirectory, path, OperatingSystem.IsWindows());
         }
 
         if (path == Dash)
@@ -58,19 +62,32 @@ internal static class FdSearchRoots
     }
 
     /// <summary>
-    /// The absolute root <c>-a</c> walks. On Windows it ends in a separator when the path given does, which only an
-    /// error about the root itself shows.
+    /// The absolute root <c>-a</c> walks. On Windows it is the path Windows makes of the one given: without dots and spaces at the
+    /// end of its name, and ending in a separator when the path given does, which only an error about the root itself shows. A
+    /// path behind <c>\\?\</c> loses that prefix and nothing else (measured).
     /// </summary>
     /// <param name="workingDirectory">The full path relative search paths start from.</param>
     /// <param name="path">The search path as given.</param>
-    /// <param name="nativeSeparator">The platform's own directory separator.</param>
+    /// <param name="isWindows">Whether the paths are those of Windows.</param>
     /// <returns>The root.</returns>
-    internal static string AbsoluteRoot(string workingDirectory, string path, char nativeSeparator)
+    internal static string AbsoluteRoot(string workingDirectory, string path, bool isWindows)
     {
-        string root = FdAbsolutePath.Resolve(workingDirectory, path, nativeSeparator);
-        bool endsInSeparator = nativeSeparator == '\\' && (path.EndsWith('/') || path.EndsWith(nativeSeparator));
-        return endsInSeparator && !root.EndsWith(nativeSeparator) ? root + nativeSeparator : root;
+        if (!isWindows)
+        {
+            return FdAbsolutePath.Resolve(workingDirectory, path, '/');
+        }
+
+        if (path.StartsWith(ExactNetworkPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Concat(@"\\", path.AsSpan(ExactNetworkPrefix.Length));
+        }
+
+        return path.StartsWith(ExactPrefix, StringComparison.Ordinal) ? path[ExactPrefix.Length..] : FullPathWithShortNamesKept(path, workingDirectory);
     }
+
+    // .NET asks the disk for the long name of WORKFO~1, which fd keeps (ADR-0389), only where it sees a ~. No name holds a *.
+    private static string FullPathWithShortNamesKept(string path, string workingDirectory) =>
+        Path.GetFullPath(path.Replace('~', '*'), workingDirectory.Replace('~', '*')).Replace('*', '~');
 
     // As Rust compares paths: ".", "./", ".//" and "./." are all the current directory.
     private static bool IsCurrentDirectory(string path) =>

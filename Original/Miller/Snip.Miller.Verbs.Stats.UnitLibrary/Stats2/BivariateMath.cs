@@ -85,14 +85,16 @@ internal static class BivariateMath
     /// <summary>Fits <c>p = 1 / (1 + exp(-m x - b))</c> by Newton-Raphson from m = -0.001, b = 0.002.</summary>
     /// <param name="xs">The x values.</param>
     /// <param name="ys">The 0/1 y values.</param>
+    /// <param name="cancellation">Stops the fit between two steps.</param>
     /// <returns>The slope and intercept.</returns>
     /// <exception cref="VerbRuntimeException">The iteration did not converge in 100 steps, as mlr reports it.</exception>
-    public static (double M, double B) LogisticRegression(IReadOnlyList<double> xs, IReadOnlyList<double> ys)
+    public static (double M, double B) LogisticRegression(IReadOnlyList<double> xs, IReadOnlyList<double> ys, CancellationToken cancellation = default)
     {
         double m0 = -0.001;
         double b0 = 0.002;
         for (int iterations = 1; ; iterations++)
         {
+            cancellation.ThrowIfCancellationRequested();
             (double m, double b, double ell0) = NewtonStep(xs, ys, m0, b0);
             double ell = 0.0;
             for (int i = 0; i < xs.Count; i++)

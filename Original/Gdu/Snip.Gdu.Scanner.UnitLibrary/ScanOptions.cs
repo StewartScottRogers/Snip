@@ -1,5 +1,6 @@
 using Snip.Gdu.Scanner.ExclusiveUsage;
 using Snip.Gdu.Scanner.Unix;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Scanner;
 
@@ -36,6 +37,9 @@ public sealed record ScanOptions
     /// <summary>Gets what is told of everything the scan leaves out or cannot read; <see langword="null"/> for nothing.</summary>
     public IScanLog? Log { get; init; }
 
+    /// <summary>Gets what counts what the scan finds while it runs; <see langword="null"/> when nobody asks. A <see cref="ScanTally"/> counts one scan.</summary>
+    public ScanTally? Tally { get; init; }
+
     /// <summary>Gets how many directories are read at once, as gdu caps <see cref="MaxCores"/>.</summary>
     /// <param name="processorCount">The machine's processor count.</param>
     /// <returns>The degree of parallelism.</returns>
@@ -45,7 +49,7 @@ public sealed record ScanOptions
     /// <summary>Opens a file on the disk to read it, following a symbolic link, while others may write or delete it.</summary>
     /// <param name="fullPath">The absolute path of the file.</param>
     /// <returns>The file.</returns>
-    public static Stream OpenOnDisk(string fullPath) => OpenOnDisk(fullPath, OperatingSystem.IsWindows(), LibcDirectoryReader.OpenFile);
+    public static Stream OpenOnDisk(string fullPath) => OpenOnDisk(fullPath, OperatingSystem.IsWindows(), UnixFiles.OpenFile);
 
     /// <summary>Opens a file on the disk to read it, through the C library when its name off Windows is not UTF-8: .NET would open another file.</summary>
     /// <param name="fullPath">The absolute path of the file.</param>

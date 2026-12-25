@@ -51,3 +51,28 @@ The NUL rule, the skipped empty name and the exit code are read from `src/duffut
   `New-Object Text.UTF8Encoding $false`. A UTF-16 file, which `>` writes in Windows PowerShell 5.1, is not read as names either, nor
   are letters outside ASCII from `dir /b` in cmd.exe before `chcp 65001`.
 - `snip list --stdin` and `snip data --files` keep the CR on Windows, because the pinned eza and Miller do.
+
+## Extended by BL-904: a name opens the file of exactly that name
+
+Windows changes a name before it opens a file: it drops dots and spaces from the end, one dot from the end of a folder's name, and
+takes `NUL` for a device. WSL, Git and a `\\?\` path can make files that keep such names. `snip duplicates` then read `a` for `a.` and
+reported a file with no copy as a duplicate, which a script may delete. duff on Linux reads both files.
+
+- **On Windows every path is opened behind `\\?\`,** where Windows changes nothing: `WindowsExactPath` first works out `/`, `.`, `..`,
+  the current directory and the drive or share. The type, size, identity, first bytes, digest and `-t` all use it, for walks, arguments and
+  names on standard input alike. It also reads real files named `NUL` or `CON`, and folders deeper than 260 characters. `\\?\`, `\\.\`
+  and `\??\` paths may be given and are then treated the same.
+- **The path printed is the one duff would print.** The prefix is never shown unless it was given.
+- **A name that no file has is reported as not there, even when Windows would have found a neighbour.** `a.csv.` and `a.csv ` no longer
+  read `a.csv`. Kept, that would report `a.csv` as its own copy when a list still names an `a.csv.` that is gone, and lose the only file.
+  A list from `echo %%f >> list.txt` in a batch file ends every name in a space: write `>>list.txt echo %%f`.
+- **A named stream, `a:s`, has no identity.** Windows gives it the identity of `a`, so two texts of one size counted as copies unread.
+  `a::$DATA` is `a` itself.
+- **`C:/` stays the drive's root.** Without its slash it is the drive's current directory. A walk of `C:` prints `C:name`, because
+  `C:/name` is another file.
+- **What stays as it is:** the same file given by two names, such as `a` and `A`, an 8.3 short name or a hard link, is still a cluster
+  without `-p`, as in duff. A folder with case-sensitive names needs no rule: Windows itself finds the exact name there. That was not
+  measured, because making such a folder needed administrator rights.
+
+A script that deletes what `snip duplicates` prints must use exact names too: `del a.` and `Remove-Item a.` delete `a`. Put `\\?\` before
+the full path.

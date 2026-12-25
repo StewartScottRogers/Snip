@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Snip.Eza.Metadata;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Listing;
 
@@ -24,8 +25,15 @@ internal static partial class EzaPathText
 
     /// <summary>Quotes a path as Rust's <c>Debug</c> does in eza's error messages: <c>"nosuch"</c>, <c>"a.txt\r"</c>.</summary>
     /// <param name="path">The path.</param>
+    /// <param name="windows">Whether it is a Windows path, which holds no bytes.</param>
     /// <returns>The quoted path.</returns>
-    public static string Quote(string path) => RustDebugText.Quote(path);
+    public static string Quote(string path, bool windows) => windows ? RustDebugText.Quote(path) : RustDebugText.QuoteUnixPath(path);
+
+    /// <summary>Gives a path or name as eza prints it, with U+FFFD for what is not UTF-8.</summary>
+    /// <param name="path">The path, as <see cref="PathBytes"/> reads it off Windows.</param>
+    /// <param name="windows">Whether it is a Windows path, which holds no bytes.</param>
+    /// <returns>The text.</returns>
+    public static string Shown(string path, bool windows) => windows ? path : PathBytes.ReplacementTextOf(path);
 
     private static (string Parent, string FileName) SplitOnWindows(string path)
     {

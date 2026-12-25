@@ -46,8 +46,9 @@ internal sealed class Stats1AccumulatorFactory
     /// <param name="groupingKey">The group's key, for sharing percentile keepers.</param>
     /// <param name="valueFieldName">The value field's name, for sharing percentile keepers.</param>
     /// <param name="interpolate">Whether percentiles interpolate (<c>-i</c>).</param>
+    /// <param name="cancellation">Stops the sort a percentile needs.</param>
     /// <returns>The accumulator.</returns>
-    public IStats1Accumulator Make(string accumulatorName, string groupingKey, string valueFieldName, bool interpolate)
+    public IStats1Accumulator Make(string accumulatorName, string groupingKey, string valueFieldName, bool interpolate, CancellationToken cancellation = default)
     {
         if (!TryGetPercentile(accumulatorName, out double percentile))
         {
@@ -57,7 +58,7 @@ internal sealed class Stats1AccumulatorFactory
         bool isPrimary = !this.percentileKeepers.TryGetValue((valueFieldName, groupingKey), out PercentileKeeper? keeper);
         if (isPrimary)
         {
-            keeper = new PercentileKeeper(interpolate);
+            keeper = new PercentileKeeper(interpolate, cancellation);
             this.percentileKeepers.Add((valueFieldName, groupingKey), keeper);
         }
 

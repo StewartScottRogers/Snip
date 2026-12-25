@@ -39,7 +39,21 @@ public abstract class PtySession(TerminalSize size) : IAsyncDisposable
     /// <returns>A task that ends when the screen meets the condition.</returns>
     /// <exception cref="TimeoutException">The screen did not meet the condition in time.</exception>
     /// <exception cref="InvalidOperationException">The program exited first.</exception>
-    public async Task WaitForScreenAsync(Func<ScreenFrame, bool> condition, string expectation, TimeSpan timeout, CancellationToken cancellation)
+    public Task WaitForScreenAsync(Func<ScreenFrame, bool> condition, string expectation, TimeSpan timeout, CancellationToken cancellation) =>
+        WaitUntilAsync(() => condition(screen.Frame), expectation, timeout, cancellation);
+
+    /// <summary>Waits until the program has written some bytes a number of times since it started; fails as <see cref="WaitForScreenAsync"/>.</summary>
+    /// <param name="bytes">The bytes.</param>
+    /// <param name="count">How often they must have been written.</param>
+    /// <param name="expectation">What the bytes mean, to finish "The screen did not show" in a failure message.</param>
+    /// <param name="timeout">How long to wait.</param>
+    /// <param name="cancellation">Stops waiting.</param>
+    /// <returns>A task that ends when they have been written that often.</returns>
+    public Task WaitForOutputAsync(byte[] bytes, int count, string expectation, TimeSpan timeout, CancellationToken cancellation) =>
+        WaitUntilAsync(() => terminalOutput.GetBuffer().AsSpan(0, (int)terminalOutput.Length).Count(bytes) >= count, expectation, timeout, cancellation);
+
+    // The condition is asked while nothing changes the screen or the output.
+    private async Task WaitUntilAsync(Func<bool> condition, string expectation, TimeSpan timeout, CancellationToken cancellation)
     {
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         limit.CancelAfter(timeout);
@@ -215,13 +229,13 @@ public abstract class PtySession(TerminalSize size) : IAsyncDisposable
         }
     }
 
-    // A null task means the screen meets the condition.
-    private Task? NextScreenChangeUnlessMet(Func<ScreenFrame, bool> condition, string expectation)
+    // A null task means the condition is met.
+    private Task? NextScreenChangeUnlessMet(Func<bool> condition, string expectation)
     {
         lock (gate)
         {
             bool isWholeUpdate = outputEnded || !screen.IsSynchronizedOutputActive;
-            if (isWholeUpdate && condition(screen.Frame))
+            if (isWholeUpdate && condition())
             {
                 return null;
             }

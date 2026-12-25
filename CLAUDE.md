@@ -87,7 +87,7 @@ Hosts/Snip/        Snip.Console (+ .UnitTests)
 Hosts/Api/         Snip.Api, Snip.Api.UnitLibrary (+ Snip.Api.UnitTests)
 Hosts/Mcp/         Snip.Mcp, Snip.Mcp.UnitLibrary, Snip.Mcp.Protocol.UnitLibrary (+ tests)
 CommandLine/       Abstractions, Cli, Output, Composition
-Shared/            Decompression, Globset, Ignore, Walk - used by several ports
+Shared/            Cancellation, Decompression, Globset, Ignore, Walk - used by several ports
 Original/<Upstream>/  Snip.<Upstream>.UnitLibrary (the command) + Snip.<Upstream>.<Part>.UnitLibrary
 Conformance/Harness   the differential harness
 ```
@@ -178,6 +178,9 @@ with its script. `/task-plan` files tasks, `/task-run` works them, and `/task-st
 Stewart's standing rules for the board:
 - Commit and push every claim, move and new task at once, before any other step: they watch the board all the time (2026-12-22, 2026-12-23).
 - A Low task goes to `Deferred`, unless a Normal or High one needs it. Never lower a priority to hide a task (2026-12-23).
+- **Not every difference is a task (2026-12-24, ADR-0395).** File one only for security, lost data, a crash, a hang, a wrong result in
+  ordinary use, or what a user reports. Fix what is small and in the same code on the spot. Only note the rest, one line each, in
+  `KnownDifferences.txt`. The task-board skill has the whole rule.
 
 ## Decisions
 Design and behaviour decisions are delegated to Claude: decide, never block on one. Match the
@@ -194,6 +197,7 @@ Its lanes test only what a change can affect, and check the format of only the c
 A finished lane is refilled right away, before any other work, while a task is ready (2026-12-23).
 When Stewart says the computer must reboot, finish the started work and start nothing new: no claim, no refill, no merge candidate. Keep
 saying what the reboot still waits for until everything has stopped, then say that it is safe (2026-12-23).
+Whenever it is safe to reboot or exit, say so in ASCII art, and use ASCII art for that only once it is true (2026-12-24).
 
 ## Dark factory
 `RunDarkFactory.cmd -Lanes Auto -Continuous` runs a shift: each lane works one task in its own git

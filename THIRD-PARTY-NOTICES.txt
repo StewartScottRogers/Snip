@@ -1188,7 +1188,7 @@ Text from: https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/LICENSE; the
 Go 1.24.0, 1.26.10 and 1.27.4 (standard library)
 ================================================================================
 
-In Snip: snip data (math, math/rand with its seed table, sort, fmt, strconv, and compress/flate, gzip and zlib, read at go1.25.0) and snip disk (archive/zip, archive/tar, regexp/syntax, encoding/csv).
+In Snip: snip data (math, math/rand with its seed table, sort, fmt, strconv, path/filepath, and compress/flate, gzip and zlib, read at go1.25.0) and snip disk (archive/zip, archive/tar, regexp/syntax, encoding/csv).
 Text from: https://raw.githubusercontent.com/golang/go/go1.24.0/LICENSE, the same file as at go1.26.10 and go1.27.4, and the headers of src/math at go1.24.0
 
 Copyright 2009 The Go Authors.
@@ -2135,6 +2135,23 @@ Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
 Developed at SunSoft, a Sun Microsystems, Inc. business.
 Permission to use, copy, modify, and distribute this
 software is freely granted, provided that this notice 
+is preserved.
+====================================================
+
+
+================================================================================
+fdlibm e_j0.c, e_j1.c and e_jn.c (FreeBSD msun)
+================================================================================
+
+In Snip: snip json (j0, j1, jn, y0, y1 and yn on 64-bit x86 Linux).
+Text from: https://raw.githubusercontent.com/freebsd/freebsd-src/release/14.0.0/lib/msun/src/, the header of
+e_j0.c, e_j1.c and e_jn.c, the same in all three
+
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
 is preserved.
 ====================================================
 

@@ -1,3 +1,6 @@
+using System.IO.Pipelines;
+using System.Text;
+using System.Threading.Channels;
 using Snip.Command.Abstractions;
 using Snip.Fzf.Process.Running;
 
@@ -11,6 +14,8 @@ namespace Snip.Fzf;
 public sealed class FzfFilterModeTests
 {
     private const string Input = "x-stdin\ny\n";
+
+    public required TestContext TestContext { get; init; }
 
     [TestMethod]
     [DataRow("reload")]
@@ -254,6 +259,136 @@ public sealed class FzfFilterModeTests
         Assert.AreEqual(string.Empty, output.ToString());
     }
 
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task Run_WithoutSorting_PrintsEachMatchWhileStandardInputIsStillOpen()
+    {
+        Pipe typed = new();
+        using LiveOutput output = new();
+        Task<int> run = Start(new ScriptedFinderSystem(), new StreamReader(typed.Reader.AsStream()), output, "-f", "x", "--no-sort", "--print-query");
+        Assert.AreEqual("x\n", await output.NextAsync(TestContext.CancellationToken));
+
+        await typed.Writer.WriteAsync("x1\ny\nx2"u8.ToArray(), TestContext.CancellationToken);
+        Assert.AreEqual("x1\n", await output.NextAsync(TestContext.CancellationToken));
+        await typed.Writer.WriteAsync("b\nx3"u8.ToArray(), TestContext.CancellationToken);
+        Assert.AreEqual("x2b\n", await output.NextAsync(TestContext.CancellationToken));
+        Assert.IsFalse(run.IsCompleted);
+
+        await typed.Writer.CompleteAsync();
+        Assert.AreEqual(0, await run);
+        Assert.AreEqual("x\nx1\nx2b\nx3\n", output.ToString());
+    }
+
+    [TestMethod]
+    [DataRow("--bind=start:reload:list")]
+    [DataRow("--bind=start:reload-sync:list")]
+    [DataRow(null)]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task Run_WithoutSorting_PrintsEachMatchWhileTheCommandStillRuns(string? reload)
+    {
+        LiveCommand command = new();
+        using LiveOutput output = new();
+        Task<int> run = Start(MachineAtTerminal(command), new UnreadableInput(), output, ["-f", "x", "--no-sort", .. reload is null ? Array.Empty<string>() : [reload]]);
+
+        await command.PrintAsync("x1\ny\n");
+        Assert.AreEqual("x1\n", await output.NextAsync(TestContext.CancellationToken));
+        Assert.IsFalse(run.IsCompleted);
+
+        await command.PrintAsync("x2\n");
+        Assert.AreEqual("x2\n", await output.NextAsync(TestContext.CancellationToken));
+        await command.EndAsync();
+        Assert.AreEqual(0, await run);
+    }
+
+    [TestMethod]
+    [DataRow]
+    [DataRow("--no-sort", "--tac")]
+    [DataRow("--no-sort", "--sync")]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task Run_SortedOrReversedOrSynchronous_PrintsNothingBeforeTheInputEnds(params string[] options)
+    {
+        // A write to this pipe returns only once all of it has been read, so the second returns after the first was dealt with.
+        Pipe typed = new(new PipeOptions(pauseWriterThreshold: 1, resumeWriterThreshold: 1));
+        using LiveOutput output = new();
+        Task<int> run = Start(new ScriptedFinderSystem(), new StreamReader(typed.Reader.AsStream()), output, ["-f", "x", .. options]);
+        await typed.Writer.WriteAsync("x1\n"u8.ToArray(), TestContext.CancellationToken);
+        await typed.Writer.WriteAsync("y\n"u8.ToArray(), TestContext.CancellationToken);
+        Assert.AreEqual(string.Empty, output.ToString());
+
+        await typed.Writer.CompleteAsync();
+
+        Assert.AreEqual(0, await run);
+        Assert.AreEqual("x1\n", output.ToString());
+    }
+
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task Run_TheReaderOfTheOutputHasGone_StopsTheCommandAndSaysSo()
+    {
+        LiveCommand command = new();
+        using GoneOutput output = new();
+        Task<int> run = Start(MachineAtTerminal(command), new UnreadableInput(), output, "-f", "x", "--no-sort");
+
+        await command.PrintAsync("x1\n");
+
+        await Assert.ThrowsExactlyAsync<IOException>(() => run);
+        Assert.IsTrue(command.WasStopped);
+    }
+
+    [TestMethod]
+    public async Task Run_TheReaderOfTheOutputHasGoneDuringTheWalk_EndsTheWalkAndSaysSo()
+    {
+        using WalkedDirectory directory = new("x-walked", "x-sub/x");
+        ScriptedFinderSystem machine = new() { InputIsTerminal = true, Directory = directory.Path };
+        using GoneOutput output = new();
+
+        await Assert.ThrowsExactlyAsync<IOException>(() => Start(machine.ToSystem(), new UnreadableInput(), output, "-f", "x", "--no-sort"));
+    }
+
+    [TestMethod]
+    public void Run_WithoutSortingInADirectory_PrintsWhatTheWalkFinds()
+    {
+        using WalkedDirectory directory = new("x-walked", "x-sub/x", "y");
+        ScriptedFinderSystem machine = new() { InputIsTerminal = true, Directory = directory.Path };
+
+        (int exitCode, string output, _) = Run(machine, new UnreadableInput(), "-f", "x", "--no-sort", "--walker=file");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreSequenceEqual(["x-sub/x", "x-walked"], output.Replace('\\', '/').TrimEnd('\n').Split('\n').Order(StringComparer.Ordinal));
+    }
+
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task Run_CancelledWithoutSorting_KeepsWhatItPrintedAndStopsTheCommand()
+    {
+        LiveCommand command = new();
+        using LiveOutput output = new();
+        using CancellationTokenSource cancellation = new();
+        SnipInvocation invocation = new(["-f", "x", "--no-sort"], new UnreadableInput(), output, TextWriter.Null, cancellation.Token);
+        Task<int> run = Task.Run(() => CommandOn(MachineAtTerminal(command)).Run(invocation), CancellationToken.None);
+        await command.PrintAsync("x1\n");
+        Assert.AreEqual("x1\n", await output.NextAsync(TestContext.CancellationToken));
+
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => run);
+        Assert.IsTrue(command.WasStopped);
+        Assert.AreEqual("x1\n", output.ToString());
+    }
+
+    [TestMethod]
+    [DataRow]
+    [DataRow("--no-sort")]
+    public async Task Run_ACommandThatNeverStartsAndHasNoOutputToRead_MatchesNothing(params string[] options)
+    {
+        using LiveOutput output = new();
+
+        int exitCode = await Start(MachineAtTerminal(new CommandThatCannotStart()), new UnreadableInput(), output, ["-f", "", "--print-query", .. options]);
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("\n", output.ToString());
+    }
+
     private static ScriptedFinderSystem Printing(string printed)
     {
         ScriptedFinderSystem machine = new();
@@ -267,8 +402,24 @@ public sealed class FzfFilterModeTests
         return string.Join(' ', [commandLine.Program, .. commandLine.RawArguments is string raw ? [raw] : commandLine.Arguments]);
     }
 
-    private static FzfCommand CommandOn(ScriptedFinderSystem machine) =>
-        new(_ => null, path => throw new AssertFailedException(path), machine.ToSystem());
+    private static FzfCommand CommandOn(ScriptedFinderSystem machine) => CommandOn(machine.ToSystem());
+
+    private static FzfCommand CommandOn(FzfFinderSystem system) =>
+        new(_ => null, path => throw new AssertFailedException(path), system);
+
+    // Standard input is a terminal, and FZF_DEFAULT_COMMAND is set.
+    private static FzfFinderSystem MachineAtTerminal(IFzfProcessRunner commands)
+    {
+        ScriptedFinderSystem machine = new() { InputIsTerminal = true };
+        machine.Variables["FZF_DEFAULT_COMMAND"] = "list";
+        return machine.ToSystem() with { ProcessRunner = commands };
+    }
+
+    private static Task<int> Start(ScriptedFinderSystem machine, TextReader input, TextWriter output, params string[] arguments) =>
+        Start(machine.ToSystem(), input, output, arguments);
+
+    private static Task<int> Start(FzfFinderSystem system, TextReader input, TextWriter output, params string[] arguments) =>
+        Task.Run(() => CommandOn(system).Run(new SnipInvocation(arguments, input, output, TextWriter.Null, CancellationToken.None)));
 
     private static (int ExitCode, string Output, string Error) Run(ScriptedFinderSystem machine, TextReader input, params string[] arguments)
     {
@@ -284,6 +435,68 @@ public sealed class FzfFilterModeTests
         public override int Read() => throw new AssertFailedException("Standard input was read.");
 
         public override int Read(char[] buffer, int index, int count) => throw new AssertFailedException("Standard input was read.");
+    }
+
+    /// <summary>A command whose output a test gives while it runs.</summary>
+    private sealed class LiveCommand : IFzfProcessRunner
+    {
+        private readonly Pipe printed = new();
+        private readonly TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Gets a value indicating whether the run was cancelled, which kills a real command.</summary>
+        public bool WasStopped { get; private set; }
+
+        public async Task PrintAsync(string text) => await printed.Writer.WriteAsync(Encoding.UTF8.GetBytes(text));
+
+        public async Task EndAsync()
+        {
+            await printed.Writer.CompleteAsync();
+            ended.SetResult();
+        }
+
+        public async Task<FzfProcessResult> RunAsync(FzfProcessRequest request, CancellationToken cancellationToken)
+        {
+            // As with a real command, a reader that fails does not end it; only its own end or cancelling does.
+            _ = request.StandardOutputReader!(printed.Reader.AsStream(), cancellationToken);
+            try
+            {
+                await ended.Task.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                WasStopped = true;
+                throw;
+            }
+
+            return FzfProcessResult.Exited(0);
+        }
+    }
+
+    /// <summary>A real runner's answer to a command that cannot start: its output is never handed on.</summary>
+    private sealed class CommandThatCannotStart : IFzfProcessRunner
+    {
+        public Task<FzfProcessResult> RunAsync(FzfProcessRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(FzfProcessResult.NotStarted("no shell"));
+    }
+
+    /// <summary>A standard output that hands each write to a test as it comes.</summary>
+    private sealed class LiveOutput : StringWriter
+    {
+        private readonly Channel<string> writes = Channel.CreateUnbounded<string>();
+
+        public ValueTask<string> NextAsync(CancellationToken cancellationToken) => writes.Reader.ReadAsync(cancellationToken);
+
+        public override async Task WriteAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default)
+        {
+            await base.WriteAsync(buffer, cancellationToken);
+            writes.Writer.TryWrite(buffer.ToString());
+        }
+    }
+
+    /// <summary>A standard output whose reader has gone.</summary>
+    private sealed class GoneOutput : StringWriter
+    {
+        public override Task WriteAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) => throw new IOException("Nobody reads this.");
     }
 
     /// <summary>A temporary directory holding empty files.</summary>

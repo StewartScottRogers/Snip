@@ -53,8 +53,14 @@ public static class BatOptionsParser
             commandLine,
             readVariable,
             () => configFiles.ReadLines(readVariable));
-        return arguments is null
-            ? BatOptionsParseResult.ForError(ConfigParseError, 1)
-            : BatOptionsParseResult.ForOptions(BatOptionsBuilder.BuildOptions(BatCommandLineParser.Parse(BatArgumentTables.Main, arguments, programName)));
+        if (arguments is null)
+        {
+            return BatOptionsParseResult.ForError(ConfigParseError, 1);
+        }
+
+        BatOptions typed = BatOptionsBuilder.BuildOptions(commandLineAlone);
+        BatOptions options = BatOptionsBuilder.BuildOptions(BatCommandLineParser.Parse(BatArgumentTables.Main, arguments, programName));
+        options.NumbersFromCommandLine = typed.Number || typed.NumberNonblank;
+        return BatOptionsParseResult.ForOptions(options);
     }
 }

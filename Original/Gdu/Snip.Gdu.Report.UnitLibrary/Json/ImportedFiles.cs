@@ -2,7 +2,7 @@ using Snip.Gdu.Scanner;
 
 namespace Snip.Gdu.Report.Json;
 
-/// <summary>Reads an imported file entry as gdu's decodeDir does: its name, sizes, time, <c>notreg</c>, <c>ino</c> and <c>hlnkc</c>.</summary>
+/// <summary>Reads an imported file entry as gdu's decodeDir does: its name, sizes (<c>shsize</c> among them), time, <c>notreg</c>, <c>ino</c> and <c>hlnkc</c>.</summary>
 internal static class ImportedFiles
 {
     public static DiskFile Decode(Dictionary<string, object?> map, ImportedParent parent, bool windows)
@@ -10,7 +10,12 @@ internal static class ImportedFiles
         string name = map.GetValueOrDefault("name") as string ?? throw new GoJsonException("file name is not a string");
         _ = ImportedNames.IsPathElement(name, windows) ? name : throw new GoJsonException($"{parent.PathWith(ImportedNames.Separator(windows))}: invalid file name {GoQuotedText.Quote(name)}");
         bool notRegular = map.GetValueOrDefault("notreg") is true;
-        return new DiskFile(name, EntryOf(map, name, parent.Device, notRegular)) { Flag = FlagOf(map, notRegular), ParentPathSeparator = ImportedNames.Separator(windows) };
+        return new DiskFile(name, EntryOf(map, name, parent.Device, notRegular))
+        {
+            Flag = FlagOf(map, notRegular),
+            ParentPathSeparator = ImportedNames.Separator(windows),
+            SharedUsage = ImportedNumbers.Integer(map, "shsize") ?? 0,
+        };
     }
 
     private static char FlagOf(Dictionary<string, object?> map, bool notRegular)

@@ -1,3 +1,5 @@
+using Snip.UnixPaths;
+
 namespace Snip.Gdu.Scanner.Unix;
 
 /// <summary>The seam <see cref="UnixScanFiles"/> reads directories and symbolic links through on Linux and macOS.</summary>

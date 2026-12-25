@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Unicode;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Records;
@@ -26,7 +25,7 @@ internal readonly record struct YamlScalar(string Text, YamlScalarStyle Style, b
     private const string TabMessage = "mlr: yaml: line 2: found a tab character where an indentation space is expected\nmlr: exiting due to data error";
 
     /// <summary>Gets a value indicating whether the scalar can be a key without a <c>?</c> before it.</summary>
-    public bool IsSimpleKey => !this.IsMultiline && Encoding.UTF8.GetByteCount(this.Text) + (this.IsBinary ? BinaryTag.Length : 0) <= LongestSimpleKeyBytes;
+    public bool IsSimpleKey => !this.IsMultiline && MillerTextEncoding.Instance.GetByteCount(this.Text) + (this.IsBinary ? BinaryTag.Length : 0) <= LongestSimpleKeyBytes;
 
     /// <summary>Gives the scalar for a value that is neither a map nor an array. A number is written from its value, not its input text.</summary>
     /// <param name="value">The value.</param>
@@ -49,13 +48,13 @@ internal readonly record struct YamlScalar(string Text, YamlScalarStyle Style, b
     {
         if (text.AsSpan().ContainsAnyInRange('\ud800', '\udfff'))
         {
-            byte[] bytes = BytesOf(text);
+            byte[] bytes = MillerTextEncoding.Instance.GetBytes(text);
             if (!Utf8.IsValid(bytes))
             {
                 return OfBytes(bytes);
             }
 
-            text = Encoding.UTF8.GetString(bytes);
+            text = MillerTextEncoding.Instance.GetString(bytes);
         }
 
         if (text.Length == 0)
@@ -91,28 +90,5 @@ internal readonly record struct YamlScalar(string Text, YamlScalarStyle Style, b
         return base64.Length <= Base64LineLength
             ? new YamlScalar(base64, YamlScalarStyle.Plain, IsBinary: true)
             : new YamlScalar(string.Concat(base64.Chunk(Base64LineLength).Select(line => new string(line) + "\n")), YamlScalarStyle.Literal, IsMultiline: true, IsBinary: true);
-    }
-
-    private static byte[] BytesOf(string text)
-    {
-        List<byte> bytes = new(text.Length);
-        Span<byte> encoded = stackalloc byte[4];
-        for (int index = 0; index < text.Length;)
-        {
-            char character = text[index];
-            Rune.DecodeFromUtf16(text.AsSpan(index), out Rune rune, out int length);
-            if (length == 1 && character is >= '\udc80' and <= '\udcff')
-            {
-                bytes.Add((byte)(character - '\udc00'));
-            }
-            else
-            {
-                bytes.AddRange(encoded[..rune.EncodeToUtf8(encoded)]);
-            }
-
-            index += length;
-        }
-
-        return [.. bytes];
     }
 }

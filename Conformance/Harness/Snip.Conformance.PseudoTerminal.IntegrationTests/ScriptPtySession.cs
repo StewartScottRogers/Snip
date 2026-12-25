@@ -97,7 +97,8 @@ internal sealed class ScriptPtySession : PtySession
 
     /// <summary>
     /// Kills the program's process group, which <c>script</c> made for it, and waits for <c>script</c> to exit;
-    /// kills <c>script</c> too when it does not. A child the program moved to a group of its own is not killed.
+    /// kills <c>script</c> too when it does not. What the program moved to other groups, as a shell with job control does, is
+    /// killed too, stopped or not, unless it left the terminal's session.
     /// </summary>
     /// <returns>A task that ends when <c>script</c> has exited.</returns>
     public override async Task KillAsync()
@@ -107,7 +108,12 @@ internal sealed class ScriptPtySession : PtySession
             int programId = await programStarted.Task;
             if (LeadsGroupStartedByScript(programId))
             {
+                int[] members = ProcessesInSession(programId);
                 _ = SendSignal(-programId, KillSignal);
+                foreach (int member in members)
+                {
+                    _ = SendSignal(member, KillSignal);
+                }
             }
 
             if (await WaitForExitAsync(KillTimeout, CancellationToken.None))
@@ -177,19 +183,29 @@ internal sealed class ScriptPtySession : PtySession
         }
     }
 
-    // /proc/<pid>/stat is "pid (name) state parent group ...", and the name may itself hold spaces and parentheses.
-    private bool LeadsGroupStartedByScript(int processId)
+    private static int[] ProcessesInSession(int sessionId) =>
+    [
+        .. Directory.EnumerateDirectories("/proc")
+            .Select(folder => int.TryParse(Path.GetFileName(folder), NumberStyles.None, CultureInfo.InvariantCulture, out int processId) ? processId : 0)
+            .Where(processId => processId != 0 && ReadStatus(processId) is { } status && status.Session == sessionId),
+    ];
+
+    private bool LeadsGroupStartedByScript(int processId) =>
+        ReadStatus(processId) is { } status && status.Parent == scriptProcess.Id && status.Group == processId;
+
+    // /proc/<pid>/stat is "pid (name) state parent group session ...", and the name may itself hold spaces and parentheses.
+    private static (int Parent, int Group, int Session)? ReadStatus(int processId)
     {
         try
         {
             string status = File.ReadAllText($"/proc/{processId}/stat");
             string[] fields = status[(status.LastIndexOf(')') + 2)..].Split(' ');
-            return int.Parse(fields[1], CultureInfo.InvariantCulture) == scriptProcess.Id
-                && int.Parse(fields[2], CultureInfo.InvariantCulture) == processId;
+            return (int.Parse(fields[1], CultureInfo.InvariantCulture), int.Parse(fields[2], CultureInfo.InvariantCulture), int.Parse(fields[3], CultureInfo.InvariantCulture));
         }
         catch (IOException)
         {
-            return false;
+            // It has ended.
+            return null;
         }
     }
 

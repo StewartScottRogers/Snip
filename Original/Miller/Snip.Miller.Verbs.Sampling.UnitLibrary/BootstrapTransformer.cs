@@ -14,7 +14,7 @@ internal sealed class BootstrapTransformer(long sampleCount, IVerbRandomDraws dr
     public void EndOfStream(RecordContext context, IRecordSink sink)
     {
         ArgumentNullException.ThrowIfNull(sink);
-        foreach (int index in this.DrawIndexes(sampleCount == -1 ? this.records.Count : sampleCount))
+        foreach (int index in this.DrawIndexes(sampleCount == -1 ? this.records.Count : sampleCount, sink.Cancellation))
         {
             HeldRecord held = this.records[index];
             sink.Emit(held.Record.Copy(), held.Context);
@@ -22,7 +22,7 @@ internal sealed class BootstrapTransformer(long sampleCount, IVerbRandomDraws dr
     }
 
     /// <summary>Makes every draw before any record is emitted, as mlr does: the verbs after this one draw from the same numbers.</summary>
-    private List<int> DrawIndexes(long count)
+    private List<int> DrawIndexes(long count, CancellationToken cancellation)
     {
         if (count > 0 && this.records.Count == 0)
         {
@@ -32,6 +32,7 @@ internal sealed class BootstrapTransformer(long sampleCount, IVerbRandomDraws dr
         List<int> indexes = [];
         for (long drawn = 0; drawn < count; drawn++)
         {
+            cancellation.ThrowIfCancellationRequested();
             indexes.Add((int)(draws.NextInt63() % this.records.Count));
         }
 

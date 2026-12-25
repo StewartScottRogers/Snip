@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Text;
+using Snip.Cancellation;
 using Snip.Miller.Options;
 using Snip.SideEffects;
 
@@ -303,8 +304,8 @@ public sealed class MillerPrepipeTests
         try
         {
             string marker = Path.Combine(directory.FullName, "marker");
-            FakeMillerSystem fake = JoinSystem();
-            MillerProcesses processes = new(new MillerRunEnvironment(new Hashtable(), OperatingSystem.IsWindows()), fake.Files);
+            using CancellableCalls calls = new(CancellationToken.None);
+            MillerProcesses processes = new(new MillerRunEnvironment(new Hashtable(), OperatingSystem.IsWindows()), _ => throw new AssertFailedException("It opened the file."), calls);
             using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
 
             foreach (string? inputFile in new[] { "in.csv", null })
@@ -313,7 +314,6 @@ public sealed class MillerPrepipeTests
             }
 
             Assert.IsFalse(File.Exists(marker));
-            Assert.IsEmpty(fake.Files.OpenedInputs);
         }
         finally
         {

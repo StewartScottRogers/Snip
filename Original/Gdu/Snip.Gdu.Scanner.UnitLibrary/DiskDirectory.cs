@@ -19,6 +19,7 @@ public sealed class DiskDirectory : DiskItem
     {
         OwnApparentSize = entry.ApparentSize;
         OwnDiskUsage = entry.DiskUsage;
+        Device = entry.Device ?? 0;
     }
 
     /// <summary>Gets its counted children: files first, then directories, each in name order.</summary>
@@ -32,6 +33,9 @@ public sealed class DiskDirectory : DiskItem
 
     /// <summary>Gets its own entry's disk usage, before its children are added.</summary>
     public long OwnDiskUsage { get; }
+
+    /// <summary>Gets the device it lies on (gdu's <c>dev</c>); 0 when that is not known, as on Windows, in a browsed archive, or where the system would not describe it.</summary>
+    public ulong Device { get; }
 
     /// <summary>Gets a value indicating whether its totals are fixed and never added up again: they came with an export that left out its entries (gdu's <c>statsFromJSON</c>), or it stands for a browsed archive.</summary>
     internal bool KeepsTotals { get; set; }

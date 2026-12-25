@@ -74,7 +74,7 @@ public sealed class FdSearchTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System), () => root);
+        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(listsAsRust: true), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System), () => root);
         int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }

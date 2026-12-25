@@ -1,6 +1,4 @@
-using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.InteropServices;
 
 namespace Snip.Gdu.Scanner.Windows;
 
@@ -11,9 +9,6 @@ namespace Snip.Gdu.Scanner.Windows;
 internal static class MountPoints
 {
     private const uint MountPointTag = 0xA0000003;
-    private const int FindDataLength = 592;
-    private const int ReparseTagOffset = 36;
-    private const nint InvalidHandle = -1;
 
     /// <summary>Tells whether an entry is a mount point; off Windows none is.</summary>
     /// <param name="info">The entry.</param>
@@ -36,20 +31,7 @@ internal static class MountPoints
     /// <summary>Tells whether the entry at a path has the mount point tag, on Windows.</summary>
     /// <param name="fullPath">The entry's absolute path.</param>
     /// <returns><see langword="false"/> also when nothing is there.</returns>
-    internal static bool HasMountPointTag(string fullPath)
-    {
-        // A WIN32_FIND_DATAW, whose dwReserved0 is the tag of a reparse point. It is read from the directory that holds the
-        // entry, so an entry this user may not open is told too.
-        byte[] found = new byte[FindDataLength];
-        nint search = FindFirstFileW(Verbatim(fullPath), found);
-        if (search == InvalidHandle)
-        {
-            return false;
-        }
-
-        _ = FindClose(search);
-        return BinaryPrimitives.ReadUInt32LittleEndian(found.AsSpan(ReparseTagOffset)) == MountPointTag;
-    }
+    internal static bool HasMountPointTag(string fullPath) => HeldDirectoryEntry.Find(fullPath) is { ReparseTag: MountPointTag };
 
     /// <summary>A path in the <c>\\?\</c> form Windows takes as it is, without a length limit.</summary>
     /// <param name="path">The absolute path.</param>
@@ -65,10 +47,4 @@ internal static class MountPoints
 
     [ExcludeFromCodeCoverage(Justification = "Only one of the two answers is given on any one system.")]
     private static bool HasMountPointTagHere(string fullPath) => OperatingSystem.IsWindows() && HasMountPointTag(fullPath);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern nint FindFirstFileW(string path, [Out] byte[] found);
-
-    [DllImport("kernel32.dll", ExactSpelling = true)]
-    private static extern int FindClose(nint search);
 }

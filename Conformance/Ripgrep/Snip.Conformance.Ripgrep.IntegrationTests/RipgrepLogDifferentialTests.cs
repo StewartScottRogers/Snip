@@ -39,10 +39,18 @@ public sealed partial class RipgrepLogDifferentialTests
 
     [TestMethod]
     [DataRow("--debug", "hello")]
-    [DataRow("--trace", "hello", "src", "docs")]
     [DataRow("--trace", "-j3", "--files", "--hidden")]
     public async Task Log_OnSeveralThreads_HasTheSameLines(params string[] arguments) =>
         await AssertLogMatchesAsync(new RipgrepRun(arguments), inOrder: false);
+
+    /// <summary>
+    /// Two threads of rg can each read the ignore file above both search roots before either has stored it, and rg then names
+    /// it twice (measured). snip names it once, so only rg's repeats of that one line are taken away.
+    /// </summary>
+    [TestMethod]
+    [DataRow("--trace", "hello", "src", "docs")]
+    public async Task Log_OnSeveralThreadsFromTwoRoots_HasTheSameLinesButRgsRepeatsOfTheFileAbove(params string[] arguments) =>
+        await AssertLogMatchesAsync(new RipgrepRun(arguments), inOrder: false, repeatedByRg: IgnoreFileAboveTheRoots());
 
     [TestMethod]
     [DataRow("--debug")]
@@ -68,10 +76,11 @@ public sealed partial class RipgrepLogDifferentialTests
     public async Task Log_OfStandardInput_MatchesRg() =>
         await AssertLogMatchesAsync(new RipgrepRun("--trace", "hello") { StandardInput = "hello\n" }, inOrder: true);
 
-    private async Task AssertLogMatchesAsync(RipgrepRun run, bool inOrder)
+    private async Task AssertLogMatchesAsync(RipgrepRun run, bool inOrder, Regex? repeatedByRg = null)
     {
         DifferentialOutcome outcome = await RipgrepComparer.CompareAsync(TestContext, run);
-        string[] upstream = Lines(outcome.Upstream);
+        HashSet<string> alreadyNamed = new(StringComparer.Ordinal);
+        string[] upstream = [.. Lines(outcome.Upstream).Where(line => repeatedByRg?.IsMatch(line) != true || alreadyNamed.Add(line))];
         string[] snip = Lines(outcome.Snip);
         if (!inOrder)
         {
@@ -91,4 +100,7 @@ public sealed partial class RipgrepLogDifferentialTests
 
     [GeneratedRegex(@"^rg: (DEBUG|TRACE)\|((globset|grep_regex|grep_searcher)[a-z_:]*\||grep_cli\||rg::flags::hiargs\|[^:]*:(400|1456|1461):)", RegexOptions.CultureInvariant)]
     private static partial Regex LeftOut();
+
+    [GeneratedRegex(@"^rg: DEBUG\|ignore::gitignore\|[^|]*: opened gitignore file: .*[/\\]fixture[/\\]\.gitignore$", RegexOptions.CultureInvariant)]
+    private static partial Regex IgnoreFileAboveTheRoots();
 }

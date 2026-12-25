@@ -326,6 +326,10 @@
     <Project Path="Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Snip.Ripgrep.UnitLibrary.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.UnitTests/Snip.Ripgrep.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/Cancellation/">
+    <Project Path="Shared/Cancellation/Snip.Cancellation.UnitLibrary/Snip.Cancellation.UnitLibrary.csproj" />
+    <Project Path="Shared/Cancellation/Snip.Cancellation.UnitTests/Snip.Cancellation.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Decompression/">
     <Project Path="Shared/Decompression/Snip.Decompression.UnitLibrary/Snip.Decompression.UnitLibrary.csproj" />
     <Project Path="Shared/Decompression/Snip.Decompression.UnitTests/Snip.Decompression.UnitTests.csproj" />
@@ -342,6 +346,10 @@
     <Project Path="Shared/Ignore/Snip.Ignore.UnitLibrary/Snip.Ignore.UnitLibrary.csproj" />
     <Project Path="Shared/Ignore/Snip.Ignore.UnitTests/Snip.Ignore.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/ProgramStart/">
+    <Project Path="Shared/ProgramStart/Snip.ProgramStart.UnitLibrary/Snip.ProgramStart.UnitLibrary.csproj" />
+    <Project Path="Shared/ProgramStart/Snip.ProgramStart.UnitTests/Snip.ProgramStart.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/RustRegex/">
     <Project Path="Shared/RustRegex/Snip.RustRegex.UnitLibrary/Snip.RustRegex.UnitLibrary.csproj" />
     <Project Path="Shared/RustRegex/Snip.RustRegex.UnitTests/Snip.RustRegex.UnitTests.csproj" />
@@ -357,6 +365,10 @@
   <Folder Name="/Shared/TerminalDevices/">
     <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.UnitLibrary/Snip.TerminalDevices.UnitLibrary.csproj" />
     <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.UnitTests/Snip.TerminalDevices.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Shared/UnixPaths/">
+    <Project Path="Shared/UnixPaths/Snip.UnixPaths.UnitLibrary/Snip.UnixPaths.UnitLibrary.csproj" />
+    <Project Path="Shared/UnixPaths/Snip.UnixPaths.UnitTests/Snip.UnixPaths.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Shared/Walk/">
     <Project Path="Shared/Walk/Snip.Walk.IntegrationTests/Snip.Walk.IntegrationTests.csproj" />

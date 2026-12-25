@@ -13,7 +13,7 @@ internal sealed class ShuffleTransformer(IVerbRandomDraws draws) : IRecordTransf
     public void EndOfStream(RecordContext context, IRecordSink sink)
     {
         ArgumentNullException.ThrowIfNull(sink);
-        this.Shuffle();
+        this.Shuffle(sink.Cancellation);
         foreach (HeldRecord held in this.records)
         {
             sink.Emit(held.Record, held.Context);
@@ -21,10 +21,11 @@ internal sealed class ShuffleTransformer(IVerbRandomDraws draws) : IRecordTransf
     }
 
     /// <summary>Swaps each place in turn with one drawn from it and those after it. mlr draws for the last place too, where there is only one choice.</summary>
-    private void Shuffle()
+    private void Shuffle(CancellationToken cancellation)
     {
         for (int place = 0; place < this.records.Count; place++)
         {
+            cancellation.ThrowIfCancellationRequested();
             int chosen = place + (int)(draws.NextInt63() % (this.records.Count - place));
             (this.records[place], this.records[chosen]) = (this.records[chosen], this.records[place]);
         }

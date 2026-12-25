@@ -55,8 +55,9 @@ internal interface IBatUserFiles
     /// <param name="directory">The directory.</param>
     /// <param name="extension">The extension, with its dot.</param>
     /// <param name="comparison">How the extension is compared.</param>
+    /// <param name="inNameOrder">Whether a folder is read in ordinal order of name, rather than in the order the disk gives.</param>
     /// <returns>The files.</returns>
-    BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison);
+    BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison, bool inNameOrder);
 
     /// <summary>Writes a file that does not exist yet; one that cannot be written whole is deleted again.</summary>
     /// <param name="path">The file.</param>

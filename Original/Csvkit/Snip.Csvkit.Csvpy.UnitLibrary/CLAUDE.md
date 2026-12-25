@@ -47,4 +47,4 @@ test that cites the source line.
   `readline` decodes only its first 8,192-byte chunk: a decoding error past that chunk is reported
   here and not by csvkit.
 - A name the system cannot open is `PythonOpenError`'s error (ADR-0184), a directory on Windows included (ADR-0304);
-  a name holding NUL is `ValueError: embedded null character`, and a blank one a missing file (ADR-0300).
+  a name holding NUL is `ValueError: embedded null character` (`embedded null byte` off Windows), and a blank one a missing file (ADR-0300).

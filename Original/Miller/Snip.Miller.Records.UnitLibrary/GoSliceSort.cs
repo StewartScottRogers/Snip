@@ -7,10 +7,12 @@ public static class GoSliceSort
     /// <typeparam name="T">The element type.</typeparam>
     /// <param name="items">The elements.</param>
     /// <param name="less">Whether the first element sorts before the second.</param>
-    public static void Sort<T>(IList<T> items, Func<T, T, bool> less)
+    /// <param name="cancellation">Stops the sort, which looks at it at every comparison and leaves the elements in some order between.</param>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellation"/> was cancelled.</exception>
+    public static void Sort<T>(IList<T> items, Func<T, T, bool> less, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(less);
-        GoSliceSorter<T>.Sort(items, less);
+        GoSliceSorter<T>.Sort(items, less, cancellation);
     }
 }

@@ -42,6 +42,8 @@ Besides `Options`, `Query`, `Algorithm` and `Filter`, the finder is seven part l
   input when it is not a terminal; `FZF_DEFAULT_COMMAND` when not empty; the walker. Standard input is read only when it is the source.
 - The command goes to the shell as written: no placeholder is replaced, so no query or candidate text can reach the shell, and no
   `FZF_*` variable is set. Its standard error and exit code are dropped, also when the shell cannot start; what it printed is filtered.
+- The filter reads every source while it arrives (ADR-0425). When it fails, as it does once the reader of the output has gone, the
+  command or the walk is stopped.
 - A cancelled run kills the command. Ctrl-C or SIGTERM ends `snip` itself and leaves the command running, as fzf does.
 
 ## The finder's wiring

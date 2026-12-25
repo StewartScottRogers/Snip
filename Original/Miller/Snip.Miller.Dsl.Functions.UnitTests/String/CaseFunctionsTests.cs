@@ -33,4 +33,11 @@ public sealed class CaseFunctionsTests
 
         Assert.AreEqual("string:\U00010400x", result);
     }
+
+    [TestMethod]
+    [DataRow("toupper", "A\uFFFDB")]
+    [DataRow("tolower", "a\uFFFDb")]
+    [DataRow("capitalize", "A\uFFFDb")]
+    public void Call_ByteThatIsNotUtf8_GivesTheReplacementCharacterAsMlrDoes(string name, string expected) =>
+        Assert.AreEqual(expected, StringCalls.Call(name, MillerValue.FromString("a\udcffb")).OutputText);
 }

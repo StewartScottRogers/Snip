@@ -1,32 +1,34 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using System.Text;
+using Snip.Cancellation;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Options;
+using Snip.Miller.Records;
 using Snip.SideEffects;
 
 namespace Snip.Miller;
 
 /// <summary>
-/// The real disk, as mlr 6.24.0 reads and writes it: text as UTF-8 with a byte order mark kept as data, and every
+/// The real disk, as mlr 6.24.0 reads and writes it: text as <see cref="MillerTextEncoding"/>, with every byte and a byte order mark kept as data, and every
 /// failure worded as Go words it, with the operating system's own reason (on Windows <c>The system cannot find the file
 /// specified.</c>, elsewhere <c>no such file or directory</c>).
 /// </summary>
 /// <param name="windows">Whether this is Windows, which picks the wording of the reasons.</param>
 /// <param name="nextNumber">Gives the numbers in the names of new temporary files; random ones without it.</param>
-internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null) : IMillerFiles
+/// <param name="calls">Makes opening, reading and writing stop when the run is cancelled, also a pipe that nobody opens at the other end; without it nothing does.</param>
+internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null, CancellableCalls? calls = null) : IMillerFiles
 {
     /// <summary>How many names are tried for a temporary file.</summary>
     private const int LargestNameCount = 1000;
 
     private readonly Func<int> nextNumber = nextNumber ?? (() => RandomNumberGenerator.GetInt32(int.MaxValue));
 
+    private readonly CancellableCalls calls = calls ?? new CancellableCalls(CancellationToken.None);
+
     private readonly StringComparison pathComparison = windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     /// <summary>The full path of the file <c>-I</c> is rewriting, or of the last one it rewrote.</summary>
     private string? rewrittenPath;
-
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>Go opens a file so that others may still read, write and delete it: <c>tee</c> may write the file being read.</summary>
     private const FileShare SharedAsGoShares = FileShare.ReadWrite | FileShare.Delete;
@@ -41,6 +43,9 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     private const int NoSpaceLeft = 28;
 
     private const int DiskFullResult = unchecked((int)0x80070070);
+
+    /// <summary>Everything in the folder itself: without these, .NET leaves out what is hidden or a system file.</summary>
+    private static readonly EnumerationOptions EveryName = new() { AttributesToSkip = FileAttributes.None, IgnoreInaccessible = false };
 
     private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
 
@@ -60,12 +65,16 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     }
 
     /// <inheritdoc/>
-    public Stream OpenInput(string path) => this.OpenExisting(path);
+    public Stream OpenInput(string path) => this.calls.Own(this.OpenExisting(path));
 
     /// <inheritdoc/>
-    public Stream OpenVerbFile(string path) => new GoReadErrorStream(this.OpenExisting(path), path, this.Reason);
+    public Stream OpenVerbFile(string path) => new GoReadErrorStream(this.OpenInput(path), path, this.Reason);
 
-    private FileStream OpenExisting(string path)
+    /// <summary>Opens a file as it is, for a command that gets the file itself.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The file, which its caller closes.</returns>
+    /// <exception cref="IOException">As for <see cref="OpenInput"/>.</exception>
+    public FileStream OpenExisting(string path)
     {
         if (Directory.Exists(path))
         {
@@ -76,11 +85,24 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
 
         try
         {
-            return new FileStream(path, FileMode.Open, FileAccess.Read, SharedAsGoShares);
+            return this.calls.Call(() => new FileStream(path, FileMode.Open, FileAccess.Read, SharedAsGoShares));
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
             throw new IOException($"open {path}: {this.ReasonFor(path, exception)}", exception);
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? NamesInFolder(string path)
+    {
+        try
+        {
+            return [.. Directory.EnumerateFileSystemEntries(path, "*", EveryName).Select(entry => Path.GetFileName(entry))];
+        }
+        catch (Exception exception) when (IsFileFailure(exception))
+        {
+            return null;
         }
     }
 
@@ -97,11 +119,11 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         }
     }
 
-    /// <summary>Reads a file as UTF-8, whatever byte order mark it starts with: mlr reads bytes, so the mark stays the first character (ADR-0368).</summary>
+    /// <summary>Reads a file as <see cref="MillerTextEncoding"/>, whatever byte order mark it starts with: mlr reads bytes, so the mark stays the first character (ADR-0368).</summary>
     private string ReadToEnd(string path)
     {
-        using FileStream file = this.OpenExisting(path);
-        using StreamReader text = new(file, Utf8, detectEncodingFromByteOrderMarks: false);
+        using Stream file = this.OpenInput(path);
+        using StreamReader text = new(file, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
         try
         {
             return text.ReadToEnd();
@@ -140,8 +162,8 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
 
         try
         {
-            FileStream file = new(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares);
-            return new StreamWriter(new GoWriteErrorStream(file, path, this.Reason), Utf8);
+            FileStream file = this.calls.Call(() => new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares));
+            return new StreamWriter(new GoWriteErrorStream(this.calls.Own(file), path, this.Reason), MillerTextEncoding.Instance);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
@@ -156,6 +178,17 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         for (int end = NextFolderEnd(path, Path.GetPathRoot(path.AsSpan()).Length); end > 0; end = NextFolderEnd(path, end))
         {
             this.CreateOneDirectory(path[..end]);
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>Outside Windows, Go does not count a path that goes through a file (<c>ENOTDIR</c>) as one that does not exist.</remarks>
+    public void ThrowIfNotFound(string path)
+    {
+        Exception? failure = FailureToFind(path);
+        if (this.IsNotExist(path, failure))
+        {
+            throw new IOException($"{(windows ? "GetFileAttributesEx" : "stat")} {path}: {this.Reason(failure)}", failure);
         }
     }
 
@@ -327,20 +360,27 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <summary>Throws as Go's <c>os.Stat</c> words it. Of a file that is there but tells nothing, such as a device, opening it says what is wrong.</summary>
     private void ThrowIfMissing(string path)
     {
+        this.ThrowIfNotFound(path);
+        if (FailureToFind(path) is Exception failure && (!windows || failure.HResult == InvalidNameResult))
+        {
+            throw new IOException($"{(windows ? "CreateFile" : "stat")} {path}: {this.ReasonFor(path, failure)}", failure);
+        }
+    }
+
+    /// <summary>Tells what Go's <c>os.IsNotExist</c> tells of a failure to find a path.</summary>
+    private bool IsNotExist(string path, [NotNullWhen(true)] Exception? failure) =>
+        failure is FileNotFoundException or DirectoryNotFoundException && (windows || !GoesThroughAFile(path));
+
+    private static Exception? FailureToFind(string path)
+    {
         try
         {
             _ = File.GetAttributes(path);
-        }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            throw new IOException($"{(windows ? "GetFileAttributesEx" : "stat")} {path}: {this.ReasonFor(path, exception)}", exception);
+            return null;
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
-            if (!windows || exception.HResult == InvalidNameResult)
-            {
-                throw new IOException($"{(windows ? "CreateFile" : "stat")} {path}: {this.Reason(exception)}", exception);
-            }
+            return exception;
         }
     }
 

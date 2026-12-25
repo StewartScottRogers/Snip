@@ -57,7 +57,7 @@ public sealed class EzaTreeWalker
         {
             bool last = index == entries.Count - 1;
             EzaEntry entry = entries[index];
-            string path = System.IO.Path.Join(directoryPath, entry.Name);
+            string path = System.IO.Path.Join(directoryPath, entry.NameInDirectory);
             lines.Add(new TreeLine(entry, path, depth, indent + (last ? LastBranch : MiddleBranch)));
             AddEntriesBelow(lines, entry, path, depth + 1, indent + (last ? EmptyIndent : ContinuingIndent), chain);
         }

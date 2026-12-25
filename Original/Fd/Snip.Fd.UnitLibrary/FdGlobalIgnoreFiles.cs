@@ -9,19 +9,19 @@ namespace Snip.Fd;
 /// </summary>
 /// <param name="fileSystem">Reads git's configuration files.</param>
 /// <param name="readEnvironmentVariable">Reads an environment variable, or <see langword="null"/> when it is not set.</param>
-/// <param name="readAccountFolder">Reads a folder of the user's account from the system, or an empty string when it has none.</param>
+/// <param name="readAccountFolder">Reads a folder of the user's account from the system, or <see langword="null"/> or an empty string when it has none.</param>
 /// <param name="isRegularFile">Whether a full path leads to a regular file once links are followed.</param>
 /// <param name="windows">Whether the home and configuration directories are where fd looks on Windows.</param>
 internal sealed class FdGlobalIgnoreFiles(
     IIgnoreFileSystem fileSystem,
     Func<string, string?> readEnvironmentVariable,
-    Func<Environment.SpecialFolder, string> readAccountFolder,
+    Func<Environment.SpecialFolder, string?> readAccountFolder,
     Func<string, bool> isRegularFile,
     bool windows)
 {
     /// <summary>The files of the user this process runs as.</summary>
     public static FdGlobalIgnoreFiles ForCurrentUser { get; } = new(
-        new DiskIgnoreFileSystem(), Environment.GetEnvironmentVariable, Environment.GetFolderPath, RegularFileCheck.LeadsToRegularFile, OperatingSystem.IsWindows());
+        new DiskIgnoreFileSystem(), Environment.GetEnvironmentVariable, ReadAccountFolder, RegularFileCheck.LeadsToRegularFile, OperatingSystem.IsWindows());
 
     /// <summary>Finds git's global excludes file (ADR-0013).</summary>
     /// <param name="workingDirectory">The full path relative paths start from.</param>
@@ -55,6 +55,15 @@ internal sealed class FdGlobalIgnoreFiles(
         return isRegularFile(Path.Combine(workingDirectory, path)) ? path : null;
     }
 
+    /// <summary>
+    /// Reads a folder of the account this process runs as. .NET answers <c>/</c> as the home of a user without an account
+    /// outside Windows, where fd has none (ADR-0383).
+    /// </summary>
+    /// <param name="folder">The folder.</param>
+    /// <returns>Its path, or <see langword="null"/> or an empty string when there is none.</returns>
+    internal static string? ReadAccountFolder(Environment.SpecialFolder folder) =>
+        folder == Environment.SpecialFolder.UserProfile ? AccountHomeDirectory.Find() : Environment.GetFolderPath(folder);
+
     private string? HomeDirectory() => VariableOrAccountFolder(windows ? "USERPROFILE" : "HOME", Environment.SpecialFolder.UserProfile);
 
     private string? ConfigurationDirectory()
@@ -76,7 +85,7 @@ internal sealed class FdGlobalIgnoreFiles(
     private string? VariableOrAccountFolder(string variable, Environment.SpecialFolder folder)
     {
         string? value = readEnvironmentVariable(variable);
-        string found = string.IsNullOrEmpty(value) ? readAccountFolder(folder) : value;
-        return found.Length == 0 ? null : found;
+        string? found = string.IsNullOrEmpty(value) ? readAccountFolder(folder) : value;
+        return string.IsNullOrEmpty(found) ? null : found;
     }
 }

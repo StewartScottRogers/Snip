@@ -39,7 +39,7 @@ internal sealed class BootstrapCiTransformer(BootstrapCiSettings settings, IVerb
     public void EndOfStream(RecordContext context, IRecordSink sink)
     {
         ArgumentNullException.ThrowIfNull(sink);
-        List<MillerMap> outputs = [.. this.groups.Select(this.OutputOf)];
+        List<MillerMap> outputs = [.. this.groups.Select(group => this.OutputOf(group, sink.Cancellation))];
         foreach (MillerMap output in outputs)
         {
             sink.Emit(output);
@@ -67,14 +67,14 @@ internal sealed class BootstrapCiTransformer(BootstrapCiSettings settings, IVerb
     }
 
     /// <summary>Works through the fields in the order first seen and, for each, the statistics in the order named: mlr's order, which decides what each draws.</summary>
-    private MillerMap OutputOf(ValueGroup group)
+    private MillerMap OutputOf(ValueGroup group, CancellationToken cancellation)
     {
         MillerMap output = group.GroupByValues;
         foreach ((string fieldName, List<MillerValue> values) in group.Fields)
         {
             foreach (string statisticName in settings.StatisticNames)
             {
-                (MillerValue estimate, MillerValue low, MillerValue high) = this.estimator.Estimate(statisticName, values);
+                (MillerValue estimate, MillerValue low, MillerValue high) = this.estimator.Estimate(statisticName, values, cancellation);
                 string outputName = $"{fieldName}_{statisticName}";
 
                 // One map or array can be the estimate and an end, and a later verb may change either.

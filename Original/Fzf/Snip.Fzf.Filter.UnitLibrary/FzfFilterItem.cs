@@ -54,17 +54,18 @@ public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
         return next;
     }
 
-    /// <summary>Builds the items of the whole input, carrying the colours one line leaves open into the next under <c>--ansi</c>, as fzf does.</summary>
-    /// <param name="records">Every record read, header lines included, in input order.</param>
+    /// <summary>Builds the items of the next records of the input, carrying the colours one line leaves open into the next under <c>--ansi</c>, as fzf does.</summary>
+    /// <param name="records">The records, header lines included, in input order.</param>
     /// <param name="settings">The filter settings.</param>
+    /// <param name="firstIndex">The first one's position among every record read.</param>
+    /// <param name="carried">What the lines before left open, which becomes what these leave open; <see cref="FzfCarriedColour.None"/> for the first of the input.</param>
     /// <returns>One item for each record.</returns>
-    internal static IReadOnlyList<FzfFilterItem> CreateAll(IReadOnlyList<byte[]> records, FzfFilterSettings settings)
+    internal static IReadOnlyList<FzfFilterItem> CreateAll(IReadOnlyList<byte[]> records, FzfFilterSettings settings, int firstIndex, ref FzfCarriedColour carried)
     {
         List<FzfFilterItem> items = new(records.Count);
-        FzfCarriedColour carried = FzfCarriedColour.None;
         foreach (byte[] record in records)
         {
-            items.Add(Create(items.Count, record, settings, ref carried).Item);
+            items.Add(Create(firstIndex + items.Count, record, settings, ref carried).Item);
         }
 
         return items;

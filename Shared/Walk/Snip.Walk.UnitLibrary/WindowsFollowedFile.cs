@@ -16,8 +16,9 @@ internal static class WindowsFollowedFile
     /// <exception cref="IOException">Windows refuses; <see cref="Exception.HResult"/> holds its error.</exception>
     public static FollowedFile Read(string path)
     {
+        // Behind \\?\ Windows drops nothing from a name, so GetFullPath does, and a long path opens what a short one would.
         // No access is asked for, so a file that cannot be read can still be identified. Directories need BackupSemantics.
-        using SafeFileHandle handle = CreateFileW(WithoutLengthLimit(path), 0, ShareReadWriteDelete, 0, OpenExisting, BackupSemantics, 0);
+        using SafeFileHandle handle = CreateFileW(WithoutLengthLimit(Path.GetFullPath(path)), 0, ShareReadWriteDelete, 0, OpenExisting, BackupSemantics, 0);
         if (!GetFileInformationByHandle(handle.IsInvalid ? throw LastError(path) : handle, out FileInformation information))
         {
             throw LastError(path);
@@ -28,15 +29,7 @@ internal static class WindowsFollowedFile
     }
 
     /// <summary>The path in the form that Windows does not limit to 260 characters, when it is long enough to need it.</summary>
-    internal static string WithoutLengthLimit(string path)
-    {
-        if (path.Length <= LongestPlainPath || path.StartsWith(@"\\?\", StringComparison.Ordinal))
-        {
-            return path;
-        }
-
-        return path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
-    }
+    internal static string WithoutLengthLimit(string path) => path.Length <= LongestPlainPath ? path : ListedPath.WithExactPrefix(path);
 
     private static IOException LastError(string path)
     {

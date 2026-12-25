@@ -11,7 +11,9 @@ public sealed class SystemEntryMetadataReader : IEntryMetadataReader
     private readonly Func<string, EntryMetadata> readForThisPlatform = SelectForThisPlatform();
 
     /// <inheritdoc/>
-    public EntryMetadata Read(string path) => readForThisPlatform(path);
+    public EntryMetadata Read(string path) => path.Contains('\0')
+        ? throw new NulInPathException(OperatingSystem.IsWindows())
+        : readForThisPlatform(path);
 
     // Not measured: coverage is measured on Windows only, where the other platforms' arm cannot run.
     [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]

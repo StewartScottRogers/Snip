@@ -157,11 +157,10 @@ public sealed class CommandRefusingProcessesTests
     public void EndCommands_IsPassedOn()
     {
         FakeMillerSystem system = new();
-        CancellationToken cancellation = new(true);
 
-        new CommandRefusingProcesses(system).EndCommands(cancellation);
+        new CommandRefusingProcesses(system).EndCommands();
 
-        Assert.AreEqual(cancellation, system.EndedRuns.Single());
+        Assert.AreEqual(1, system.EndedRuns);
     }
 
     private static IEnumerable<object[]> WaysToStartAProgram()

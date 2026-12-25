@@ -8,7 +8,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Rules
 
-- References only the BCL and `Snip.SideEffects`, which can refuse the terminal (ADR-0213). What a program makes of the bytes - keys, frames, colours - stays in that program's port.
+- References only the BCL, `Snip.SideEffects`, which can refuse the terminal (ADR-0213), and `Snip.ProgramStart`, which finds `stty` and `tput` (ADR-0380). What a program makes of the bytes - keys, frames, colours - stays in that program's port.
 - `SystemTerminalDevice.Open` gives the real `ITerminalDevice`: `/dev/tty` on Unix (`UnixTerminalDevice` over `IStty` and
   `ITtyStream`), `CONIN$` and `CONOUT$` on Windows (`WindowsTerminalDevice` over `IWindowsConsole`), so it works
   whatever the standard streams are. Input is VT bytes on both; Ctrl+C arrives as byte 3 (ADR-0169).

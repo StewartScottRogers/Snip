@@ -4,6 +4,7 @@ using Snip.Eza.Render.Names;
 using Snip.Eza.Render.Names.Links;
 using Snip.Eza.Render.Rendering;
 using Snip.Eza.Sorting;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Listing;
 
@@ -29,8 +30,9 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
     {
         EntryMetadata metadata = entry.Metadata;
         LinkTarget? target = showsLinkTargets && entry.IsSymlink ? TargetOf(path) : null;
+        string fullPath = PathFiles.FullPath(path);
         bool isBrokenLink = metadata.IsBrokenLink || target is { IsBroken: true };
-        EntryName entryName = new(entry.Name, metadata.Kind, Path.GetFullPath(path), Resolved(path, isBrokenLink))
+        EntryName entryName = new(entry.Name, metadata.Kind, IsText(fullPath) ? fullPath : entry.Name, Resolved(path, isBrokenLink))
         {
             LinkTarget = target,
             IconKind = IconKindOf(entry),
@@ -39,6 +41,9 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
         };
         return new ListedEntry(entryName, metadata);
     }
+
+    // Measured: eza prints the name alone, without a hyperlink, for a path that is not UTF-8.
+    private bool IsText(string path) => windows || !PathBytes.HasByteOutsideUtf8(path);
 
     private static EntryKind IconKindOf(EzaEntry entry) =>
         entry.IsSymlink && entry.LinksToDirectory ? EntryKind.Directory : entry.Metadata.Kind;
@@ -51,9 +56,10 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
             return null;
         }
 
+        string shown = EzaPathText.Shown(text, windows);
         return linkTargets.Read(path) is { } target
-            ? new LinkTarget(text, target.Kind, IsBroken: false) { IsExecutable = IsExecutable(target) }
-            : new LinkTarget(text, EntryKind.File, IsBroken: true);
+            ? new LinkTarget(shown, target.Kind, IsBroken: false) { IsExecutable = IsExecutable(target) }
+            : new LinkTarget(shown, EntryKind.File, IsBroken: true);
     }
 
     private static bool IsExecutable(EntryMetadata metadata) =>
@@ -69,7 +75,7 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
 
         try
         {
-            return !Directory.EnumerateFileSystemEntries(path).Any();
+            return PathFiles.IsEmptyDirectory(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -85,14 +91,16 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
             return null;
         }
 
-        string absolute = Path.GetFullPath(path);
+        string absolute = PathFiles.FullPath(path);
         if (!isBrokenLink)
         {
-            return WithPrefix(identityOf(absolute));
+            return Printed(identityOf(absolute));
         }
 
-        return Path.GetDirectoryName(path) is { Length: > 0 } ? WithPrefix(Path.Join(identityOf(Path.GetDirectoryName(absolute)!), Path.GetFileName(absolute))) : null;
+        return Path.GetDirectoryName(path) is { Length: > 0 } ? Printed(Path.Join(identityOf(Path.GetDirectoryName(absolute)!), Path.GetFileName(absolute))) : null;
     }
 
-    private string WithPrefix(string path) => windows ? WindowsExtendedPrefix + path : path;
+    private string? Printed(string path) => IsText(path) ? WithPrefix(path) : null;
+
+    private string WithPrefix(string path) => windows && !path.StartsWith(WindowsExtendedPrefix, StringComparison.Ordinal) ? WindowsExtendedPrefix + path : path;
 }

@@ -24,12 +24,13 @@ public sealed class Stats1Statistic
     /// <param name="name">The name, as for <see cref="IsKnown"/>.</param>
     /// <param name="interpolate">Whether a percentile interpolates, as with <c>stats1 -i</c>; other statistics ignore it.</param>
     /// <param name="statistic">The statistic, or <see langword="null"/> when the name is unknown.</param>
+    /// <param name="cancellation">Stops the sort a percentile needs when <see cref="Emit"/> asks for it.</param>
     /// <returns><see langword="true"/> when the name is known.</returns>
-    public static bool TryMake(string name, bool interpolate, [NotNullWhen(true)] out Stats1Statistic? statistic)
+    public static bool TryMake(string name, bool interpolate, [NotNullWhen(true)] out Stats1Statistic? statistic, CancellationToken cancellation = default)
     {
         // A factory of its own keeps percentiles from sharing values, which the factory does by group and field.
         statistic = IsKnown(name)
-            ? new Stats1Statistic(new Stats1AccumulatorFactory().Make(name, string.Empty, string.Empty, interpolate))
+            ? new Stats1Statistic(new Stats1AccumulatorFactory().Make(name, string.Empty, string.Empty, interpolate, cancellation))
             : null;
         return statistic is not null;
     }

@@ -1,6 +1,6 @@
 # ADR-0242: A Miller separator byte outside valid UTF-8 is held as a lone surrogate
 
-- Status: Accepted
+- Status: Accepted; for `snip data`, bytes that are not UTF-8 are kept by ADR-0420
 - Date: 2026-12-22
 - Decided by Claude under Stewart's delegation (BL-621)
 

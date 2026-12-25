@@ -4,6 +4,7 @@ namespace Snip.Conformance.Bat;
 /// Builds, uses and clears a cache of custom syntaxes and themes with <c>snip view</c> and with the pinned bat 0.27.0, each in a
 /// directory of its own, and compares every step's exit code, standard output and standard error. Only the cache files' names differ:
 /// Snip keeps one, <c>snip-assets.bin</c>, where bat keeps three (ADR-0355).
+/// Both read themes in the order the disk gives (ADR-0355), so the two directories are filled in the same order.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -36,6 +37,8 @@ public sealed class BatCacheDifferentialTests
     [DataRow("cache --build --source unresolved", DisplayName = "unresolved references")]
     [DataRow("cache --build --source badtheme|--list-themes", DisplayName = "a bad theme")]
     [DataRow("cache --build --source badtheme --blank|--list-themes", DisplayName = "a bad theme, blank")]
+    [DataRow("cache --build --source badthemefirst --blank|--list-themes", DisplayName = "a bad theme made before a good one")]
+    [DataRow("cache --build --source sametheme --blank|-f --theme=Same a.foo", DisplayName = "two themes of one name")]
     [DataRow("cache --build --target a.txt", DisplayName = "a target that is a file")]
     [DataRow("cache --build --clear", DisplayName = "build and clear")]
     public async Task Steps_MatchBat(string steps)
@@ -85,6 +88,11 @@ public sealed class BatCacheDifferentialTests
                 .AddFile("unresolved/syntaxes/Bar.sublime-syntax", Unresolved)
                 .AddFile("badtheme/themes/a.tmTheme", Mine)
                 .AddFile("badtheme/themes/b.tmTheme", "not a theme")
+                .AddFile("badthemefirst/themes/a.tmTheme", "not a theme")
+                .AddFile("badthemefirst/themes/b.tmTheme", Mine)
+                .AddFile("sametheme/syntaxes/Foo.sublime-syntax", Foo)
+                .AddFile("sametheme/themes/one/Same.tmTheme", Mine)
+                .AddFile("sametheme/themes/two/Same.tmTheme", Mine.Replace("#010203", "#030201", StringComparison.Ordinal))
                 .WriteTo(Path.Combine(temporary.FullName, "fixture"));
             List<ProcessResult> results = [];
             foreach (string commandLine in commandLines)

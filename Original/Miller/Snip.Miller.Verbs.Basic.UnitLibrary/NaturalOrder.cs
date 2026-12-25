@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Verbs.Basic;
 
@@ -48,7 +49,7 @@ internal static class NaturalOrder
     private static int CompareChunks(string left, string right)
     {
         bool bothInts = TryAtoi(left, out long leftInt) & TryAtoi(right, out long rightInt);
-        return bothInts ? leftInt.CompareTo(rightInt) : GoStringOrder.Compare(left, right);
+        return bothInts ? leftInt.CompareTo(rightInt) : MillerTextEncoding.CompareBytes(left, right);
     }
 
     private static bool TryAtoi(string chunk, out long value) =>

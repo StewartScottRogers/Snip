@@ -23,6 +23,8 @@ internal sealed class BatchedSourceTransformer(IRecordTransformer source, Miller
     {
         private int recordsInBatch;
 
+        public CancellationToken Cancellation => next.Cancellation;
+
         public void Emit(MillerMap record)
         {
             next.Emit(record);

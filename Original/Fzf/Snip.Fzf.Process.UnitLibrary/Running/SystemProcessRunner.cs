@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.Versioning;
+using Snip.ProgramStart;
 using Snip.SideEffects;
 using ChildProcess = System.Diagnostics.Process;
 
@@ -18,9 +19,6 @@ namespace Snip.Fzf.Process.Running;
 [ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test cannot; units use ScriptedProcessRunner, and Snip.Fzf.Process.IntegrationTests and the pty differential tests (ADR-0161) run this one.")]
 public sealed class SystemProcessRunner : IFzfProcessRunner
 {
-    private const int WindowsFileNotFound = 2;
-    private const int WindowsPathNotFound = 3;
-
     /// <inheritdoc/>
     public async Task<FzfProcessResult> RunAsync(FzfProcessRequest request, CancellationToken cancellationToken)
     {
@@ -53,31 +51,43 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
 
     private static (FzfStartedChild? Child, string? Failure) Start(FzfProcessRequest request)
     {
-        TerminalStreams terminal = TerminalStreams.Of(request);
-        ProcessStartInfo startInfo = StartInfoFor(request);
-        if (!OperatingSystem.IsWindows())
+        GoProgramLookup lookup = FzfProgramSearch.Find(request.CommandLine.Program, ProgramFileSystem.OfThisProcess);
+        if (lookup.Path is not string path)
         {
-            if (FailureOnUnix(startInfo) is string failure)
-            {
-                return (null, failure);
-            }
-
-            terminal.RedirectThroughShell(startInfo);
+            return (null, lookup.Failure);
         }
 
+        TerminalStreams terminal = TerminalStreams.Of(request);
+        ProcessStartInfo startInfo = StartInfoFor(request);
+        startInfo.FileName = ProgramStartName.For(request.CommandLine.Program, path, ProgramFileSystem.OfThisProcess);
         try
         {
-            return (request.CommandLine.NewProcessGroup && !OperatingSystem.IsWindows() ? StartGroup(startInfo) : StartTree(startInfo, terminal), null);
+            return (OperatingSystem.IsWindows() ? StartTree(startInfo, terminal) : StartOnUnix(request, path, startInfo, terminal), null);
         }
         catch (Win32Exception exception)
         {
-            return (null, FailureOnStart(request.CommandLine.Program, exception));
+            return (null, FailureOnStart(path, exception));
         }
     }
 
     [UnsupportedOSPlatform("windows")]
-    private static ProcessGroupChild StartGroup(ProcessStartInfo startInfo) =>
-        ProcessGroupChild.Start(FzfUnixProgramSearch.PathOf(startInfo.FileName, SearchPathOf(startInfo), Look) ?? startInfo.FileName, startInfo);
+    private static FzfStartedChild StartOnUnix(FzfProcessRequest request, string path, ProcessStartInfo startInfo, TerminalStreams terminal)
+    {
+        // /bin/sh finds the program by the text it gets, as .NET does.
+        bool isThroughShell = terminal.RedirectThroughShell(startInfo);
+        if (!request.CommandLine.NewProcessGroup)
+        {
+            return StartTree(startInfo, terminal);
+        }
+
+        if (isThroughShell)
+        {
+            return ProcessGroupChild.Start(startInfo.FileName, startInfo);
+        }
+
+        startInfo.FileName = request.CommandLine.Program; // only what the program sees as its name
+        return ProcessGroupChild.Start(path, startInfo);
+    }
 
     private static ProcessTreeChild StartTree(ProcessStartInfo startInfo, TerminalStreams terminal)
     {
@@ -125,31 +135,9 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
 
     private static bool IsPassedOn(FzfOutputMode mode) => mode is FzfOutputMode.Inherit or FzfOutputMode.InheritOrTerminal;
 
-    [UnsupportedOSPlatform("windows")]
-    private static string? FailureOnUnix(ProcessStartInfo startInfo) =>
-        FzfUnixProgramSearch.FailureOf(startInfo.FileName, SearchPathOf(startInfo), Look);
-
-    private static string SearchPathOf(ProcessStartInfo startInfo) => startInfo.Environment.TryGetValue("PATH", out string? path) ? path ?? string.Empty : string.Empty;
-
-    [UnsupportedOSPlatform("windows")]
-    private static FzfProgramFile Look(string path)
-    {
-        if (Directory.Exists(path))
-        {
-            return FzfProgramFile.Directory;
-        }
-
-        const UnixFileMode AnyExecute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
-        return !File.Exists(path) ? FzfProgramFile.Missing
-            : (File.GetUnixFileMode(path) & AnyExecute) == 0 ? FzfProgramFile.NotExecutable
-            : FzfProgramFile.Executable;
-    }
-
-    // Go's words for a program that is not found on Windows (os/exec/lp_windows.go; read, not measured).
-    private static string FailureOnStart(string program, Win32Exception exception) =>
-        OperatingSystem.IsWindows() && exception.NativeErrorCode is WindowsFileNotFound or WindowsPathNotFound
-            ? $"exec: \"{program}\": executable file not found in %PATH%"
-            : exception.Message;
+    // On Windows Go's words, measured with a missing file; .NET's own name the working directory.
+    private static string FailureOnStart(string path, Win32Exception exception) =>
+        OperatingSystem.IsWindows() ? $"fork/exec {path}: {new Win32Exception(exception.NativeErrorCode).Message}" : exception.Message;
 
     private static async Task<FzfProcessResult> CollectAsync(FzfStartedChild child, FzfProcessRequest request, CancellationToken cancellationToken)
     {
@@ -228,7 +216,7 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
 
             AnonymousPipeServerStream writer = new(PipeDirection.Out);
             AnonymousPipeClientStream reader = new(PipeDirection.In, writer.ClientSafePipeHandle);
-            Task reading = request.StandardOutputReader!(reader, cancellationToken);
+            Task reading = ReadThenCloseAsync(request.StandardOutputReader!, reader, cancellationToken);
             return new OutputSink(writer, writer, reader, reading);
         }
 
@@ -238,11 +226,7 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
             int count;
             while ((count = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
-                lock (gate)
-                {
-                    target.Write(buffer, 0, count);
-                    target.Flush();
-                }
+                Write(buffer.AsSpan(0, count));
             }
         }
 
@@ -252,6 +236,35 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         {
             pipeWriter?.Dispose();
             pipeReader?.Dispose();
+        }
+
+        // Closing the pipe as soon as nobody reads it keeps a write to it from waiting for ever once it is full.
+        private static async Task ReadThenCloseAsync(Func<Stream, CancellationToken, Task> read, AnonymousPipeClientStream reader, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await read(reader, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                await reader.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        private void Write(ReadOnlySpan<byte> bytes)
+        {
+            lock (gate)
+            {
+                try
+                {
+                    target.Write(bytes);
+                    target.Flush();
+                }
+                catch (IOException) when (pipeWriter is not null)
+                {
+                    // The reader has returned: the rest is dropped, and the command runs on until it ends or is cancelled.
+                }
+            }
         }
     }
 }

@@ -34,8 +34,8 @@ internal static class MillerArithmetic
     private static readonly Func<MillerValue, MillerValue, MillerValue> Mx = MaxNumbers;
     private static readonly Func<MillerValue, MillerValue, MillerValue> MnB = (a, b) => a.BooleanValue ? b : a;
     private static readonly Func<MillerValue, MillerValue, MillerValue> MxB = (a, b) => b.BooleanValue ? b : a;
-    private static readonly Func<MillerValue, MillerValue, MillerValue> MnS = (a, b) => string.CompareOrdinal(a.OutputText, b.OutputText) < 0 ? a : b;
-    private static readonly Func<MillerValue, MillerValue, MillerValue> MxS = (a, b) => string.CompareOrdinal(a.OutputText, b.OutputText) > 0 ? a : b;
+    private static readonly Func<MillerValue, MillerValue, MillerValue> MnS = (a, b) => MillerTextEncoding.CompareBytes(a.OutputText, b.OutputText) < 0 ? a : b;
+    private static readonly Func<MillerValue, MillerValue, MillerValue> MxS = (a, b) => MillerTextEncoding.CompareBytes(a.OutputText, b.OutputText) > 0 ? a : b;
 
     private static readonly Func<MillerValue, MillerValue, MillerValue>[][] PlusTable =
     [

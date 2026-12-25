@@ -1,3 +1,6 @@
+using System.Text;
+using Snip.UnixPaths;
+
 namespace Snip.Eza.Metadata.UnitTests;
 
 /// <summary>Pins the quoting measured in eza 0.23.5's extended attribute values.</summary>
@@ -12,4 +15,12 @@ public sealed class RustDebugTextTests
     [DataRow("é😀", "\"é😀\"")]
     public void Quote_Text_EscapesWhatDoesNotPrint(string text, string expected) =>
         Assert.AreEqual(expected, RustDebugText.Quote(text));
+
+    [TestMethod]
+    [DataRow("b\u00FF.txt", "\"b\\xFF.txt\"")]
+    [DataRow("no\u00E2\u0082x\nq\"", "\"no\\xE2\\x82x\\nq\\\"\"")]
+    [DataRow("\u00C3\u00A9\u00EF\u00BF\u00BD\\xFF", "\"\u00E9\uFFFD\\\\xFF\"")]
+    [DataRow("", "\"\"")]
+    public void QuoteUnixPath_Bytes_WritesThoseThatAreNotUtf8ByTheirNumbers(string bytes, string expected) =>
+        Assert.AreEqual(expected, RustDebugText.QuoteUnixPath(PathBytes.TextOf(Encoding.Latin1.GetBytes(bytes))));
 }

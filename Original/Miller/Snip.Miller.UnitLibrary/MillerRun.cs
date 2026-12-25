@@ -28,7 +28,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
     private const int EndedByClosedPipe = 141;
 
-    private readonly MillerOutput output = new(invocation.Output, invocation.Error, rewritten?.Output);
+    private readonly MillerOutput output = new(invocation.Output, invocation.Error, rewritten?.Output, invocation.Cancellation);
 
     /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
     private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(system.Environment.Get("MLR_NO_SHELL"));
@@ -201,7 +201,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     /// <summary>Rewrites the files of <c>-I</c>, each in a run of its own from the command line on, as mlr does.</summary>
     private int RewriteFiles(MillerOptions options) =>
-        new MillerInPlaceRun(system.Files, options.Reader, invocation.Error, file => new MillerRun(system, invocation, portedVerbs, settings, file)).Run(options.FileNames);
+        new MillerInPlaceRun(system.Files, options.Reader, invocation.Error, file => new MillerRun(system, invocation, portedVerbs, settings, file), invocation.Cancellation).Run(options.FileNames);
 
     /// <summary>Says why snip does not open one of the input files the run would read, before any of them is read.</summary>
     private static string? InputRefusal(MillerOptions options) =>
@@ -271,7 +271,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return writerExit;
         }
 
-        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText));
+        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText), invocation.Cancellation);
         MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, StopsAtLostInput = rewritten is not null };
         try
         {

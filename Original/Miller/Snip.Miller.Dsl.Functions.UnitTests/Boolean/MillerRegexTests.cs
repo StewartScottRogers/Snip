@@ -38,6 +38,13 @@ public sealed class MillerRegexTests
         Assert.IsInstanceOfType<Snip.GoRegex.GoRegexSyntaxException>(exception.InnerException);
     }
 
+    /// <summary>Go names what is left of the pattern from the byte on.</summary>
+    [TestMethod]
+    public void Compile_PatternWithAByteThatIsNotUtf8_ThrowsGosMessage() =>
+        Assert.AreEqual(
+            "mlr: error parsing regexp: invalid UTF-8: `\udcffb`",
+            Assert.ThrowsExactly<MillerRegexParseException>(() => MillerRegex.Compile("a\udcffb")).Message);
+
     [TestMethod]
     [DataRow("(a*)+", "aa", "aa")]
     [DataRow(@"(\w+)", "aéb", "a")]

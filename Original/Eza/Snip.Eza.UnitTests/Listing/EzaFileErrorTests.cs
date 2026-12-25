@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Snip.Eza.Metadata.Reading;
 
 namespace Snip.Eza.Listing;
 
@@ -43,6 +44,12 @@ public sealed class EzaFileErrorTests
 
         Assert.AreEqual($"{Marshal.GetPInvokeErrorMessage(1)} (os error 1)", EzaFileError.Describe(exception, windows: false));
     }
+
+    [TestMethod]
+    [DataRow(true, "\"a\\0b\": strings passed to WinAPI cannot contain NULs\n")]
+    [DataRow(false, "\"a\\0b\": file name contained an unexpected NUL byte\n")]
+    public void Line_PathWithNul_HasNoErrorNumber(bool windows, string expected) =>
+        Assert.AreEqual(expected, EzaFileError.Line("a\0b", new NulInPathException(windows), windows));
 
     [TestMethod]
     public void Line_UnixIOException_UsesTheErrnoItCarries()

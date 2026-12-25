@@ -166,6 +166,15 @@ public sealed class GitGlobalExcludesFileTests
     }
 
     [TestMethod]
+    public void Locate_WithARepositoryConfiguration_LooksThereBeforeGitConfigGlobal()
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/r/config", "excludesFile = /1").File("/global", "excludesFile = /2");
+
+        AssertSamePath("/1", GitGlobalExcludesFile.Locate(files, _work, _home, _xdg, "/global", repositoryConfiguration: "/r/config"));
+        AssertSamePath("/2", GitGlobalExcludesFile.Locate(files, _work, _home, _xdg, "/global", repositoryConfiguration: "/r/none"));
+    }
+
+    [TestMethod]
     public void Locate_WithUnreadableConfiguration_TreatsItAsAbsent()
     {
         FakeIgnoreFileSystem files = new FakeIgnoreFileSystem()

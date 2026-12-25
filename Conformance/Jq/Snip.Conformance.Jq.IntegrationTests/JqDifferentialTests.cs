@@ -324,7 +324,8 @@ public sealed class JqDifferentialTests
     [DataRow("[0, 0.5, 1] | map(sin), map(cos), map(tan), map(asin), map(acos), map(atan), map(sinh), map(cosh), map(tanh)")]
     [DataRow("pow(2; 10), pow(2; 0.5), atan2(1; 1), fmod(7; 3), fmin(1; 2), fmax(1; 2), fdim(5; 3), copysign(3; -1), hypot(3; 4)")]
     [DataRow("ldexp(3; 2), scalb(3; 2)?, scalbln(3; 2), nearbyint(2.5), logb(8), (8 | frexp), (3.5 | modf), significand?, gamma?")]
-    [DataRow("[1, 2, 3] | map(cbrt), map(expm1), map(log1p), map(j0), map(j1), map(y0), map(y1), (jn(1; 2)), (yn(1; 2))")]
+    [DataRow("[1, 2, 3] | map(expm1), map(log1p), map(j0), map(j1), map(y0), map(y1), (jn(1; 2)), (yn(1; 2))")]
+    [DataRow("[0.3, 0.7, 1.1, 1.9, 2.5, 3.3, 5, 11, 40, 1000] | map(j0), map(j1), map(y0), map(y1), (.[] as $x | [jn(2, 3, 7, -3; $x), yn(2, 3, 7, -3; $x)])")]
     [DataRow("fma(2; 3; 4), nextafter(1; 2), nexttoward(1; 0), remainder(7; 4), drem(7; 4)?, (5 | exp10)?, ldexp(1; 1024), (infinite | floor)")]
     [DataRow("[infinite, -infinite, nan] | map(frexp), map(sqrt), map(floor | isnan)")]
     [DataRow("1e308 * 10, -1e308 * 10, (0 | log), (-1 | sqrt | isnan), (1 / 3), (2 / 3 * 3), 0.1 + 0.2, 1e-7, 123456789012, 1.5e300 * 1.5e10")]
@@ -332,8 +333,10 @@ public sealed class JqDifferentialTests
         await AssertMatchesJqAsync(string.Empty, "-n", "-c", program);
 
     // Newer glibc (2.41 on) rounds these correctly where jq-linux-amd64's static glibc does not (ADR-0149).
+    // cbrt depends on how glibc was compiled: Ubuntu's amd64v3 build, which GitHub's Linux runner has, gives another last digit (ADR-0407).
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
+    [DataRow("[1, 2, 3] | map(cbrt)")]
     [DataRow("[0.5, 1, 2] | map(erf), map(erfc), map(asinh), map(tgamma)")]
     [DataRow("[1.5, 2, 10] | map(acosh), ([0.5, -0.5] | map(atanh))")]
     public async Task MathBuiltins_GlibcVersionDependent_MatchesJqOnWindows(string program) =>

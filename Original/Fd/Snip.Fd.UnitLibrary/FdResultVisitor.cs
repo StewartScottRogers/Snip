@@ -34,19 +34,24 @@ internal sealed class FdResultVisitor(
     /// <param name="problem">The problem.</param>
     public void VisitProblem(WalkProblem problem)
     {
-        if (!FdWalkErrorText.IsLinkToNothing(problem, OperatingSystem.IsWindows()))
+        string fullPath = Path.GetFullPath(problem.Path, reads.WorkingDirectory);
+        if (!FdWalkErrorText.IsLinkToNothing(problem, OperatingSystem.IsWindows()) || IsLostByItsPlainPath(problem.Path, fullPath))
         {
             reportProblem(problem);
         }
         else if (problem.Depth >= minimumDepth)
         {
-            VisitLinkToNothing(problem);
+            VisitLinkToNothing(problem, fullPath);
         }
     }
 
-    private void VisitLinkToNothing(WalkProblem problem)
+    // fd looks at such a link once more, by its plain path. Windows then drops a dot or a space from the end of the name, and
+    // what fd finds there, if anything, is another entry: the link is an error unless that is a link too (measured).
+    private static bool IsLostByItsPlainPath(string path, string fullPath) =>
+        (path.EndsWith('.') || path.EndsWith(' ')) && new FileInfo(fullPath).LinkTarget is null;
+
+    private void VisitLinkToNothing(WalkProblem problem, string fullPath)
     {
-        string fullPath = Path.GetFullPath(problem.Path, reads.WorkingDirectory);
         WalkEntry link = new(problem.Path, fullPath, Path.GetFileName(problem.Path), problem.Depth, FileAttributes.ReparsePoint, IsDirectory: false, IsLink: true);
         ReportIfMatch(link, link);
     }
@@ -64,7 +69,7 @@ internal sealed class FdResultVisitor(
     {
         try
         {
-            return File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
+            return File.ResolveLinkTarget(ListedPath.OfPlainPath(path), returnFinalTarget: true)?.FullName ?? path;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -75,9 +80,13 @@ internal sealed class FdResultVisitor(
     private void ReportIfMatch(WalkEntry entry, WalkEntry read)
     {
         FilterEntry described = inspector.Describe(read, reads.Details, reads.LastWriteTime, readsOwner);
-        if (filter.IsMatch(described))
+        if (filter.MatchesNameTypeAndOwner(described) && filter.MatchesSizeAndTime(WithLengthIfNeeded(described, read)))
         {
             reportMatch(entry, read);
         }
     }
+
+    // Reading a length costs a look at the disk, so only an entry that passed the filters before it has one read, as in fd.
+    private FilterEntry WithLengthIfNeeded(FilterEntry described, WalkEntry read) =>
+        filter.Sizes.Count == 0 ? described : described with { Length = read.IsDirectory ? null : FdFileLength.Read(read.FullPath) };
 }

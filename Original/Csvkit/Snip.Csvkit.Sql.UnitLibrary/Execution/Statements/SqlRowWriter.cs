@@ -9,7 +9,8 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// statement's <c>OR</c>, else the constraint's ON CONFLICT, else ABORT: IGNORE skips the row; REPLACE deletes the rows in
 /// the way, gives NOT NULL its DEFAULT, and is ABORT for CHECK; FAIL keeps the statement's earlier changes; ROLLBACK also
 /// undoes the open transaction. An upsert's clause, where one covers what is not unique, acts instead. A value of another
-/// type than its STRICT column's is an error under every one of them, which undoes the statement (ADR-0351).
+/// type than its STRICT column's is an error under every one of them, which undoes the statement (ADR-0351). An UPDATE is held
+/// only to the constraints of what it sets, as a row of a database file may break the others already (observed; ADR-0172).
 /// </summary>
 internal sealed class SqlRowWriter
 {
@@ -50,22 +51,24 @@ internal sealed class SqlRowWriter
     {
         long rowId = change.NewRowId is null ? change.RowId : SqlRowIds.FromValue(change.NewRowId);
         SqlStoredRows.Store(table, rowId, change.Row);
-        return Write(change.RowId, rowId, change.Row);
+        return Write(change, rowId, change.Row);
     }
 
-    /// <summary>Checks and writes a row.</summary>
-    /// <param name="oldRowId">The row's rowid before an UPDATE, or null for an INSERT.</param>
+    /// <summary>Checks and writes a new row.</summary>
     /// <param name="rowId">The row's rowid.</param>
     /// <param name="row">The row's values, stored with each column's affinity.</param>
     /// <returns>The row as written, or as an upsert updated the one in its way; null when it was skipped.</returns>
-    internal SqlTableRow? Write(long? oldRowId, long rowId, SqlValue[] row)
+    internal SqlTableRow? Write(long rowId, SqlValue[] row) => Write(null, rowId, row);
+
+    // The change is an UPDATE's, or null for an INSERT.
+    private SqlTableRow? Write(SqlRowChange? change, long rowId, SqlValue[] row)
     {
-        if (!PassesNotNull(row) || !PassesTypesAndChecks(rowId, row))
+        if (!PassesNotNull(change, row) || !PassesTypesAndChecks(change, rowId, row))
         {
             return null;
         }
 
-        if (!IsUnique(uniqueBeforeTypes, oldRowId, rowId, row, out SqlTableRow? updated))
+        if (!IsUnique(uniqueBeforeTypes, change, rowId, row, out SqlTableRow? updated))
         {
             return updated;
         }
@@ -75,15 +78,15 @@ internal sealed class SqlRowWriter
             SqlStrictType.RequireStorable(table, row);
         }
 
-        return IsUnique(uniqueAfterTypes, oldRowId, rowId, row, out updated) ? Put(oldRowId, rowId, row) : updated;
+        return IsUnique(uniqueAfterTypes, change, rowId, row, out updated) ? Put(change, rowId, row) : updated;
     }
 
     // Whether nothing in the way of the row is left; if not, the row an upsert updated instead, or null.
-    private bool IsUnique(SqlUniqueConstraint[] constraints, long? oldRowId, long rowId, SqlValue[] row, out SqlTableRow? updated)
+    private bool IsUnique(SqlUniqueConstraint[] constraints, SqlRowChange? change, long rowId, SqlValue[] row, out SqlTableRow? updated)
     {
         foreach (SqlUniqueConstraint constraint in constraints)
         {
-            if (constraint.FindConflict(table, oldRowId, rowId, row) is long conflict && !Clears(constraint, conflict, rowId, row, out updated))
+            if (constraint.FindConflict(table, change, rowId, row) is long conflict && !Clears(constraint, conflict, rowId, row, out updated))
             {
                 return false;
             }
@@ -101,11 +104,11 @@ internal sealed class SqlRowWriter
         return action is null && ResolveUnique(constraint, conflict);
     }
 
-    private SqlTableRow Put(long? oldRowId, long rowId, SqlValue[] row)
+    private SqlTableRow Put(SqlRowChange? change, long rowId, SqlValue[] row)
     {
-        if (oldRowId is long old && old != rowId)
+        if (change is not null && change.RowId != rowId)
         {
-            context.Catalogue.RemoveRow(table, old);
+            context.Catalogue.RemoveRow(table, change.RowId);
         }
 
         context.Catalogue.PutRow(table, rowId, row);
@@ -113,14 +116,14 @@ internal sealed class SqlRowWriter
     }
 
     // Observed: a generated column is checked after every ordinary one, whose NULL a DEFAULT may replace.
-    private bool PassesNotNull(SqlValue[] row) => PassesNotNull(row, generated: false) && PassesNotNull(row, generated: true);
+    private bool PassesNotNull(SqlRowChange? change, SqlValue[] row) => PassesNotNull(change, row, generated: false) && PassesNotNull(change, row, generated: true);
 
-    private bool PassesNotNull(SqlValue[] row, bool generated)
+    private bool PassesNotNull(SqlRowChange? change, SqlValue[] row, bool generated)
     {
         for (int index = 0; index < row.Length; index++)
         {
             SqlColumnSchema column = table.Columns[index];
-            if (column.IsGenerated == generated && column.IsNotNull && row[index].IsNull && !ResolveNotNull(column, row, index))
+            if (column.IsGenerated == generated && row[index].IsNull && IsHeldToNotNull(change, index) && !ResolveNotNull(column, row, index))
             {
                 return false;
             }
@@ -128,6 +131,10 @@ internal sealed class SqlRowWriter
 
         return true;
     }
+
+    // Observed: a generated column is checked whatever an UPDATE sets, an ordinary one only when it is set itself.
+    private bool IsHeldToNotNull(SqlRowChange? change, int column) =>
+        table.Columns[column].IsNotNull && (change is null || table.Columns[column].IsGenerated || change.ColumnsSet.Contains(column));
 
     private bool ResolveNotNull(SqlColumnSchema column, SqlValue[] row, int index)
     {
@@ -147,7 +154,7 @@ internal sealed class SqlRowWriter
         return Resolve(resolution, $"NOT NULL constraint failed: {table.Name}.{column.Name}");
     }
 
-    private bool PassesTypesAndChecks(long rowId, SqlValue[] row)
+    private bool PassesTypesAndChecks(SqlRowChange? change, long rowId, SqlValue[] row)
     {
         if (checksTypesFirst)
         {
@@ -155,7 +162,7 @@ internal sealed class SqlRowWriter
         }
 
         SqlTableRowScope scope = new(context, table, null, rowId, row);
-        foreach (SqlCheckRule check in table.Checks)
+        foreach (SqlCheckRule check in table.Checks.Where(check => change is null || change.ColumnsSet.Overlaps(check.ColumnsReadIn(table))))
         {
             if (context.Evaluator.IsTrue(check.Condition, scope) == false)
             {

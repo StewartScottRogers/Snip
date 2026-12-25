@@ -109,17 +109,105 @@ public sealed class SqlStoredRowLoadTests
         Assert.AreEqual("t,8", RowsOf(session, "SELECT * FROM sqlite_sequence"));
     }
 
+    /// <summary>
+    /// Loaded rows hold later statements to their keys exactly as inserted ones do: each script runs on both. The results are
+    /// SQLite's documentation's, not measured: <c>lang_conflict.html</c>, <c>lang_upsert.html</c>, <c>partialindex.html</c>.
+    /// </summary>
     [TestMethod]
-    public void LoadStoredRows_UniqueIndexExpressionThatFails_StoresNoRowAndCanBeRolledBack()
+    [DataRow("t(abs(a))", "INSERT INTO t VALUES(1, 'n')", "UNIQUE constraint failed: index 'i'", "-1,x;2,y;NULL,z;NULL,w")]
+    [DataRow("t(abs(a))", "INSERT INTO t VALUES(NULL, 'n')", null, "-1,x;2,y;NULL,z;NULL,w;NULL,n")]
+    [DataRow("t(abs(a))", "INSERT OR REPLACE INTO t VALUES(1, 'n')", null, "2,y;NULL,z;NULL,w;1,n")]
+    [DataRow("t(abs(a))", "INSERT OR IGNORE INTO t VALUES(1, 'n'), (3, 'm'), (-3, 'o')", null, "-1,x;2,y;NULL,z;NULL,w;3,m")]
+    [DataRow("t(abs(a))", "INSERT INTO t VALUES(1, 'n') ON CONFLICT(abs(a)) DO UPDATE SET b = excluded.b", null, "-1,n;2,y;NULL,z;NULL,w")]
+    [DataRow("t(abs(a))", "INSERT INTO t VALUES(1, 'n'), (3, 'm') ON CONFLICT DO NOTHING", null, "-1,x;2,y;NULL,z;NULL,w;3,m")]
+    [DataRow("t(abs(a))", "UPDATE t SET a = 3 - abs(a)", "UNIQUE constraint failed: index 'i'", "-1,x;2,y;NULL,z;NULL,w")]
+    [DataRow("t(abs(a))", "UPDATE OR REPLACE t SET a = 3 - abs(a)", null, "2,x;NULL,z;NULL,w")]
+    [DataRow("t(abs(a))", "UPDATE t SET a = -a", null, "1,x;-2,y;NULL,z;NULL,w")]
+    [DataRow("t(abs(a))", "DELETE FROM t WHERE a = -1; INSERT INTO t VALUES(1, 'n')", null, "2,y;NULL,z;NULL,w;1,n")]
+    [DataRow("t(abs(a))", "DELETE FROM t WHERE a = -1; INSERT INTO t VALUES(2, 'n')", "UNIQUE constraint failed: index 'i'", "2,y;NULL,z;NULL,w")]
+    [DataRow("t(b COLLATE NOCASE)", "INSERT INTO t VALUES(5, 'X')", "UNIQUE constraint failed: t.b", "-1,x;2,y;NULL,z;NULL,w")]
+    [DataRow("t(b COLLATE RTRIM)", "INSERT INTO t VALUES(5, 'X'), (6, 'x  ')", "UNIQUE constraint failed: t.b", "-1,x;2,y;NULL,z;NULL,w")]
+    [DataRow("t(a > 0) WHERE a > 0", "INSERT INTO t VALUES(-1, 'n')", null, "-1,x;2,y;NULL,z;NULL,w;-1,n")]
+    [DataRow("t(a > 0) WHERE a > 0", "INSERT INTO t VALUES(9, 'n')", "UNIQUE constraint failed: index 'i'", "-1,x;2,y;NULL,z;NULL,w")]
+    [DataRow("t(a > 0) WHERE a > 0", "UPDATE t SET a = 1 WHERE b = 'x'", "UNIQUE constraint failed: index 'i'", "-1,x;2,y;NULL,z;NULL,w")]
+    public void LoadStoredRows_UniqueIndex_HoldsLaterStatementsAsInsertedRowsDo(string index, string script, string? error, string expected)
+    {
+        SqlValue[][] rows = [[Int(-1), SqlValue.FromText("x")], [Int(2), SqlValue.FromText("y")], [SqlValue.Null, SqlValue.FromText("z")], [SqlValue.Null, SqlValue.FromText("w")]];
+        SqlSession loaded = NewSession("CREATE TABLE t(a, b)", $"CREATE UNIQUE INDEX i ON {index}");
+        loaded.LoadStoredRows(T, rows.Select((row, position) => new SqlTableRow(position + 1, [.. row])));
+        SqlSession inserted = NewSession("CREATE TABLE t(a, b)", $"CREATE UNIQUE INDEX i ON {index}");
+        inserted.InsertRows(T, ["a", "b"], rows);
+
+        foreach (SqlSession session in new[] { loaded, inserted })
+        {
+            Assert.AreEqual(error, FirstErrorOf(session, script));
+            Assert.AreEqual(expected, RowsOf(session, "SELECT a, b FROM t"));
+        }
+    }
+
+    /// <summary>Whether the keys are first computed before the transaction, in it or after it, a ROLLBACK brings each one back.</summary>
+    [TestMethod]
+    [DataRow("INSERT INTO t VALUES(9)", "DELETE FROM t WHERE a = -1")]
+    [DataRow("SELECT 1", "DELETE FROM t WHERE a = -1; INSERT INTO t VALUES(1)")]
+    [DataRow("SELECT 1", "DELETE FROM t WHERE a = -1")]
+    [DataRow("SELECT 1", "DELETE FROM t")]
+    [DataRow("SELECT 1", "UPDATE t SET a = a + 10")]
+    [DataRow("SELECT 1", "INSERT OR REPLACE INTO t VALUES(1), (2)")]
+    [DataRow("SELECT 1", "DROP INDEX i; DELETE FROM t; INSERT INTO t VALUES(1), (1)")]
+    public void LoadStoredRows_ChangesRolledBack_EveryKeyIsTakenAgainAndNoOther(string before, string change)
     {
         SqlSession session = NewSession("CREATE TABLE t(a)", "CREATE UNIQUE INDEX i ON t(abs(a))");
+        session.LoadStoredRows(T, [Row(1, Int(-1)), Row(2, Int(2))]);
+        session.Execute(before);
+        session.Commit();
+        string rows = RowsOf(session, "SELECT a FROM t");
+        session.Execute("BEGIN");
+        Assert.IsNull(FirstErrorOf(session, change));
 
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => session.LoadStoredRows(T, [Row(1, Int(1)), Row(2, Int(long.MinValue))]));
-
-        Assert.AreEqual("integer overflow", error.Message);
-        Assert.AreEqual("1", RowsOf(session, "SELECT a FROM t"));
         session.Rollback();
-        Assert.AreEqual("0", RowsOf(session, "SELECT count(*) FROM t"));
+
+        Assert.AreEqual(rows, RowsOf(session, "SELECT a FROM t"));
+        Assert.AreEqual("UNIQUE constraint failed: index 'i'", ErrorOf(session, "INSERT INTO t VALUES(1)"));
+        Assert.AreEqual("UNIQUE constraint failed: index 'i'", ErrorOf(session, "INSERT INTO t VALUES(-2)"));
+        Assert.AreEqual(1, session.Execute("INSERT INTO t VALUES(11)").RowsAffected);
+    }
+
+    /// <summary>
+    /// A row whose key cannot be computed might have the key of the row to write, so no statement that compares keys goes on,
+    /// OR IGNORE and OR REPLACE included: neither resolves an error that is no constraint's (<c>lang_conflict.html</c>, not
+    /// measured). A NULL key and a DELETE compare none.
+    /// </summary>
+    [TestMethod]
+    [DataRow("t(abs(a))", "INSERT INTO t VALUES(3)")]
+    [DataRow("t(abs(a))", "INSERT OR IGNORE INTO t VALUES(1)")]
+    [DataRow("t(abs(a))", "INSERT OR REPLACE INTO t VALUES(1)")]
+    [DataRow("t(abs(a))", "INSERT INTO t VALUES(1) ON CONFLICT DO NOTHING")]
+    [DataRow("t(abs(a))", "UPDATE t SET a = 3 WHERE a = 2")]
+    [DataRow("t(a) WHERE abs(a) > 0", "INSERT INTO t VALUES(3)")]
+    public void LoadStoredRows_UniqueIndexThatFailsForOneRow_WritesNothingUntilTheRowIsGone(string index, string sql)
+    {
+        SqlSession session = NewSession("CREATE TABLE t(a)", $"CREATE UNIQUE INDEX i ON {index}");
+        session.LoadStoredRows(T, [Row(1, Int(1)), Row(2, Int(long.MinValue)), Row(3, Int(2))]);
+
+        Assert.AreEqual("integer overflow", ErrorOf(session, sql));
+        Assert.AreEqual("integer overflow", ErrorOf(session, sql));
+        Assert.AreEqual("1;-9223372036854775808;2", RowsOf(session, "SELECT a FROM t"));
+        session.Execute("DELETE FROM t WHERE a < 0");
+
+        Assert.AreEqual("UNIQUE constraint failed: ", ErrorOf(session, "INSERT INTO t VALUES(1)")[..26]);
+        Assert.AreEqual("UNIQUE constraint failed: ", ErrorOf(session, "INSERT INTO t VALUES(2)")[..26]);
+        Assert.AreEqual(1, session.Execute("INSERT INTO t VALUES(3)").RowsAffected);
+    }
+
+    [TestMethod]
+    public void LoadStoredRows_UniqueIndexThatFailsForOneRow_LetsANullKeyIn()
+    {
+        SqlSession session = NewSession("CREATE TABLE t(a)", "CREATE UNIQUE INDEX i ON t(abs(a))");
+        session.LoadStoredRows(T, [Row(1, Int(long.MinValue))]);
+
+        session.Execute("INSERT INTO t VALUES(NULL)");
+
+        Assert.AreEqual("-9223372036854775808;NULL", RowsOf(session, "SELECT a FROM t"));
     }
 
     /// <summary>
@@ -186,6 +274,20 @@ public sealed class SqlStoredRowLoadTests
 
         Assert.AreEqual("no such table: main.t", error.Message);
         Assert.IsFalse(session.IsInTransaction);
+    }
+
+    // The message of the first statement that fails, after which none runs; null when every one works.
+    private static string? FirstErrorOf(SqlSession session, string script)
+    {
+        try
+        {
+            Array.ForEach(script.Split("; "), statement => session.Execute(statement));
+            return null;
+        }
+        catch (SqlException error)
+        {
+            return error.Message;
+        }
     }
 
     private static SqlTableRow Row(long rowId, params SqlValue[] values) => new(rowId, values);

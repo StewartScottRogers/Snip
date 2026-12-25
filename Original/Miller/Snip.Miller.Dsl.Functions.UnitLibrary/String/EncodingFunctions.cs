@@ -47,7 +47,7 @@ internal static class EncodingFunctions
             return MillerValue.FromString(encode(input.BytesValue.ToArray()));
         }
 
-        return MillerStringText.IsStringOrEmpty(input) ? MillerValue.FromString(encode(Encoding.UTF8.GetBytes(input.OutputText))) : MillerValue.Error;
+        return MillerStringText.IsStringOrEmpty(input) ? MillerValue.FromString(encode(MillerTextEncoding.Instance.GetBytes(input.OutputText))) : MillerValue.Error;
     }
 
     private static MillerValue DecodeToBytes(MillerValue input, Func<string, byte[]?> decode)
@@ -86,12 +86,11 @@ internal static class EncodingFunctions
     }
 
     /// <summary>Reads each UTF-8 byte of <paramref name="text"/> as one Latin-1 character.</summary>
-    private static string Latin1ToUtf8(string text) => Latin1.GetString(Encoding.UTF8.GetBytes(text));
+    private static string Latin1ToUtf8(string text) => Latin1.GetString(MillerTextEncoding.Instance.GetBytes(text));
 
     /// <summary>
-    /// Keeps <paramref name="text"/> when every character is Latin-1, or <see langword="null"/> when one is not.
-    /// Miller writes the Latin-1 bytes themselves; snip's strings hold characters, so a character from U+0080
-    /// to U+00FF stays that character (ADR-0115).
+    /// Gives the Latin-1 bytes of <paramref name="text"/>, or <see langword="null"/> when a character is not Latin-1. A byte from 80 on is
+    /// held as <see cref="MillerTextEncoding"/> holds one outside UTF-8.
     /// </summary>
-    private static string? Utf8ToLatin1(string text) => text.All(character => character <= '\u00ff') ? text : null;
+    private static string? Utf8ToLatin1(string text) => text.All(character => character <= '\u00ff') ? MillerTextEncoding.Instance.GetString(Latin1.GetBytes(text)) : null;
 }

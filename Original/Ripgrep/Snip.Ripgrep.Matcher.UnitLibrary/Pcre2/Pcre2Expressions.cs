@@ -15,8 +15,9 @@ internal sealed class Pcre2Expressions
     public Pcre2Expressions(string joined, MatcherOptions options)
     {
         Pcre2Pattern pattern = Pcre2Pattern.Read(Wrap(joined, options), FlagsOf(joined, options));
+        BackReferenceText? backReferences = options.NoUnicode ? null : BackReferenceText.For(pattern);
         compiled = [.. Enumerable.Range(0, 4).Select(kinds => new Lazy<CompiledPattern>(() =>
-            new CompiledPattern(Pcre2ExpressionWriter.Write(pattern, (TextKinds)kinds), RegexOptions.CultureInvariant, options, pattern.GroupNumbers)))];
+            new CompiledPattern(Pcre2ExpressionWriter.Write(pattern, (TextKinds)kinds), RegexOptions.CultureInvariant, options, pattern.GroupNumbers, backReferences)))];
         _ = compiled[(int)TextKinds.Basic].Value;
     }
 
@@ -30,7 +31,7 @@ internal sealed class Pcre2Expressions
     {
         for (int index = 0; index < joined.Length; index++)
         {
-            if (char.IsUpper(joined, index))
+            if (CaseFolding.IsUppercaseAt(joined, index))
             {
                 return true;
             }

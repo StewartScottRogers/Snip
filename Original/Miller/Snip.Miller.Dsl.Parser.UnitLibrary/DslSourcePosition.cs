@@ -27,20 +27,20 @@ internal sealed class DslSourcePosition(string program)
             }
             else
             {
-                column += Utf8Length(character);
+                column += Utf8Length(character, counted > 0 && char.IsHighSurrogate(program[counted - 1]));
             }
         }
 
         return (line, column);
     }
 
-    /// <summary>The UTF-8 bytes of one UTF-16 unit: a surrogate pair's four bytes are counted at its high half.</summary>
-    private static int Utf8Length(char character) => character switch
+    /// <summary>The UTF-8 bytes of one UTF-16 unit: a surrogate pair's four bytes are counted at its high half, and a low half alone holds one byte.</summary>
+    private static int Utf8Length(char character, bool followsHighHalf) => character switch
     {
         < '\u0080' => 1,
         < '\u0800' => 2,
         _ when char.IsHighSurrogate(character) => 4,
-        _ when char.IsLowSurrogate(character) => 0,
+        _ when char.IsLowSurrogate(character) => followsHighHalf ? 0 : 1,
         _ => 3,
     };
 }

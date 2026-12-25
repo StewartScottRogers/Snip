@@ -82,7 +82,7 @@ public sealed class DuffCommand : ISnipCommand
         IEnumerable<string> paths = options.Operands.Count > 0
             ? options.Operands
             : new DuffNameInput(fileSystem, OperatingSystem.IsWindows()).ReadNames(invocation.Input, options.Terminator);
-        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, invocation.Error).Collect(paths);
+        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, invocation.Error, OperatingSystem.IsWindows()).Collect(paths);
 
         string header = options.HeaderFormat!;
         DuffCandidateGrouper grouper = new(ToGroupingOptions(options, header), contents, failure => WarnReadFailure(invocation.Error, options, failure));

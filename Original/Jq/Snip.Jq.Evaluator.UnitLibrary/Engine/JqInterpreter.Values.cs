@@ -73,10 +73,18 @@ internal sealed partial class JqInterpreter
         return new JqStringValue(text.ToString());
     }
 
-    private JqArrayValue EvaluateArray(JqArrayNode node, JqValue input, JqScope scope)
+    private JqGenerator<JqValue> EvaluateArray(JqArrayNode node, JqValue input, JqScope scope)
     {
-        IEnumerable<JqValue> elements = node.Content is null ? [] : Evaluate(node.Content, input, scope);
-        return new JqArrayValue(elements);
+        if (node.Content is null)
+        {
+            return new JqSingleOutput<JqValue>(new JqArrayValue([]));
+        }
+
+        List<JqValue> elements = [];
+        return new JqDrainedOutputs<JqValue, JqValue>(
+            Generate(node.Content, input, scope),
+            elements.Add,
+            () => new JqSingleOutput<JqValue>(new JqArrayValue(elements)));
     }
 
     private JqGenerator<JqValue> EvaluateObject(JqObjectNode node, JqValue input, JqScope scope)

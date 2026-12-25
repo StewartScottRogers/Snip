@@ -219,7 +219,7 @@ public sealed class LinkNameCellTests
     [TestMethod]
     public void Render_WindowsTargetUnderADrive_PrintsTwoSeparators()
     {
-        GridCell cell = Coloured(Link("w6", @"\\?\C:\Windows", EntryKind.Directory), Directory(@"\\?\C:\Windows"), DirectoryStyle, flavour: LinkPathFlavour.Windows);
+        GridCell cell = Coloured(Link("w6", @"\\?\C:\Windows", EntryKind.Directory), Directory(@"C:\Windows"), DirectoryStyle, flavour: LinkPathFlavour.Windows);
 
         Assert.AreEqual(Ln + "w6" + Reset + Arrow + Lp + @"C:\\" + Esc + "[1;34mWindows" + Reset, cell.Text);
     }
@@ -247,11 +247,11 @@ public sealed class LinkNameCellTests
     }
 
     [TestMethod]
-    public void Render_BrokenWindowsVerbatimTarget_DropsThePrefix()
+    public void Render_BrokenWindowsVerbatimTarget_KeepsThePrefix()
     {
         GridCell cell = Plain(Link("w8", @"C:\fix\w8"), Broken(@"\\?\C:\nothing\x"), flavour: LinkPathFlavour.Windows);
 
-        Assert.AreEqual(new GridCell(@"w8 -> C:\nothing\x", 18), cell);
+        Assert.AreEqual(new GridCell(@"w8 -> \\?\C:\nothing\x", 22), cell);
     }
 
     [TestMethod]

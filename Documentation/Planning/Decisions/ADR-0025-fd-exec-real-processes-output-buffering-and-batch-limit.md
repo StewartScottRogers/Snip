@@ -24,7 +24,8 @@ passes the platform's limit, as fd 10.5.2 does. Measured against the pinned fd 1
   standard input inherited from snip, and its standard output and error redirected to the streams
   it is given, so every host (console, API, MCP) receives the bytes. A `Win32Exception` whose native
   error is 2 (no such file, reported by .NET on Windows, Linux and macOS alike) is
-  `ProgramNotFound`; any other start failure is `LaunchFailed` with .NET's message for the error.
+  `ProgramNotFound`; any other start failure is `LaunchFailed` with .NET's message for the error
+  (since ADR-0380 the launcher finds the program itself, and the message is the system's own with `(os error N)`, as fd prints it).
 - With `writeEachCommandWhole` (fd's parallel `-x`), each command's output is held until it ends
   and then written, standard output then standard error, under one lock, so jobs never interleave.
   Without it (`-X`, or one thread), output passes through as it arrives.

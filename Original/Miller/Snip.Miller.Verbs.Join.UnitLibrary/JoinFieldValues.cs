@@ -46,7 +46,7 @@ internal static class JoinFieldValues
     {
         for (int i = 0; i < left.Count; i++)
         {
-            int comparison = Encoding.UTF8.GetBytes(MillerValueString.KeyOf(left[i])).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(MillerValueString.KeyOf(right[i])));
+            int comparison = MillerTextEncoding.CompareBytes(MillerValueString.KeyOf(left[i]), MillerValueString.KeyOf(right[i]));
             if (comparison != 0)
             {
                 return Math.Sign(comparison);

@@ -43,6 +43,6 @@ internal static class LiteralSubstitutionFunctions
     /// <summary>Go's <c>strings.ReplaceAll</c>: an empty <paramref name="old"/> matches before every code point and at the end.</summary>
     private static string ReplaceAll(string input, string old, string replacement) =>
         old.Length == 0
-            ? replacement + string.Concat(input.EnumerateRunes().Select(rune => rune.ToString() + replacement))
+            ? replacement + string.Concat(MillerTextEncoding.Characters(input).Select(character => character + replacement))
             : input.Replace(old, replacement, StringComparison.Ordinal);
 }

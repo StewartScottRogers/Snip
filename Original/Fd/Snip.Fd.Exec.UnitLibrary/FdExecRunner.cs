@@ -133,7 +133,7 @@ public sealed class FdExecRunner
         };
         if (error is not null)
         {
-            await errors.WriteLineAsync(error.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await errors.WriteAsync((error + "\n").AsMemory(), cancellationToken).ConfigureAwait(false);
         }
 
         return outcome.Succeeded;

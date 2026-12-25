@@ -4,7 +4,7 @@ namespace Snip.Conformance.Miller;
 
 /// <summary>
 /// Compares where <c>--pass-comments</c> puts comment lines with the pinned mlr 6.24.0. Left out, as KnownDifferences.txt says: comments in the
-/// left file of <c>join -s</c> and in an XTAB left file, where mlr crashes, bytes that are not UTF-8, and more than a batch after <c>head</c>, where
+/// left file of <c>join -s</c> and in an XTAB left file, where mlr crashes, and more than a batch after <c>head</c>, where
 /// mlr's own output differs from run to run.
 /// </summary>
 [TestClass]

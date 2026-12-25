@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Snip.Command.Abstractions;
@@ -21,6 +22,13 @@ public sealed class MillerPipedCommandDifferentialTests
     private static readonly Dictionary<string, string?> PlatformShell = new() { ["MSYSTEM"] = null };
 
     private static readonly string Gone = OperatingSystem.IsWindows() ? "write |1: The pipe is being closed." : "write |1: broken pipe";
+
+    private const int LongestShown = 500;
+
+    private static readonly TimeSpan LongestRun = TimeSpan.FromSeconds(90);
+
+    /// <summary>How long a program that has ended or was stopped may take to let go of its output and its folder.</summary>
+    private static readonly TimeSpan TimeToClose = TimeSpan.FromSeconds(10);
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -101,11 +109,12 @@ public sealed class MillerPipedCommandDifferentialTests
     [DataRow("error closing tee \"| exit 0\":\n", "tee", "-p", "exit 0", "then", "put", "-q", "end{print NR}")]
     public async Task Run_CommandReadsNothingOf100000Records_FailsAsMlrDoesAtLast(string context, params string[] chain)
     {
-        await RunSnipInFolderAsync(async (_, start) =>
+        await RunSnipInFolderAsync((_, start) =>
         {
-            (int exitCode, string output, string error) = await this.RunAsync(start, ["data", "seqgen", "--start", "1", "--stop", "100000", "then", .. chain]);
+            (int exitCode, string output, string error) = this.Run(start, ["data", "seqgen", "--start", "1", "--stop", "100000", "then", .. chain]);
 
             Assert.AreEqual((1, chain[0] == "tee" ? "100000\n" : string.Empty, $"mlr: {context}{Gone}\n"), (exitCode, output, error));
+            return Task.CompletedTask;
         });
     }
 
@@ -140,7 +149,7 @@ public sealed class MillerPipedCommandDifferentialTests
             string path = Path.Combine(folder, "p");
             await File.WriteAllTextAsync(path, records, this.TestContext.CancellationToken);
 
-            (int exitCode, string output, string error) = await this.RunAsync(
+            (int exitCode, string output, string error) = this.Run(
                 start, ["data", "-I", "put", "-q", "tee | \"exit 0\", $*; tee > \"f\", $*; print | \"sort\", $a; emit {\"b\": 1}", "p"]);
 
             Assert.AreEqual((1, $"mlr: error on end-of-stream close: {Gone}\n"), (exitCode, error));
@@ -224,49 +233,52 @@ public sealed class MillerPipedCommandDifferentialTests
         }
     }
 
-    [TestMethod]
-    public void Run_IsCancelled_StopsTheCommandThatRunsOn()
-    {
-        string sleep = OperatingSystem.IsWindows() ? "ping -n 60 127.0.0.1 >nul" : "sleep 60";
-        using StringWriter error = new();
-        Stopwatch elapsed = Stopwatch.StartNew();
-
-        int exitCode = new MillerCommand().Run(new SnipInvocation(
-            ["-n", "put", $"end{{print | \"{sleep}\", 1; @x = asserting_null(1)}}"], TextReader.Null, TextWriter.Null, error, new CancellationToken(canceled: true)));
-
-        // The assertion comes after the command has started.
-        Assert.AreEqual(1, exitCode);
-        Assert.Contains("is_null type-assertion failed", error.ToString());
-        Assert.IsGreaterThan(TimeSpan.FromMilliseconds(400), elapsed.Elapsed);
-        Assert.IsLessThan(TimeSpan.FromSeconds(45), elapsed.Elapsed);
-    }
-
     private static string IgnoredSignals() => File.ReadAllLines("/proc/self/status").Single(line => line.StartsWith("SigIgn", StringComparison.Ordinal));
 
     private static async Task RunSnipInFolderAsync(Func<string, ProcessStartInfo, Task> run)
     {
         DirectoryInfo folder = Directory.CreateTempSubdirectory("snip-piped-");
+        ProcessStartInfo start = new(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip"))
+        {
+            WorkingDirectory = folder.FullName,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        start.Environment["MLRRC"] = "__none__";
+        start.Environment.Remove("MSYSTEM");
+        start.Environment.Remove("MLR_NO_SHELL");
         try
         {
-            ProcessStartInfo start = new(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip"))
-            {
-                WorkingDirectory = folder.FullName,
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            start.Environment["MLRRC"] = "__none__";
-            start.Environment.Remove("MSYSTEM");
-            start.Environment.Remove("MLR_NO_SHELL");
             await run(folder.FullName, start);
         }
-        finally
+        catch
+        {
+            DeleteIfFree(folder);
+            throw;
+        }
+
+        folder.Delete(recursive: true);
+    }
+
+    /// <summary>Deletes the folder of a run that failed, unless a process still holds it: that must not take the place of the failure.</summary>
+    private static void DeleteIfFree(DirectoryInfo folder)
+    {
+        try
         {
             folder.Delete(recursive: true);
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // What was stopped has not let go of it yet. The system's temporary folder keeps it.
+        }
     }
 
-    private async Task<(int ExitCode, string Output, string Error)> RunAsync(ProcessStartInfo start, string[] arguments)
+    /// <summary>
+    /// Runs a program and gives what it wrote. It reads on threads of its own and not of the thread pool, which the other tests share, so
+    /// that the program never waits for a reader and the limit measures the program alone.
+    /// </summary>
+    private (int ExitCode, string Output, string Error) Run(ProcessStartInfo start, string[] arguments)
     {
         foreach (string argument in arguments)
         {
@@ -274,20 +286,71 @@ public sealed class MillerPipedCommandDifferentialTests
         }
 
         using Process process = Process.Start(start)!;
+        using CancellationTokenRegistration stop = this.TestContext.CancellationToken.Register(() => process.Kill(entireProcessTree: true));
+        process.StandardInput.Close();
+        StringBuilder output = new();
+        StringBuilder error = new();
+        Thread[] readers = [StartCopying(process.StandardOutput, output), StartCopying(process.StandardError, error)];
+        if (!process.WaitForExit(LongestRun) || !readers.All(reader => reader.Join(TimeToClose)))
+        {
+            string state = StateOf(process);
+            process.Kill(entireProcessTree: true);
+            process.WaitForExit(TimeToClose);
+            Assert.Fail($"snip did not end within {LongestRun.TotalSeconds} seconds; {state}. Until then it wrote {Shown(output)} to standard output and {Shown(error)} to standard error.");
+        }
+
+        return (process.ExitCode, output.ToString(), error.ToString());
+    }
+
+    /// <summary>Copies what a program writes as it comes, so that a run that is stopped can still show it.</summary>
+    private static Thread StartCopying(StreamReader from, StringBuilder to)
+    {
+        Thread reader = new(() =>
+        {
+            char[] buffer = new char[4096];
+            try
+            {
+                for (int count; (count = from.Read(buffer)) > 0;)
+                {
+                    lock (to)
+                    {
+                        to.Append(buffer, 0, count);
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is IOException or ObjectDisposedException)
+            {
+                // The run was given up, which its test reports.
+            }
+        })
+        { IsBackground = true };
+        reader.Start();
+        return reader;
+    }
+
+    /// <summary>Tells a run that waits from one that is slow: how much processor time it had, and what its threads do.</summary>
+    private static string StateOf(Process process)
+    {
         try
         {
-            process.StandardInput.Close();
-            using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(this.TestContext.CancellationToken);
-            limit.CancelAfter(TimeSpan.FromSeconds(90));
-            Task<string> output = process.StandardOutput.ReadToEndAsync(limit.Token);
-            Task<string> error = process.StandardError.ReadToEndAsync(limit.Token);
-            await process.WaitForExitAsync(limit.Token);
-            return (process.ExitCode, await output, await error);
+            process.Refresh();
+            string threads = OperatingSystem.IsWindows() ? string.Join(", ", process.Threads.Cast<ProcessThread>().Select(StateOf)) : "not known";
+            return $"it had {process.TotalProcessorTime.TotalSeconds:F1} s of processor time, and its threads were: {threads}";
         }
-        catch
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
         {
-            process.Kill(entireProcessTree: true);
-            throw;
+            return "it had ended, but its output was still open";
+        }
+    }
+
+    private static string StateOf(ProcessThread thread) =>
+        thread.ThreadState == System.Diagnostics.ThreadState.Wait ? thread.WaitReason.ToString() : thread.ThreadState.ToString();
+
+    private static string Shown(StringBuilder text)
+    {
+        lock (text)
+        {
+            return text.Length <= LongestShown ? $"'{text}'" : $"'{text.ToString(0, LongestShown)}' and {text.Length - LongestShown} characters more";
         }
     }
 

@@ -40,7 +40,7 @@ file could be read or deleted.
 
 - snip writes U+FFFD for each byte that is not UTF-8 in a listing, and on standard error, where gdu writes the byte (BL-744). An export
   is the same as gdu's.
-- A root or a pattern given on the command line with such a byte still reaches snip as U+FFFD, so it is not found (BL-745).
+- A root or a pattern given on the command line with such a byte still reaches snip as U+FFFD, so it is not found (BL-745). ADR-0423 changed this for roots and `-i`.
 - Where ADR-0142 finds no `lstat` (musl, a processor it does not know) directories are still read through `System.IO`, with the old fault.
 - A directory deleted while it is being read ends there without an error: the C library's `readdir` hides what gdu's own call reports.
 - macOS's APFS refuses a name that is not UTF-8, so there only a disk of another kind can hold one. macOS was not measured.

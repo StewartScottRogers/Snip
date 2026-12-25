@@ -35,6 +35,28 @@ public sealed class EzaGitRepositoriesTests
     }
 
     [TestMethod]
+    public void EveryQuestion_DirectoryThatIsNotUtf8OffWindows_NeverReadsTheRepositoryBesideIt()
+    {
+        using EzaFixture fixture = new();
+        string root = Disk.IdentityOf(fixture.Root);
+        string beside = Path.Join(root, "d\uFFFD");
+        string bytes = Path.Join(root, "d\uDCFF");
+        HandWrittenRepository.Create(beside, "main", ("main.rs", string.Empty, string.Empty));
+        EzaGitRepositories repositories = Repositories(fixture, windows: false);
+
+        repositories.Add(bytes);
+
+        Assert.IsFalse(repositories.Hold(bytes));
+        Assert.IsFalse(repositories.ShowRepositoriesFor(bytes));
+        Assert.AreSame(GitRepositorySummary.NotRepository, repositories.SummaryOf(bytes, readsState: true));
+        repositories.Add(beside);
+        Assert.IsTrue(repositories.ShowRepositoriesFor(beside));
+        Assert.AreEqual("-N", repositories.StatusOf(Path.Join(beside, "new"), isDirectory: false).Text);
+        Assert.AreEqual("--", repositories.StatusOf(Path.Join(bytes, "new"), isDirectory: false).Text);
+        Assert.AreEqual("-N", repositories.StatusOf(Path.Join(beside, "new\uDCFF"), isDirectory: false).Text);
+    }
+
+    [TestMethod]
     public void StatusOf_NestedRepositoryAddedFirst_AnswersForItsOwnPaths()
     {
         using EzaFixture fixture = new();

@@ -125,20 +125,48 @@ public sealed class CustomAssetsBuildTests
     [DataRow("x", "Invalid syntax theme settings")]
     [DataRow("<plist><string>x</string></plist>", "Invalid syntax theme")]
     [DataRow(null, "stream did not contain valid UTF-8")]
-    public void Build_BadTheme_SaysWhyAndKeepsTheThemesBeforeItAlone(string? text, string reason)
+    public void Build_BadTheme_SaysWhyAndKeepsTheThemesTheDiskGivesBeforeItAlone(string? text, string reason)
     {
-        using AssetsDirectory directory = new();
-        directory.WriteSources();
-        string bad = directory.Write("config/themes/N.TMTHEME", string.Empty);
-        File.WriteAllBytes(bad, text is null ? [0xff] : Encoding.UTF8.GetBytes(text));
-        directory.Write("config/themes/Z.tmTheme", AssetsDirectory.Theme("#010203"));
+        BatTestSystem system = new();
+        AddTheme(system, "Z.tmTheme", AssetsDirectory.Theme("#010203"));
+        system.UserFiles.Files[ThemePath("N.TMTHEME")] = text is null ? [0xff] : Encoding.UTF8.GetBytes(text);
+        AddTheme(system, "A.tmTheme", AssetsDirectory.Theme("#010203"));
 
-        BatRunResult result = directory.System.Run("cache", "--build");
+        BatRunResult result = system.Run("cache", "--build", "--source", "/s", "--target", "/t");
 
-        Assert.AreEqual(new BatRunResult(0, $"Failed to load one or more themes from '{Path.Combine(directory.Config, "themes")}' (reason: '{reason}')\n{directory.Written}", string.Empty), result);
-        string themes = directory.System.Run("--list-themes").Output;
-        StringAssert.Contains(themes, "\nMine\n");
-        Assert.DoesNotContain("\nZ\n", themes);
+        Assert.AreEqual(0, result.ExitCode);
+        StringAssert.StartsWith(result.Output, $"Failed to load one or more themes from '{Path.Combine("/s", "themes")}' (reason: '{reason}')\n");
+        CollectionAssert.AreEqual(new[] { "Z" }, BuiltThemes(system).Select(theme => theme.Name).ToArray());
+    }
+
+    // As bat 0.27.0, measured: the cache is written all the same, and the themes it held are gone.
+    [TestMethod]
+    public void Build_BadThemeThatTheDiskGivesFirst_ReplacesTheOldCacheWithOneWithoutThemes()
+    {
+        BatTestSystem system = new();
+        AddTheme(system, "A.tmTheme", AssetsDirectory.Theme("#010203"));
+        _ = system.Run("cache", "--build", "--source", "/s", "--target", "/t");
+        Assert.HasCount(1, BuiltThemes(system));
+        _ = system.UserFiles.Files.Remove(ThemePath("A.tmTheme"));
+        AddTheme(system, "Z.tmTheme", "x");
+        AddTheme(system, "B.tmTheme", AssetsDirectory.Theme("#010203"));
+
+        BatRunResult result = system.Run("cache", "--build", "--source", "/s", "--target", "/t");
+
+        Assert.AreEqual(0, result.ExitCode);
+        Assert.IsEmpty(BuiltThemes(system));
+    }
+
+    [TestMethod]
+    public void Build_TwoThemesOfOneName_KeepsTheOneTheDiskGivesLast()
+    {
+        BatTestSystem system = new();
+        AddTheme(system, Path.Combine("two", "A.tmTheme"), AssetsDirectory.Theme("#020202"));
+        AddTheme(system, Path.Combine("one", "A.tmTheme"), AssetsDirectory.Theme("#010101"));
+
+        _ = system.Run("cache", "--build", "--source", "/s", "--target", "/t");
+
+        Assert.AreEqual(AssetsDirectory.Theme("#010101"), BuiltThemes(system).Single().Text);
     }
 
     [TestMethod]
@@ -393,6 +421,13 @@ public sealed class CustomAssetsBuildTests
         CollectionAssert.AreEqual(before, directory.Contents());
         StringAssert.Contains(refusal.FirstRefusal, "writing the file '" + directory.CacheFile);
     }
+
+    private static string ThemePath(string name) => Path.Combine("/s", "themes", name);
+
+    private static void AddTheme(BatTestSystem system, string name, string text) => system.UserFiles.Files[ThemePath(name)] = Encoding.UTF8.GetBytes(text);
+
+    private static IReadOnlyList<CustomAsset> BuiltThemes(BatTestSystem system) =>
+        CustomAssetsFormat.Read(system.UserFiles.Files[Path.Combine("/t", "snip-assets.bin")])!.Themes;
 
     /// <summary>A disk whose files cannot be read.</summary>
     private sealed class FailingReads(IBatUserFiles files) : BatUserFilesWrapper(files)

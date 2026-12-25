@@ -81,6 +81,26 @@ public sealed class DiskSqliteFileStoreTests
         Assert.IsNull(files.OpenToReplace(path));
     }
 
+    /// <summary>The system reads the link's <c>..</c> from the directory the link is in, not from the text of the path (measured with csvkit 2.2.0 on Linux).</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Save_LinkHoldingAParentReferenceBehindALinkToADirectory_ChangesTheFileTheSystemOpens()
+    {
+        string elsewhere = Path.Join(directory, "far", "deep");
+        Directory.CreateDirectory(elsewhere);
+        File.CreateSymbolicLink(Path.Join(directory, "link"), "far/deep");
+        File.CreateSymbolicLink(Path.Join(elsewhere, "x.db"), "../x.db");
+        File.WriteAllBytes(Path.Join(directory, "x.db"), []);
+        File.WriteAllBytes(Path.Join(directory, "far", "x.db"), []);
+        SqliteDatabaseFile database = SqliteDatabaseFile.Open(Path.Join(directory, "link", "x.db"), TimeProvider.System, files);
+        database.Session.Execute("CREATE TABLE t(a)");
+
+        database.Save();
+
+        Assert.AreEqual(0, new FileInfo(Path.Join(directory, "x.db")).Length);
+        Assert.IsGreaterThan(0, new FileInfo(Path.Join(directory, "far", "x.db")).Length);
+    }
+
     /// <summary>A pipe and a device have no length to read; the pipe has no writer, and is not waited for.</summary>
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]

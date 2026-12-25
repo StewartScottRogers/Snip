@@ -7,10 +7,10 @@ namespace Snip.Csvkit.Sql.Session;
 
 /// <summary>
 /// Puts rows a database file already holds in a table without checking NOT NULL, CHECK, UNIQUE or PRIMARY KEY, which SQLite
-/// checks only when a row is written. No CHECK is evaluated. Each UNIQUE index still notes every row's key, so later
-/// statements are held to it. A STRICT table's types are checked, on the values as the file has them: applying an affinity to
-/// a value of another type would change the user's data unseen (ADR-0351). A WITHOUT ROWID table's PRIMARY KEY is checked too,
-/// as it is what the file holds the rows by (ADR-0364).
+/// checks only when a row is written. No CHECK is evaluated, and no expression of an index. Each UNIQUE index still has every
+/// row, and computes their keys when a later statement is first held to them. A STRICT table's types are checked, on the
+/// values as the file has them: applying an affinity to a value of another type would change the user's data unseen
+/// (ADR-0351). A WITHOUT ROWID table's PRIMARY KEY is checked too, as it is what the file holds the rows by (ADR-0364).
 /// </summary>
 /// <param name="context">Evaluates constant defaults, and records what undoes each row.</param>
 /// <param name="table">The table the rows are for.</param>
@@ -29,8 +29,7 @@ internal sealed class SqlStoredRowLoad(SqlStatementContext context, SqlTable tab
     /// <param name="rows">The rows, each with any number of values, in the order of a record (<see cref="SqlTable.RecordColumns"/>).</param>
     /// <returns>How many rows were given.</returns>
     /// <exception cref="SqlException">
-    /// An expression of a UNIQUE index fails for a row, or <c>non-INT value in t.a</c>, in a STRICT table; or a WITHOUT ROWID table's
-    /// row has no key of its own. That row is not stored.
+    /// <c>non-INT value in t.a</c>, in a STRICT table; or a WITHOUT ROWID table's row has no key of its own. That row is not stored.
     /// </exception>
     internal int Load(IEnumerable<SqlTableRow> rows)
     {
@@ -41,7 +40,7 @@ internal sealed class SqlStoredRowLoad(SqlStatementContext context, SqlTable tab
             SqlStrictType.RequireStored(table, row);
             SqlStoredRows.StoreAsRead(table, stored.RowId, row);
             RequireOwnKey(row);
-            Put(stored.RowId, row);
+            context.Catalogue.PutRow(table, stored.RowId, row);
             loaded++;
         }
 
@@ -125,18 +124,4 @@ internal sealed class SqlStoredRowLoad(SqlStatementContext context, SqlTable tab
         SqlCastExpression cast => IsConstant(cast.Operand),
         _ => false,
     };
-
-    private void Put(long rowId, SqlValue[] row)
-    {
-        try
-        {
-            context.Catalogue.PutRow(table, rowId, row);
-        }
-        catch (SqlException)
-        {
-            // An index's expression failed after the row was stored and before anything was recorded that would undo it.
-            table.Remove(rowId);
-            throw;
-        }
-    }
 }

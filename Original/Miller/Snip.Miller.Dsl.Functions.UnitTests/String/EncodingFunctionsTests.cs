@@ -61,11 +61,10 @@ public sealed class EncodingFunctionsTests
     }
 
     [TestMethod]
-    public void Utf8ToLatin1_LatinOneCharacter_KeepsTheCharacter()
+    public void Latin1Functions_TextWithBytes_GiveTheBytesOfMlr()
     {
-        // mlr writes the byte 0xE9 itself; snip's strings hold characters (ADR-0115).
-        string result = StringCalls.CallAndDescribe("utf8_to_latin1", "s:é");
-
-        Assert.AreEqual("string:é", result);
+        Assert.AreEqual("string:caf\udce9", StringCalls.CallAndDescribe("utf8_to_latin1", "s:café"));
+        Assert.AreEqual("string:é", StringCalls.Describe(StringCalls.Call("latin1_to_utf8", MillerValue.FromString("\udce9"))));
+        Assert.AreEqual("string:ff61", StringCalls.Describe(StringCalls.Call("hex_encode", MillerValue.FromString("\udcffa"))));
     }
 }

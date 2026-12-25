@@ -52,6 +52,34 @@ public sealed class RipgrepLineEndingTests : IDisposable
         Assert.AreEqual(new RunResult(0, Escapes(expected), string.Empty), fixture.Run("--crlf " + arguments));
 
     [TestMethod]
+    [DataRow("\\s$", "one \r\nthree\t\r\nend \nlast \r\n")]
+    [DataRow("-n \\s$", "1:one \r\n4:three\t\r\n6:end \n7:last \r\n")]
+    [DataRow("-o -b \\s$", "3: \r\n18:\t\r\n29: \r\n35: \r\n")]
+    [DataRow("-v \\s$", "two\r\n\r\nx\ry\r\n")]
+    [DataRow("-r <$0> \\s$", "one< >\r\nthree<\t>\r\nend< >\nlast< >\r\n")]
+    [DataRow("--count-matches [^a]", "23\r\n")]
+    [DataRow("-n ^$", "3:\r\n")]
+    [DataRow("-c -v ^$", "6\r\n")]
+    [DataRow("-n -x \\s*", "3:\r\n")]
+    [DataRow("--passthru -n \\s$", "1:one \r\n2-two\r\n3-\r\n4:three\t\r\n5-x\ry\r\n6:end \n7:last \r\n")]
+    [DataRow("-n [^\\S]$", "1:one \r\n4:three\t\r\n6:end \n7:last \r\n")]
+    [DataRow("-o -b (?s).$", "3: \r\n8:o\r\n18:\t\r\n21:x\r\n23:y\r\n29: \r\n35: \r\n")]
+    [DataRow("-n (?-m)\\s$", "1:one \r\n4:three\t\r\n7:last \r\n")]
+    [DataRow("-n e\\s\\z", "1:one \r\n4:three\t\r\n")]
+    [DataRow("-n -P \\s$", "1:one \r\n4:three\t\r\n6:end \n7:last \r\n")]
+    [DataRow("-n -P ^$", "3:\r\n")]
+    [DataRow("-U -c [\\r]", "5\r\n")]
+    [DataRow("-U -o -b \\s+$", "3: \r\n18:\t\r\n29: \r\n35: \r\n")]
+    [DataRow("--no-unicode -n \\s$", "1:one \r\n4:three\t\r\n6:end \n7:last \r\n")]
+    [DataRow("-i -n [^E\\s]$", "2:two\r\n5:x\ry\r\n")]
+    public void Run_CrlfPatternForBlanksOrLineEnds_DoesNotTakeTheLineEndForABlank(string arguments, string expected)
+    {
+        fixture.Write("ws.txt", "one \r\ntwo\r\n\r\nthree\t\r\nx\ry\r\nend \nlast ");
+
+        Assert.AreEqual(new RunResult(0, expected, string.Empty), fixture.Run($"--crlf {arguments} ws.txt"));
+    }
+
+    [TestMethod]
     public void Run_CrlfOnSeveralThreads_SeparatesFilesWithALineFeed()
     {
         fixture.Write("same/a", "one\ntwo\n");

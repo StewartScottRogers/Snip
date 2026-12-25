@@ -1,6 +1,6 @@
 # ADR-0141: The snip console reads and writes redirected streams as UTF-8
 
-- Status: Accepted
+- Status: Accepted; for `snip data`, bytes that are not UTF-8 are kept by ADR-0420
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-164)
 

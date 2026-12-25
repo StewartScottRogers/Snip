@@ -13,6 +13,10 @@ public sealed class BivariateMathTests
     }
 
     [TestMethod]
+    public void LogisticRegression_Cancelled_Stops() =>
+        Assert.ThrowsExactly<OperationCanceledException>(() => BivariateMath.LogisticRegression([1, 2], [0, 1], new CancellationToken(true)));
+
+    [TestMethod]
     [DataRow(1.5, "1.500000e+00")]
     [DataRow(-0.000123, "-1.230000e-04")]
     [DataRow(1e100, "1.000000e+100")]

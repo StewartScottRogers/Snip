@@ -140,7 +140,7 @@ internal sealed class SqlTable : SqlTableOrView
     /// <exception cref="SqlException">A VIRTUAL column's expression fails for the row.</exception>
     internal SqlValue ValueIn(SqlValue[] row, int column) => row[column] ?? Generated!.Read(row, 0, column);
 
-    /// <summary>Stores a row under a rowid, replacing any row there, and keeps every unique index in step.</summary>
+    /// <summary>Stores a row under a rowid, replacing any row there, and gives it to every unique index, which computes its key when one is compared.</summary>
     /// <returns>The row it replaced, or null.</returns>
     internal SqlValue[]? Put(long rowId, SqlValue[] row)
     {

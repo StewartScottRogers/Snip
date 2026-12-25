@@ -33,3 +33,5 @@ Follow-up to BL-200 and ADR-0110. `TimeZoneInfo` carries no tz abbreviation, so 
 - 2026-12-17: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-23: Deferred -> Backlog. BL-690, a Normal task, depends on it.
+- 2026-12-24: Backlog -> Deferred. Low priority: the only task that needed it, BL-690, was closed by the rule of ADR-0395 (BL-928). Revisit when no Normal or High task is ready.
+- 2026-12-24: Deferred -> Backlog. BL-938, a Normal task, needs it.

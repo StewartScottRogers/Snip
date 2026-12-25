@@ -18,11 +18,13 @@ internal sealed class GoSliceSorter<T>
 
     private readonly IList<T> items;
     private readonly Func<T, T, bool> less;
+    private readonly CancellationToken cancellation;
 
-    private GoSliceSorter(IList<T> items, Func<T, T, bool> less)
+    private GoSliceSorter(IList<T> items, Func<T, T, bool> less, CancellationToken cancellation)
     {
         this.items = items;
         this.less = less;
+        this.cancellation = cancellation;
     }
 
     private enum SortedHint
@@ -35,19 +37,25 @@ internal sealed class GoSliceSorter<T>
     /// <summary>Sorts <paramref name="items"/> in place as Go's <c>sort.Slice(items, less)</c> does.</summary>
     /// <param name="items">The elements.</param>
     /// <param name="less">Whether the first element sorts before the second.</param>
-    public static void Sort(IList<T> items, Func<T, T, bool> less) =>
-        Sort(items, less, BitLength(items.Count));
+    /// <param name="cancellation">Stops the sort.</param>
+    public static void Sort(IList<T> items, Func<T, T, bool> less, CancellationToken cancellation) =>
+        Sort(items, less, BitLength(items.Count), cancellation);
 
     /// <summary>Sorts with an explicit depth limit, as <c>pdqsort_func</c> takes it; at 0 it falls back to heapsort.</summary>
     /// <param name="items">The elements.</param>
     /// <param name="less">Whether the first element sorts before the second.</param>
     /// <param name="limit">The number of unbalanced partitions allowed before heapsort.</param>
-    internal static void Sort(IList<T> items, Func<T, T, bool> less, int limit) =>
-        new GoSliceSorter<T>(items, less).PatternDefeatingQuickSort(0, items.Count, limit);
+    /// <param name="cancellation">Stops the sort.</param>
+    internal static void Sort(IList<T> items, Func<T, T, bool> less, int limit, CancellationToken cancellation) =>
+        new GoSliceSorter<T>(items, less, cancellation).PatternDefeatingQuickSort(0, items.Count, limit);
 
     private static int BitLength(int value) => 64 - BitOperations.LeadingZeroCount((ulong)value);
 
-    private bool Less(int i, int j) => this.less(this.items[i], this.items[j]);
+    private bool Less(int i, int j)
+    {
+        this.cancellation.ThrowIfCancellationRequested();
+        return this.less(this.items[i], this.items[j]);
+    }
 
     private void Swap(int i, int j) => (this.items[i], this.items[j]) = (this.items[j], this.items[i]);
 

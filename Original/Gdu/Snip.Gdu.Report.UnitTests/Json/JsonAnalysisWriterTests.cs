@@ -1,3 +1,4 @@
+using Snip.Gdu.Analysis;
 using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
 
@@ -98,6 +99,79 @@ public sealed class JsonAnalysisWriterTests
     }
 
     [TestMethod]
+    public async Task Write_DirectoryOnAnotherDevice_WritesDevOnThatDirectoryOnly()
+    {
+        DiskDirectory root = await JsonFixtures.ScanAsync(TwoDevices(), "t");
+
+        string json = JsonAnalysisWriter.Write(root, JsonExportAttributes.All, JsonFixtures.Clock);
+
+        Assert.AreEqual(JsonFixtures.FixtureTExport.Replace("\"items\":4,\"mtime\":1588636800}", "\"items\":4,\"mtime\":1588636800,\"dev\":18446744073709551615}", StringComparison.Ordinal), json);
+    }
+
+    [TestMethod]
+    public void Write_DirectoryWithoutAKnownDevice_WritesDevZeroBeforeReadError()
+    {
+        string export = JsonFixtures.Document(
+            "[{\"name\":\"/r\",\"dev\":70,\"gdu_asize\":0,\"gdu_dsize\":0,\"items\":2},\n" +
+            "[{\"name\":\"d\",\"gdu_asize\":0,\"gdu_dsize\":0,\"items\":1,\"mtime\":100,\"dev\":0,\"read_error\":true}\n]]");
+
+        string json = JsonAnalysisWriter.Write(JsonFixtures.Import(export), JsonExportAttributes.All, JsonFixtures.Clock);
+
+        StringAssert.Contains(json, ",\"mtime\":100,\"dev\":0,\"read_error\":true}", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("-t")]
+    [DataRow("--depth")]
+    public async Task Write_CutTree_WritesDevWhereTheWholeTreeDoes(string cut)
+    {
+        DiskDirectory root = await JsonFixtures.ScanAsync(TwoDevices(), "t");
+        ListingOptions options = new() { Top = cut == "-t" ? 1 : 0, Depth = cut == "--depth" ? 2 : 0, DirectorySeparator = '/' };
+
+        string json = JsonAnalysisWriter.Write(root, JsonExportShape.Select(root, options), JsonExportAttributes.All, JsonFixtures.Clock);
+
+        string[] withDevice = [.. json.Split('\n').Where(line => line.Contains("\"dev\":", StringComparison.Ordinal))];
+        Assert.HasCount(1, withDevice);
+        StringAssert.StartsWith(withDevice[0], "[{\"name\":\"a\",", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task Write_DirectoryBelowTheRootAsTheTop_WritesNoDevOnIt()
+    {
+        DiskDirectory root = await JsonFixtures.ScanAsync(TwoDevices(), "t");
+        DiskDirectory below = root.Children.OfType<DiskDirectory>().Single(child => child.Name == "a");
+
+        Assert.DoesNotContain("\"dev\":", JsonAnalysisWriter.Write(below, JsonExportAttributes.All, JsonFixtures.Clock));
+    }
+
+    [TestMethod]
+    public void Write_ImportedSharedUsageAndDevices_GivesTheExportBack()
+    {
+        string export = JsonFixtures.Document(
+            "[{\"name\":\"/r\",\"gdu_asize\":20,\"gdu_dsize\":10,\"items\":5,\"mtime\":100},\n" +
+            "{\"name\":\"f\",\"asize\":10,\"dsize\":4,\"shsize\":6,\"mtime\":100},\n" +
+            "[{\"name\":\"d\",\"gdu_asize\":10,\"gdu_dsize\":6,\"items\":3,\"dev\":2},\n" +
+            "[{\"name\":\"e\",\"gdu_asize\":10,\"gdu_dsize\":6,\"items\":2,\"dev\":0},\n" +
+            "{\"name\":\"g\",\"asize\":10,\"dsize\":6}]]]");
+
+        Assert.AreEqual(export, JsonAnalysisWriter.Write(JsonFixtures.Import(export), JsonExportAttributes.All, JsonFixtures.Clock));
+    }
+
+    [TestMethod]
+    [DataRow("name,dsize", "")]
+    [DataRow("name,shsize", ",\"shsize\":6")]
+    [DataRow("name,dev", ",\"dev\":2")]
+    public void Write_SharedUsageOrDeviceNotSelected_LeavesItOut(string list, string expected)
+    {
+        DiskDirectory root = JsonFixtures.Import(JsonFixtures.Document("[{\"name\":\"r\"},{\"name\":\"f\",\"asize\":10,\"dsize\":4,\"shsize\":6},[{\"name\":\"d\",\"dev\":2}]]"));
+        Assert.IsTrue(JsonExportAttributes.TryParse(list, out JsonExportAttributes? attributes, out _));
+
+        string json = JsonAnalysisWriter.Write(root, attributes!, JsonFixtures.Clock);
+
+        Assert.AreEqual(expected, string.Concat(new[] { ",\"shsize\":6", ",\"dev\":2" }.Where(json.Contains)));
+    }
+
+    [TestMethod]
     public void Write_NullArguments_Throw()
     {
         DiskDirectory root = JsonFixtures.Import(JsonFixtures.Document("[{\"name\":\"r\"}]"));
@@ -106,4 +180,7 @@ public sealed class JsonAnalysisWriterTests
         Assert.ThrowsExactly<ArgumentNullException>(() => JsonAnalysisWriter.Write(root, null!, JsonFixtures.Clock));
         Assert.ThrowsExactly<ArgumentNullException>(() => JsonAnalysisWriter.Write(root, JsonExportAttributes.All, null!));
     }
+
+    // Fixture t on device 70, with t/a and what is below it on another whose number needs all 64 bits.
+    private static InMemoryScanTree TwoDevices() => InMemoryScanTree.FixtureT().LayOnDevice("/work", 70).LayOnDevice("/work/t/a", ulong.MaxValue);
 }

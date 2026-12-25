@@ -98,7 +98,7 @@ public sealed class FdExecWiringTests
         (int exitCode, _, string error) = Run(launcher, "-e", "cs", "-x", "nosuchprog");
 
         Assert.AreEqual(1, exitCode);
-        string line = "[fd error]: Command not found: \"nosuchprog\"" + Environment.NewLine;
+        string line = "[fd error]: Command not found: \"nosuchprog\"\n";
         Assert.AreEqual(line + line, error);
     }
 
@@ -284,7 +284,7 @@ public sealed class FdExecWiringTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FdSearch search = new(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System, _ => null, () => false, launcher.Create);
+        FdSearch search = new(new DiskWalkFileSystem(listsAsRust: true), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System, _ => null, () => false, launcher.Create);
         FdCommand command = new(search, () => root);
         int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());

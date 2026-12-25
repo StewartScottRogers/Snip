@@ -86,7 +86,7 @@ public sealed class EntryListRenderer(RenderSettings settings, TimeProvider time
 
     private AnsiStyle TargetStyle(LinkTarget target) => target.IsBroken
         ? AnsiStyle.Plain
-        : FileStyle(target.Kind, target.IsExecutable, target.IsMountPoint, LinkTargetPath.Split(LinkTargetPath.WithoutVerbatimPrefix(target.Path, LinkPaths), LinkPaths).Name);
+        : FileStyle(target.Kind, target.IsExecutable, target.IsMountPoint, LinkTargetPath.Split(target.Path, LinkPaths).Name);
 
     // Measured: a directory mounted on is painted "mp".
     private AnsiStyle FileStyle(EntryKind kind, bool isExecutable, bool isMountPoint, string fileName)

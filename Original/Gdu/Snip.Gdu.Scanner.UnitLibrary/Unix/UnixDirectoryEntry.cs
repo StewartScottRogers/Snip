@@ -1,3 +1,5 @@
+using Snip.UnixPaths;
+
 namespace Snip.Gdu.Scanner.Unix;
 
 /// <summary>One entry of a directory on Linux or macOS.</summary>

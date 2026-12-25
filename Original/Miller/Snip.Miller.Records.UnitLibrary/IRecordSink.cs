@@ -3,6 +3,12 @@ namespace Snip.Miller.Records;
 /// <summary>Where a record transformer sends the records it emits: the next verb in the chain, or the writer.</summary>
 public interface IRecordSink
 {
+    /// <summary>
+    /// Gets the run's cancellation. Emitting looks at it already, so only a transformer that may work for long without emitting, such as a
+    /// sort at the end of the stream, looks at it itself (ADR-0381). A sink outside a run gives one that never comes.
+    /// </summary>
+    CancellationToken Cancellation => CancellationToken.None;
+
     /// <summary>Receives one emitted record, whose context is that of the record or end of stream the transformer is being given.</summary>
     /// <param name="record">The record; the sink owns it from now on.</param>
     void Emit(MillerMap record);

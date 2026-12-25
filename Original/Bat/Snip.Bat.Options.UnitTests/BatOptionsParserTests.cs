@@ -418,6 +418,20 @@ public sealed class BatOptionsParserTests
     }
 
     [TestMethod]
+    [DataRow("a.txt", false)]
+    [DataRow("-n a.txt", true)]
+    [DataRow("-b a.txt", true)]
+    [DataRow("-n -p a.txt", false)]
+    [DataRow("-- -n", false)]
+    public void Parse_NumberInTheConfigFileOrBatOpts_TellsWhetherTheCommandLineGaveItToo(string arguments, bool expected)
+    {
+        string[] typed = arguments.Split(' ');
+
+        Assert.AreEqual(expected, Parse(typed, [], "-n").Options!.NumbersFromCommandLine);
+        Assert.AreEqual(expected, Parse(typed, new Dictionary<string, string> { ["BAT_OPTS"] = "-b" }, null).Options!.NumbersFromCommandLine);
+    }
+
+    [TestMethod]
     public void Parse_NoConfig_SkipsConfigFileAndBatOptsButKeepsVariables()
     {
         Dictionary<string, string> variables = new() { ["BAT_OPTS"] = "--bogus", ["BAT_STYLE"] = "header" };

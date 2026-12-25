@@ -95,12 +95,12 @@ internal sealed class JsonValueParser
         }
     }
 
-    /// <summary>Names a character as Go's JSON scanner does in its messages: the first UTF-8 byte of the character, quoted the way Go's <c>quoteChar</c> quotes it.</summary>
+    /// <summary>Names a character as Go's JSON scanner does in its messages: the first byte of the character, quoted the way Go's <c>quoteChar</c> quotes it.</summary>
     /// <param name="character">The character.</param>
     /// <returns>The quoted character, such as <c>'x'</c>, <c>'\t'</c> or <c>'\x01'</c>.</returns>
     internal static string QuoteCharacter(int character)
     {
-        int firstByte = FirstUtf8Byte(character);
+        int firstByte = MillerTextEncoding.IsLoneByte((char)character) ? (byte)character : FirstUtf8Byte(character);
         int named = NamedQuoteCharacters.IndexOf((char)firstByte);
         string quoted = named >= 0 ? NamedQuotes[named]
             : firstByte < 0x20 || firstByte == 0x7F ? $"\\x{firstByte:x2}"
@@ -215,11 +215,13 @@ internal sealed class JsonValueParser
         this.input.Read();
         StringBuilder text = new();
         int character;
+        char unitBefore = '\0';
         while ((character = this.ReadInsideToken()) != '"')
         {
             if (character == '\\')
             {
                 this.Append(text, this.ParseEscape());
+                unitBefore = '\0';
             }
             else if (character < 0x20)
             {
@@ -227,7 +229,10 @@ internal sealed class JsonValueParser
             }
             else
             {
-                this.Append(text, (char)character);
+                // As Go's decoder, a byte that is not UTF-8 is U+FFFD. It must not become the second half of an escaped pair.
+                char unit = (char)character;
+                this.Append(text, MillerTextEncoding.IsLoneByte(unit) && !char.IsHighSurrogate(unitBefore) ? '\uFFFD' : unit);
+                unitBefore = unit;
             }
         }
 

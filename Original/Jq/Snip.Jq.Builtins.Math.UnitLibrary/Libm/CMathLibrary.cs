@@ -3,7 +3,7 @@ namespace Snip.Jq.Builtins.Math.Libm;
 /// <summary>
 /// The platform C library's math functions that the BCL does not expose, called as jq calls them: jq links the
 /// platform's C library (the Universal C Runtime on Windows, glibc on Linux, libSystem on macOS) and passes each
-/// double straight to it, so calling the same library gives jq's own bits (ADR-0149).
+/// double straight to it, so calling the same library gives jq's own bits (ADR-0149), save where ADR-0407 says otherwise.
 /// </summary>
 /// <param name="Erf">C's <c>erf</c>.</param>
 /// <param name="Erfc">C's <c>erfc</c>.</param>

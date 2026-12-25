@@ -67,7 +67,7 @@ public static class In2csvTool
     private static FileStream CreateFile(string path)
     {
         SideEffectGate.ThrowIfFileWriteRefused(path);
-        string target = SheetFilePath.OnDisk.WithoutParentReferences(path, Environment.CurrentDirectory, OperatingSystem.IsWindows());
+        string target = SystemPathFollowing.OnDisk.WithoutParentReferences(path, Environment.CurrentDirectory, OperatingSystem.IsWindows());
         return new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
     }
 

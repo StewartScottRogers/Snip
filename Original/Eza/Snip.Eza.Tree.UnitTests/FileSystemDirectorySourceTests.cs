@@ -26,9 +26,19 @@ public sealed class FileSystemDirectorySourceTests
     {
         foreach (string link in new[] { Path.Join(root, "r", "b", "up"), Path.Join(root, "r", "lb") })
         {
-            if (System.IO.Directory.Exists(link) || new DirectoryInfo(link).LinkTarget is not null)
+            if (new DirectoryInfo(link).LinkTarget is null)
+            {
+                continue;
+            }
+
+            // Off Windows, Directory.Delete refuses a link whose target is gone; on Windows, File.Delete refuses a directory link.
+            if (OperatingSystem.IsWindows())
             {
                 System.IO.Directory.Delete(link);
+            }
+            else
+            {
+                System.IO.File.Delete(link);
             }
         }
 
@@ -49,6 +59,32 @@ public sealed class FileSystemDirectorySourceTests
         Assert.AreEqual("a.txt:File b:Directory f:Directory z.txt:File", string.Join(" ", entries.OrderBy(entry => entry.Name, StringComparer.Ordinal).Select(entry => $"{entry.Name}:{entry.Metadata.Kind}")));
         Assert.IsFalse(entries.Any(entry => entry.LinksToDirectory));
     }
+
+    [TestMethod]
+    [DataRow("a dir ")]
+    [DataRow("a dir..")]
+    [DataRow("a dir/.")]
+    [DataRow("a dir.")]
+    public void EnumeratedPath_OffWindows_IsThePathAsGiven(string path) =>
+        Assert.AreEqual(path, FileSystemDirectorySource.EnumeratedPath(path, windows: false));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(@"C:\d", @"C:\d")]
+    [DataRow(@"C:\d.", @"C:\d.")]
+    [DataRow(@"C:\d\.", @"C:\d\.")]
+    [DataRow("C:/.", "C:/.")]
+    [DataRow(@"C:\d ", @"\\?\C:\d ")]
+    [DataRow(@"C:\d..", @"\\?\C:\d..")]
+    [DataRow(@"C:\d \.", @"\\?\C:\d ")]
+    [DataRow(@"\\host\share\d ", @"\\?\UNC\host\share\d ")]
+    public void EnumeratedPath_OnWindows_KeepsTheSpacesAndDotsWindowsWouldDrop(string path, string expected) =>
+        Assert.AreEqual(expected, FileSystemDirectorySource.EnumeratedPath(path, windows: true));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void ReadEntries_NameWithASpaceAfterItOnWindows_IsNotTheDirectoryWithoutIt() =>
+        Assert.ThrowsExactly<DirectoryNotFoundException>(() => Source().ReadEntries(R("b") + " "));
 
     [TestMethod]
     [DataRow(false, "b B _ a")]
@@ -146,7 +182,14 @@ public sealed class FileSystemDirectorySourceTests
     [TestMethod]
     public void Recurse_OverATemporaryDirectory_MatchesEza()
     {
-        string lines = Walks.Recursion(Source(), Walks.Options(level: 3), argument: R());
+        // Measured: every component of an absolute argument uses up a level, the root one and a Windows drive or share one more.
+        int components = OperatingSystem.IsWindows() ? 1 : 0;
+        for (DirectoryInfo? directory = new(R()); directory is not null; directory = directory.Parent)
+        {
+            components++;
+        }
+
+        string lines = Walks.Recursion(Source(), Walks.Options(level: components + 2), argument: R());
 
         Assert.AreEqual($"a.txt\nb\nf\nz.txt\n\n{R("b")}:\nc.txt\nd\n\n{R("f")}:", lines);
     }
@@ -171,6 +214,24 @@ public sealed class FileSystemDirectorySourceTests
     public void IdentityOf_ARelativeLink_ResolvesFromTheLinksDirectory()
     {
         CreateLinkOrSkip(R("lb"), "b");
+
+        Assert.AreEqual(Source().IdentityOf(R("b")), Source().IdentityOf(R("lb")));
+    }
+
+    [TestMethod]
+    public void ReadEntries_ALinkToADirectoryThatIsGone_DoesNotLinkToADirectory()
+    {
+        CreateLinkOrSkip(R("lb"), "gone");
+
+        Assert.IsFalse(Source().ReadEntries(R()).Single(entry => entry.Name == "lb").LinksToDirectory);
+    }
+
+    // A target with .. in it after \\?\ is stored as it stands, and .NET leaves the .. there.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void IdentityOf_ALinkToAPathWithDotsAfterThePrefix_IsTheDirectorysOwnPath()
+    {
+        CreateLinkOrSkip(R("lb"), @"\\?\" + R("b", "..", "b"));
 
         Assert.AreEqual(Source().IdentityOf(R("b")), Source().IdentityOf(R("lb")));
     }

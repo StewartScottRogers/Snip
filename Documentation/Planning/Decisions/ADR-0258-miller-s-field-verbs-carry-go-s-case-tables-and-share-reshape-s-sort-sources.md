@@ -22,7 +22,7 @@ needed a decision:
 
 - **`LetterCase` holds the case data itself**: generated from x/text's Unicode 15.0.0 tables (BSD-3-Clause), checked against the
   pinned mlr on every code point. `WordCaser` follows the package's word rules.
-- **`Snip.Miller.Verbs.Fields` compiles `GoStableSort`, `NaturalOrder` and `Utf8Ordinal` from `Snip.Miller.Verbs.Reshape`'s folder**,
+- **`Snip.Miller.Verbs.Fields` compiles `GoStableSort` and `NaturalOrder` (once also `Utf8Ordinal`, now `MillerTextEncoding.CompareBytes`, ADR-0420) from `Snip.Miller.Verbs.Reshape`'s folder**,
   and its tests compile theirs. One source, no reference between verb libraries, no change to a shared layer.
 - **`MillerRegex` in `Snip.Miller.Verbs.Contracts` compiles with `RegexOptions.NonBacktracking`.** Matching time is linear in the
   text, as in Go. It refuses lookarounds and backreferences, which Go refuses too, with the same message.

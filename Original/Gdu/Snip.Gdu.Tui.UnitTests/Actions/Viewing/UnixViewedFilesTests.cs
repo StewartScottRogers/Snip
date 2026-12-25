@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 using Snip.Gdu.Scanner;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Tui.Actions.Viewing;
 

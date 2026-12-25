@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Snip.Eza.Metadata.Reading;
 using Snip.Eza.Tree;
 
@@ -10,6 +11,7 @@ namespace Snip.Eza;
 [TestClass]
 public sealed class EzaGitTests
 {
+    private const int OwnerMayReadAndWrite = 0x180;
     private const string E = "\u001b";
     private static readonly char Separator = Path.DirectorySeparatorChar;
 
@@ -188,6 +190,31 @@ public sealed class EzaGitTests
 
         Assert.AreEqual((0, expected, string.Empty), tree.Run(["--git-ignore", .. options, tree.PathOf("r")]));
     }
+
+    /// <summary>eza passes over a device too, but waits for ever on a named pipe (ADR-0383).</summary>
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("file", "")]
+    [DataRow("pipe", "new.txt\n")]
+    [DataRow("/dev/zero", "new.txt\n")]
+    [DataRow("/dev/null", "new.txt\n")]
+    public void Run_GitIgnoreWithUnixGlobalExcludesThatIsNoRegularFile_PassesOverIt(string target, string untracked)
+    {
+        using GitTree tree = new();
+        string home = Directory.CreateDirectory(tree.PathOf("home")).FullName;
+        tree.Environment["HOME"] = home;
+        File.WriteAllText(Path.Join(home, ".gitconfig"), "[core]\n\texcludesFile = ~/ex\n");
+        File.WriteAllText(Path.Join(home, "file"), "new.txt\n");
+        Assert.AreEqual(0, MakeNamedPipe(Path.Join(home, "pipe"), OwnerMayReadAndWrite));
+        File.CreateSymbolicLink(Path.Join(home, "ex"), target);
+
+        string expected = $"clean.txt\nempty\nmod.txt\n{untracked}staged.txt\nsub\n";
+        Assert.AreEqual((0, expected, string.Empty), tree.Run("--git-ignore", "-1", tree.PathOf("r")));
+    }
+
+    [DllImport("libSystem.Native", EntryPoint = "SystemNative_MkFifo")]
+    private static extern int MakeNamedPipe([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int mode);
 
     [TestMethod]
     public void Run_GitIgnoreRecursing_FiltersEachDirectory()

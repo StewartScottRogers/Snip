@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Snip.ProgramStart;
 
 namespace Snip.TerminalDevices.Unix;
 
@@ -11,9 +12,12 @@ internal static class UnixCommand
 {
     /// <summary>The colours <c>tput colors</c> says the terminal has, or null when it does not say.</summary>
     public static int? TputColours() =>
-        int.TryParse(Run("tput", ["colors"]).Output, NumberStyles.Integer, CultureInfo.InvariantCulture, out int colours) ? colours : null;
+        ProgramFileSystem.OfThisProcess.FindInFullPathDirectories("tput") is string tput
+        && int.TryParse(Run(tput, ["colors"]).Output, NumberStyles.Integer, CultureInfo.InvariantCulture, out int colours) ? colours : null;
 
     /// <summary>Runs a command and waits for it; one that cannot be started gives exit code 127 and the reason.</summary>
+    /// <param name="fileName">The program's full path: .NET looks for a name in the current directory before <c>PATH</c>.</param>
+    /// <param name="arguments">Its arguments.</param>
     public static SttyResult Run(string fileName, IEnumerable<string> arguments)
     {
         // All three streams are redirected: otherwise .NET takes the child for one that uses the terminal, and

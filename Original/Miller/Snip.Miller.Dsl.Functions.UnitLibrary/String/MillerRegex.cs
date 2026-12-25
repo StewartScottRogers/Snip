@@ -97,7 +97,7 @@ internal static class MillerRegex
     {
         try
         {
-            return new CompiledGoRegex(StripDelimiters(pattern), GoRegexVersion.Go126);
+            return PatternOfText.Compile(StripDelimiters(pattern));
         }
         catch (GoRegexSyntaxException exception)
         {

@@ -8,9 +8,9 @@ namespace Snip.Ripgrep.Searcher.Search;
 /// </summary>
 /// <param name="matcher">Selects lines.</param>
 /// <param name="lines">The lines read.</param>
-/// <param name="terminator">The byte that ends a line.</param>
+/// <param name="terminator">What ends a line.</param>
 /// <param name="mappedLength">How many bytes are searched, when ripgrep maps the file and so has all of it in one buffer; otherwise null.</param>
-internal sealed class InvertedSearchPosition(RipgrepMatcher matcher, LineReader lines, byte terminator, long? mappedLength)
+internal sealed class InvertedSearchPosition(RipgrepMatcher matcher, LineReader lines, LineTerminator terminator, long? mappedLength)
 {
     private long lineStart;
     private long? lastSelectedEnd;
@@ -83,5 +83,5 @@ internal sealed class InvertedSearchPosition(RipgrepMatcher matcher, LineReader 
         }
     }
 
-    private bool IsMatch(ReadLine line) => !matcher.SelectsLine(LineText.Of(line, terminator));
+    private bool IsMatch(ReadLine line) => !matcher.SelectsLine(LineText.Of(line, matcher, terminator, testsOneByOne: false));
 }

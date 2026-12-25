@@ -1,3 +1,5 @@
+using Snip.UnixPaths;
+
 namespace Snip.Gdu.Scanner.Unix;
 
 /// <summary>Turns what Linux and macOS tell of files into scan entries, with every name's bytes kept (<see cref="PathBytes"/>, ADR-0297).</summary>

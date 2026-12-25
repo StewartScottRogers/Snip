@@ -10,6 +10,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - The tree is `DiskItem`, `DiskFile` and `DiskDirectory`; children are files first, then directories, each in name order, as gdu lists them.
 - A tree changes only through `DiskDirectory.Remove`, `ReplaceWithEmptyFile` and `ReplaceWithNewScan` (ADR-0197): the first two adjust the totals above as gdu does after a delete, the last adds the whole tree up again.
 - No walk over a tree recurses (ADR-0261): .NET ends the process when a stack is full. A tree read from a file sets `ParentPathSeparator`, and `FullPath` is then joined at each call: never ask for it in a loop over every item.
+- `ScanTally` counts what a scan finds while it runs, as gdu does for its progress line (ADR-0414); the terminal UI counts for itself in `ScanProgressFilter`.
 - Seams: `IScanFileSystem` (`SystemScanFileSystem` is the real disk; tests use an in-memory fake) and `IScanFilter` (BL-084's filters go in `Filters/`, one file each).
 - A listed symbolic link keeps its own text in `DiskFile.SymlinkTarget` (ADR-0156), read through `IScanFileSystem.ReadLinkText`, a default member over `FileSystemInfo.LinkTarget` that fakes override; a root keeps none.
 - On Windows `ReadDirectory` lists a junction or mounted volume as a regular file of no bytes, told by its reparse tag (`Windows/MountPoints`, ADR-0219), so the scan never goes through one; `GetEntry` calls a junction a symbolic link, for roots.
@@ -18,8 +19,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Error texts carry Go's wording (`GoErrorText`); each platform's text has its own test.
 - `GetFullPath` follows Go's `filepath.Abs`: off Windows `Unix/UnixWorkingDirectory` keeps the name `PWD` has for the working directory, as
   `os.Getwd` does, and a path that cannot be made absolute raises `AbsolutePathException` with gdu's error text.
+- On Windows a path keeps its 8.3 short names (ADR-0389): make it absolute with `GetFullPath`, never .NET's `Path.GetFullPath`, and never take an
+  entry's path from `FullName`; both give long names. Only `EvaluatedLinkPath` gives long ones, as Go's `EvalSymlinks` does.
 - On Linux and macOS `SystemScanFileSystem()` reads each entry's `lstat` (ADR-0142): `Unix/LibcFileStatusReader` makes the call (Unix only, excluded from coverage), `Unix/StatLayout` decodes each system's `struct stat` and is unit tested with hand-built buffers. `SystemScanFileSystem(bool)` reads through `System.IO` alone (the ADR-0043 approximation).
-- Off Windows a name is bytes (ADR-0297): `PathBytes` holds one that is not UTF-8 as text that gives its bytes back. Never pass a path to a
+- Off Windows a name is bytes (ADR-0297, ADR-0423): the shared `Snip.UnixPaths`' `PathBytes` holds one that is not UTF-8 as text that gives its bytes back. Never pass a path to a
   .NET file function there unless `PathBytes.HasByteOutsideUtf8` is false: .NET would reach another file. `Unix/UnixScanFiles` turns what
   `LibcDirectoryReader` (Unix only, excluded from coverage) reads into entries, and an entry the system will not describe has a `StatusRefusal`.
 - `-X` and `-G` files are read by `GoScannedLines`, line by line with the limit of Go's `bufio.Scanner` (ADR-0365): never read one whole.

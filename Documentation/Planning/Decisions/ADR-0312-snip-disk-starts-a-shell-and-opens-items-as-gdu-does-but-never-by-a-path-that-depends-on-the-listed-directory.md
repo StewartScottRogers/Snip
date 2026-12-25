@@ -26,8 +26,8 @@ read from the source, so that no window opened on a computer in use.
 - **Programs, arguments, directory and messages are gdu's.** No shell reads a name. The working directory stays where `b` moved it.
 - **A shell given as a relative path is refused**, from `--shell`, the config file, `SHELL` or `COMSPEC`, in the words Go has for it: `exec: "./evil":
   cannot run executable found relative to current directory`. The process has just moved to the scanned directory, so gdu's way runs a
-  program that whoever filled that directory chose. For the same reason a relative directory in `PATH` is skipped, on Windows also
-  `C:x` and `\x`.
+  program that whoever filled that directory chose. For the same reason a program that a relative directory in `PATH` gives is refused, on Windows also
+  `C:x` and `\x` (ADR-0380; until then such a directory was skipped).
 - **`o` and `b` refuse a path that is not absolute.** Only an imported export has one. It could be a switch (`-h/f`, or `/select,...` for
   Explorer), an address, or a place that depends on the working directory. On Windows a path with `"` or `/` is refused too, and
   the path is never given to an `explorer` that `PATH` resolves to a batch file, because `cmd.exe` would read it as part of a command.
@@ -45,8 +45,10 @@ read from the source, so that no window opened on a computer in use.
 
 ## Consequences
 
+- `GduLaunchDifferentialTests` and `GduSuspendDifferentialTests` (Linux) and `GduShellScreenDifferentialTests` (Windows, `b` only) compare these keys
+  with the pinned gdu, always with stand-ins (BL-768). Of the differences above, those for a relative shell, an export's path, a signal and Ctrl+Z have tests on
+  Linux that say what each program does. `b` on Windows is thereby measured; `o` there still is not, because Explorer opens a window.
 - A shell ended by a signal reads `exit status 137` where gdu says `signal: killed`: .NET does not tell the two apart.
-- With a relative directory in `PATH` that holds the shell, gdu says that it `cannot run` it and snip that it is not found. Neither runs it.
 - Explorer splits its command line at commas by rules of its own. Go and .NET write the same command line, so a name with a comma
   should open as from gdu; that was not measured.
 - An export may name a `\\server\share` path. `o` then makes Windows contact that server, as gdu does.

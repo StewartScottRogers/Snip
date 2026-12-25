@@ -1,20 +1,20 @@
 ---
 id: BL-627
-title: Port Miller's GNU recutils format and remove the not-yet-ported answer for formats
+title: Port Miller's GNU recutils format and remove the not-yet-ported answers for formats and verbs
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-629, BL-620, BL-622, BL-623, BL-625, BL-626]
-touches: [Original/Miller/Snip.Miller.Formats.UnitLibrary/Recutils, Original/Miller/Snip.Miller.Formats.UnitTests/Recutils, Original/Miller/Snip.Miller.Formats.UnitLibrary/FormatCatalogue, Original/Miller/Snip.Miller.Formats.UnitTests/FormatCatalogue, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRedirectRecordWriters.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerJoinLeftFileFormat.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitTests/MillerRunTests.cs, Original/Miller/Snip.Miller.UnitTests/MillerRedirectRecordWritersTests.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/MillerJoinLeftFileFormatTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerRecutilsDifferentialTests.cs]
+depends-on: [BL-422, BL-629, BL-620, BL-622, BL-623, BL-625, BL-626, BL-630, BL-631, BL-632, BL-633, BL-634, BL-635, BL-615, BL-616, BL-617, BL-619, BL-624]
+touches: [Original/Miller/Snip.Miller.Formats.UnitLibrary/Recutils, Original/Miller/Snip.Miller.Formats.UnitTests/Recutils, Original/Miller/Snip.Miller.Formats.UnitLibrary/FormatCatalogue, Original/Miller/Snip.Miller.Formats.UnitTests/FormatCatalogue, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRedirectRecordWriters.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerJoinLeftFileFormat.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitTests/MillerRunTests.cs, Original/Miller/Snip.Miller.UnitTests/MillerRedirectRecordWritersTests.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/MillerJoinLeftFileFormatTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerRecutilsDifferentialTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerCommand.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerVerbCatalogue.cs, Original/Miller/Snip.Miller.UnitLibrary/CLAUDE.md, Original/Miller/Snip.Miller.UnitTests/FakeMillerSystem.cs, Original/Miller/Snip.Miller.UnitTests/MillerHelpTests.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/MillerVerbCatalogueTests.cs, Documentation/Product/Upstreams/Miller.md]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-627 — Port Miller's GNU recutils format and remove the not-yet-ported answer for formats
+# BL-627 — Port Miller's GNU recutils format and remove the not-yet-ported answers for formats and verbs
 
 ## Goal
 
-`snip data` reads and writes recutils as mlr 6.24.0 does, and no format answers "not yet ported" any more.
+`snip data` reads and writes recutils as mlr 6.24.0 does, and no format and no verb answers "not yet ported" any more.
 
 ## Context
 
@@ -22,12 +22,17 @@ See ADR-0233. This is the last format, so with it `FormatNotYetPortedException`,
 
 Measured: a `%rec:` block is a record like any other (`"%rec": "Book"`); `+ y` continues a value on a new line; a backslash at a line's end joins the next line to it; a repeated name becomes `Author_2`, or an array with `--recutils-arrays`; a `# c` line after a blank line gives `mlr: recutils: missing ":" field separator in line "# c"`, exit 1, after the records before it. In output, maps are flattened, later lines start with `+ `, and `a b` is written as a name unchanged.
 
+BL-628 was about the verbs and was merged into this task on 2026-12-24 (BL-928). See ADR-0233. After the family ports, `MillerVerbCatalogue.MillerVerbNames` and the ported verbs are the same 74 names, so the unported branch in `MillerRun.ScanVerb` and `MillerHelp.HelpVerbs`, and the test seam BL-629 added for it, can go. Main flags and help topics not yet ported are other tasks: leave theirs.
+
 ## Acceptance criteria
 
 - [ ] `--irecutils --ojson`, `--recutils`, `--recutils-arrays` and `--icsv --orecutils` match mlr 6.24.0 in `MillerRecutilsDifferentialTests` for every case in Context, CRLF input, empty input and a missing final newline.
 - [ ] Every format name mlr 6.24.0 accepts for `-i` and `-o` has a reader or writer, pinned by a unit test over both catalogues.
 - [ ] `FormatNotYetPortedException` is gone, and an unknown format name still gives mlr's own error.
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Formats.UnitLibrary,Snip.Miller.UnitLibrary passes every gate.
+- [ ] A unit test pins that the ported verbs are exactly `mlr -l`'s 74 names.
+- [ ] `snip data help verb` followed by all 74 names prints mlr 6.24.0's text, compared in a run recorded under Notes, and `snip data nosuchverb` still gives mlr's own error, exit 1.
+- [ ] `Documentation/Product/Upstreams/Miller.md` and `Snip.Miller.UnitLibrary/CLAUDE.md` name each verb's library and no unported verb or format.
 
 ## Notes
 

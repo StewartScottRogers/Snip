@@ -455,5 +455,8 @@ a1a7917). Measured on 2026-12-23 with bat 0.27.0 (Linux x64) in a container; the
 - A file that is missing, unreadable, a directory or not UTF-8 (UTF-16 too) counts as no file, without a message.
 - An error from either file reads the same and names no file: clap's message for a bad option, `Could not parse configuration file`
   (exit 1) for an open quote. A quote does not continue into the other file.
+- `-n` or `-b` in either file or in `BAT_OPTS` numbers no lines in piped output (`app.rs`, `number_from_cli`): the bytes are written as they are, also with
+  `--style=numbers`. Lines are numbered once the command line itself has `-n` or `-b`, or with `--decorations=always` or colour on, and at a terminal
+  (measured on 2026-12-24 with the Windows x64 release, all but the terminal).
 - `--paging=always` with `--pager` in either file starts that program in every run, piped too; `--pager` alone only where bat pages.
   In Snip's MCP server such a run is refused, exit 2 (ADR-0213).

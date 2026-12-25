@@ -175,6 +175,37 @@ jobs:
             fi
           done
 
+      # Tests with a time limit failed on Windows while the whole runner stalled, most likely because tests
+      # that publish or pack a program ran beside them (BL-947). So those run by themselves, afterwards.
+      # This splits Snip.slnx in two, each project in exactly one part, so that no test is dropped or runs
+      # twice. A test project belongs to the publishing part when a string in its source starts with publish,
+      # pack or build, as the arguments of dotnet are written; a test's DisplayName does not count. One that
+      # starts them in another way still runs, but beside the others. Not continue-on-error: without the two
+      # parts nothing would be tested, which must not look green.
+      - name: Set apart the tests that publish programs
+        if: ${{ steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $parts = @{ others = [xml](Get-Content Snip.slnx -Raw); publishing = [xml](Get-Content Snip.slnx -Raw) }
+          $all = @($parts.others.SelectNodes('//Project') | ForEach-Object { $_.Path })
+          $publishing = @($all | Where-Object { $_ -like '*.IntegrationTests.csproj' } | Where-Object {
+            $sources = Get-ChildItem (Split-Path $_) -Recurse -Filter *.cs | Where-Object FullName -notmatch '[\\/](bin|obj)[\\/]'
+            @($sources | Select-String -CaseSensitive -Pattern '(?<!DisplayName = )"(dotnet )?(publish|pack|build)[ "]').Count -gt 0 })
+          if ($publishing.Count -eq 0) { throw 'No Integration test project publishes a program: the search is wrong, or this step is no longer needed.' }
+          $kept = 0
+          foreach ($part in $parts.Keys) {
+            foreach ($project in @($parts[$part].SelectNodes('//Project'))) {
+              if (($project.Path -in $publishing) -ne ($part -eq 'publishing')) { [void] $project.ParentNode.RemoveChild($project); continue }
+              $project.SetAttribute('Path', (Join-Path $PWD $project.Path))
+              $kept++
+            }
+            foreach ($file in @($parts[$part].SelectNodes('//File'))) { [void] $file.ParentNode.RemoveChild($file) }
+            $parts[$part].Save((Join-Path $env:RUNNER_TEMP "$part.slnx"))
+          }
+          if ($kept -ne $all.Count) { throw "Snip.slnx has $($all.Count) projects and the two parts together $kept." }
+          "Of $($all.Count) projects, these run after the others:"
+          $publishing
+
       # With continue-on-error, a failing or timed-out test run leaves the job green; the
       # last step alone decides whether it fails the run.
       - name: Integration tests
@@ -182,7 +213,15 @@ jobs:
         if: ${{ steps.build.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 120
-        run: dotnet test -c Release --no-build --filter "TestCategory=Integration" --logger trx --results-directory "${{ runner.temp }}/integration-results"
+        run: dotnet test "${{ runner.temp }}/others.slnx" -c Release --no-build --filter "TestCategory=Integration" --logger trx --results-directory "${{ runner.temp }}/integration-results"
+
+      # One project at a time (-m:1), so that no publish runs beside another project's tests.
+      - name: Integration tests that publish programs
+        id: publishing
+        if: ${{ steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 60
+        run: dotnet test "${{ runner.temp }}/publishing.slnx" -m:1 -c Release --no-build --filter "TestCategory=Integration" --logger trx --results-directory "${{ runner.temp }}/integration-results"
 
       # The long-running tests, in the same results directory so the report below counts them
       # with the Integration tests.
@@ -212,7 +251,7 @@ jobs:
           retention-days: 5
 
       - name: Fail the run when Integration failures are switched on
-        if: ${{ !cancelled() && env.INTEGRATION_FAILURES_FAIL_THE_RUN == 'true' && (steps.integration.outcome != 'success' || steps.longrunning.outcome != 'success') }}
+        if: ${{ !cancelled() && env.INTEGRATION_FAILURES_FAIL_THE_RUN == 'true' && (steps.integration.outcome != 'success' || steps.publishing.outcome != 'success' || steps.longrunning.outcome != 'success') }}
         run: exit 1
 
   integration-linux:
@@ -241,7 +280,9 @@ jobs:
   publish-windows:
     name: Publish results (Windows)
     needs: integration-windows
-    if: &publish-condition ${{ !cancelled() && !contains(needs.*.result, 'skipped') && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+    # Names its one test job: with needs.*.result every publishing job was skipped, probably because that counts
+    # tested-tree too, which is skipped on most pushes.
+    if: ${{ !cancelled() && needs.integration-windows.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: &publish-permissions
@@ -312,7 +353,7 @@ jobs:
   publish-linux:
     name: Publish results (Linux)
     needs: integration-linux
-    if: *publish-condition
+    if: ${{ !cancelled() && needs.integration-linux.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: *publish-permissions
@@ -323,7 +364,7 @@ jobs:
   publish-macos:
     name: Publish results (macOS)
     needs: integration-macos
-    if: *publish-condition
+    if: ${{ !cancelled() && needs.integration-macos.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: *publish-permissions

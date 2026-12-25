@@ -28,12 +28,12 @@ internal sealed class WordCaser
     /// <summary>Gives the text in upper case.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The text in upper case.</returns>
-    public static string ToUpper(string text) => string.Concat(text.EnumerateRunes().Select(CharacterCase.Upper));
+    public static string ToUpper(string text) => WithBytesOf(text, string.Concat(text.EnumerateRunes().Select(CharacterCase.Upper)));
 
     /// <summary>Gives the text in lower case, with a capital sigma at the end of a word as <c>ς</c>.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The text in lower case.</returns>
-    public static string ToLower(string text) => new WordCaser(text).Lower();
+    public static string ToLower(string text) => WithBytesOf(text, new WordCaser(text).Lower());
 
     /// <summary>Gives the text with its first character in upper case and all the others in lower case, one character for each.</summary>
     /// <param name="text">The text.</param>
@@ -44,7 +44,14 @@ internal sealed class WordCaser
     /// <summary>Gives the text with the first letter of each word in title case and the others in lower case.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The text in title case.</returns>
-    public static string ToTitle(string text) => new WordCaser(text).Title();
+    public static string ToTitle(string text) => WithBytesOf(text, new WordCaser(text).Title());
+
+    /// <summary>Puts back the bytes that are not UTF-8, which went through as U+FFFD. No other character becomes one, or is made from one.</summary>
+    private static string WithBytesOf(string text, string cased)
+    {
+        Queue<char> replaced = new(text.Where((unit, index) => unit == '\uFFFD' || (MillerTextEncoding.IsLoneByte(unit) && (index == 0 || !char.IsHighSurrogate(text[index - 1])))));
+        return string.Concat(cased.Select(unit => unit == '\uFFFD' ? replaced.Dequeue() : unit));
+    }
 
     private string Lower()
     {

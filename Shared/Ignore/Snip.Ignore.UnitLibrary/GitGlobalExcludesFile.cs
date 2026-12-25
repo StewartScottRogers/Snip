@@ -23,12 +23,14 @@ public static class GitGlobalExcludesFile
     /// look. The path comes from the first <c>excludesFile</c> setting in these files, and is otherwise
     /// <c>git/ignore</c> of the configuration directory:
     /// <list type="number">
+    /// <item><paramref name="repositoryConfiguration"/>, which ripgrep and fd do not have;</item>
     /// <item>the one <c>GIT_CONFIG_GLOBAL</c> names;</item>
     /// <item><c>~/.gitconfig</c>;</item>
     /// <item><c>git/config</c> of the configuration directory;</item>
     /// <item>the one <c>GIT_CONFIG_SYSTEM</c> names, or <c>/etc/gitconfig</c>.</item>
     /// </list>
-    /// Whether a file exists at the path is not checked. A configuration file that cannot be read counts as absent.
+    /// Whether a file exists at the path is not checked. A configuration file that cannot be read counts as absent, and so does
+    /// a named pipe or a device, but for the two that a variable names (ADR-0383).
     /// </summary>
     /// <param name="fileSystem">Reads the configuration files.</param>
     /// <param name="workingDirectory">The full path that relative paths start at.</param>
@@ -46,6 +48,7 @@ public static class GitGlobalExcludesFile
     /// Which upstream releases to follow for a <c>~</c> in the path. By default, as in fd 10.5.2, every one becomes the
     /// home directory. In ripgrep 16.0.0 only a leading one that ends the path or stands before a separator does.
     /// </param>
+    /// <param name="repositoryConfiguration">The repository's own configuration file, for eza, which reads it first; null for none.</param>
     public static string? Locate(
         IIgnoreFileSystem fileSystem,
         string workingDirectory,
@@ -53,26 +56,28 @@ public static class GitGlobalExcludesFile
         string? xdgConfigHome,
         string? gitConfigGlobal = null,
         string? gitConfigSystem = null,
-        GlobRules rules = GlobRules.BeforeRipgrep16)
+        GlobRules rules = GlobRules.BeforeRipgrep16,
+        string? repositoryConfiguration = null)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(workingDirectory);
 
         string? home = NullWhenEmpty(homeDirectory);
         string? configuration = NullWhenEmpty(xdgConfigHome) ?? Within(home, ".config");
-        string?[] configurationFiles =
+        (string? Path, Func<string, byte[]?> Read)[] configurationFiles =
         [
-            NullWhenEmpty(gitConfigGlobal),
-            Within(home, ".gitconfig"),
-            Within(configuration, "git/config"),
-            NullWhenEmpty(gitConfigSystem) ?? DefaultSystemConfiguration,
+            (repositoryConfiguration, fileSystem.ReadFile),
+            (NullWhenEmpty(gitConfigGlobal), fileSystem.ReadNamedFile),
+            (Within(home, ".gitconfig"), fileSystem.ReadFile),
+            (Within(configuration, "git/config"), fileSystem.ReadFile),
+            string.IsNullOrEmpty(gitConfigSystem) ? (DefaultSystemConfiguration, fileSystem.ReadFile) : (gitConfigSystem, fileSystem.ReadNamedFile),
         ];
 
         string? path = configurationFiles.Select(ReadSetting).FirstOrDefault(setting => setting is not null) ?? Within(configuration, "git/ignore");
         return path is null ? null : Path.Combine(workingDirectory, path);
 
-        string? ReadSetting(string? configurationFile) =>
-            configurationFile is not null && ReadOrNull(fileSystem, Path.Combine(workingDirectory, configurationFile)) is byte[] content
+        string? ReadSetting((string? Path, Func<string, byte[]?> Read) configurationFile) =>
+            configurationFile.Path is string file && ReadOrNull(configurationFile.Read, Path.Combine(workingDirectory, file)) is byte[] content
                 ? ExpandHome(FindExcludesFile(content), home, rules)
                 : null;
     }
@@ -82,11 +87,11 @@ public static class GitGlobalExcludesFile
     private static string? Within(string? directory, string relativePath) =>
         directory is null ? null : Path.Join(directory, relativePath);
 
-    private static byte[]? ReadOrNull(IIgnoreFileSystem fileSystem, string path)
+    private static byte[]? ReadOrNull(Func<string, byte[]?> read, string path)
     {
         try
         {
-            return fileSystem.ReadFile(path);
+            return read(path);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {

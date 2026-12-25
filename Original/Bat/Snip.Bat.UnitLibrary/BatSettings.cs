@@ -152,9 +152,10 @@ internal sealed record BatSettings
         };
     }
 
-    // bat loops input through unless it writes to a terminal, something asks for decorations or colour, or -n or -b asks for numbers.
+    // bat loops input through unless it writes to a terminal, something asks for decorations or colour, or the command line
+    // itself holds -n or -b: one from a config file or BAT_OPTS numbers lines at a terminal only.
     private static bool LoopsThrough(BatOptions options, TerminalState terminal) =>
-        !(terminal.IsOutput || IsColoured(options, terminal) || options.Decorations == BatWhen.Always || options.Number || options.NumberNonblank);
+        !(terminal.IsOutput || IsColoured(options, terminal) || options.Decorations == BatWhen.Always || options.NumbersFromCommandLine);
 
     private static bool IsColoured(BatOptions options, TerminalState terminal) => options.ForceColorization || options.Color switch
     {
@@ -210,7 +211,7 @@ internal sealed record BatSettings
     {
         try
         {
-            return SyntaxMapping.FromOptions([.. options.MapSyntax], [.. options.IgnoredSuffixes], assets.BuiltinRules(system.ReadVariable), system.Windows);
+            return SyntaxMapping.FromOptions([.. options.MapSyntax], [.. options.IgnoredSuffixes], assets.BuiltinRules(system.MappingPlatform, system.ReadVariable), system.Windows);
         }
         catch (SyntaxSelectionException refused)
         {

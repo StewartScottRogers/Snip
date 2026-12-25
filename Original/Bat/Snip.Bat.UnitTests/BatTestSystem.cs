@@ -3,6 +3,7 @@ using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Changes;
 using Snip.Bat.Diagnostics;
 using Snip.Bat.Pager;
+using Snip.Bat.Syntax.Selection.Mapping;
 using Snip.Bat.UserFiles;
 using Snip.Command.Abstractions;
 
@@ -50,6 +51,9 @@ internal sealed class BatTestSystem
 
     public bool Windows { get; init; }
 
+    /// <summary>The operating system whose builtin mapping rules apply: Windows, where most of the pinned outputs were measured.</summary>
+    public MappingPlatform MappingPlatform { get; init; } = MappingPlatform.Windows;
+
     public string StandardInput { get; init; } = string.Empty;
 
     public static string CurrentDirectory => Path.GetFullPath("work");
@@ -67,6 +71,7 @@ internal sealed class BatTestSystem
         () => Platform,
         () => CurrentDirectory,
         Windows,
+        MappingPlatform,
         "/config/bat",
         "/cache/bat");
 

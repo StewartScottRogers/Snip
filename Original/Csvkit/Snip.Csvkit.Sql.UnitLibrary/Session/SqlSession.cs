@@ -96,7 +96,7 @@ public sealed class SqlSession(TimeProvider clock)
     /// <param name="table">The table's name.</param>
     /// <param name="rows">The rows with their rowids.</param>
     /// <returns>How many rows were loaded.</returns>
-    /// <exception cref="SqlException">No table has the name, a UNIQUE index's expression fails for a row, or a value is not of its STRICT table's type.</exception>
+    /// <exception cref="SqlException">No table has the name, or a value is not of its STRICT table's type.</exception>
     internal int LoadStoredRows(SqlQualifiedName table, IEnumerable<SqlTableRow> rows) => SqlDeepStack.Run(() =>
     {
         SqlTable target = Catalogue.RequireTable(table);

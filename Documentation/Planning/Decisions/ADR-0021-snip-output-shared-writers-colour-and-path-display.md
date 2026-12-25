@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-16
 - **Decided by:** Claude under Stewart's delegation (BL-005)
+- **Amended by:** [ADR-0386](ADR-0386-snip-ai-help-promises-only-what-a-command-takes-and-a-test-runs-every-promise.md): no command took `--output text|json`, so `OutputFormatOption` and
+  `JsonLineWriter` are removed. What is said of them below no longer holds.
 
 ## Context
 

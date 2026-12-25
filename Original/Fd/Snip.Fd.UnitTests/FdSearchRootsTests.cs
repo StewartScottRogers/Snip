@@ -47,14 +47,27 @@ public sealed class FdSearchRootsTests
     }
 
     [TestMethod]
-    [DataRow('\\', "./", "C:\\w\\")]
-    [DataRow('\\', ".", "C:\\w")]
-    [DataRow('\\', "s\\", "C:\\w\\s\\")]
-    [DataRow('\\', "C:\\", "C:\\")]
-    public void AbsoluteRoot_OnWindows_KeepsATrailingSeparatorAsFdDoes(char separator, string path, string expected)
-    {
-        Assert.AreEqual(expected, FdSearchRoots.AbsoluteRoot("C:\\w", path, separator));
-    }
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("./", @"C:\w\")]
+    [DataRow(".", @"C:\w")]
+    [DataRow(@"s\", @"C:\w\s\")]
+    [DataRow("../s/t", @"C:\s\t")]
+    [DataRow(@"C:\PROGRA~1", @"C:\PROGRA~1")]
+    [DataRow(@"C:\", @"C:\")]
+    [DataRow(@"\\server\share\s", @"\\server\share\s")]
+    public void AbsoluteRoot_OnWindows_KeepsATrailingSeparatorAsFdDoes(string path, string expected) =>
+        Assert.AreEqual(expected, FdSearchRoots.AbsoluteRoot(@"C:\w", path, isWindows: true));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("e ", @"C:\w\e")]
+    [DataRow("e.", @"C:\w\e")]
+    [DataRow("e./", @"C:\w\e\")]
+    [DataRow(@"e \", @"C:\w\e \")]
+    [DataRow(@"\\?\C:\t\e. ", @"C:\t\e. ")]
+    [DataRow(@"\\?\UNC\server\share\e ", @"\\server\share\e ")]
+    public void AbsoluteRoot_NameEndingInADotOrSpaceOnWindows_IsAsWindowsReadsIt(string path, string expected) =>
+        Assert.AreEqual(expected, FdSearchRoots.AbsoluteRoot(@"C:\w", path, isWindows: true));
 
     [TestMethod]
     public void Resolve_MissingDash_IsReportedAsGiven()
@@ -65,7 +78,7 @@ public sealed class FdSearchRootsTests
     [TestMethod]
     public void AbsoluteRoot_OnUnix_DropsATrailingSeparator()
     {
-        Assert.AreEqual("/w/s", FdSearchRoots.AbsoluteRoot("/w", "s/", '/'));
+        Assert.AreEqual("/w/s", FdSearchRoots.AbsoluteRoot("/w", "s/", isWindows: false));
     }
 
     [TestMethod]

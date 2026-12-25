@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\Decompression\Snip.Decompression.UnitLibrary\Snip.Decompression.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\ProgramStart\Snip.ProgramStart.UnitLibrary\Snip.ProgramStart.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\TerminalDevices\Snip.TerminalDevices.UnitLibrary\Snip.TerminalDevices.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Gdu.Scanner.UnitLibrary\Snip.Gdu.Scanner.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Gdu.Analysis.UnitLibrary\Snip.Gdu.Analysis.UnitLibrary.csproj" />

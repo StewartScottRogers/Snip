@@ -77,6 +77,19 @@ public sealed class EzaListedEntriesTests
     }
 
     [TestMethod]
+    public void Create_PathThatIsNotUtf8OffWindows_HasNoPrintedPathButItsName()
+    {
+        using EzaFixture fixture = new();
+        EzaEntry entry = new("l\uFFFD", new EntryMetadata(EntryKind.Symlink, 1)) { NameInDirectory = "l\uDCFF" };
+
+        EntryName name = Entries(Linked).Create(entry, fixture.PathOf("l\uDCFF")).Name;
+        EntryName onWindows = Entries(Linked, windows: true).Create(entry, fixture.PathOf("l\uDCFF")).Name;
+
+        Assert.AreEqual(("l\uFFFD", null, "to l\uFFFD"), (name.AbsolutePath, name.ResolvedPath, name.LinkTarget?.Path));
+        Assert.AreEqual((fixture.PathOf("l\uDCFF"), "to l\uDCFF"), (onWindows.AbsolutePath, onWindows.LinkTarget?.Path));
+    }
+
+    [TestMethod]
     [DataRow(AbsoluteMode.Off, false)]
     [DataRow(AbsoluteMode.On, false)]
     [DataRow(AbsoluteMode.Follow, true)]

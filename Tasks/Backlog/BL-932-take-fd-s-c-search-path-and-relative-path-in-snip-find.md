@@ -1,0 +1,33 @@
+---
+id: BL-932
+title: Take fd's -C, --search-path and --relative-path in snip find
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: []
+touches: [Original/Fd/Snip.Fd.Options.UnitLibrary/FdOptionCatalogue.cs, Original/Fd/Snip.Fd.Options.UnitLibrary/FdOptions.cs, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.UnitLibrary/FdAiHelp.cs, Conformance/Fd, Original/Fd/Snip.Fd.UnitLibrary/FdSearch.cs, Original/Fd/Snip.Fd.UnitLibrary/FdSearchRoots.cs, Original/Fd/Snip.Fd.UnitTests]
+requirement: none
+created: 2026-12-24
+completed:
+---
+# BL-932 — Take fd's -C, --search-path and --relative-path in snip find
+
+## Goal
+
+`snip find` takes `-C`/`--base-directory`, `--search-path` and the hidden `--relative-path` as fd 10.5.2 does.
+
+## Context
+
+Found in BL-903. `FdOptionCatalogue` names the options, but `snip find` refuses them as not yet ported. `--relative-path` undoes `--absolute-path`. Measure the usage lines `--search-path` changes, a base directory that is missing, and the directory `-x` commands start in.
+
+## Acceptance criteria
+
+- [ ] Differential tests in Snip.Conformance.Fd.IntegrationTests compare each option, its aliases, its combinations and each usage error with fd 10.5.2.
+- [ ] Fd.md and `snip --ai-help find` describe the options, and the "Not yet ported" list no longer names them.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
+
+## Notes
+
+## Log
+
+- 2026-12-24: Created.

@@ -8,3 +8,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
 both (ADR-0213).
+
+## Which program runs
+
+`FdProgramSearch` finds the program as fd's Rust does, and `FdProcessStart` makes the start of it (ADR-0380). Never give
+`Process.Start` a name as it came: it would run a file of the current directory first. A batch file goes through
+`RustBatchFileCommandLine`, because `cmd.exe` would run what stands after a `&` in a file's name.

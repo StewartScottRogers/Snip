@@ -1,6 +1,6 @@
 # ADR-0149: jq's math builtins call the platform C library, as jq does
 
-- Status: Accepted
+- Status: Accepted; amended by ADR-0407 (the Bessel functions on x86-64 Linux are managed code)
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-217)
 

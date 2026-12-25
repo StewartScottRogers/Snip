@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Metadata;
 
@@ -45,6 +46,23 @@ public static class RustDebugText
         foreach (Rune rune in text.EnumerateRunes())
         {
             quoted.Append(Escape(rune));
+        }
+
+        return quoted.Append('"').ToString();
+    }
+
+    /// <summary>Quotes a Linux or macOS path, whose bytes that are not UTF-8 eza writes by their numbers (measured): <c>"b\xFF.txt"</c>.</summary>
+    /// <param name="path">The path, as <see cref="PathBytes"/> reads it.</param>
+    /// <returns>The quoted path.</returns>
+    public static string QuoteUnixPath(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        StringBuilder quoted = new("\"");
+        for (ReadOnlySpan<char> rest = path; !rest.IsEmpty;)
+        {
+            bool isText = Rune.DecodeFromUtf16(rest, out Rune rune, out int length) == System.Buffers.OperationStatus.Done;
+            quoted.Append(isText ? Escape(rune) : string.Concat(PathBytes.Of(rest[..length].ToString()).Select(value => "\\x" + value.ToString("X2", CultureInfo.InvariantCulture))));
+            rest = rest[length..];
         }
 
         return quoted.Append('"').ToString();

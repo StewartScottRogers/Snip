@@ -25,7 +25,9 @@ temporary directory.
   and length is checked, a name with a control character is refused, and the texts are parsed within the same limits as at the build.
 - **Building.** Everything is read and checked first. The file is then written under a new, random name and moved over the old one, so a build that fails
   leaves the old cache as it was. The lines printed are bat's three, with Snip's file name. A syntax that cannot be read fails the build; a theme that cannot be read ends
-  the reading of themes and is reported, as in bat.
+  the reading of themes and is reported, as in bat. As in bat, syntaxes are read in order of name, and themes in the order the disk gives: that
+  order decides which themes a bad one leaves out, down to none, and which of two themes of one name is kept (the last). Measured with
+  bat 0.27.0 on tmpfs and overlayfs with the files made in several orders (BL-912).
 - **Clearing** deletes `snip-assets.bin` and nothing else, and prints bat's three lines. Neither `--build` nor `--clear` touches a file that lacks the
   format's first 16 bytes, a link or a directory of that name: both say so. bat's own cache is no longer cleared, which ADR-0239 did: Snip does not use it, so it is not Snip's to delete.
 - **Building by itself.** As bat, a run that needs the assets, finds custom files and has no cache builds one, and says so on standard error. Where no file may be written

@@ -20,7 +20,7 @@ public sealed class LanguageListTests
             .Where(line => listedNames.Contains(line[..line.IndexOf(':', StringComparison.Ordinal)]))
             .Select(line => (line == "SystemVerilog:sv,svh,vh" ? "SystemVerilog:sv,v,svh,vh" : line) + "\n"));
 
-        string actual = LanguageList.Format(catalogue, BatBuiltinMappings.Common(_ => null));
+        string actual = LanguageList.Format(catalogue, BatBuiltinMappings.For(MappingPlatform.Windows, _ => null));
 
         Assert.AreEqual(expected, actual);
         Assert.Contains("SystemVerilog:sv,svh,vh", measured);
@@ -31,7 +31,7 @@ public sealed class LanguageListTests
     {
         string[] measuredNames = [.. MeasuredBatLanguageList.Text.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n').Select(line => line[..line.IndexOf(':', StringComparison.Ordinal)])];
 
-        string[] printedNames = [.. LanguageList.Format(Embedded.Value, BatBuiltinMappings.Common(_ => null)).TrimEnd('\n').Split('\n').Select(line => line[..line.IndexOf(':', StringComparison.Ordinal)])];
+        string[] printedNames = [.. LanguageList.Format(Embedded.Value, BatBuiltinMappings.For(MappingPlatform.Windows, _ => null)).TrimEnd('\n').Split('\n').Select(line => line[..line.IndexOf(':', StringComparison.Ordinal)])];
 
         CollectionAssert.IsSubsetOf(printedNames, measuredNames);
         Assert.HasCount(188, measuredNames);
@@ -44,7 +44,7 @@ public sealed class LanguageListTests
         SyntaxDefinition[] syntaxes = [.. Embedded.Value.Syntaxes.Where(syntax => emptyListNames.Contains(syntax.Name))];
         string[] measured = MeasuredBatLanguageList.Text.ReplaceLineEndings("\n").Split('\n');
 
-        string printed = LanguageList.Format(Embedded.Value, BatBuiltinMappings.Common(_ => null));
+        string printed = LanguageList.Format(Embedded.Value, BatBuiltinMappings.For(MappingPlatform.Windows, _ => null));
 
         Assert.HasCount(4, syntaxes);
         Assert.IsTrue(syntaxes.All(syntax => !syntax.Hidden && syntax.FileExtensions.Count == 0));
@@ -57,7 +57,7 @@ public sealed class LanguageListTests
     {
         Dictionary<string, string> environment = new() { ["HOME"] = "/h/me", ["XDG_CONFIG_HOME"] = "X:\\cfg" };
 
-        string[] lines = LanguageList.Format(Embedded.Value, BatBuiltinMappings.Common(name => environment.GetValueOrDefault(name))).Split('\n');
+        string[] lines = LanguageList.Format(Embedded.Value, BatBuiltinMappings.For(MappingPlatform.Windows, name => environment.GetValueOrDefault(name))).Split('\n');
 
         CollectionAssert.Contains(lines, "Git Attributes:attributes,gitattributes,.gitattributes,X:\\cfg/git/attributes,/h/me/.config/git/attributes");
         CollectionAssert.Contains(lines, "Git Config:gitconfig,.gitconfig,.gitmodules,X:\\cfg/git/config,/h/me/.config/git/config");

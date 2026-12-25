@@ -68,6 +68,14 @@ prints `a.txt`. `--stdin` does the same; `EZA_STDIN_SEPARATOR=';'` splits on `;`
 newline. Differential cases, whose standard input is always redirected, therefore name their
 paths (`.`) on the command line.
 
+A name keeps a CR before the newline. A name that holds NUL is reported without an error number and the others are listed, exit 2.
+Input that is not UTF-8 crashes eza; `snip list` lists nothing and ends with exit code 2 (ADR-0388).
+
+### Paths that are not UTF-8 (Linux)
+
+Such a FILE argument, and any name below it, is listed with one U+FFFD for each character cut short: `b` + `FF` + `.txt` is `b\uFFFD.txt`. A
+missing one is `"no\xFF": No such file or directory (os error 2)`, exit 2. `--absolute` and `--hyperlink` print the plain name (ADR-0423).
+
 ### Options
 
 eza's options, grouped here by what they do (`-?`/`--help` and `-v`/`--version` exit 0):
@@ -136,6 +144,14 @@ The man page lists 0 (success), 1 (an I/O error), 3 (a command-line problem) and
 denied); the binary's answers above (2 for a parser error and for a missing FILE) win (ADR-0002).
 Measured quirk: with `EZA_STRICT=1`, `eza -1 -s name -s size a.txt` exits 3: strict mode refuses
 every command line without `--long`, but for `--code`.
+
+### Control characters in names
+
+eza writes C0 controls and DEL in names, link targets and headings as text (`\u{1b}`, `\t`), at a terminal or not (ADR-0334). C1 controls (U+0080 to
+U+009F) there, and every control character in the name of an extended attribute (`-l@`), go out as they are. Snip does the same today.
+
+Decided in ADR-0415, not built yet (BL-942): at a terminal, snip writes these as text too, in the same form (`\u{9b}`), also in mount sources and
+messages. Bidirectional characters stay. A pipe and a file always get eza's bytes.
 
 ### Environment variables
 

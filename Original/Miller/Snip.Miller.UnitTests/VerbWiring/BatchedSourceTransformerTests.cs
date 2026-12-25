@@ -22,6 +22,18 @@ public sealed class BatchedSourceTransformerTests
         Assert.AreEqual((1000, 1), (standardOutput.ToString().Length, output.Held.ToString().Length));
     }
 
+    /// <summary>A source that looks at the cancellation itself finds the run's, and not the one that never comes.</summary>
+    [TestMethod]
+    public void EndOfStream_RunIsCancelled_SourceSeesIt()
+    {
+        MillerOutput output = new(TextWriter.Null, TextWriter.Null);
+        LookingSource source = new();
+
+        new BatchedSourceTransformer(source, output).EndOfStream(Context, new HeldSink(output) { Cancellation = new CancellationToken(true) });
+
+        Assert.IsTrue(source.SawCancellation);
+    }
+
     [TestMethod]
     [DataRow(new[] { "seqgen", "--stop", "2", "then", "put", "$n=NR.FILENAME; end{print NR.FILENAME.FILENUM}", "nosuch.csv" }, "i=1,n=1seqgen\ni=2,n=2seqgen\n2seqgen1\n", DisplayName = "first: the file is never opened")]
     [DataRow(new[] { "--icsv", "cat", "then", "seqgen", "--stop", "2", "then", "put", "$n=NR.FILENAME; end{print NR.FILENAME.FILENUM}", "in.csv" }, "i=1,n=1seqgen\ni=2,n=2seqgen\n2seqgen1\n", DisplayName = "after then: the input is read and dropped")]
@@ -64,8 +76,21 @@ public sealed class BatchedSourceTransformerTests
         }
     }
 
+    private sealed class LookingSource : IRecordTransformer
+    {
+        public bool SawCancellation { get; private set; }
+
+        public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
+        {
+        }
+
+        public void EndOfStream(RecordContext context, IRecordSink sink) => this.SawCancellation = sink.Cancellation.IsCancellationRequested;
+    }
+
     private sealed class HeldSink(MillerOutput output) : IRecordSink
     {
+        public CancellationToken Cancellation { get; init; }
+
         public void Emit(MillerMap record) => output.Held.Write('x');
     }
 }

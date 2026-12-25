@@ -74,9 +74,24 @@ public sealed class EzaCommand : ISnipCommand
             return built.ExitCode;
         }
 
-        IReadOnlyList<string> paths = options.Files.Count > 0
-            ? options.Files
+        IReadOnlyList<string>? paths = options.Files.Count > 0
+            ? FilesByTheirBytes(options.Files, invocation.Arguments)
             : EzaStandardInputNames.Read(options.Stdin || !host.InputIsTerminal(invocation), invocation.Input, settings.StdinSeparator);
+        if (paths is null)
+        {
+            invocation.Error.Write(EzaStandardInputNames.NotUtf8Text);
+            return SnipExitCodes.UsageError;
+        }
+
         return new EzaListingWriter(settings, host, invocation).Write(paths);
+    }
+
+    // Only the FILE arguments: every other argument is text to eza too.
+    private IReadOnlyList<string> FilesByTheirBytes(IReadOnlyList<string> files, IReadOnlyList<string> arguments)
+    {
+        IReadOnlyList<string> byBytes = host.KeepArgumentBytes(arguments);
+        return ReferenceEquals(byBytes, arguments)
+            ? files
+            : EzaOptionsParser.Parse(byBytes, ProgramName, host.ReadEnvironmentVariable, host.Windows).Options?.Files ?? files;
     }
 }

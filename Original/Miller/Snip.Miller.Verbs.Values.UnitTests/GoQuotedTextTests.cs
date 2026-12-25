@@ -20,4 +20,7 @@ public sealed class GoQuotedTextTests
     [DataRow("a\ufeff", false)]
     public void CanBackquote_Text_IsFalseForWhatBackquotesCannotHold(string value, bool expected) =>
         Assert.AreEqual(expected, GoQuotedText.CanBackquote(value));
+
+    [TestMethod]
+    public void Quote_ByteThatIsNotUtf8_IsItsNumber() => Assert.AreEqual("\"a\\xff\"", GoQuotedText.Quote("a\udcff", asciiOnly: false));
 }

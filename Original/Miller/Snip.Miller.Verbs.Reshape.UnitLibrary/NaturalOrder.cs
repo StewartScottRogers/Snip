@@ -1,4 +1,5 @@
 using System.Globalization;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Verbs.Reshape;
 
@@ -50,7 +51,7 @@ internal static class NaturalOrder
     {
         bool bothInts = long.TryParse(first, NumberStyles.None, CultureInfo.InvariantCulture, out long firstInt)
             & long.TryParse(second, NumberStyles.None, CultureInfo.InvariantCulture, out long secondInt);
-        int order = bothInts ? firstInt.CompareTo(secondInt) : Utf8Ordinal.Compare(first, second);
+        int order = bothInts ? firstInt.CompareTo(secondInt) : MillerTextEncoding.CompareBytes(first, second);
         return order == 0 ? null : order;
     }
 

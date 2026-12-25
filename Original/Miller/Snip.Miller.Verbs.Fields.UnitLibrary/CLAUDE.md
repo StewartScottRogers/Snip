@@ -6,7 +6,7 @@ Verbs that choose, order, rename or complete a record's fields. Part of the Mill
 - Each verb is `<Verb>Verb.cs` (flags, usage, entry) plus its transformer, and one line in `FieldsVerbCatalogue`.
   Nothing outside this library and its tests changes for a new verb, but its own differential test class in `Conformance/Miller`.
 - `Snip.Miller.Verbs.Contracts.UnitLibrary/CLAUDE.md` says what a verb is written against.
-- `GoStableSort`, `NaturalOrder` and `Utf8Ordinal` are compiled from `Snip.Miller.Verbs.Reshape.UnitLibrary`'s folder, and their
+- `GoStableSort` and `NaturalOrder` are compiled from `Snip.Miller.Verbs.Reshape.UnitLibrary`'s folder, and their
   tests from its test project: change them there (ADR-0258).
 - `LetterCase` changes letter case as Go does, from its own Unicode 15.0.0 tables; never use .NET's `ToUpperInvariant` here.
   `CaseClassRuns`, `SimpleCaseRanges` and `SpecialCaseMappings` are generated data: do not edit them by hand (ADR-0258).

@@ -198,7 +198,7 @@ public sealed class CsvpyToolTests
     {
         (int exitCode, _, string error) = CsvpyRunner.Run(["-e", "bogus", "a\0b"], File.OpenRead);
 
-        Assert.AreEqual("ValueError: embedded null character\n", error);
+        Assert.AreEqual(OperatingSystem.IsWindows() ? "ValueError: embedded null character\n" : "ValueError: embedded null byte\n", error);
         Assert.AreEqual(1, exitCode);
     }
 

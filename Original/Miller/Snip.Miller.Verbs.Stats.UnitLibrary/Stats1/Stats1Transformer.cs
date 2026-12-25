@@ -29,11 +29,11 @@ internal sealed class Stats1Transformer(Stats1Settings settings) : IRecordTransf
         Stats1Group group = this.GetOrAddGroup(groupingKey, groupByValues ?? SelectGroupByValues(record, settings.GroupByFieldNames));
         if (settings.WindowSize > 0)
         {
-            this.IngestWindow(group, record);
+            this.IngestWindow(group, record, sink.Cancellation);
         }
         else
         {
-            this.Ingest(group, record);
+            this.Ingest(group, record, sink.Cancellation);
         }
 
         if (this.EmitsPerRecord)
@@ -109,7 +109,7 @@ internal sealed class Stats1Transformer(Stats1Settings settings) : IRecordTransf
         return true;
     }
 
-    private void IngestWindow(Stats1Group group, MillerMap record)
+    private void IngestWindow(Stats1Group group, MillerMap record, CancellationToken cancellation)
     {
         if (group.Window.Count >= settings.WindowSize)
         {
@@ -124,7 +124,7 @@ internal sealed class Stats1Transformer(Stats1Settings settings) : IRecordTransf
 
         foreach (MillerMap entry in group.Window)
         {
-            this.Ingest(group, entry);
+            this.Ingest(group, entry, cancellation);
         }
     }
 
@@ -152,7 +152,7 @@ internal sealed class Stats1Transformer(Stats1Settings settings) : IRecordTransf
             .ToList();
     }
 
-    private void Ingest(Stats1Group group, MillerMap record)
+    private void Ingest(Stats1Group group, MillerMap record, CancellationToken cancellation)
     {
         foreach ((string valueFieldName, MillerValue value) in this.SelectedValueFields(record))
         {
@@ -161,7 +161,7 @@ internal sealed class Stats1Transformer(Stats1Settings settings) : IRecordTransf
                 IStats1Accumulator accumulator = group.GetOrAdd(
                     valueFieldName,
                     accumulatorName,
-                    () => this.factory.Make(accumulatorName, group.GroupingKey, valueFieldName, settings.Interpolate));
+                    () => this.factory.Make(accumulatorName, group.GroupingKey, valueFieldName, settings.Interpolate, cancellation));
                 if (value.Kind != MillerValueKind.Empty || accumulatorName == "null_count")
                 {
                     accumulator.Ingest(value);

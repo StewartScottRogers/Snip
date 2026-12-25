@@ -66,6 +66,29 @@ public sealed class CsvkitInputFileTests
     }
 
     [TestMethod]
+    public void Lines_NameHoldingNul_IsPythonsValueError()
+    {
+        CsvkitInputFile file = CsvkitInputFile.Open("a\0b", "utf-8", TextReader.Null, PythonFileOpening.OpenForReading);
+
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => file.Lines.ToArray());
+
+        Assert.AreEqual("ValueError", error.TypeName);
+        Assert.AreEqual(OperatingSystem.IsWindows() ? "embedded null character" : "embedded null byte", error.Message);
+    }
+
+    /// <summary>.NET refuses a blank name on Windows with <see cref="ArgumentException"/>; <c>_wopen</c> gives it errno 2 (ADR-0300).</summary>
+    [TestMethod]
+    public void Lines_BlankName_IsFileNotFoundError()
+    {
+        CsvkitInputFile file = CsvkitInputFile.Open(" ", "utf-8", TextReader.Null, _ => throw new ArgumentException("The path is empty."));
+
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => file.Lines.ToArray());
+
+        Assert.AreEqual("FileNotFoundError", error.TypeName);
+        Assert.AreEqual("[Errno 2] No such file or directory: ' '", error.Message);
+    }
+
+    [TestMethod]
     [DataRow(123, "OSError", "[Errno 22] Invalid argument: 'q*.csv'", DisplayName = "An invalid name")]
     [DataRow(32, "PermissionError", "[Errno 13] Permission denied: 'q*.csv'", DisplayName = "A sharing violation")]
     public void Lines_WindowsCannotOpenTheName_IsPythonsOSError(int windowsError, string typeName, string message)

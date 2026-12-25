@@ -71,6 +71,20 @@ standard input a file of five lines: `src/main.rs`, `src/sub/lib.rs`, `docs/read
 | `-f main --tail=1` | `Main.go` (only the last input line is kept) | 0 |
 | `-f zzz -0`, `-f main -1`, `-f main -m`, `--expect=ctrl-a`, `--ansi`, `--disabled` | as without the option | as without |
 
+### Control characters in the output
+
+Without `--ansi` the lines are printed as they were read. `--ansi` takes whole escape sequences out, and fzf leaves the following (measured with
+`--ansi -f ''`). Snip prints the same bytes, also at a terminal, because the output is the chosen line itself (ADR-0415):
+
+| Line | Printed |
+|---|---|
+| `]0;title BEL x ESC` (blank only before `x`) with `--accept-nth=2,1` or `--accept-nth={2}{1}` | `x ESC ]0;title BEL` without the blanks: a live title command |
+| `a ESC LF b` with `--read0` | the same |
+| `a U+009B 2Jb`, `a U+009D 0;t U+009C b` | the same |
+| `a ESC ]0; BEL b U+0001 CR c` | without the `ESC ]` |
+
+The finder's list draws no control character (`FzfHostileTextTests`).
+
 ### Where the candidates come from under `-f`
 
 Measured on 2026-12-23 with fzf 0.76.0 on Linux, the terminal cases under `script`. The first that applies is read, and the others
@@ -87,7 +101,19 @@ that fails, prints nothing or has no shell to run it gives exit 1, with nothing 
 `--header-lines` and `--tail` apply to its output. A SIGINT or SIGTERM sent to fzf leaves the command running.
 
 snip gave the same output, exit codes and standard error in every case compared: 58 on Linux, and 26 on Windows, each of
-those with a `reload` (`cmd`, `powershell` and an MSYS `bash`). It prints once the command has ended; see "Known gaps" for `--no-sort`.
+those with a `reload` (`cmd`, `powershell` and an MSYS `bash`).
+
+### When `-f` prints
+
+Measured on 2026-12-24 with fzf 0.76.0 on Linux and Windows, lines sent at 0 and 2 seconds and the end at 4. With `--no-sort` and neither
+`--tac` nor `--sync`, each match is printed as its line is read, from standard input and from a `start:reload` or `start:reload-sync`
+command, and `--tail` is ignored. That stays so with `--read0`, `--print0`, `--header-lines`, `--with-nth`, `--nth`, `--accept-nth`,
+`--ansi`, `-0`, `-1`, `-m`, `--tiebreak`, an empty query and a query of only inverse terms; `--print-query` prints the query at once. A last
+line without an end is matched when the input ends. In every other case, a query of only inverse terms or `--tiebreak=index` included,
+nothing is printed before the input has ended. snip gave the same pieces at the same times in 35 cases on Linux.
+
+When the reader of the output goes, fzf on Linux ends at its next match (141) and on Windows goes on until its input ends. snip ends
+at its next match on both, with exit code 0, and stops the command it started (ADR-0425).
 
 ### Errors
 
@@ -301,11 +327,9 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | A long search shows no percentage | BL-463 |
 | `trigger` lists that end the finder, and `bg-transform` output events | BL-431 |
 | `focus` after a reload with `--id-nth` | BL-462 |
-| The order of tied lines under `--tiebreak=begin`, and under `pathname` with characters outside ASCII | BL-733 |
 | On Windows, a background child of a finished shell survives cancelling | BL-740 |
 | The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-638 |
 | `--history` under `-f`, and the order and wording of its errors | BL-471 |
-| `-f --no-sort` prints matches once the input has ended, where fzf prints each as it is read | BL-754 |
 | `--no-listen-unsafe` is refused as unknown | BL-524 |
 | Some combined option checks | BL-303 |
 

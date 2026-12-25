@@ -7,25 +7,15 @@ namespace Snip.Eza.Render.Names.Links;
 /// is the text before it as stored, its own trailing separators and <c>.</c> trimmed (<c>sub//./s2///in.txt</c> prints
 /// <c>sub//./s2/</c>), followed by the platform's separator unless it is a lone root (<c>/home</c> prints <c>/home</c>,
 /// <c>\Windows</c> prints <c>\Windows</c>, but <c>C:\Windows</c> prints <c>C:\\Windows</c>). A leading <c>./</c> is kept. A target
-/// with no name (<c>/</c>, <c>C:\</c>) prints its root separator alone. On Windows a <c>\\?\</c> before a drive is dropped.
+/// with no name (<c>/</c>, <c>C:\</c>) prints its root separator alone. On Windows a
+/// <c>\\?\</c> and the component after it, a drive or a volume, are a prefix as a drive is: <c>\\?\Volume{...}\</c> prints <c>\</c>.
 /// </remarks>
 public static class LinkTargetPath
 {
     private const string VerbatimPrefix = @"\\?\";
 
-    /// <summary>Drops a Windows <c>\\?\</c> prefix before a drive letter, as eza does for every target, broken or not.</summary>
-    /// <param name="path">The target as stored.</param>
-    /// <param name="flavour">The platform's path rules.</param>
-    /// <returns>The target as eza prints it.</returns>
-    public static string WithoutVerbatimPrefix(string path, LinkPathFlavour flavour)
-    {
-        ArgumentNullException.ThrowIfNull(path);
-        bool verbatimDrive = flavour == LinkPathFlavour.Windows && path.StartsWith(VerbatimPrefix, StringComparison.Ordinal) && IsDrive(path, VerbatimPrefix.Length);
-        return verbatimDrive ? path[VerbatimPrefix.Length..] : path;
-    }
-
     /// <summary>Splits a resolving link's target into its directory and its name.</summary>
-    /// <param name="path">The target as stored, after <see cref="WithoutVerbatimPrefix"/>.</param>
+    /// <param name="path">The target as the link's reader gives it.</param>
     /// <param name="flavour">The platform's path rules.</param>
     /// <returns>The parts.</returns>
     public static LinkTargetParts Split(string path, LinkPathFlavour flavour)
@@ -63,8 +53,19 @@ public static class LinkTargetPath
     // The length of the drive prefix and the root separator after it.
     private static int RootEnd(string path, LinkPathFlavour flavour)
     {
-        int prefix = flavour == LinkPathFlavour.Windows && IsDrive(path, 0) ? 2 : 0;
+        int prefix = flavour == LinkPathFlavour.Windows ? WindowsPrefixLength(path) : 0;
         return prefix < path.Length && IsSeparator(path[prefix], flavour) ? prefix + 1 : prefix;
+    }
+
+    private static int WindowsPrefixLength(string path)
+    {
+        if (path.StartsWith(VerbatimPrefix, StringComparison.Ordinal))
+        {
+            int end = path.IndexOf('\\', VerbatimPrefix.Length);
+            return end < 0 ? path.Length : end;
+        }
+
+        return IsDrive(path) ? 2 : 0;
     }
 
     private static bool StartsWithCurrentDirectory(string path, LinkPathFlavour flavour) =>
@@ -109,6 +110,6 @@ public static class LinkTargetPath
     private static bool IsSeparator(char character, LinkPathFlavour flavour) =>
         character == '/' || (flavour == LinkPathFlavour.Windows && character == '\\');
 
-    private static bool IsDrive(string path, int index) =>
-        path.Length >= index + 2 && char.IsAsciiLetter(path[index]) && path[index + 1] == ':';
+    private static bool IsDrive(string path) =>
+        path.Length >= 2 && char.IsAsciiLetter(path[0]) && path[1] == ':';
 }

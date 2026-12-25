@@ -93,7 +93,7 @@ internal sealed class DiskBatUserFiles(bool windows) : IBatUserFiles
     }
 
     /// <inheritdoc/>
-    public BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison)
+    public BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison, bool inNameOrder)
     {
         if (!Directory.Exists(directory))
         {
@@ -104,7 +104,7 @@ internal sealed class DiskBatUserFiles(bool windows) : IBatUserFiles
         string? error;
         try
         {
-            error = Try(() => paths = new SourceFileSearch(extension, comparison).In(directory));
+            error = Try(() => paths = new SourceFileSearch(extension, comparison, inNameOrder).In(directory));
         }
         catch (InvalidDataException tooMuch)
         {

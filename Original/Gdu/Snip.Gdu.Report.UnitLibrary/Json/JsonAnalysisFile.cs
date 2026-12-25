@@ -26,7 +26,7 @@ public static class JsonAnalysisFile
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
-            return new JsonImportOutcome(null, $"opening input file: open {path}: {OpenFailureText(failure, windows)}");
+            return new JsonImportOutcome(null, $"opening input file: open {path}: {OpenFailureText(failure, windows)}") { IsOpened = false };
         }
 
         return JsonAnalysisReader.Read(Encoding.UTF8.GetString(bytes), windows);

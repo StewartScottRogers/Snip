@@ -1,15 +1,13 @@
 using System.Buffers;
 using System.Globalization;
 using System.Text;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Abstractions;
 
 /// <summary>Turns a separator flag's argument into the separator text, as Miller does: a name such as <c>comma</c> or <c>tab</c>, else the argument with backslash escapes such as <c>\t</c> decoded.</summary>
 public static class SeparatorNames
 {
-    // A byte that is no part of a valid UTF-8 character is held as the lone surrogate this far above it (U+DC80 to U+DCFF).
-    private const int LoneByteOffset = 0xDC00;
-
     private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
     {
         ["ascii_esc"] = "\u001b",
@@ -97,7 +95,7 @@ public static class SeparatorNames
         return character switch
         {
             <= '\u007f' => character,
-            >= '\udc80' and <= '\udcff' => (char)(character - LoneByteOffset),
+            >= '\udc80' and <= '\udcff' => (char)(byte)character,
             _ => null,
         };
     }
@@ -121,34 +119,11 @@ public static class SeparatorNames
             index += consumed + 1;
         }
 
-        return FromByteText(decoded.ToString());
+        return MillerTextEncoding.Instance.GetString(Encoding.Latin1.GetBytes(decoded.ToString()));
     }
 
     /// <summary>Gives the text's UTF-8 bytes as one character each.</summary>
-    private static string ToByteText(string text) => Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(text));
-
-    /// <summary>Reads bytes held as one character each as UTF-8; a byte that is no part of a valid character becomes the lone surrogate <see cref="LoneByteOffset"/> above it.</summary>
-    private static string FromByteText(string byteText)
-    {
-        ReadOnlySpan<byte> bytes = Encoding.Latin1.GetBytes(byteText);
-        StringBuilder text = new(bytes.Length);
-        while (!bytes.IsEmpty)
-        {
-            if (Rune.DecodeFromUtf8(bytes, out Rune character, out int length) == OperationStatus.Done)
-            {
-                text.Append(character.ToString());
-            }
-            else
-            {
-                length = 1;
-                text.Append((char)(bytes[0] + LoneByteOffset));
-            }
-
-            bytes = bytes[length..];
-        }
-
-        return text.ToString();
-    }
+    private static string ToByteText(string text) => Encoding.Latin1.GetString(MillerTextEncoding.Instance.GetBytes(text));
 
     /// <summary>Decodes the escape whose letter is at <paramref name="start"/>, returning how many characters it used after the backslash, or 0 when it is not one Miller knows.</summary>
     private static int DecodeEscape(string text, int start, StringBuilder decoded)

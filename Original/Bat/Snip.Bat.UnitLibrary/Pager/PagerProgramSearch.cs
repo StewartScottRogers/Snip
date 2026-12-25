@@ -1,3 +1,5 @@
+using Snip.ProgramStart;
+
 namespace Snip.Bat.Pager;
 
 /// <summary>Finds the pager's program on the <c>PATH</c>, never in the working directory: as grep-cli's
@@ -26,9 +28,9 @@ internal static class PagerProgramSearch
         }
 
         string[] names = Path.HasExtension(program) ? [program] : [program, .. WindowsExtensions.Select(extension => program + extension)];
-        return (searchPath ?? string.Empty)
-            .Split(';', StringSplitOptions.RemoveEmptyEntries)
-            .Select(folder => folder.Trim('"').TrimEnd('\\'))
+        return SearchPath.Split(searchPath ?? string.Empty, isWindows: true)
+            .Where(folder => folder.Length > 0)
+            .Select(folder => folder.TrimEnd('\\'))
             .SelectMany(folder => names.Select(name => folder + '\\' + name))
             .FirstOrDefault(isProgram);
     }

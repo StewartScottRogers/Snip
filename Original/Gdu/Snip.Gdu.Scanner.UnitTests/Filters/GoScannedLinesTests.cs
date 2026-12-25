@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Scanner.Filters;
 

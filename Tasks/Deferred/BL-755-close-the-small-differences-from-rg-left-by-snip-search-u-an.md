@@ -1,11 +1,11 @@
 ---
 id: BL-755
 title: Close the small differences from rg left by snip search -U and --null-data
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-479]
-touches: [Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary/Flags/RipgrepInputAndSearchFlags.cs, Original/Ripgrep/Snip.Ripgrep.Options.UnitTests/Flags/RipgrepFlagParsingTests.cs, Documentation/Planning/Decisions/ADR-0078-ripgrep-no-unicode-folds-case-for-ascii-letters-only.md, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-23
 completed:
@@ -53,12 +53,20 @@ Found in BL-485:
 ## Acceptance criteria
 
 - [ ] Each command line in Context gives rg 16.0.0's bytes and exit code, in unit tests.
-- [ ] The case tagged BL-755 in RipgrepKnownDifferenceTests passes and is moved to RipgrepOptionDifferentialTests, and its line in KnownDifferences.txt is removed.
-- [ ] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
+- [x] The case tagged BL-755 in RipgrepKnownDifferenceTests passes and is moved to RipgrepOptionDifferentialTests, and its line in KnownDifferences.txt is removed.
+- [x] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
 
 ## Notes
+
+- 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: `--crlf '\s$'`, the usual search for blanks at the end of a line in a Windows file, prints every line, where rg prints only those with blanks (item 8). Do that one first.
+- 2026-12-24: Item 8 was wider than written: `--crlf '^$'` also printed every line of a Windows file, because the text of a line kept its carriage return. Found and fixed with it: `-x -w` and `-w -x` heeded the first, where the last one wins (`touches` widened to the options).
+- 2026-12-24: Items 4, 15 and 16 give rg's bytes too. `touches` names ADR-0078 for the new name of `AsciiRewriter`.
+- 2026-12-24: Items 3, 6, 7 and 9 to 14 are far from ordinary use, and by ADR-0395 each is noted in `KnownDifferences.txt` and not a task. The part of the line there about `--crlf` is gone; the first criterion stays open for those items.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
+- 2026-12-24: Backlog -> Doing. Criteria at claim: edc03e87 6fca4f83 db405df1.
+- 2026-12-24: Doing -> Deferred. Items 4, 8, 15 and 16 are done and pushed (f38cb82d). Items 3, 6, 7 and 9 to 14 are far from ordinary use and noted in KnownDifferences.txt by ADR-0395, so the first criterion stays open. Revisit only if a user reports one.

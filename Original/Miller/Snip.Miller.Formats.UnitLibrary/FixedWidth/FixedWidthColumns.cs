@@ -1,5 +1,5 @@
-using System.Text;
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.FixedWidth;
 
@@ -22,7 +22,7 @@ public sealed class FixedWidthColumns(string specification)
     /// <exception cref="MillerFormatException">The specification is not one Miller knows, or a width in it is not a positive number.</exception>
     internal List<string> Split(string line)
     {
-        byte[] bytes = Encoding.UTF8.GetBytes(line);
+        byte[] bytes = MillerTextEncoding.Instance.GetBytes(line);
         this.boundaries ??= FixedWidthSpecification.FindBoundaries(specification, bytes);
         List<string> fields = [];
         int start = 0;
@@ -45,5 +45,5 @@ public sealed class FixedWidthColumns(string specification)
         return fields;
     }
 
-    private static string Column(ReadOnlySpan<byte> bytes) => Encoding.UTF8.GetString(bytes).Trim();
+    private static string Column(ReadOnlySpan<byte> bytes) => MillerTextEncoding.Instance.GetString(bytes).Trim();
 }

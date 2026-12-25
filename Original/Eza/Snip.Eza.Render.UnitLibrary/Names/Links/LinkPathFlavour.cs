@@ -6,6 +6,6 @@ public enum LinkPathFlavour
     /// <summary>Linux and macOS: <c>/</c> is the only separator and the root.</summary>
     Unix,
 
-    /// <summary>Windows: <c>\</c> and <c>/</c> both separate, a drive prefix such as <c>C:</c> may lead, and <c>\\?\</c> before a drive is dropped.</summary>
+    /// <summary>Windows: <c>\</c> and <c>/</c> both separate, a drive prefix such as <c>C:</c> may lead, itself after <c>\\?\</c>.</summary>
     Windows,
 }

@@ -37,12 +37,47 @@ public sealed class ExecutableResolverTests
     [DataRow("first/gzip.exe", "gzip", "first/gzip.exe")]
     [DataRow("first/gzip.com,first/gzip.exe", "gzip", "first/gzip.com")]
     [DataRow("first/gzip.exe.exe,second/gzip.exe", "gzip.exe", "second/gzip.exe")]
+    [DataRow("second/gzip.exe", "gzip/", "second/gzip.exe")]
+    [DataRow("second/x.exe", "x", "second/x.exe")]
     public void Resolve_OnWindows_SearchesEachPathDirectoryInOrder(string files, string program, string expected)
     {
         HashSet<string> existing = [.. files.Split(',').Select(Under)];
         ExecutableResolver resolver = new(isWindows: true, SearchPath, existing.Contains);
 
         Assert.AreEqual(Under(expected), resolver.Resolve(program).Program);
+    }
+
+    [TestMethod]
+    public void Resolve_QuotedDirectoryWithASemicolonOnWindows_IsOneDirectory()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "one;two");
+        string program = Path.Join(directory, "pre.bat");
+        ExecutableResolver resolver = new(isWindows: true, $"{First};\"{directory}\"", path => path == program);
+
+        Assert.AreEqual(program, resolver.Resolve("pre.bat").Program);
+    }
+
+    [TestMethod]
+    public void Resolve_BatchFileWithoutItsExtensionOnWindows_IsNotFound()
+    {
+        string[] existing = [Path.Join(First, "pre.bat"), Path.Join(First, "pre.cmd")];
+        ExecutableResolver resolver = new(isWindows: true, SearchPath, existing.Contains);
+
+        Assert.AreEqual("pre: could not find executable in PATH", resolver.Resolve("pre").Error);
+    }
+
+    // As Rust joins paths: the drive of the program, or else that of the directory, counts.
+    [TestMethod]
+    [DataRow(@"Z:sub\pre.bat", @"Z:sub\pre.bat")]
+    [DataRow(@"\sub\pre.bat", @"C:\sub\pre.bat")]
+    [DataRow("/sub/pre.bat", "C:/sub/pre.bat")]
+    [DataRow(@"C:\sub\pre.bat", @"C:\sub\pre.bat")]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Resolve_ProgramWithADriveOrARootOnly_TakesNoDirectory(string program, string expected)
+    {
+        ExecutableResolver resolver = new(isWindows: true, @"C:\tools", path => path == expected);
+
+        Assert.AreEqual(expected, resolver.Resolve(program).Program);
     }
 
     [TestMethod]

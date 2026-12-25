@@ -50,14 +50,14 @@ internal static class DslStringLiterals
     /// <summary>Replaces backslash escapes as Go's <c>UnbackslashStringLiteral</c> does, byte by byte.</summary>
     /// <param name="input">The text between the quotes.</param>
     /// <returns>The text with escapes replaced; an unknown escape, and <c>\0</c>-<c>\9</c> alone, stay as written.</returns>
-    public static string Unbackslash(string input) => Encoding.UTF8.GetString(UnbackslashBytes(input));
+    public static string Unbackslash(string input) => MillerTextEncoding.Instance.GetString(UnbackslashBytes(input));
 
     /// <summary>Replaces backslash escapes as <see cref="Unbackslash"/> does, keeping the bytes the escapes give as they are.</summary>
     /// <param name="input">The text between the quotes.</param>
     /// <returns>The UTF-8 bytes with escapes replaced.</returns>
     public static byte[] UnbackslashBytes(string input)
     {
-        byte[] source = Encoding.UTF8.GetBytes(input);
+        byte[] source = MillerTextEncoding.Instance.GetBytes(input);
         List<byte> output = new(source.Length);
         int position = 0;
         while (position < source.Length)
@@ -170,7 +170,7 @@ internal static class DslStringLiterals
             return 0;
         }
 
-        output.AddRange(Encoding.UTF8.GetBytes(char.ConvertFromUtf32((int)codePoint)));
+        output.AddRange(MillerTextEncoding.Instance.GetBytes(char.ConvertFromUtf32((int)codePoint)));
         return 2 + length;
     }
 

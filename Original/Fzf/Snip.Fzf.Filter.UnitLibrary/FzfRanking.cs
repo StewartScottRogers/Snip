@@ -20,7 +20,7 @@ public static class FzfRanking
         int[] runes = [.. text.EnumerateRunes().Select(rune => rune.Value)];
         MatchSpan span = MatchSpan.From(match.Offsets);
         List<ushort> points = [AsUInt16(ushort.MaxValue - AsUInt16(match.Score))];
-        points.AddRange(tiebreak.TakeWhile(criterion => criterion != FzfTiebreak.Index).Select(criterion => CriterionPoint(criterion, text, runes, span)));
+        points.AddRange(tiebreak.TakeWhile(criterion => criterion != FzfTiebreak.Index).Select(criterion => CriterionPoint(criterion, runes, span)));
         return points;
     }
 
@@ -56,13 +56,13 @@ public static class FzfRanking
         return last < 0 ? (ushort)0 : AsUInt16(last - Array.FindIndex(runes, rune => !IsSpace(rune)) + 1);
     }
 
-    private static ushort CriterionPoint(FzfTiebreak criterion, string text, int[] runes, MatchSpan span) => criterion switch
+    private static ushort CriterionPoint(FzfTiebreak criterion, int[] runes, MatchSpan span) => criterion switch
     {
         FzfTiebreak.Length => TrimLength(runes),
         _ when !span.IsValid => ushort.MaxValue,
         FzfTiebreak.Chunk => Chunk(runes, span),
-        FzfTiebreak.Pathname => Pathname(text, span),
-        FzfTiebreak.Begin => AsUInt16(span.MinBegin - WhitePrefixLength(runes, span.MinBegin)),
+        FzfTiebreak.Pathname => Pathname(runes, span),
+        FzfTiebreak.Begin => AsUInt16(span.MinEnd - WhitePrefixLength(runes, span.MinBegin)),
         _ => AsUInt16(ushort.MaxValue - (ushort.MaxValue * (long)(span.MaxEnd - WhitePrefixLength(runes, span.MinBegin)) / (TrimLength(runes) + 1))),
     };
 
@@ -84,11 +84,10 @@ public static class FzfRanking
         return AsUInt16(end - begin);
     }
 
-    // fzf compares the last path delimiter's byte index in the UTF-8 text with the match's rune index, as here.
-    private static ushort Pathname(string text, MatchSpan span)
+    // The runes from the last path delimiter to the match; a delimiter after the match's begin ranks last.
+    private static ushort Pathname(int[] runes, MatchSpan span)
     {
-        int last = text.LastIndexOfAny(['/', '\\']);
-        int lastDelimiter = last < 0 ? -1 : Encoding.UTF8.GetByteCount(text.AsSpan(0, last));
+        int lastDelimiter = Array.FindLastIndex(runes, rune => rune is '/' or '\\');
         return lastDelimiter <= span.MinBegin ? AsUInt16(span.MinBegin - lastDelimiter) : ushort.MaxValue;
     }
 
@@ -108,13 +107,13 @@ public static class FzfRanking
 
     private static ushort AsUInt16(long value) => (ushort)Math.Clamp(value, 0, ushort.MaxValue);
 
-    // The earliest begin and latest end over the offsets that are not empty.
-    private readonly record struct MatchSpan(bool IsValid, int MinBegin, int MaxEnd)
+    // The earliest begin, earliest end and latest end over the offsets that are not empty.
+    private readonly record struct MatchSpan(bool IsValid, int MinBegin, int MinEnd, int MaxEnd)
     {
         public static MatchSpan From(IReadOnlyList<FzfQueryOffset> offsets)
         {
             List<FzfQueryOffset> valid = [.. offsets.Where(offset => offset.Start < offset.End)];
-            return valid.Count == 0 ? default : new MatchSpan(true, valid.Min(offset => offset.Start), valid.Max(offset => offset.End));
+            return valid.Count == 0 ? default : new MatchSpan(true, valid.Min(offset => offset.Start), valid.Min(offset => offset.End), valid.Max(offset => offset.End));
         }
     }
 }

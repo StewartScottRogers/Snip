@@ -101,7 +101,8 @@ A task never stays in `Doing` when you finish. It ends in one of these:
   If the blocker is itself work, have `task-planner` file it first, then add its ID to
   this task's `depends-on`.
 - **Follow-up work found** (an option still unimplemented, an edge case set aside):
-  have `task-planner` file it as new tasks. Never widen the current task to absorb it.
+  sort it by "What becomes a task" in the task-board skill, and have `task-planner` file
+  only what that rule makes a task.
   Give it file-level `touches` in the shared projects of step 2a when this run showed
   where the change lands.
 

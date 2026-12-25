@@ -166,6 +166,6 @@ release page URL) and `resources`, one entry per file with `name`, `kind`, `plat
 Snippy.Snip.Mcp package), `dotnet-library` (Snippy.Snip.Api), `symbol-package` (a `.snupkg`),
 `debug-symbols` (the native symbols of one native AOT binary, see
 [Debugging and Native AOT](Documentation/Wiki/Debugging-and-Native-AOT.md)) or `checksums` (`SHA256SUMS`);
-`platform` is a runtime identifier from the table above or `any`. Once `snip --ai-help` is
-implemented, the release will also carry `ai-help.md` (kind `ai-help`). The generator,
+`platform` is a runtime identifier from the table above or `any`. The release also carries
+`ai-help.md` (kind `ai-help`), what `snip --ai-help all` prints. The generator,
 `.github/release/New-ResourcesJson.ps1`, documents the same fields.

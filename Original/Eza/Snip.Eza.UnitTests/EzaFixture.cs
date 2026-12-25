@@ -85,6 +85,9 @@ internal sealed class EzaFixture : IDisposable
     /// <summary>Gets or sets the terminal's width.</summary>
     public ulong? TerminalWidth { get; set; }
 
+    /// <summary>Gets or sets what reads the arguments again by their bytes; by default they stay as they are.</summary>
+    public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; set; } = arguments => arguments;
+
     /// <summary>Gets a path inside the fixture.</summary>
     /// <param name="parts">The names below the root.</param>
     /// <returns>The path.</returns>
@@ -145,7 +148,10 @@ internal sealed class EzaFixture : IDisposable
         new FakeMountPointReader(this),
         () => RunningUser,
         metadataOf => new FailingDirectorySource(this, EzaHost.Process.Directories(metadataOf)),
-        Windows);
+        Windows)
+    {
+        KeepArgumentBytes = arguments => KeepArgumentBytes(arguments),
+    };
 
     private sealed class FailingDirectorySource(EzaFixture fixture, IEzaDirectorySource disk) : IEzaDirectorySource
     {

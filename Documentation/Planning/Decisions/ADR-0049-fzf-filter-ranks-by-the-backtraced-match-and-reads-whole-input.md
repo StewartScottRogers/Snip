@@ -26,7 +26,7 @@ fields.
   `--tac`) under `--no-sort`, for an empty query and for a query of only inverse terms (fzf's
   `sortable`). The pathname tiebreak takes the last `/` or `\` as fzf does; the backslash case is pinned
   only on Windows, where it was measured.
-- **Input** is read whole before matching. A carriage return is dropped only before a newline, an empty
+- **Input** is read whole before matching (not under `--no-sort`: see the amendment). A carriage return is dropped only before a newline, an empty
   line is a candidate, and under `--read0` newlines stay inside candidates. Header lines are dropped
   first, then `--tail` keeps the last candidates. Matched and ranked text is decoded as UTF-8; a match
   is printed as the bytes read unless `--ansi` or `--accept-nth` changes it.
@@ -46,3 +46,7 @@ fields.
 
 The wiring task (BL-079) maps fzf's options onto `FzfFilterSettings` and parses the query with
 `WithPositions`. Invalid UTF-8 is matched as replacement characters but printed as read.
+
+## Amendment, 2026-12-24: without sorting, matches are printed as they are read (BL-754)
+
+ADR-0425: with `--no-sort` and neither `--tac` nor `--sync` the input is no longer read whole first.

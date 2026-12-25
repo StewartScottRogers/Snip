@@ -17,8 +17,8 @@ public sealed class DiskArgumentFileSystem : IArgumentFileSystem
     /// <inheritdoc/>
     public IReadOnlyList<string> ListNames(string directory)
     {
-        // No path holds a null character; .NET throws for one instead of reporting an error to pass over.
-        if (directory.Contains('\0'))
+        // On Windows no directory is named by spaces alone, and nowhere by a null character; .NET throws for both instead of reporting an error to pass over.
+        if (directory.Contains('\0') || directory.Trim(' ').Length == 0)
         {
             return [];
         }

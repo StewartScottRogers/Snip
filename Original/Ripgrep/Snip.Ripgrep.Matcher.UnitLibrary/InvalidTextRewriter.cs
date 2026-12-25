@@ -45,17 +45,6 @@ internal static class InvalidTextRewriter
             return atom.IsDotAll ? $"[^{Invalid}]" : $"[^\\n{Invalid}]";
         }
 
-        return Class.IsMatch(atom.Text) && atom.MatchesOneOf(SearchedText.InvalidBytes.ToString()) ? LeaveOut(atom.Text) : atom.Text;
-    }
-
-    private static string LeaveOut(string text)
-    {
-        if (text[0] != '[')
-        {
-            return $"[{text}-[{Invalid}]]";
-        }
-
-        // A class can only leave out one other class.
-        return text.EndsWith("]]", StringComparison.Ordinal) ? $"(?:(?!{Invalid}){text})" : $"{text[..^1]}-[{Invalid}]]";
+        return Class.IsMatch(atom.Text) && atom.MatchesOneOf(SearchedText.InvalidBytes.ToString()) ? ClassSubtraction.LeaveOut(atom.Text, Invalid) : atom.Text;
     }
 }

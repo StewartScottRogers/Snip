@@ -68,4 +68,15 @@ public sealed class FieldTextStyleTests
         Assert.AreEqual("<n>\u0001\u001b[0m", FieldTextStyle.AwayFromTheTerminal.Name("\u0001"));
         Assert.AreEqual("<v>\u0001\u001b[0m", FieldTextStyle.AwayFromTheTerminal.Value("\u0001"));
     }
+
+    /// <summary>A terminal that is not in UTF-8 obeys the bytes 80 to 9F (ADR-0415). The second half of a surrogate pair can look like one.</summary>
+    [TestMethod]
+    public void WithoutControls_ByteThatIsNotUtf8_IsTextWhenATerminalMayObeyIt()
+    {
+        FieldTextStyle style = new() { ControlCharactersAsText = true };
+
+        Assert.AreEqual("\\x9b2J\\x80\\x9f\udca0\udcff\U0001F480^[", style.WithoutControls("\udc9b2J\udc80\udc9f\udca0\udcff\U0001F480\u001b"));
+        Assert.AreEqual("\\x9b", style.Name("\udc9b"));
+        Assert.AreEqual("\udc9b", FieldTextStyle.Unchanged.Value("\udc9b"));
+    }
 }

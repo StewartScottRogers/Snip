@@ -16,9 +16,9 @@ internal static class GoQuotedText
     public static string Quote(string value, bool asciiOnly)
     {
         StringBuilder quoted = new("\"");
-        foreach (Rune rune in value.EnumerateRunes())
+        foreach (string character in MillerTextEncoding.Characters(value))
         {
-            quoted.Append(Escape(rune, asciiOnly));
+            quoted.Append(MillerTextEncoding.IsLoneByte(character[0]) ? $"\\x{(byte)character[0]:x2}" : Escape(Rune.GetRuneAt(character, 0), asciiOnly));
         }
 
         return quoted.Append('"').ToString();

@@ -58,6 +58,10 @@ internal sealed class DslState
     /// </summary>
     public IRecordSink? RecordSink { get; set; }
 
+    /// <summary>Stops the program when the run is cancelled, which <see cref="RecordSink"/> knows.</summary>
+    /// <exception cref="OperationCanceledException">The run is cancelled.</exception>
+    public void ThrowIfCancelled() => this.RecordSink!.Cancellation.ThrowIfCancellationRequested();
+
     /// <summary>Sends a record an <c>emit</c> statement made into the record stream.</summary>
     /// <param name="record">The record.</param>
     public void EmitRecord(MillerMap record) => this.RecordSink!.Emit(record);

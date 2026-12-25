@@ -15,7 +15,7 @@ namespace Snip.Miller;
 [TestClass]
 public sealed class MillerInPlaceRunTests
 {
-    private const string NotUtf8 = "holds bytes that are not UTF-8, which -I cannot keep yet\n";
+    private const string NotUtf8 = "holds bytes that are not UTF-8, which JSON input cannot keep\n";
 
     private string directory = string.Empty;
 
@@ -174,17 +174,45 @@ public sealed class MillerInPlaceRunTests
         Assert.IsEmpty(system.Files.OpenReplacements);
     }
 
+    /// <summary>mlr looks whether the file is there before it looks at its name. The files before it are rewritten, those after it are not.</summary>
     [TestMethod]
-    [DataRow(new byte[] { (byte)'a', 10, 0xE9, 10 }, DisplayName = "in the text")]
-    [DataRow(new byte[] { (byte)'a', 10, 0xE9 }, DisplayName = "at the end")]
-    public void Run_Latin1Text_KeepsItsBytesAndFails(byte[] bytes)
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("http://127.0.0.1/snip-nosuch.csv")]
+    [DataRow("https://snip-nosuch.csv")]
+    [DataRow("file://snip-nosuch.csv")]
+    public void Run_MissingFileNamedLikeAUrlOutsideWindows_IsMissing(string name) =>
+        this.AssertStopsAt(name, $"stat {name}: no such file or directory");
+
+    /// <summary>On Windows no file can have such a name, which is not the same as a missing file.</summary>
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("http://127.0.0.1/snip-nosuch.csv")]
+    [DataRow("https://snip-nosuch.csv")]
+    [DataRow("file://snip-nosuch.csv")]
+    public void Run_NameLikeAUrlOnWindows_IsRefusedAsAUrl(string name) =>
+        this.AssertStopsAt(name, "http://, https://, and file:// URLs are not updateable in place");
+
+    [TestMethod]
+    public void Run_FileNamedLikeAUrlThatIsNotFound_GivesThatMessageAndNotTheUrlOne()
     {
-        string x = Path.Combine(this.directory, "x.csv");
+        (int, string, string) result = FakeMillerSystem.Run("-I", "--csv", "nothing", "file://x.csv");
+
+        Assert.AreEqual((1, string.Empty, "mlr: GetFileAttributesEx file://x.csv: The system cannot find the file specified.\n"), result);
+    }
+
+    /// <summary>mlr's JSON reader gives U+FFFD for such a byte, so mlr loses it from the file: snip does not (ADR-0420).</summary>
+    [TestMethod]
+    [DataRow("{\"a\":\"\u00e9\"}\n", DisplayName = "in the text")]
+    [DataRow("{\"a\":1}\n\u00e9", DisplayName = "at the end")]
+    public void Run_JsonWithBytesThatAreNotUtf8_KeepsItsBytesAndFails(string bytesAsLatin1)
+    {
+        byte[] bytes = Encoding.Latin1.GetBytes(bytesAsLatin1);
+        string x = Path.Combine(this.directory, "x.json");
         File.WriteAllBytes(x, bytes);
 
         foreach (string verb in new[] { "cat", "nothing" })
         {
-            Assert.AreEqual((1, string.Empty, $"mlr: {x} {NotUtf8}"), this.Run("-I", "--csv", verb, x));
+            Assert.AreEqual((1, string.Empty, $"mlr: {x} {NotUtf8}"), this.Run("-I", "--json", verb, x));
         }
 
         CollectionAssert.AreEqual(bytes, File.ReadAllBytes(x));
@@ -192,15 +220,49 @@ public sealed class MillerInPlaceRunTests
     }
 
     [TestMethod]
-    public void Run_LeftFileInLatin1_KeepsTheFileAndFails()
+    [DataRow("--csv", "a\u00e9,b\n\u00ff,\u00e2\u0082\n")]
+    [DataRow("--csvlite", "a\u00e9,b\n\u00ff,\u00e2\u0082\n")]
+    [DataRow("--tsv", "a\u00e9\tb\n\u00ff\t\u00e2\u0082\n")]
+    [DataRow("--dkvp", "a\u00e9=\u00ff,b=\u00e2\u0082\n")]
+    [DataRow("--nidx", "\u00e9 \u00ff \u00e2\u0082\n")]
+    [DataRow("--xtab", "a\u00e9 \u00ff\nb  \u00e2\u0082\n")]
+    [DataRow("--pprint", "a\u00e9 b\n\u00ff  \u00e2\u0082\n")]
+    [DataRow("--markdown", "| a\u00e9 | b |\n| --- | --- |\n| \u00ff | \u00e2\u0082 |\n")]
+    public void Run_BytesThatAreNotUtf8_ComeBackInEveryFormatThatKeepsThem(string format, string bytesAsLatin1)
     {
-        FakeMillerSystem system = new();
-        system.Files.InputStreams["left.csv"] = new MemoryStream([(byte)'a', (byte)',', (byte)'b', 10, (byte)'1', (byte)',', 0xE9, 10]);
+        byte[] bytes = Encoding.Latin1.GetBytes(bytesAsLatin1);
+        string x = Path.Combine(this.directory, "x");
+        File.WriteAllBytes(x, bytes);
 
-        (int, string, string) result = FakeMillerSystem.RunWith(system, string.Empty, "-I", "--csv", "join", "-j", "a", "-f", "left.csv", "in.csv");
+        Assert.AreEqual((0, string.Empty, string.Empty), this.Run("-I", format, "cat", x));
 
-        Assert.AreEqual((1, string.Empty, $"mlr: left.csv {NotUtf8}"), result);
-        Assert.AreEqual(FakeMillerSystem.InCsv, system.Files.Files["in.csv"]);
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(x));
+        this.AssertOnlyFiles(x);
+    }
+
+    [TestMethod]
+    [DataRow("--ofs", ";", "a;b\n1;2\n", DisplayName = "separator")]
+    [DataRow("--ofs", @"\xff", "a\u00ffb\n1\u00ff2\n", DisplayName = "separator that is a byte")]
+    public void Run_SeparatorThatIsAByte_SplitsAndJoins(string option, string separator, string expected)
+    {
+        string x = Path.Combine(this.directory, "x.csv");
+        File.WriteAllBytes(x, Encoding.Latin1.GetBytes("a\u00e9b\n1\u00e92\n"));
+
+        Assert.AreEqual((0, string.Empty, string.Empty), this.Run("-I", "--csvlite", "--ifs", @"\xe9", option, separator, "cat", x));
+
+        CollectionAssert.AreEqual(Encoding.Latin1.GetBytes(expected), File.ReadAllBytes(x));
+    }
+
+    [TestMethod]
+    public void Run_LeftFileInLatin1_GivesItsBytesToTheFile()
+    {
+        string left = Path.Combine(this.directory, "left.csv");
+        File.WriteAllBytes(left, Encoding.Latin1.GetBytes("a,b\n1,\u00e9\n"));
+        string x = this.Write("x.csv", "a\n1\n");
+
+        Assert.AreEqual((0, string.Empty, string.Empty), this.Run("-I", "--csv", "join", "-j", "a", "-f", left, x));
+
+        Assert.AreEqual("a,b\n1,\u00e9\n", Encoding.Latin1.GetString(File.ReadAllBytes(x)));
     }
 
     /// <summary>A character may lie across two reads of the file.</summary>
@@ -327,13 +389,29 @@ public sealed class MillerInPlaceRunTests
         this.AssertOnlyFiles(x);
     }
 
+    /// <summary>Runs on the real disk in this platform's own words, with a file before and one after the name.</summary>
+    private void AssertStopsAt(string name, string message)
+    {
+        string x = this.Write("x.csv", "a\n1\n");
+        string y = this.Write("y.csv", "a\n1\n");
+        MillerDiskFiles files = new(OperatingSystem.IsWindows());
+
+        (int, string, string) result = RunOn(files, new FakeMillerSystem(), "-I", "--csv", "put", "$a = 2", x, name, y);
+
+        Assert.AreEqual((1, string.Empty, $"mlr: {message}\n"), result);
+        Assert.AreEqual(("a\n2\n", "a\n1\n"), (File.ReadAllText(x), File.ReadAllText(y)));
+        this.AssertOnlyFiles(x, y);
+    }
+
     private (int ExitCode, string Output, string Error) Run(params string[] arguments) => this.RunIn(new FakeMillerSystem(), arguments);
 
-    private (int ExitCode, string Output, string Error) RunIn(FakeMillerSystem system, params string[] arguments)
+    private (int ExitCode, string Output, string Error) RunIn(FakeMillerSystem system, params string[] arguments) => RunOn(new MillerDiskFiles(true), system, arguments);
+
+    private static (int ExitCode, string Output, string Error) RunOn(MillerDiskFiles files, FakeMillerSystem system, params string[] arguments)
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        MillerCommand command = new(system.System with { Files = new MillerDiskFiles(true) }, system.PortedVerbs);
+        MillerCommand command = new(system.System with { Files = files }, system.PortedVerbs);
         int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }

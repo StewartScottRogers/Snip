@@ -1,3 +1,4 @@
+using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Records;
 using Snip.Miller.Verbs.Contracts;
 
@@ -32,6 +33,17 @@ public sealed class BootstrapVerbTests
         transformer.EndOfStream(context with { RecordNumber = 9 }, sink);
 
         Assert.AreSequenceEqual(new[] { (1L, context), (1L, context) }, sink.Seen);
+    }
+
+    [TestMethod]
+    [Timeout(120_000)]
+    public void Run_Cancelled_DrawsNothing()
+    {
+        VerbTestRun run = new(BootstrapVerb.Entry) { Cancellation = new CancellationToken(true) };
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => run.Run(FiveRecords, "-n", "2000000000"));
+
+        Assert.AreEqual(new MillerRandomSource(1).NextFloat64(), run.RandomSource.NextFloat64());
     }
 
     [TestMethod]

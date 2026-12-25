@@ -3,18 +3,19 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
+using Snip.ProgramStart;
 using Snip.SideEffects;
 
 namespace Snip.Gdu.Tui.Processes;
 
 /// <summary>Starts real processes, each only once <see cref="SideEffectGate"/> allows it.</summary>
-[ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test may not; finding the program is ProgramSearch, which is tested.")]
+[ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test may not; finding the program is GoProgramSearch in Snip.ProgramStart, which is tested.")]
 internal sealed class SystemChildProcesses : IChildProcesses
 {
-    private readonly ProgramSearch search = new(OperatingSystem.IsWindows(), Environment.GetEnvironmentVariable, IsProgram);
+    private readonly GoProgramSearch search = new(ProgramFileSystem.OfThisProcess);
 
     /// <inheritdoc/>
-    public string? Find(string name) => search.Find(name);
+    public string? Find(string name) => search.Find(name).Path;
 
     /// <inheritdoc/>
     public ChildProcessResult RunOnTerminal(ChildProcessRequest request)
@@ -108,7 +109,7 @@ internal sealed class SystemChildProcesses : IChildProcesses
             return refusal;
         }
 
-        process.StartInfo.FileName = path;
+        process.StartInfo.FileName = ProgramStartName.For(request.Program, path, ProgramFileSystem.OfThisProcess);
         try
         {
             process.Start();
@@ -129,9 +130,9 @@ internal sealed class SystemChildProcesses : IChildProcesses
             return refusal;
         }
 
-        string? found = search.Find(request.Program);
-        path = found ?? string.Empty;
-        return found is null ? search.NotFoundText(request.Program) : null;
+        GoProgramLookup lookup = search.Find(request.Program);
+        path = lookup.Path ?? string.Empty;
+        return lookup.Failure;
     }
 
     private static string FailureText(string path, int error) => $"fork/exec {path}: {GoSystemError.Text(error)}";
@@ -150,11 +151,5 @@ internal sealed class SystemChildProcesses : IChildProcesses
         {
             // It ended without reading all of it.
         }
-    }
-
-    private static bool IsProgram(string path)
-    {
-        const UnixFileMode Execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
-        return File.Exists(path) && (OperatingSystem.IsWindows() || (File.GetUnixFileMode(path) & Execute) != 0);
     }
 }

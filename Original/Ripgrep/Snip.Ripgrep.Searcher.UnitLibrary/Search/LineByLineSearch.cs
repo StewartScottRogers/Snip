@@ -14,14 +14,13 @@ internal sealed class LineByLineSearch
     /// <summary>Prepares a search.</summary>
     /// <param name="matcher">Selects lines.</param>
     /// <param name="options">The search options.</param>
-    /// <param name="terminator">The byte that ends a line.</param>
     /// <param name="searched">The bytes to search.</param>
     /// <param name="mappedLength">How many bytes there are, when ripgrep maps the file and so has all of it in one buffer; otherwise null.</param>
-    internal LineByLineSearch(RipgrepMatcher matcher, SearcherOptions options, byte terminator, Stream searched, long? mappedLength)
+    internal LineByLineSearch(RipgrepMatcher matcher, SearcherOptions options, Stream searched, long? mappedLength)
     {
         this.mappedLength = mappedLength;
-        reader = new LineReader(searched, terminator, options);
-        selection = new LineSelection(matcher, options, terminator, new InvertedSearchPosition(matcher, reader, terminator, mappedLength));
+        reader = new LineReader(searched, LineText.LastByteOf(options.LineTerminator), options);
+        selection = new LineSelection(matcher, options, new InvertedSearchPosition(matcher, reader, options.LineTerminator, mappedLength));
     }
 
     /// <summary>Searches to the end, or until nothing more can be reported.</summary>

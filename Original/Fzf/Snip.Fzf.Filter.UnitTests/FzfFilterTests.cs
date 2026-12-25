@@ -483,4 +483,67 @@ public sealed class FzfFilterTests
 
         Assert.AreEqual("1a\n", output);
     }
+
+    [TestMethod]
+    [DataRow("x", null)]
+    [DataRow("", null)]
+    [DataRow("!x", null)]
+    [DataRow("x", 1)]
+    [DataRow("zzz", null)]
+    public async Task RunAsync_WithoutSortingInPiecesOfAnySize_PrintsWhatItPrintsForTheWholeInput(string query, int? tail)
+    {
+        const string Input = "x1 a\ny\n\nx2 日本 b\nx3 c\nz\nx4 d";
+        FzfFilterSettings settings = new() { Sort = false, HeaderLines = 2, Tail = tail, AcceptNthTemplate = FzfFieldTemplate.Parse("{n}:{1}") };
+        (int, string) whole = await FzfFilterRun.RunAsync(Input, query, settings);
+
+        for (int size = 1; size < 12; size++)
+        {
+            Assert.AreEqual(whole, await FzfFilterRun.RunAsync(Input, query, settings, pieceSize: size), $"pieces of {size} bytes");
+        }
+    }
+
+    [TestMethod]
+    public async Task RunAsync_WithoutSortingInPieces_SkipsHeaderLinesAndCountsThemInTheIndex()
+    {
+        // printf "x1 a\ny\nx2 b\nx3 c" | fzf -f x --no-sort --header-lines=2 --accept-nth="{n}:{1}"
+        FzfFilterSettings settings = new() { Sort = false, HeaderLines = 2, AcceptNthTemplate = FzfFieldTemplate.Parse("{n}:{1}") };
+
+        (int exitCode, string output) = await FzfFilterRun.RunAsync("x1 a\ny\nx2 b\nx3 c", "x", settings, pieceSize: 3);
+
+        Assert.AreEqual("2:x2\n3:x3\n", output);
+        Assert.AreEqual(0, exitCode);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_WithoutSortingInPieces_CarriesAColourLeftOpenIntoTheNextPiece()
+    {
+        FzfFilterSettings settings = new() { Sort = false, Ansi = true, WithNth = [new FzfFieldRange(1, 1)] };
+
+        (int _, string output) = await FzfFilterRun.RunAsync("\u001b[41mx y\n1a b\n2a b\n3a b\n4a b\n5a b\n", "'a\\ ", settings, pieceSize: 4);
+
+        Assert.AreEqual("2a b\n4a b\n", output);
+    }
+
+    [TestMethod]
+    [DataRow(true, "x\n")]
+    [DataRow(false, "x\r\n")]
+    public void Take_ACarriageReturnInThePieceBeforeItsNewline_IsDroppedOnWindows(bool onWindows, string expected)
+    {
+        FzfFilterSettings settings = new() { Sort = false };
+        FzfStreamingFilter filter = new(FzfQuery.Parse("x", new FzfQuerySettings()), settings, onWindows);
+
+        Assert.IsEmpty(filter.Take("x\r"u8, CancellationToken.None));
+        FzfFilterItem match = filter.Take("\ny"u8, CancellationToken.None).Single();
+
+        Assert.AreEqual(expected, match.MatchText + "\n");
+        Assert.IsEmpty(filter.TakeLast(CancellationToken.None));
+    }
+
+    [TestMethod]
+    public void Take_Cancelled_StopsMatching()
+    {
+        FzfStreamingFilter filter = new(FzfQuery.Parse("x", new FzfQuerySettings()), new FzfFilterSettings { Sort = false }, onWindows: false);
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => filter.Take("x\n"u8, new CancellationToken(canceled: true)));
+    }
 }

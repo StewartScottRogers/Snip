@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Eza.Metadata.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\UnixPaths\Snip.UnixPaths.UnitLibrary\Snip.UnixPaths.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

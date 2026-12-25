@@ -36,7 +36,7 @@ bat with its output piped (ADR-0044) and at a terminal, where it pages, colours 
 - `BatRun.PrintInputs` is main.rs's `run_controller`: it writes the `TerminalTitle` (`--set-terminal-title`) to standard output, not to the pager, whenever paging is not never.
 - `BatAssets` holds a run's syntaxes, linked and not, its themes and bat's builtin mapping rules: `BuiltIn`, or `Load` with the user's own from the cache (ADR-0355). `BatRun` loads it once the settings are known; `BatHelp` and `BatThemeListing` print those options' text, coloured through a `BatController` of their own.
   `BatLanguageTable` lays out `--list-languages` once decorations or colour are on; `BatRun` prints it as an input.
-- `Pager/` (ADR-0198): `PagedOutput` sends the inputs, the listings and the help to the pager. `BatPager`, `PagerProgramSearch` and `PagerCommandLine` build the command line without starting anything; only `SystemPagerProcesses` starts a process, and `BatPagerDifferentialTests` runs it.
+- `Pager/` (ADR-0198): `PagedOutput` sends the inputs, the listings and the help to the pager. `BatPager`, `PagerProgramSearch` and `PagerCommandLine` build the command line without starting anything; `PagerProcessStart` makes the start of a found program (ADR-0380), only `SystemPagerProcesses` starts it, and `BatPagerDifferentialTests` runs it.
 - `ColourSchemes/` (ADR-0217): `BatThemeChoice` chooses the run's theme; under `--theme=auto`
   `TerminalColourSchemeDetector` asks the terminal, at most once and only when the theme shows. It must never lose what the
   user types: read input only where it can be put back, or once the terminal answers.

@@ -1,4 +1,4 @@
-using System.Text;
+using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Yaml.Input;
 
@@ -13,7 +13,7 @@ internal sealed class YamlKeyOrder : IComparer<YamlScalarValue>
     /// <param name="second">The other text.</param>
     /// <returns>Below 0, 0 or above 0 as <paramref name="first"/> comes before, is, or comes after <paramref name="second"/>.</returns>
     public static int CompareTexts(string first, string second) =>
-        Encoding.UTF8.GetBytes(first).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(second));
+        MillerTextEncoding.CompareBytes(first, second);
 
     /// <inheritdoc/>
     public int Compare(YamlScalarValue? x, YamlScalarValue? y)

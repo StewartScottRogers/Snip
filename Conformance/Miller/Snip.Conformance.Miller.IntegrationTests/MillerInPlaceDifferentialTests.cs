@@ -9,7 +9,7 @@ namespace Snip.Conformance.Miller;
 /// </summary>
 /// <remarks>
 /// <c>KnownDifferences.txt</c> lists what is not compared: the temporary file mlr leaves after a failure on Windows, compressed files,
-/// a folder, and text that is not UTF-8.
+/// a folder, and JSON that is not UTF-8. Other text that is not UTF-8 is in <see cref="MillerRawBytesDifferentialTests"/>.
 /// </remarks>
 [TestClass]
 [TestCategory("Integration")]
@@ -75,6 +75,26 @@ public sealed partial class MillerInPlaceDifferentialTests
     [DataRow("--csv", "join", "-j", "a", "-f", "nosuch.csv", "x.csv")]
     [DataRow("--csv", "-x", "put", "$b=9;$a==7{$c=abs(\"x\")}", "x.csv", "y.csv")]
     public async Task Run_InPlaceThatFails_MatchesMlr(params string[] arguments) => await this.AssertMatchesAsync(1, arguments);
+
+    /// <summary>Outside Windows a file can have a name that looks like a URL (<c>file:/q.csv</c> for <c>file://q.csv</c>), and is refused; <c>http:</c> is a file here, not a folder.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("file://q.csv")]
+    [DataRow("file://nosuch.csv")]
+    [DataRow("file://")]
+    [DataRow("http://q.csv")]
+    [DataRow("https://q.csv")]
+    public async Task Run_InPlaceOnANameLikeAUrlOutsideWindows_MatchesMlr(string name)
+    {
+        FixtureTreeBuilder files = new FixtureTreeBuilder()
+            .AddFile("x.csv", "a\n1\n")
+            .AddFile("y.csv", "a\n2\n")
+            .AddFile("file:/q.csv", "a\n3\n")
+            .AddFile("http:", "a\n4\n");
+
+        Assert.AreEqual(1, (await MillerComparer.AssertMatchesWithWrittenFilesAsync(
+            TestContext, files, new TidyingRunner(null), "-I", "--csv", "put", "$a=9", "x.csv", name, "y.csv")).ExitCode);
+    }
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]

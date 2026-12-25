@@ -14,11 +14,13 @@ internal sealed class SqlRowAssignments
 {
     private readonly SqlTable table;
     private readonly SqlAssignmentPlan[] plans;
+    private readonly HashSet<int> columnsSet;
 
     private SqlRowAssignments(SqlTable table, SqlAssignmentPlan[] plans)
     {
         this.table = table;
         this.plans = plans;
+        columnsSet = [.. plans.SelectMany(plan => plan.Targets)];
     }
 
     /// <summary>
@@ -76,6 +78,6 @@ internal sealed class SqlRowAssignments
             }
         }
 
-        return new SqlRowChange(rowId, newRowId, row);
+        return new SqlRowChange(rowId, newRowId, row, columnsSet);
     }
 }

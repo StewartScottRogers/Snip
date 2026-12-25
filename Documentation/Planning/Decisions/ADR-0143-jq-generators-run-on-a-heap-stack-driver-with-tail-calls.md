@@ -1,6 +1,6 @@
 # ADR-0143: jq's generators run on a heap-stack driver, with tail calls
 
-- Status: Accepted
+- Status: Accepted; amended by ADR-0412 (sources no longer run nested on the thread's stack)
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-300)
 
@@ -54,6 +54,8 @@ seconds, linear in the steps; the same generators inside `path(...)` at 100,000 
 paths. The heap stack stays constant for these: every recursive step is a tail.
 
 ## Still bounded by the thread's stack
+
+Nothing below holds since ADR-0412, which put these on the heap too; it is kept as the state this decision left.
 
 Recursion that is not in tail position, where a node consumes the recursive call's outputs itself:
 an operand of an operator or a C builtin's argument (`def f: if . == 0 then 0 else (. - 1 | f) + 1

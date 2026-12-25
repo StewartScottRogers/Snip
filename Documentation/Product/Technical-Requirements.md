@@ -80,7 +80,7 @@ Each upstream library is its own project and package, so it can be referenced wi
 ### Suggested command contracts
 
 - Consistent command names and `--help` behavior.
-- Consistent `--output text|json` where applicable.
+- Structured output through each upstream's own options, such as `snip search --json`; no option of Snip's own for it ([ADR-0386](../Planning/Decisions/ADR-0386-snip-ai-help-promises-only-what-a-command-takes-and-a-test-runs-every-promise.md)).
 - Stable, documented exit codes.
 - Clear separation of stdout results and stderr diagnostics.
 - Explicit dry-run/confirmation for destructive operations.
@@ -89,22 +89,20 @@ Each upstream library is its own project and package, so it can be referenced wi
 - A machine-readable capability manifest for agent discovery.
 - No mandatory interactive terminal for core operations.
 
-### Illustrative commands (not yet implemented)
+### Illustrative commands
 
 ```powershell
-snip find --ext json --output json
-snip search "connectionString" --output json
-snip duplicates --path . --output json
-snip disk --path . --output json
+snip find -e json
+snip search --json "connectionString"
+snip duplicates -r .
+snip disk -o- .
 ```
 
-A possible later extension:
+A possible later extension, which does not exist:
 
 ```powershell
 snip run workflow.json
 ```
-
-These examples are **proposed syntax**, not claims about an existing executable.
 
 ### Proposed NuGet packages
 

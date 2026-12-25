@@ -22,8 +22,8 @@ internal sealed partial class JqInterpreter
         [("path", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluatePath(call.Arguments[0], input, scope),
         [("getpath", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluateGetPath(call.Arguments[0], input, scope),
         [("range", 2)] = (interpreter, call, input, scope) => interpreter.EvaluateRange(call, input, scope),
-        [("debug", 1)] = (interpreter, call, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.DebugEach(call.Arguments[0], input, scope)),
-        [("last", 1)] = (interpreter, call, input, scope) => new JqEnumeratedOutputs<JqValue>(() => LastOf(interpreter.Evaluate(call.Arguments[0], input, scope))),
+        [("debug", 1)] = (interpreter, call, input, scope) => interpreter.DebugEach(call.Arguments[0], input, scope),
+        [("last", 1)] = (interpreter, call, input, scope) => LastOf(interpreter.Generate(call.Arguments[0], input, scope)),
     };
 
     /// <summary>
@@ -111,31 +111,24 @@ internal sealed partial class JqInterpreter
     }
 
     // builtin.jq's `def debug(msgs): (msgs | debug | empty), .;`: every message to debug/0 first, then the input once.
-    private IEnumerable<JqValue> DebugEach(JqNode messages, JqValue input, JqScope scope)
+    private JqDrainedOutputs<JqValue, JqValue> DebugEach(JqNode messages, JqValue input, JqScope scope)
     {
         IJqBuiltin debug = catalogue.TryFind("debug", 0, out IJqBuiltin? found) ? found : throw new JqError("debug/0 is not defined");
-        foreach (JqValue message in Evaluate(messages, input, scope))
-        {
-            debug.Invoke(message, []);
-        }
-
-        yield return input;
+        return new JqDrainedOutputs<JqValue, JqValue>(
+            Generate(messages, input, scope),
+            message => debug.Invoke(message, []),
+            () => new JqSingleOutput<JqValue>(input));
     }
 
     // builtin.c's bytecoded last/1: the generator's last output, or none when it has none. Its result is a stored
     // value, so path mode finds it an invalid path, as jq-1.8.2 does.
-    private static IEnumerable<JqValue> LastOf(IEnumerable<JqValue> outputs)
+    private static JqDrainedOutputs<JqValue, JqValue> LastOf(JqGenerator<JqValue> outputs)
     {
         JqValue? last = null;
-        foreach (JqValue output in outputs)
-        {
-            last = output;
-        }
-
-        if (last is not null)
-        {
-            yield return last;
-        }
+        return new JqDrainedOutputs<JqValue, JqValue>(
+            outputs,
+            output => last = output,
+            () => last is null ? JqNoOutputs<JqValue>.Instance : new JqSingleOutput<JqValue>(last));
     }
 
     private JqValue ReadInput()

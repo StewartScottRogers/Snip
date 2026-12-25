@@ -11,8 +11,9 @@ internal sealed class ConfidenceIntervalEstimator(BootstrapCiSettings settings, 
     /// <summary>Estimates one statistic. It draws once for each value of each resample.</summary>
     /// <param name="statisticName">A name <c>stats1 -a</c> knows.</param>
     /// <param name="values">The values, at least one.</param>
+    /// <param name="cancellation">Stops the drawing, which looks at it at every draw, and the sorting.</param>
     /// <returns>The statistic over the values themselves, and the interval's low and high ends.</returns>
-    public (MillerValue Estimate, MillerValue Low, MillerValue High) Estimate(string statisticName, IReadOnlyList<MillerValue> values)
+    public (MillerValue Estimate, MillerValue Low, MillerValue High) Estimate(string statisticName, IReadOnlyList<MillerValue> values, CancellationToken cancellation)
     {
         // The resampled statistics are held in arrays, so more than fit in one can only end this way, and saying so
         // first saves the hours and the memory it takes to get there (ADR-0288).
@@ -23,8 +24,8 @@ internal sealed class ConfidenceIntervalEstimator(BootstrapCiSettings settings, 
 
         try
         {
-            MillerValue estimate = this.Compute(statisticName, values);
-            (MillerValue low, MillerValue high) = this.IntervalOf(statisticName, values);
+            MillerValue estimate = this.Compute(statisticName, values, cancellation);
+            (MillerValue low, MillerValue high) = this.IntervalOf(statisticName, values, cancellation);
             return (estimate, low, high);
         }
         catch (OutOfMemoryException)
@@ -35,17 +36,17 @@ internal sealed class ConfidenceIntervalEstimator(BootstrapCiSettings settings, 
 
     private static VerbStoppedException OutOfMemory() => new("fatal error: runtime: out of memory\n") { ExitCode = 2 };
 
-    private (MillerValue Low, MillerValue High) IntervalOf(string statisticName, IReadOnlyList<MillerValue> values)
+    private (MillerValue Low, MillerValue High) IntervalOf(string statisticName, IReadOnlyList<MillerValue> values, CancellationToken cancellation)
     {
         double alpha = (1.0 - settings.ConfidenceLevel) / 2.0;
-        Stats1Statistic low = this.MakePercentile(100.0 * alpha);
-        Stats1Statistic high = this.MakePercentile(100.0 * (1.0 - alpha));
+        Stats1Statistic low = this.MakePercentile(100.0 * alpha, cancellation);
+        Stats1Statistic high = this.MakePercentile(100.0 * (1.0 - alpha), cancellation);
 
         // Each resample writes the text of a mode anew; a deeply nested value's is long, so equal texts are held once.
         Dictionary<string, MillerValue> heldTexts = new(StringComparer.Ordinal);
         for (long resample = 0; resample < settings.ResampleCount; resample++)
         {
-            MillerValue statistic = this.Compute(statisticName, this.Resample(values));
+            MillerValue statistic = this.Compute(statisticName, this.Resample(values, cancellation), cancellation);
             if (statistic.Kind == MillerValueKind.String && !heldTexts.TryAdd(statistic.OutputText, statistic))
             {
                 statistic = heldTexts[statistic.OutputText];
@@ -65,17 +66,18 @@ internal sealed class ConfidenceIntervalEstimator(BootstrapCiSettings settings, 
     }
 
     /// <summary>Draws as many of the values as there are, with replacement, one draw each.</summary>
-    private IEnumerable<MillerValue> Resample(IReadOnlyList<MillerValue> values)
+    private IEnumerable<MillerValue> Resample(IReadOnlyList<MillerValue> values, CancellationToken cancellation)
     {
         for (int drawn = 0; drawn < values.Count; drawn++)
         {
+            cancellation.ThrowIfCancellationRequested();
             yield return values[(int)(draws.NextInt63() % values.Count)];
         }
     }
 
-    private MillerValue Compute(string statisticName, IEnumerable<MillerValue> values)
+    private MillerValue Compute(string statisticName, IEnumerable<MillerValue> values, CancellationToken cancellation)
     {
-        Stats1Statistic statistic = this.Make(statisticName);
+        Stats1Statistic statistic = this.Make(statisticName, cancellation);
         foreach (MillerValue value in values)
         {
             statistic.Ingest(value);
@@ -85,11 +87,11 @@ internal sealed class ConfidenceIntervalEstimator(BootstrapCiSettings settings, 
     }
 
     /// <summary>Makes a percentile by its name, whose digits (.NET's shortest that read back the same) lose nothing.</summary>
-    private Stats1Statistic MakePercentile(double percentile) => this.Make("p" + percentile.ToString("R", CultureInfo.InvariantCulture));
+    private Stats1Statistic MakePercentile(double percentile, CancellationToken cancellation) => this.Make("p" + percentile.ToString("R", CultureInfo.InvariantCulture), cancellation);
 
-    private Stats1Statistic Make(string name)
+    private Stats1Statistic Make(string name, CancellationToken cancellation)
     {
-        _ = Stats1Statistic.TryMake(name, settings.Interpolate, out Stats1Statistic? statistic);
+        _ = Stats1Statistic.TryMake(name, settings.Interpolate, out Stats1Statistic? statistic, cancellation);
         return statistic!;
     }
 }

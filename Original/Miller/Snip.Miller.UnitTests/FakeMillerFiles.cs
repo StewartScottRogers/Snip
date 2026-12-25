@@ -32,6 +32,18 @@ internal sealed class FakeMillerFiles : IMillerFiles
     /// <summary>Gets or sets why no replacement can be moved over its original.</summary>
     public string? MoveFailure { get; set; }
 
+    /// <summary>Gets the names in each folder that can be listed, by the folder's path as it is asked for.</summary>
+    public Dictionary<string, IReadOnlyList<string>> Folders { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the folders asked for, in order, found or not.</summary>
+    public List<string> ListedFolders { get; } = [];
+
+    public IReadOnlyList<string>? NamesInFolder(string path)
+    {
+        this.ListedFolders.Add(path);
+        return this.Folders.GetValueOrDefault(path);
+    }
+
     public MillerFileRead ReadText(string path) =>
         this.Files.TryGetValue(path, out string? text) ? MillerFileRead.Success(text) : MillerFileRead.Failure($"open {path}: The system cannot find the file specified.");
 
@@ -67,6 +79,14 @@ internal sealed class FakeMillerFiles : IMillerFiles
         }
 
         this.Directories.Add(path);
+    }
+
+    public void ThrowIfNotFound(string path)
+    {
+        if (!this.Files.ContainsKey(path))
+        {
+            throw new IOException($"GetFileAttributesEx {path}: The system cannot find the file specified.");
+        }
     }
 
     public IMillerReplacementFile CreateReplacement(string path)

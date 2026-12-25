@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
+using Snip.Csvkit.Arguments.Input;
 using Snip.SideEffects;
 
 namespace Snip.Csvkit.Sqlite.Writing;
@@ -12,13 +13,10 @@ namespace Snip.Csvkit.Sqlite.Writing;
 public sealed class DiskSqliteFileStore : ISqliteFileStore
 {
     private static readonly Action<string, string> CopyAccessHere = SelectForThisPlatform();
+    private static readonly Func<string, string> FollowLinksHere = SelectLinkFollowingForThisPlatform();
 
     /// <inheritdoc/>
-    public string ResolvePath(string path)
-    {
-        FileInfo file = new(path);
-        return file.LinkTarget is null ? file.FullName : file.ResolveLinkTarget(returnFinalTarget: true)!.FullName;
-    }
+    public string ResolvePath(string path) => FollowLinksHere(Path.GetFullPath(path));
 
     /// <inheritdoc/>
     public Stream? OpenRead(string path) => OpenExisting(path, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -97,6 +95,18 @@ public sealed class DiskSqliteFileStore : ISqliteFileStore
     [ExcludeFromCodeCoverage(Justification = "Runs on Linux and macOS, where a test covers it; coverage is measured on Windows only.")]
     [UnsupportedOSPlatform("windows")]
     private static void CopyUnixMode(string source, string target) => File.SetUnixFileMode(target, File.GetUnixFileMode(source));
+
+    [SupportedOSPlatform("windows")]
+    private static string FollowLinksOnWindows(string fullPath)
+    {
+        FileInfo file = new(fullPath);
+        return file.LinkTarget is null ? file.FullName : file.ResolveLinkTarget(returnFinalTarget: true)!.FullName;
+    }
+
+    // .NET reads a link's .. from the text in front of the link, so behind a link to a directory it would name another file.
+    [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+    private static Func<string, string> SelectLinkFollowingForThisPlatform() =>
+        OperatingSystem.IsWindows() ? FollowLinksOnWindows : SystemPathFollowing.OnDisk.WithoutFinalLinks;
 
     [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
     private static Action<string, string> SelectForThisPlatform() =>

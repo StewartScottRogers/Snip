@@ -160,6 +160,9 @@ the catalogue's and its views (`SqlTablesAndViews`).
   its DEFAULT (else ABORT), is ABORT for CHECK, and deletes the rows in the way. Unique keys are hashed so a conflict is
   found without a scan; NULL never conflicts. Messages: `NOT NULL constraint failed: t.c`, `UNIQUE constraint failed: t.a,
   t.b` (or `index 'name'` with an expression), `CHECK constraint failed: <name, else the condition as written>`.
+- An UPDATE, a DO UPDATE too, is held only to the constraints of what it sets, whether or not the value differs (ADR-0172): a key or
+  CHECK that depends on a column or rowid set (`SqlColumnsRead`), NOT NULL of a column set, and NOT NULL of every generated column.
+  A row of a database file that breaks another constraint already keeps its values and is refused nothing.
 - STRICT tables (ADR-0351): `SqlStrictType` is the six datatypes; a column of another is `missing datatype for t.a` or `unknown
   datatype for t.a: "VARCHAR"`, found after the UNIQUE and PRIMARY KEY columns are looked up and before the CHECKs. The PRIMARY
   KEY's columns are NOT NULL, but a NULL INTEGER PRIMARY KEY takes the next rowid. An ANY column converts nothing. Affinity is applied,

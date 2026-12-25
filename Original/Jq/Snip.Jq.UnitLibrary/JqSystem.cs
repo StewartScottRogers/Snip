@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Runtime.InteropServices;
+using Snip.Jq.Evaluator.Engine;
 
 namespace Snip.Jq;
 
@@ -26,6 +27,9 @@ internal sealed record JqSystem(
     string JqOrigin,
     TimeProvider Clock)
 {
+    /// <summary>Gets how deep a program may recurse, in jq generators alive at once.</summary>
+    public int GeneratorLimit { get; init; } = JqRunContext.DefaultGeneratorLimit;
+
     /// <summary>
     /// Gets the home directory as jq-1.8.2's <c>get_home</c> finds it: <c>HOME</c>; on Windows then
     /// <c>USERPROFILE</c>, then <c>HOMEDRIVE</c> and <c>HOMEPATH</c>; else none.

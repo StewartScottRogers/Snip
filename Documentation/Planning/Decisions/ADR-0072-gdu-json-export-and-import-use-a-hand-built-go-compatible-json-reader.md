@@ -34,8 +34,10 @@ Go's messages nor where they arise, and its encoders do not write Go's escapes.
   where it was measured. Error paths join with the platform's separator, `/` turned to `\` on
   Windows (measured `\x\r: ...` for a top name `/x/r`); Go's `filepath.Clean` of `..` segments in
   the top name is not reproduced.
-- Not yet written: `shsize` (the scanner keeps no shared usage) and `dev` on a directory (the
-  scanner keeps no device for a directory); both are 0 on Windows and filed as their own task.
+- `shsize` is a file's disk usage shared with other files (ADR-0264). `dev` is written on a directory whose device
+  differs from that of the directory above it, never on the top one (BL-166): `DiskDirectory` keeps its device, one
+  number for each directory and none more for a file. It is 0 on Windows, in a browsed archive and for a directory
+  the system will not describe, so on Linux and macOS those last two write `"dev":0`. An import keeps both.
 
 ## Consequences
 

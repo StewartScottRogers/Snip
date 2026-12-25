@@ -31,11 +31,14 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     // How many characters of a listing are held before they are written, always up to the end of a line.
     private const int LengthWrittenAtOnce = 16 * 1024;
 
-    // The name -o has for standard output.
-    private const string StandardOutputName = "-";
+    /// <summary>The name <c>-o</c> has for standard output.</summary>
+    public const string StandardOutputName = "-";
 
     // The run's log, once the options that name it are parsed.
     private GduLogFile log = GduLogFile.NotWritten(new GduOptions(), environment);
+
+    // Null for a run that shows none.
+    private GduProgressLine? progress;
 
     private bool Windows => environment.ScanFiles.IsWindows;
 
@@ -50,6 +53,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, parsed.Error!);
         }
 
+        options = WithPathsByTheirBytes(options, arguments);
         if (options.Help)
         {
             return Print(GduHelpTexts.Root(environment.ProcessorCount));
@@ -85,6 +89,15 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private static bool NeedsNoTerminal(GduOptions options) =>
         options.Version || options.OutputFile.Length > 0 || options.NoPrefix || options.NoProgress || options.Summarize || options.Top > 0;
+
+    // Only what the scan reads by its bytes: .NET opens the files that the other options name, and would reach another one (ADR-0423).
+    private GduOptions WithPathsByTheirBytes(GduOptions options, IReadOnlyList<string> arguments)
+    {
+        IReadOnlyList<string> byBytes = environment.KeepArgumentBytes(arguments);
+        return ReferenceEquals(byBytes, arguments) || GduCommandLine.Parse(byBytes, environment.ConfigFiles).Options is not GduOptions parsed
+            ? options
+            : options with { Paths = parsed.Paths, IgnoreDirs = parsed.IgnoreDirs };
+    }
 
     // gdu falls back to its default file for --config-file= too, and to no name at all without a home directory.
     private GduOptions WithConfigFileNamed(GduOptions options) =>
@@ -214,6 +227,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         List<string> roots,
         GduTuiRun? terminalUi)
     {
+        if (terminalUi is null)
+        {
+            progress = GduProgressLine.Choose(options, environment, invocation, ProgressTextOptions(options));
+        }
+
         if (options.InputFile.Length > 0)
         {
             return Import(options, terminalUi);
@@ -285,9 +303,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private int Import(GduOptions options, GduTuiRun? terminalUi)
     {
-        JsonImportOutcome imported = options.InputFile == "-"
-            ? JsonAnalysisReader.Read(invocation.Input.ReadToEnd(), Windows)
-            : environment.ReadAnalysisFile(options.InputFile, Windows);
+        JsonImportOutcome imported = progress is null ? ReadExport(options.InputFile) : progress.ReadExport(() => ReadExport(options.InputFile));
         if (terminalUi is not null)
         {
             return terminalUi.Browse(imported);
@@ -296,11 +312,14 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return imported.Root is null ? GduExit.Failure(invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
     }
 
+    private JsonImportOutcome ReadExport(string inputFile) =>
+        inputFile == "-" ? JsonAnalysisReader.Read(invocation.Input.ReadToEnd(), Windows) : environment.ReadAnalysisFile(inputFile, Windows);
+
     private int Export(GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root, ScanDatabase? database)
     {
         if (options.OutputFile == StandardOutputName)
         {
-            return ExportThrough(Print, options, attributes, analysis, root);
+            return ExportThrough(PrintExport, options, attributes, analysis, root);
         }
 
         GduOutputFile file = environment.NewOutputFile(options.OutputFile);
@@ -309,7 +328,14 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             : ExportThrough(export => WriteExport(file, export, options, database), options, attributes, analysis, root);
     }
 
-    private int ExportThrough(Func<string, int> write, GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
+    private string? PrintExport(string export)
+    {
+        invocation.Output.Write(export);
+        return null;
+    }
+
+    // What writes the export gives the error that stopped it, or null.
+    private int ExportThrough(Func<string, string?> write, GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
     {
         log.AnalysisStarts([root]);
         string fileRefusal = $"scanning dir: exporting a file is not supported: {root}";
@@ -318,22 +344,26 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, fileRefusal);
         }
 
-        ScanOutcome outcome = analysis();
-        return outcome.Root is DiskDirectory directory
-            ? write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock))
-            : GduExit.Failure(invocation, outcome.Error ?? fileRefusal);
+        ScanOutcome outcome = progress is null || options.ReadFromStorage ? analysis() : progress.ScanForExport(analysis);
+        if (outcome.Root is not DiskDirectory directory)
+        {
+            return GduExit.Failure(invocation, outcome.Error ?? fileRefusal);
+        }
+
+        return WriteShowingProgress(() => write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock)));
     }
+
+    private int WriteShowingProgress(Func<string?> write) =>
+        (progress is null ? write() : progress.WriteExport(write)) is string error ? GduExit.Failure(invocation, error) : GduExit.Success;
 
     // A scan takes it for a directory that cannot be read, and such a directory is exported.
     private bool ScansPipeSocketOrDevice(GduOptions options, string root) =>
         !options.ReadFromStorage && ScanRoots.FollowedEntry(root, environment.ScanFiles) is { IsPipeSocketOrDevice: true };
 
-    private int WriteExport(GduOutputFile file, string export, GduOptions options, ScanDatabase? database)
+    private static string? WriteExport(GduOutputFile file, string export, GduOptions options, ScanDatabase? database)
     {
         using IDisposable? heldDatabase = database?.HoldOpen();
-        return file.Write(export) is string error
-            ? GduExit.Failure(invocation, (options.ReadFromStorage ? "reading stored analysis: " : "scanning dir: ") + error)
-            : GduExit.Success;
+        return file.Write(export) is string error ? (options.ReadFromStorage ? "reading stored analysis: " : "scanning dir: ") + error : null;
     }
 
     private int List(GduOptions options, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
@@ -346,7 +376,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Success;
         }
 
-        ScanOutcome outcome = analysis();
+        ScanOutcome outcome = ShowsScanForListing(options, roots) ? progress!.ScanForListing(analysis) : analysis();
         if (outcome.Error is not null)
         {
             return GduExit.Failure(invocation, outcome.Error);
@@ -361,7 +391,14 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     }
 
     private bool IsFileRootLeftOut(GduScanFilters filters, List<string> roots) =>
-        roots.Count == 1 && ScanRoots.FollowedEntry(roots[0], environment.ScanFiles) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
+        OnlyFileRoot(roots) is { } file && !filters.Time.IncludesFile(file);
+
+    // gdu shows no progress for a file given as the only root, or a scan the database holds.
+    private bool ShowsScanForListing(GduOptions options, List<string> roots) =>
+        progress is not null && !options.ReadFromStorage && OnlyFileRoot(roots) is null;
+
+    private ScanEntry? OnlyFileRoot(List<string> roots) =>
+        roots.Count == 1 && ScanRoots.FollowedEntry(roots[0], environment.ScanFiles) is { Kind: not ScanEntryKind.Directory } file ? file : null;
 
     // gdu takes a quicker scan, which opens no archive, for a listing of nothing but the root's children or its total, but never for its terminal UI.
     private static bool BrowsesArchives(GduOptions options) =>
@@ -389,6 +426,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             BrowseArchives = browsesArchives,
             OpenArchive = environment.OpenArchive,
             Log = log.IsWritten ? log : null,
+            Tally = progress?.Tally,
         };
 
         return new DirectoryScanner(environment.ScanFiles, filter, scanOptions);
@@ -412,6 +450,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             Depth = (int)Math.Clamp(options.Depth, int.MinValue, int.MaxValue),
             Summarize = options.Summarize,
             ReverseSort = options.ReverseSort,
+            SortBy = options.SortBy,
+            SortOrder = options.SortOrder,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
         };
 
@@ -428,6 +468,10 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         };
         return BlockSizeSetting.ApplyFromEnvironment(commandLineText, environment.ReadVariable);
     }
+
+    // As in gdu, --no-prefix and -k do not change the sizes of an export's progress line.
+    private TextListingOptions ProgressTextOptions(GduOptions options) =>
+        TextOptions(options.OutputFile.Length > 0 ? options with { NoPrefix = false, ShowInKib = false } : options);
 
     // Lines go out as they are made, some at a time: a listing can be far larger than its tree, and a write for each would be slow (ADR-0363).
     private int PrintLines(IEnumerable<string> lines)

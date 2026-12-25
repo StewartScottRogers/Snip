@@ -9,7 +9,8 @@ namespace Snip.Miller.Verbs.Stats.Stats1;
 /// (R's type 1) or with <c>-i</c> linearly interpolated (R's type 7).
 /// </summary>
 /// <param name="interpolate">Whether <c>-i</c> was given.</param>
-internal sealed class PercentileKeeper(bool interpolate)
+/// <param name="cancellation">Stops the sort.</param>
+internal sealed class PercentileKeeper(bool interpolate, CancellationToken cancellation)
 {
     private readonly List<MillerValue> values = [];
     private bool sorted;
@@ -42,7 +43,7 @@ internal sealed class PercentileKeeper(bool interpolate)
 
         if (!this.sorted)
         {
-            GoSliceSort.Sort(this.values, (left, right) => MillerCollation.Compare(left, right) < 0);
+            GoSliceSort.Sort(this.values, (left, right) => MillerCollation.Compare(left, right) < 0, cancellation);
             this.sorted = true;
         }
 

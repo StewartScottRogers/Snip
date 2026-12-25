@@ -34,7 +34,7 @@ internal static class RipgrepInputAndSearchFlags
         Switch("no-fixed-strings", null, s => s with { FixedStrings = false }),
         Switch("invert-match", 'v', s => s with { InvertMatch = true }),
         Switch("no-invert-match", null, s => s with { InvertMatch = false }),
-        Switch("line-regexp", 'x', s => s with { LineRegexp = true }),
+        Switch("line-regexp", 'x', s => s with { LineRegexp = true, WordRegexp = false }),
         Valued("max-bytes", null, (s, v) => s with { MaxBytes = RipgrepValueParsers.Number(v) }),
         Valued("max-count", 'm', (s, v) => s with { MaxCount = RipgrepValueParsers.Number(v) }),
         Switch("mmap", null, s => s with { Mmap = true }),
@@ -53,6 +53,6 @@ internal static class RipgrepInputAndSearchFlags
         Switch("text", 'a', s => s with { Text = true, Binary = false }),
         Switch("no-text", null, s => s with { Text = false, Binary = false }),
         Valued("threads", 'j', (s, v) => s with { Threads = RipgrepValueParsers.Number(v) }),
-        Switch("word-regexp", 'w', s => s with { WordRegexp = true }),
+        Switch("word-regexp", 'w', s => s with { WordRegexp = true, LineRegexp = false }),
     ];
 }

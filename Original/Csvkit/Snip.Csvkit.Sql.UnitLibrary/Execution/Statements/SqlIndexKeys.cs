@@ -12,11 +12,18 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <param name="isOfConstraint">Whether the index is one SQLite makes for a UNIQUE or PRIMARY KEY constraint.</param>
 internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, IReadOnlyList<SqlIndexPart> parts, SqlExpression? where, bool isOfConstraint)
 {
+    private HashSet<int>? columnsRead;
+
     /// <summary>The terms.</summary>
     internal IReadOnlyList<SqlIndexPart> Parts { get; } = parts;
 
     /// <summary>The partial index's WHERE, or null.</summary>
     internal SqlExpression? Where { get; } = where;
+
+    /// <summary>
+    /// What a row's key depends on, as <see cref="SqlColumnsRead"/> gives it for the terms and the WHERE.
+    /// </summary>
+    internal IReadOnlySet<int> ColumnsRead => columnsRead ??= SqlColumnsRead.By(table, [Where, .. Parts.Select(part => part.Expression)]);
 
     /// <summary>A row's key, or null when the index leaves the row out.</summary>
     internal SqlValue[]? KeyOf(long rowId, SqlValue[] row)

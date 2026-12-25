@@ -9,7 +9,7 @@ internal static class FilterEntries
         new(name, EntryKind.File, length, Noon, executable, length == 0);
 
     public static FilterEntry Directory(string name, bool empty = false) =>
-        new(name, EntryKind.Directory, 4096, Noon, false, empty);
+        new(name, EntryKind.Directory, null, Noon, false, empty);
 
     public static FilterEntry Of(EntryKind kind) => new("x", kind, 0, Noon, false, false);
 

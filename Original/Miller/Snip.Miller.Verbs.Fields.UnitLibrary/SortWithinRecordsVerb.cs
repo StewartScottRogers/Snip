@@ -66,7 +66,7 @@ internal static class SortWithinRecordsVerb
     {
         Action<string[]> sortNames = settings.IsNatural
             ? names => GoStableSort.Sort(names, NaturalOrder.Precedes)
-            : names => Array.Sort(names, Utf8Ordinal.Compare);
+            : names => Array.Sort(names, MillerTextEncoding.CompareBytes);
         return settings.Names is null
             ? new SortWithinRecordsTransformer(sortNames, settings.HasRegexFlag)
             : new SortSelectedFieldsTransformer(sortNames, Selector(settings.Names, settings.HasRegexFlag));

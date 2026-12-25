@@ -4,7 +4,7 @@ using Snip.Fzf.Query;
 namespace Snip.Fzf.Filter;
 
 /// <summary>
-/// fzf 0.76.0's headless filter (<c>--filter</c>), translated from <c>src/core.go</c>: reads every candidate, prints the
+/// fzf 0.76.0's headless filter (<c>--filter</c>), translated from <c>src/core.go</c>: reads the candidates, prints the
 /// matches in fzf's order and returns fzf's exit code.
 /// </summary>
 public static class FzfFilter
@@ -15,50 +15,84 @@ public static class FzfFilter
     /// <summary>Exit code when no candidate matched.</summary>
     public const int NoMatchExitCode = 1;
 
-    /// <summary>Reads candidates from <paramref name="input"/>, writes the query (when asked) and the ranked matches to <paramref name="output"/>.</summary>
+    // fzf's readerBufferSize.
+    private const int ReadBufferSize = 64 * 1024;
+
+    /// <summary>
+    /// Writes the query (when asked) and the matches among the candidates of <paramref name="input"/> to <paramref name="output"/>.
+    /// Without <see cref="FzfFilterSettings.Sort"/>, <see cref="FzfFilterSettings.Tac"/> and <see cref="FzfFilterSettings.Sync"/> the
+    /// matches among what each read gives are written before the next read; otherwise all are written, ranked, once the input has ended.
+    /// </summary>
     /// <param name="input">The candidates, one per line (or per NUL with <see cref="FzfFilterSettings.Read0"/>).</param>
-    /// <param name="output">Where the query and the matches are written.</param>
+    /// <param name="output">Where the query and the matches are written, as text: bytes that are not UTF-8 become U+FFFD. Each write is flushed.</param>
     /// <param name="query">The parsed query. Parse it with <see cref="FzfQuerySettings.WithPositions"/> on: fzf ranks by where the best match begins, which the query reports only with positions.</param>
     /// <param name="queryText">The query as given, printed by <see cref="FzfFilterSettings.PrintQuery"/>.</param>
     /// <param name="settings">How candidates are read, ranked and printed.</param>
-    /// <param name="cancellationToken">Cancels reading and writing.</param>
+    /// <param name="cancellationToken">Cancels reading, matching and writing.</param>
     /// <returns><see cref="MatchedExitCode"/> when anything matched, otherwise <see cref="NoMatchExitCode"/>.</returns>
-    public static async Task<int> RunAsync(Stream input, Stream output, FzfQuery query, string queryText, FzfFilterSettings settings, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(Stream input, TextWriter output, FzfQuery query, string queryText, FzfFilterSettings settings, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(queryText);
         ArgumentNullException.ThrowIfNull(settings);
+        if (settings.PrintQuery)
+        {
+            await PrintAsync(output, [Encoding.UTF8.GetBytes(queryText)], settings, cancellationToken).ConfigureAwait(false);
+        }
+
+        bool matched = FzfStreamingFilter.Handles(settings)
+            ? await PrintMatchesAsReadAsync(input, output, query, settings, cancellationToken).ConfigureAwait(false)
+            : await PrintRankedMatchesAsync(input, output, query, settings, cancellationToken).ConfigureAwait(false);
+        return matched ? MatchedExitCode : NoMatchExitCode;
+    }
+
+    private static async Task<bool> PrintMatchesAsReadAsync(Stream input, TextWriter output, FzfQuery query, FzfFilterSettings settings, CancellationToken cancellationToken)
+    {
+        FzfStreamingFilter filter = new(query, settings, OperatingSystem.IsWindows());
+        byte[] buffer = new byte[ReadBufferSize];
+        bool matched = false;
+        int count;
+        do
+        {
+            count = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<FzfFilterItem> matches = count > 0 ? filter.Take(buffer.AsSpan(0, count), cancellationToken) : filter.TakeLast(cancellationToken);
+            matched |= matches.Count > 0;
+            await PrintAsync(output, matches.Select(match => match.Printed), settings, cancellationToken).ConfigureAwait(false);
+        }
+        while (count > 0);
+
+        return matched;
+    }
+
+    private static async Task<bool> PrintRankedMatchesAsync(Stream input, TextWriter output, FzfQuery query, FzfFilterSettings settings, CancellationToken cancellationToken)
+    {
         using MemoryStream buffer = new();
         await input.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<byte[]> records = FzfCandidateReader.Split(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), settings.Read0, OperatingSystem.IsWindows());
-        IReadOnlyList<FzfFilterItem> items = FzfFilterItem.CreateAll(records, settings);
-        IReadOnlyList<FzfFilterItem> candidates = FzfCandidateReader.SelectCandidates(items, settings.HeaderLines, AppliedTail(settings), query.IsEmpty);
+        FzfCarriedColour carried = FzfCarriedColour.None;
+        IReadOnlyList<FzfFilterItem> items = FzfFilterItem.CreateAll(records, settings, firstIndex: 0, ref carried);
+        IReadOnlyList<FzfFilterItem> candidates = FzfCandidateReader.SelectCandidates(items, settings.HeaderLines, settings.Tail, query.IsEmpty);
         IReadOnlyList<FzfFilterItem> matches = FzfMatchOrder.Select(candidates, query, settings);
-        byte terminator = settings.Print0 ? (byte)0 : (byte)'\n';
-        using MemoryStream printed = new();
-        if (settings.PrintQuery)
-        {
-            WriteRecord(printed, Encoding.UTF8.GetBytes(queryText), terminator);
-        }
-
-        foreach (FzfFilterItem match in matches)
-        {
-            WriteRecord(printed, match.Printed, terminator);
-        }
-
-        await output.WriteAsync(printed.GetBuffer().AsMemory(0, (int)printed.Length), cancellationToken).ConfigureAwait(false);
-        await output.FlushAsync(cancellationToken).ConfigureAwait(false);
-        return matches.Count > 0 ? MatchedExitCode : NoMatchExitCode;
+        await PrintAsync(output, matches.Select(match => match.Printed), settings, cancellationToken).ConfigureAwait(false);
+        return matches.Count > 0;
     }
 
-    // Without --sort, --tac or --sync fzf matches each line as it is read (its streaming filter), which never applies --tail.
-    private static int? AppliedTail(FzfFilterSettings settings) => settings is { Sort: false, Tac: false, Sync: false } ? null : settings.Tail;
-
-    private static void WriteRecord(MemoryStream printed, byte[] record, byte terminator)
+    // One write for all the records at hand: a write for each would cost far more on a large input, and nothing waits longer for it.
+    private static async Task PrintAsync(TextWriter output, IEnumerable<byte[]> records, FzfFilterSettings settings, CancellationToken cancellationToken)
     {
-        printed.Write(record);
-        printed.WriteByte(terminator);
+        using MemoryStream printed = new();
+        foreach (byte[] record in records)
+        {
+            printed.Write(record);
+            printed.WriteByte(settings.Print0 ? (byte)0 : (byte)'\n');
+        }
+
+        if (printed.Length > 0)
+        {
+            await output.WriteAsync(Encoding.UTF8.GetString(printed.GetBuffer(), 0, (int)printed.Length).AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 }

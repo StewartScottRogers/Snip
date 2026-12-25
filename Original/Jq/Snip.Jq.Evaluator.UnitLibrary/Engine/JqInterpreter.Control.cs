@@ -48,9 +48,9 @@ internal sealed partial class JqInterpreter
         return new JqFlatMap<JqValue, JqScope>(Generate(source, input, scope), value => JqPatterns.Bind(this, patterns, value, scope));
     }
 
-    private JqMappedOutputs<JqValue, JqValue> EvaluateReduce(JqReduce node, JqValue input, JqScope scope)
+    private JqFlatMap<JqValue, JqValue> EvaluateReduce(JqReduce node, JqValue input, JqScope scope)
     {
-        return new JqMappedOutputs<JqValue, JqValue>(
+        return new JqFlatMap<JqValue, JqValue>(
             Generate(node.Initial, input, scope),
             initial => JqFolding.Fold(BindEach(node.Patterns, node.Source, input, scope), initial, (state, bound) => Generate(node.Update, state, bound)));
     }

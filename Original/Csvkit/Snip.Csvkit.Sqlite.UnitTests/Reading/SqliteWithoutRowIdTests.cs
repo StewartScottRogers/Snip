@@ -50,6 +50,47 @@ public sealed class SqliteWithoutRowIdTests
     }
 
     /// <summary>
+    /// Such a table has no rowids. Of two rows with one key of another UNIQUE constraint, the later in the table's order is taken,
+    /// which is Snip's own choice: SQLite's depends on its index pages (ADR-0172).
+    /// </summary>
+    [TestMethod]
+    [DataRow("INSERT OR REPLACE INTO t VALUES(5, 1)", "integer:2|integer:1", "integer:5|integer:1")]
+    [DataRow("INSERT INTO t VALUES(5, 1) ON CONFLICT(u) DO UPDATE SET u = 7", "integer:2|integer:1", "integer:9|integer:7")]
+    public void Save_AfterOneOfTwoRowsOfAKeyIsTaken_KeepsTheOther(string sql, params string[] expected)
+    {
+        MemorySqliteFileStore files = FilesWith(new SqliteFileBuilder().WithoutRowId("t", "CREATE TABLE t(k PRIMARY KEY, u UNIQUE) WITHOUT ROWID", [2L, 1L], [9L, 1L]));
+        SqliteDatabaseFile database = Open(files);
+        database.Session.Execute(sql);
+        database.Session.Commit();
+
+        database.Save();
+
+        CollectionAssert.AreEqual(expected, Query(Read(files.Files[Path]), "SELECT * FROM t"));
+    }
+
+    /// <summary>
+    /// Observed with SQLite 3.53.4: an UPDATE that sets no column of the shared key u nor of the PRIMARY KEY is not held to u; one
+    /// that sets either is, whether or not the value differs.
+    /// </summary>
+    [TestMethod]
+    [DataRow("UPDATE OR REPLACE t SET b = 7 WHERE k = 9", "integer:2|integer:1|integer:5", "integer:9|integer:1|integer:7")]
+    [DataRow("UPDATE t SET b = 7 WHERE k = 2", "integer:2|integer:1|integer:7", "integer:9|integer:1|integer:6")]
+    [DataRow("INSERT INTO t VALUES(4, 1, 7) ON CONFLICT(u) DO UPDATE SET b = excluded.b", "integer:2|integer:1|integer:5", "integer:9|integer:1|integer:7")]
+    [DataRow("UPDATE OR IGNORE t SET k = 8 WHERE k = 9", "integer:2|integer:1|integer:5", "integer:9|integer:1|integer:6")]
+    [DataRow("UPDATE OR REPLACE t SET k = k WHERE k = 9", "integer:9|integer:1|integer:6")]
+    [DataRow("UPDATE OR REPLACE t SET u = 1 WHERE k = 9", "integer:9|integer:1|integer:6")]
+    public void Save_AfterAnUpdateOfOneOfTwoRowsOfAKey_KeepsTheOtherUnlessTheKeyIsSet(string sql, params string[] expected)
+    {
+        MemorySqliteFileStore files = FilesWith(new SqliteFileBuilder().WithoutRowId("t", "CREATE TABLE t(k PRIMARY KEY, u UNIQUE, b) WITHOUT ROWID", [2L, 1L, 5L], [9L, 1L, 6L]));
+        SqliteDatabaseFile database = Open(files);
+        database.Session.Execute(sql);
+        database.Session.Commit();
+
+        database.Save();
+
+        CollectionAssert.AreEqual(expected, Query(Read(files.Files[Path]), "SELECT * FROM t"));
+    }
+    /// <summary>
     /// 2.5.1: an entry ends with what its terms leave out of the key. Observed: a DESC term of the key is backwards there in an
     /// index CREATE INDEX made, and forwards in a constraint's.
     /// </summary>

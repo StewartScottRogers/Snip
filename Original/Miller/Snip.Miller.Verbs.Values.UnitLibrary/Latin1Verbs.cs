@@ -5,7 +5,7 @@ namespace Snip.Miller.Verbs.Values;
 /// <c>utf8_to_latin1.go</c>): the DSL functions of those names applied to every string value. Field names, and despite the
 /// usage the strings inside maps and arrays, stay as they are.
 /// </summary>
-/// <remarks>Snip's values are text, so a byte that is not UTF-8 is not read or written as mlr does (ADR-0115, BL-640).</remarks>
+/// <remarks>A Latin-1 byte is held as <see cref="MillerTextEncoding"/> holds it (ADR-0420).</remarks>
 internal static class Latin1Verbs
 {
     private const string Latin1ToUtf8Usage =

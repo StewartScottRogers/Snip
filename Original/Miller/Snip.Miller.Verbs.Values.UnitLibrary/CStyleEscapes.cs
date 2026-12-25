@@ -7,7 +7,7 @@ namespace Snip.Miller.Verbs.Values;
 /// <summary>
 /// Replaces the C-style backslash escapes of an argument as Miller's <c>lib.UnbackslashStringLiteral</c> does:
 /// <c>\t</c> and its like, <c>\101</c>, <c>\x41</c>, <c>\u00e9</c> and <c>\U0001f600</c>. Any other escape, <c>\1</c>
-/// among them, stays as written. Bytes that are not UTF-8 become U+FFFD, as in a DSL string literal.
+/// among them, stays as written. A byte that is not UTF-8 stays that byte (ADR-0420), as in a DSL string literal.
 /// </summary>
 internal static class CStyleEscapes
 {
@@ -29,13 +29,13 @@ internal static class CStyleEscapes
         int end = 0;
         foreach (Match match in Escape.Matches(text))
         {
-            bytes.AddRange(Encoding.UTF8.GetBytes(text[end..match.Index]));
+            bytes.AddRange(MillerTextEncoding.Instance.GetBytes(text[end..match.Index]));
             bytes.AddRange(BytesOf(match));
             end = match.Index + match.Length;
         }
 
-        bytes.AddRange(Encoding.UTF8.GetBytes(text[end..]));
-        return Encoding.UTF8.GetString([.. bytes]);
+        bytes.AddRange(MillerTextEncoding.Instance.GetBytes(text[end..]));
+        return MillerTextEncoding.Instance.GetString([.. bytes]);
     }
 
     private static byte[] BytesOf(Match match)
@@ -52,7 +52,7 @@ internal static class CStyleEscapes
 
         return match.Groups["hex"].Success
             ? [byte.Parse(match.Groups["hex"].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)]
-            : Encoding.UTF8.GetBytes(RuneText(match));
+            : MillerTextEncoding.Instance.GetBytes(RuneText(match));
     }
 
     /// <summary>Gives the character of a <c>\u</c> or <c>\U</c> escape, or the escape as written when it names no character.</summary>

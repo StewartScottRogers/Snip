@@ -43,5 +43,9 @@ internal static class GitExcludeFile
 
     private static string ExcludeIn(string gitDirectory) => Path.Join(gitDirectory, "info", "exclude");
 
-    private static string FirstLine(byte[] content) => Encoding.UTF8.GetString(content).Split('\n')[0].TrimEnd('\r');
+    private static string FirstLine(byte[] content)
+    {
+        int end = content.AsSpan().IndexOf((byte)'\n');
+        return Encoding.UTF8.GetString(content, 0, end < 0 ? content.Length : end).TrimEnd('\r');
+    }
 }

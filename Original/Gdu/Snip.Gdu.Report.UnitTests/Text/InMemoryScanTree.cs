@@ -42,6 +42,17 @@ internal sealed class InMemoryScanTree : IScanFileSystem
         return this;
     }
 
+    /// <summary>Lays what is already at a path, and below it, on a device.</summary>
+    public InMemoryScanTree LayOnDevice(string fullPath, ulong device)
+    {
+        foreach (ScanEntry entry in _entries.Values.Where(entry => entry.FullPath == fullPath || entry.FullPath.StartsWith(fullPath + "/", StringComparison.Ordinal)).ToArray())
+        {
+            _entries[entry.FullPath] = entry with { Device = device };
+        }
+
+        return this;
+    }
+
     /// <summary>Adds one link to a file that has several, named by its inode.</summary>
     public InMemoryScanTree AddHardLink(string fullPath, long size, ulong inode)
     {

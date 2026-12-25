@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Snip.ProgramStart;
 using Snip.SideEffects;
 
 namespace Snip.Fd.Exec;
@@ -10,7 +11,7 @@ namespace Snip.Fd.Exec;
 /// The command reads snip's own standard input. Its standard output and error go to the streams given:
 /// passed through as they arrive, or, when each command is written whole (fd's parallel <c>-x</c>),
 /// held until it ends and then written together, so no two commands' output interleave. A program
-/// that cannot be found reports <see cref="FdCommandOutcome.ProgramNotFound"/>; any other start failure
+/// that cannot be found, by the rules of <see cref="FdProgramSearch"/>, reports <see cref="FdCommandOutcome.ProgramNotFound"/>; any other start failure
 /// reports <see cref="FdCommandOutcome.LaunchFailed"/> with the operating system's message. Cancelling
 /// kills the command and every process it started.
 /// </summary>
@@ -48,7 +49,13 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
         ArgumentNullException.ThrowIfNull(commandLine);
         cancellationToken.ThrowIfCancellationRequested();
         SideEffectGate.ThrowIfProgramRefused(commandLine[0]);
-        using Process process = new() { StartInfo = StartInfoFor(commandLine) };
+        (ProcessStartInfo? start, FdCommandOutcome? failure) = FdProcessStart.For(commandLine, ProgramFileSystem.OfThisProcess);
+        if (start is null)
+        {
+            return failure!;
+        }
+
+        using Process process = new() { StartInfo = start };
         try
         {
             process.Start();
@@ -57,7 +64,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
         {
             return exception.NativeErrorCode == FileNotFoundError
                 ? FdCommandOutcome.ProgramNotFound()
-                : FdCommandOutcome.LaunchFailed(exception.Message);
+                : FdProgramSearch.LaunchFailed(exception.NativeErrorCode);
         }
 
         try
@@ -70,22 +77,6 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
             process.Kill(entireProcessTree: true);
             throw;
         }
-    }
-
-    private static ProcessStartInfo StartInfoFor(IReadOnlyList<string> commandLine)
-    {
-        ProcessStartInfo startInfo = new(commandLine[0])
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        foreach (string argument in commandLine.Skip(1))
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        return startInfo;
     }
 
     private async Task CopyOutputAndWaitAsync(Process process, CancellationToken cancellationToken)

@@ -58,8 +58,8 @@ internal static class CsvsqlQueries
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // A link to a missing file exists to .NET but not to os.path.exists; opening it finds no file.
-            if (error is FileNotFoundException || !Path.Exists(query))
+            // On Windows a link to a missing file exists to .NET but not to os.path.exists; opening it finds no file.
+            if (error is FileNotFoundException || !PythonPathExistence.Exists(query))
             {
                 return query;
             }

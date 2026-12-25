@@ -1,6 +1,7 @@
 using System.Text;
 using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Code.Counting;
 
@@ -20,7 +21,7 @@ internal sealed class CodeFileReader(IEntryMetadataReader metadata)
     /// <returns>Its language and lines, or <see langword="null"/> when eza does not count it.</returns>
     public CountedFile? Count(string path)
     {
-        string fullPath = Path.GetFullPath(path);
+        string fullPath = PathFiles.FullPath(path);
         if (CodeLanguages.OfPath(path) is not { } language)
         {
             return null;
@@ -40,7 +41,7 @@ internal sealed class CodeFileReader(IEntryMetadataReader metadata)
         try
         {
             return metadata.Read(path).Kind == EntryKind.File
-                ? CodeLineCounter.Count(StrictUtf8.GetString(File.ReadAllBytes(path)), language.Comments)
+                ? CodeLineCounter.Count(StrictUtf8.GetString(PathFiles.ReadAllBytes(path)), language.Comments)
                 : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DecoderFallbackException)

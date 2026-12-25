@@ -33,7 +33,9 @@ You deliver one task from Snip's board, in your own git worktree, while other ag
 
 ## Finishing
 1. Tick only the criteria you checked. Move the task with the board script to Done, or to Blocked with the reason.
-   File follow-up work as new tasks with the script's `new` command.
+   What you found beyond the task follows "What becomes a task" in the task-board skill (ADR-0395): a task, with the script's
+   `new` command, only for security, lost data, a crash, a hang, a wrong result in ordinary use, or what a user reports; fixed on
+   the spot when small and in the same code; otherwise only a line in `KnownDifferences.txt`. Report how many of each.
 2. If the task is too big for one go, land a complete, tested slice, file the remaining parts as tasks, and move the
    original as the board rules say. Never leave it in Doing.
 3. Commit by logical unit with Conventional Commits, each message ending with:

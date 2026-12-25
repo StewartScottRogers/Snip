@@ -1,6 +1,7 @@
 using Snip.Eza.Code.Counting;
 using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Code.Walking;
 
@@ -24,8 +25,8 @@ internal sealed class CodeTreeWalker(IEntryMetadataReader metadata, CodeFileRead
         List<CountedFile> counted = [];
         if (KindOf(path) == EntryKind.Directory)
         {
-            string directory = Path.GetFullPath(path);
-            WalkDirectory(directory, GitIgnoredPaths.Open(directory, readEnvironmentVariable, windows), counted);
+            string directory = PathFiles.FullPath(path);
+            WalkDirectory(directory, HasBytesDotNetWouldChange(directory) ? null : GitIgnoredPaths.Open(directory, readEnvironmentVariable, windows), counted);
         }
         else
         {
@@ -35,11 +36,14 @@ internal sealed class CodeTreeWalker(IEntryMetadataReader metadata, CodeFileRead
         return counted;
     }
 
+    // .NET, which reads the ignore files, would read those of the directory named with U+FFFD.
+    private bool HasBytesDotNetWouldChange(string directory) => !windows && PathBytes.HasByteOutsideUtf8(directory);
+
     private static string[] Entries(string directory)
     {
         try
         {
-            return Directory.GetFileSystemEntries(directory);
+            return PathFiles.EntriesOf(directory);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -31,6 +31,8 @@ internal sealed class GduTestMachine
 
     public InMemoryScanFileSystem Disk { get; }
 
+    public FixedTimeProvider Clock { get; } = new(Now);
+
     public FakeConfigFileSystem ConfigFiles { get; } = new();
 
     public bool OutputIsTerminal { get; set; }
@@ -46,14 +48,17 @@ internal sealed class GduTestMachine
 
     public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
 
-    public Func<string, bool, JsonImportOutcome> ReadAnalysisFile { get; set; } = (path, _) => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory");
+    public Func<string, bool, JsonImportOutcome> ReadAnalysisFile { get; set; } = (path, _) => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory") { IsOpened = false };
+
+    /// <summary>Reads the arguments again by their bytes; by default they stay as they are.</summary>
+    public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = arguments => arguments;
 
     public GduCommand Command() => new(Environment());
 
     public GduEnvironment Environment() => new(
         ConfigFiles,
         Disk,
-        new FixedTimeProvider(Now),
+        Clock,
         TimeZoneInfo.Utc,
         _ => OutputIsTerminal,
         4,
@@ -65,6 +70,7 @@ internal sealed class GduTestMachine
         OpenArchive = Disk.OpenFile,
         MountedDisks = MountedDisks,
         NewSharedUsageMeter = NewSharedUsageMeter,
+        KeepArgumentBytes = KeepArgumentBytes,
         EnableConsoleEscapes = () => ConsoleEscapesEnabled++,
     };
 

@@ -3,9 +3,10 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
-using System.Text;
 using Microsoft.Win32.SafeHandles;
+using Snip.Cancellation;
 using Snip.Miller.Dsl.Functions;
+using Snip.Miller.Records;
 using Snip.SideEffects;
 using Snip.StandardStreams;
 
@@ -17,19 +18,21 @@ namespace Snip.Miller;
 /// and standard error are snip's own. Each program gets the run's variables, and is found with them.
 /// </summary>
 /// <param name="variables">The run's environment variables.</param>
-/// <param name="files">Opens the files that become a command's standard input.</param>
+/// <param name="openFile">Opens a file that becomes a command's standard input.</param>
+/// <param name="calls">The run's calls. Once the run is cancelled, no command is started and the one that is waited for is stopped with everything it started.</param>
 [ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test cannot; the command's tests inject a fake.")]
-internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFiles files) : IMillerProcesses
+internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<string, FileStream> openFile, CancellableCalls calls) : IMillerProcesses
 {
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
-
     /// <summary>How long a command may take to end by itself once the run is cancelled.</summary>
     private static readonly TimeSpan TimeToEndWhenCancelled = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>How long the end of a command that was stopped is waited for. It takes a moment, unless the system is stuck.</summary>
+    private static readonly TimeSpan TimeToEndWhenStopped = TimeSpan.FromSeconds(5);
 
     private readonly MillerProgramSearch search = new(OperatingSystem.IsWindows(), variables.Get, () => Environment.CurrentDirectory, IsProgram);
 
     /// <summary>The commands that were given a standard input to write to. Closing one of them twice does nothing.</summary>
-    private readonly List<(CommandInput Input, StartedProgram Program)> commandInputs = [];
+    private readonly List<(CommandInput Input, CancellationTokenRegistration Stop)> commandInputs = [];
 
     /// <summary>Why a write to a command that has gone fails, as Go words it.</summary>
     private static string GoneReason => OperatingSystem.IsWindows() ? "The pipe is being closed." : "broken pipe";
@@ -91,6 +94,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
     public TextWriter Start(string command)
     {
         SideEffectGate.ThrowIfProgramRefused(command);
+        calls.Cancellation.ThrowIfCancellationRequested();
         (string shell, string flag) = this.Shell();
         ThrowIfOnlyAName(shell);
         AnonymousPipeServerStream pipe = new(PipeDirection.Out, HandleInheritability.None);
@@ -99,8 +103,8 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         {
             StartedProgram program = this.StartShell(shell, flag, command, new StandardHandles(readEnd, null));
             CommandInput input = new(pipe, readEnd, GoneReason, TimeProvider.System, () => program.WaitForEnd(Timeout.InfiniteTimeSpan));
-            this.commandInputs.Add((input, program));
-            return new StreamWriter(input, Utf8) { AutoFlush = true };
+            this.commandInputs.Add((input, calls.Cancellation.Register(() => Task.Run(() => StopSoon(program), CancellationToken.None))));
+            return new StreamWriter(input, MillerTextEncoding.Instance) { AutoFlush = true };
         }
         catch
         {
@@ -111,12 +115,12 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
     }
 
     /// <inheritdoc/>
-    public void EndCommands(CancellationToken cancellation)
+    public void EndCommands()
     {
-        foreach ((CommandInput input, StartedProgram program) in this.commandInputs)
+        foreach ((CommandInput input, CancellationTokenRegistration stop) in this.commandInputs)
         {
-            using CancellationTokenRegistration stop = cancellation.Register(() => Task.Run(() => StopSoon(program), CancellationToken.None));
             input.Dispose();
+            stop.Dispose();
         }
 
         this.commandInputs.Clear();
@@ -137,11 +141,11 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
             StartedCommandOutput output = this.StartShellToRead(shell, flag, command, copy.ClientSafePipeHandle);
             copy.DisposeLocalCopyOfClientHandle();
             CopyInBackground(MillerInputOpener.BytesOf(standardInput), copy);
-            return output;
+            return calls.Own(output);
         }
 
         using SafeHandle? file = inputFile is null ? null : this.OpenForCommand(inputFile);
-        return this.StartShellToRead(shell, flag, command, file);
+        return calls.Own(this.StartShellToRead(shell, flag, command, file));
     }
 
     private StartedCommandOutput StartShellToRead(string shell, string flag, string command, SafeHandle? input)
@@ -151,7 +155,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         {
             StartedProgram program = this.StartShell(shell, flag, command, new StandardHandles(input, output.ClientSafePipeHandle));
             output.DisposeLocalCopyOfClientHandle();
-            return new StartedCommandOutput(output, program.WaitForEnd, program.Stop);
+            return new StartedCommandOutput(output, program.WaitForEnd, program.Stop, calls.Cancellation);
         }
         catch
         {
@@ -162,6 +166,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
 
     private StartedProgram StartShell(string shell, string flag, string command, StandardHandles streams)
     {
+        calls.Cancellation.ThrowIfCancellationRequested();
         Dictionary<string, string?> environment = [];
         variables.CopyTo(environment);
         try
@@ -180,7 +185,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
     {
         if (!Directory.Exists(path))
         {
-            return ((FileStream)files.OpenInput(path)).SafeFileHandle;
+            return openFile(path).SafeFileHandle;
         }
 
         return OperatingSystem.IsWindows() ? WindowsCommandStart.OpenDirectory(path) : UnixCommandStart.OpenDirectory(path);
@@ -203,9 +208,9 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
                     from.CopyTo(to);
                 }
             }
-            catch (Exception exception) when (exception is IOException or ObjectDisposedException)
+            catch (Exception exception) when (exception is IOException or ObjectDisposedException or OperationCanceledException)
             {
-                // The command ended, or closed its input, before the end.
+                // The command ended, or closed its input, before the end; or the run was cancelled.
             }
         })
         { IsBackground = true }.Start();
@@ -273,7 +278,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
     {
         if (!program.WaitForEnd(TimeToEndWhenCancelled))
         {
-            program.Stop();
+            StopQuietly(program.Stop);
         }
     }
 
@@ -292,11 +297,12 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
     /// <param name="standardInput">Its standard input, which it need not read.</param>
     /// <param name="combineOutput">Whether what it writes to standard error is part of the output.</param>
     /// <returns>The output, or <see langword="null"/> when it did not start or its exit code is not 0.</returns>
-    private static string? Run(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
+    private string? Run(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
     {
+        calls.Cancellation.ThrowIfCancellationRequested();
         try
         {
-            return OperatingSystem.IsWindows() ? RunProcess(start, standardInput, combineOutput) : RunOnUnix(start, name, standardInput, combineOutput);
+            return OperatingSystem.IsWindows() ? this.RunProcess(start, standardInput, combineOutput) : this.RunOnUnix(start, name, standardInput, combineOutput);
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException)
         {
@@ -304,19 +310,19 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         }
     }
 
-    private static string? RunOnUnix(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
+    private string? RunOnUnix(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
     {
         try
         {
-            return RunSpawned(start, name, standardInput, combineOutput);
+            return this.RunSpawned(start, name, standardInput, combineOutput);
         }
         catch (EntryPointNotFoundException)
         {
-            return RunProcess(start, standardInput, combineOutput); // An old C library, and exec's dir option.
+            return this.RunProcess(start, standardInput, combineOutput); // An old C library, and exec's dir option.
         }
     }
 
-    private static string? RunSpawned(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
+    private string? RunSpawned(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
     {
         using SafeFileHandle nothing = File.OpenHandle("/dev/null", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
         using AnonymousPipeServerStream output = new(PipeDirection.In, HandleInheritability.None);
@@ -338,25 +344,66 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         if (input is not null)
         {
             input.DisposeLocalCopyOfClientHandle();
-            CopyInBackground(new MemoryStream(Utf8.GetBytes(standardInput!)), input);
+            CopyInBackground(new MemoryStream(MillerTextEncoding.Instance.GetBytes(standardInput!)), input);
         }
 
-        using StreamReader reader = new(output, Utf8);
-        string text = reader.ReadToEnd();
-        program.WaitForEnd(Timeout.InfiniteTimeSpan);
-        return program.ExitCode() == 0 ? text : null;
+        using StreamReader reader = new(output, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
+        return this.WaitOrStop(
+            () =>
+            {
+                string text = reader.ReadToEnd();
+                program.WaitForEnd(Timeout.InfiniteTimeSpan);
+                return program.ExitCode() == 0 ? text : null;
+            },
+            program.Stop,
+            program.WaitForEnd);
     }
 
-    private static string? RunProcess(ProcessStartInfo start, string? standardInput, bool combineOutput)
+    private string? RunProcess(ProcessStartInfo start, string? standardInput, bool combineOutput)
     {
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         using Process process = Process.Start(start)!;
-        CopyInBackground(new MemoryStream(process.StandardInput.Encoding.GetBytes(standardInput ?? string.Empty)), process.StandardInput.BaseStream);
-        Task<string> error = process.StandardError.ReadToEndAsync();
-        string output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return process.ExitCode != 0 ? null : combineOutput ? output + error.GetAwaiter().GetResult() : output;
+        CopyInBackground(new MemoryStream(MillerTextEncoding.Instance.GetBytes(standardInput ?? string.Empty)), process.StandardInput.BaseStream);
+        using StreamReader outputReader = new(process.StandardOutput.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
+        using StreamReader errorReader = new(process.StandardError.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
+        Task<string> error = errorReader.ReadToEndAsync();
+        return this.WaitOrStop(
+            () =>
+            {
+                string output = outputReader.ReadToEnd();
+                process.WaitForExit();
+                return process.ExitCode != 0 ? null : combineOutput ? output + error.GetAwaiter().GetResult() : output;
+            },
+            () => process.Kill(entireProcessTree: true),
+            process.WaitForExit);
+    }
+
+    /// <summary>Waits for a program, and once the run is cancelled stops it and everything it started instead.</summary>
+    private string? WaitOrStop(Func<string?> wait, Action stop, Func<TimeSpan, bool> waitForEnd)
+    {
+        try
+        {
+            return calls.Call(wait);
+        }
+        catch (OperationCanceledException)
+        {
+            StopQuietly(stop);
+            waitForEnd(TimeToEndWhenStopped);
+            throw;
+        }
+    }
+
+    private static void StopQuietly(Action stop)
+    {
+        try
+        {
+            stop();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or Win32Exception or AggregateException)
+        {
+            // It ended by itself meanwhile.
+        }
     }
 }
