@@ -14,8 +14,15 @@ public readonly record struct SearchedText(string Characters, bool HasInvalidByt
     /// <summary>What stands for the bytes of one broken character. No text holds it: Unicode keeps it for uses such as this.</summary>
     internal const char InvalidBytes = '\uFFFF';
 
+    private readonly SpecialCharacters special = OtherWordCharacters.LookIn(Characters);
+
     /// <summary>Whether it holds characters past U+FFFF, which are two characters each in it.</summary>
-    internal bool HasSupplementary { get; } = Characters.AsSpan().ContainsAnyInRange('\uD800', '\uDFFF');
+    internal bool HasSupplementary => (special & SpecialCharacters.Supplementary) != 0;
+
+    /// <summary>
+    /// Whether it holds a character of words that .NET takes for none (<see cref="OtherWordCharacters"/>), so that <c>\w</c> and <c>\b</c> must be written otherwise.
+    /// </summary>
+    internal bool HasOtherWordCharacters => (special & SpecialCharacters.OtherWord) != 0;
 
     private static readonly Encoding MarkingUtf8 = Encoding.GetEncoding(
         Encoding.UTF8.CodePage, EncoderFallback.ReplacementFallback, new DecoderReplacementFallback(InvalidBytes.ToString()));

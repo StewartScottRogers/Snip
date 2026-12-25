@@ -53,10 +53,33 @@ public sealed class RipgrepCaseDifferentialTests
     [DataRow("[\\x{2c00}-\\x{a64a}]")]
     [DataRow("[\\x{a64b}-\\x{fb05}]")]
     [DataRow("[\\x{fb06}-\\x{ff3a}]")]
-    public async Task Search_EveryCharacterUpToFFFF_MatchesRg(string pattern)
-    {
-        string everyCharacter = string.Concat(Enumerable.Range(1, char.MaxValue).Where(code => !char.IsSurrogate((char)code)).Select(code => $"{(char)code}\n"));
+    public async Task Search_EveryCharacterUpToFFFF_MatchesRg(string pattern) =>
+        await RipgrepComparer.AssertMatchesAsync(TestContext, 0, new RipgrepRun("-a", "-i", pattern) { StandardInput = EachOnALine(1, char.MaxValue) });
 
-        await RipgrepComparer.AssertMatchesAsync(TestContext, 0, new RipgrepRun("-a", "-i", pattern) { StandardInput = everyCharacter });
-    }
+    [TestMethod]
+    [DataRow("-c", "\\w")]
+    [DataRow("-o", "\\w")]
+    [DataRow("-o", "\\W")]
+    [DataRow("-o", "[\\W\\d]")]
+    [DataRow("-o", "[^\\W\\d_]")]
+    [DataRow("-o", "\\b.\\b")]
+    [DataRow("-c", "^\\B")]
+    public async Task Search_WordClassOnEveryCharacter_MatchesRg(string option, string pattern) =>
+        await RipgrepComparer.AssertMatchesAsync(TestContext, 0, new RipgrepRun("-a", option, pattern) { StandardInput = EachOnALine(1, 0x3FFFF) });
+
+    [TestMethod]
+    [DataRow("-o", "-b", "\\b")]
+    [DataRow("-o", "-b", "\\B")]
+    [DataRow("-o", "-b", "\\bx")]
+    [DataRow("-o", "-b", "x\\B")]
+    [DataRow("-o", "-b", "-w", "x")]
+    [DataRow("-o", "-b", "-w", "\u2160")]
+    [DataRow("-o", "-b", "-w", "\u0903")]
+    [DataRow("-o", "-b", "-U", "\\w+\\s\\b")]
+    public async Task Search_BesideWordCharactersThatDotNetHasNot_MatchesRg(params string[] arguments) =>
+        await RipgrepComparer.AssertMatchesAsync(
+            TestContext, 0, new RipgrepRun(arguments) { StandardInput = "x\u0903 x \u0903x\n\u2160 \u2160x x\u2160\n\u0903 .\u0903.\nx\U00010400 \U0001F600x \U00010400x\nx-x\n" });
+
+    private static string EachOnALine(int first, int last) =>
+        string.Concat(Enumerable.Range(first, last - first + 1).Where(code => code is < 0xD800 or > 0xDFFF).Select(code => char.ConvertFromUtf32(code) + "\n"));
 }

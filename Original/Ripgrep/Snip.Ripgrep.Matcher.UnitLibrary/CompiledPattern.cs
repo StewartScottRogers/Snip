@@ -17,10 +17,11 @@ internal sealed class CompiledPattern
 
     private readonly Regex backtracking;
     private readonly Regex? linear;
-    private readonly SimulatedPattern? simulated;
+    private readonly Lazy<SimulatedPattern>? spare;
     private readonly IReadOnlyDictionary<string, int>? groupNumbers;
     private readonly BackReferenceText? backReferences;
     private readonly bool isPcre2;
+    private volatile SimulatedPattern? simulated;
     private volatile bool usesLinearOnly;
 
     /// <summary>Compiles an expression.</summary>
@@ -29,15 +30,24 @@ internal sealed class CompiledPattern
     /// <param name="settings">Whether it was written for <c>-P</c>, whose captures and limits are a backtracking engine's, and the time limits.</param>
     /// <param name="groupNumbers">The numbers of the named groups, when the expression does not name them itself.</param>
     /// <param name="backReferences">What the text is prepared with for backreferences that ignore case; null when it needs nothing.</param>
+    /// <param name="simulatesWhenSlow">
+    /// Whether an expression for the default engine that only backtracking can run, since it has a look-around the pattern has not, is simulated once that takes too long.
+    /// </param>
     public CompiledPattern(
-        string expression, RegexOptions options, MatcherOptions settings, IReadOnlyDictionary<string, int>? groupNumbers = null, BackReferenceText? backReferences = null)
+        string expression,
+        RegexOptions options,
+        MatcherOptions settings,
+        IReadOnlyDictionary<string, int>? groupNumbers = null,
+        BackReferenceText? backReferences = null,
+        bool simulatesWhenSlow = false)
     {
         this.backReferences = backReferences;
         this.groupNumbers = groupNumbers;
         isPcre2 = settings.Pcre2;
         simulated = isPcre2 ? null : SimulatedPattern.ReadIfNeeded(expression, options, settings.BacktrackingLimit);
         linear = isPcre2 || simulated is not null ? null : CompileLinear(expression, options);
-        backtracking = new Regex(expression, options, linear is null ? settings.BacktrackingLimit : settings.LinearFallbackLimit);
+        spare = simulatesWhenSlow ? new(() => SimulatedPattern.Read(expression, options, settings.BacktrackingLimit)) : null;
+        backtracking = new Regex(expression, options, LimitFor(settings, hasOther: simulatesWhenSlow || linear is not null));
     }
 
     /// <summary>Whether anything in <paramref name="text"/> matches.</summary>
@@ -60,14 +70,34 @@ internal sealed class CompiledPattern
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternSearchException">The search took too long, or .NET failed.</exception>
     public CapturedMatch? FindInContext(string text, int start) =>
-        simulated is null ? Search(text, (regex, searched) => regex.Match(searched, start)) : simulated.Find(text, 0, start);
+        Find(text, 0, start, (regex, searched) => regex.Match(searched, start));
 
     /// <summary>The leftmost match at or after <paramref name="start"/>, as if the text began there; null when there is none.</summary>
     /// <param name="text">The text.</param>
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternSearchException">The search took too long, or .NET failed.</exception>
     public CapturedMatch? FindInRest(string text, int start) =>
-        simulated is null ? Search(text, (regex, searched) => regex.Match(searched, start, text.Length - start)) : simulated.Find(text, start, start);
+        Find(text, start, start, (regex, searched) => regex.Match(searched, start, text.Length - start));
+
+    private CapturedMatch? Find(string text, int textStart, int start, Func<Regex, string, Match> find)
+    {
+        if (simulated is null)
+        {
+            try
+            {
+                return Search(text, find);
+            }
+            catch (PatternSearchException slow) when (spare is not null && slow.InnerException is RegexMatchTimeoutException)
+            {
+                simulated = spare.Value;
+            }
+        }
+
+        return simulated.Find(text, textStart, start);
+    }
+
+    /// <summary>How long one search may backtrack: less when there is another way to search after it.</summary>
+    private static TimeSpan LimitFor(MatcherOptions settings, bool hasOther) => hasOther ? settings.LinearFallbackLimit : settings.BacktrackingLimit;
 
     /// <summary>Compiles for the engine that does not backtrack; null when the expression has a look-around or is too large for it.</summary>
     private static Regex? CompileLinear(string expression, RegexOptions options)

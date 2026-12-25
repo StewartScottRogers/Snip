@@ -12,35 +12,42 @@ internal sealed class SupplementaryStandIns
     /// <summary>The most characters the expression may take.</summary>
     private const int LongestExpression = 4_000_000;
 
+    private static readonly (string Text, bool IgnoresCase) WordKey = ("\\w", false);
+
     private readonly CharacterKinds kinds;
 
-    private SupplementaryStandIns(CharacterKinds kinds, string expression)
+    private SupplementaryStandIns(CharacterKinds kinds, string expression, string? word)
     {
         this.kinds = kinds;
+        Word = word;
         Expression = expression;
     }
 
     /// <summary>The expression for .NET, for text that <see cref="PutInto"/> gives.</summary>
     public string Expression { get; }
 
+    /// <summary>What <c>\w</c> is in the expression; null when it was not asked for.</summary>
+    public string? Word { get; }
+
     /// <summary>Reads an expression.</summary>
     /// <param name="expression">An expression in which each character past U+FFFF is written whole, as <c>\U0001F600</c>.</param>
     /// <param name="options">Its options.</param>
+    /// <param name="tellsWords">Whether <see cref="Word"/> is wanted, so that a boundary can be told between stand-ins.</param>
     /// <returns>
     /// The stand-ins; null when .NET finds the same without them, and when the expression tells more characters apart than there are surrogates or
     /// would become too long.
     /// </returns>
-    public static SupplementaryStandIns? For(string expression, RegexOptions options)
+    public static SupplementaryStandIns? For(string expression, RegexOptions options, bool tellsWords = false)
     {
         List<PatternToken> tokens = [.. PatternAtomReader.ReadTokens(expression, options)];
-        if (tokens.TrueForAll(WrittenAtom.IsBasic))
+        if (!tellsWords && tokens.TrueForAll(WrittenAtom.IsBasic))
         {
             return null;
         }
 
-        Dictionary<(string Text, bool IgnoresCase), WrittenAtom?> atoms = ReadAtoms(tokens);
+        Dictionary<(string Text, bool IgnoresCase), WrittenAtom?> atoms = ReadAtoms(tokens, tellsWords);
         CharacterKinds? kinds = CharacterKinds.Of([.. atoms.Values.OfType<WrittenAtom>().Select(atom => atom.Characters).Distinct()]);
-        return kinds is null ? null : For(tokens, atoms, kinds);
+        return kinds is null ? null : For(tokens, atoms, kinds, tellsWords);
     }
 
     /// <summary>Puts one surrogate into a text for each character past U+FFFF.</summary>
@@ -73,34 +80,43 @@ internal sealed class SupplementaryStandIns
         return new TextWithStandIns(written.ToString(), places);
     }
 
-    private static Dictionary<(string Text, bool IgnoresCase), WrittenAtom?> ReadAtoms(IEnumerable<PatternToken> tokens) => tokens
-        .Where(token => token.Atom is { IsAnchor: false })
+    private static Dictionary<(string Text, bool IgnoresCase), WrittenAtom?> ReadAtoms(IEnumerable<PatternToken> tokens, bool tellsWords) => tokens
+        .Where(IsPart)
         .Select(KeyOf)
+        .Concat(tellsWords ? [WordKey] : [])
         .Distinct()
         .ToDictionary(key => key, key => WrittenAtom.Read(key.Text, key.IgnoresCase));
 
+    /// <summary>Whether a piece matches something by itself. What does not, such as a comment, can be written as what does.</summary>
+    private static bool IsPart(PatternToken token) => token.Atom is { IsAnchor: false };
+
     private static (string Text, bool IgnoresCase) KeyOf(PatternToken token) => (token.Text, token.Options.HasFlag(RegexOptions.IgnoreCase));
 
-    private static SupplementaryStandIns? For(List<PatternToken> tokens, Dictionary<(string Text, bool IgnoresCase), WrittenAtom?> atoms, CharacterKinds kinds)
+    private static SupplementaryStandIns? For(List<PatternToken> tokens, Dictionary<(string Text, bool IgnoresCase), WrittenAtom?> atoms, CharacterKinds kinds, bool tellsWords)
     {
         Dictionary<(string Text, bool IgnoresCase), string> written = atoms.ToDictionary(
-            atom => atom.Key, atom => atom.Value is null ? atom.Key.Text : Write(atom.Value, kinds));
+            atom => atom.Key, atom => Write(atom.Value, kinds) ?? atom.Key.Text);
         StringBuilder output = new();
         foreach (PatternToken token in tokens)
         {
-            // What is no atom, such as a comment, can be written as one.
-            output.Append(token.Atom is { IsAnchor: false } ? written[KeyOf(token)] : token.Text);
+            output.Append(IsPart(token) ? written[KeyOf(token)] : token.Text);
             if (output.Length > LongestExpression)
             {
                 return null;
             }
         }
 
-        return new SupplementaryStandIns(kinds, output.ToString());
+        return new SupplementaryStandIns(kinds, output.ToString(), tellsWords ? written[WordKey] : null);
     }
 
-    private static string Write(WrittenAtom atom, CharacterKinds kinds)
+    /// <summary>Writes a part; null when it stays as it is.</summary>
+    private static string? Write(WrittenAtom? atom, CharacterKinds kinds)
     {
+        if (atom is null)
+        {
+            return null;
+        }
+
         (string inside, string outside) = kinds.Write(atom.Characters);
         return atom.Write(inside, outside);
     }

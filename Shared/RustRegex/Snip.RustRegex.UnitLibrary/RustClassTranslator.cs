@@ -40,28 +40,28 @@ internal sealed class RustClassTranslator
     };
 
     private readonly string pattern;
-    private readonly bool keepsWhole;
+    private readonly TranslationForm form;
     private int index;
     private bool isTooDeep;
     private bool hasSupplementary;
 
-    private RustClassTranslator(string pattern, int open, bool keepsWhole)
+    private RustClassTranslator(string pattern, int open, TranslationForm form)
     {
         this.pattern = pattern;
-        this.keepsWhole = keepsWhole;
+        this.form = form;
         index = open;
     }
 
     /// <summary>Translates the class opening at <paramref name="open"/> into <paramref name="output"/>.</summary>
     /// <param name="pattern">The pattern.</param>
     /// <param name="open">Where the class opens.</param>
-    /// <param name="keepsWhole">Whether a character past U+FFFF is written as <c>\U0001F600</c>, which .NET does not know, and not as a surrogate pair.</param>
+    /// <param name="form">What is written for the caller to change.</param>
     /// <param name="output">What the class is written to, unless it is too deep.</param>
     /// <param name="isTooDeep">Whether classes lie in one another deeper than the regex crate allows. Their syntax was read all the same.</param>
     /// <returns>The index just past the class.</returns>
-    public static int Translate(string pattern, int open, bool keepsWhole, TranslationBuffer output, out bool isTooDeep)
+    public static int Translate(string pattern, int open, TranslationForm form, TranslationBuffer output, out bool isTooDeep)
     {
-        RustClassTranslator translator = new(pattern, open, keepsWhole);
+        RustClassTranslator translator = new(pattern, open, form);
         OpenClass read = translator.ReadClass();
         isTooDeep = translator.isTooDeep;
         if (!isTooDeep)
@@ -74,7 +74,7 @@ internal sealed class RustClassTranslator
 
     private void Write(OpenClass read, TranslationBuffer output)
     {
-        if (!hasSupplementary || keepsWhole)
+        if (!hasSupplementary || form.KeepsWhole)
         {
             Write(read.IsNegated, read.Parts, output, read.Start, string.Empty);
             return;
@@ -211,7 +211,7 @@ internal sealed class RustClassTranslator
         {
             hasSupplementary = true;
             string whole = RustEscapes.FormatWhole(Math.Max(first, char.MaxValue + 1)) + (last > first ? "-" + RustEscapes.FormatWhole(last) : string.Empty);
-            parts.Members.Append(keepsWhole ? whole : string.Empty, start);
+            parts.Members.Append(form.KeepsWhole ? whole : string.Empty, start);
         }
     }
 
@@ -259,10 +259,7 @@ internal sealed class RustClassTranslator
     {
         if (RustEscapes.PerlClassLetters.Contains(letter, StringComparison.Ordinal))
         {
-            TranslationBuffer text = new();
-            text.AppendSource(pattern, index, 2);
-            index += 2;
-            return new ClassMember(0, text);
+            return ReadPerlClass(letter);
         }
 
         if (AssertionLetters.Contains(letter, StringComparison.Ordinal))
@@ -273,6 +270,22 @@ internal sealed class RustClassTranslator
         int value = RustEscapes.CharacterValue(letter) ?? throw RustEscapes.Refusal(pattern, index);
         index += 2;
         return new ClassMember(value, null);
+    }
+
+    private ClassMember ReadPerlClass(char letter)
+    {
+        TranslationBuffer text = new();
+        if (form.WritesWord(letter))
+        {
+            text.Append(RustWordCharacters.ExtendMembers(pattern.Substring(index, 2)), index);
+        }
+        else
+        {
+            text.AppendSource(pattern, index, 2);
+        }
+
+        index += 2;
+        return new ClassMember(0, text);
     }
 
     /// <summary>
