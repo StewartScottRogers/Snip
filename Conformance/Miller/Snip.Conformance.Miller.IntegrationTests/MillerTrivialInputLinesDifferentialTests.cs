@@ -25,7 +25,35 @@ public sealed class MillerTrivialInputLinesDifferentialTests
         .AddFile("plain.tsv", "a\tb\n5\t6\n")
         .AddFile("blocks.tsv", "a\tb\n\nx\ty\tz\n1\t2\t3\n\n");
 
+    private static readonly string[] TsvTexts =
+    [
+        ByteOrderMark + "a\tb\n1\t2\n",
+        ByteOrderMark + "a\tb\r\n1\t2\r\n",
+        ByteOrderMark + ByteOrderMark + "a\tb\n1\t2\n",
+        ByteOrderMark,
+        ByteOrderMark + "\n",
+        ByteOrderMark + "\na\tb\n1\t2\n",
+        ByteOrderMark + "\r\n1\t2\r\n",
+        ByteOrderMark + "#c\na\tb\n1\t2\n",
+        "#c\n" + ByteOrderMark + "a\tb\n1\t2\n",
+        "\n" + ByteOrderMark + "a\tb\n1\t2\n",
+        "a\tb\n" + ByteOrderMark + "1\t2\n",
+        "a\tb\n\nx\ty\tz\n",
+        "a\tb\r\n\r\nx\ty\tz\r\n",
+        "\n\na\tb\n\n\nx\ty\tz\n1\t2\t3\n\n",
+        "a\tb\n\nx\ty\n1\t2\t3\n",
+        "a\tb\n \nx\ty\tz\n",
+        "a\tb\n#c\n1\t2\n\n#c\nx\n",
+    ];
+
     private static readonly string[] Verb = ["skip-trivial-records", "then", "put", "$n=NR.\":\".FNR.\":\".FILENAME"];
+
+    private static IEnumerable<object[]> TsvInputs => TsvTexts.Select(text => new object[] { text });
+
+    private static IEnumerable<object[]> TsvInputsWithFlags =>
+        from text in TsvTexts
+        from flag in new[] { string.Empty, "--ragged", "--pass-comments", "--skip-comments" }
+        select new object[] { text, flag };
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -76,35 +104,22 @@ public sealed class MillerTrivialInputLinesDifferentialTests
         Assert.AreEqual(expectedExitCode, await this.ExitCodeAsync(input, ["--itsv", "--ojson", "cat", "then", .. Verb]));
     }
 
+    /// <summary>Few comparisons a case: each starts two processes, and the whole suite runs at once.</summary>
     [TestMethod]
     [Timeout(120_000)]
-    [DataRow(ByteOrderMark + "a\tb\n1\t2\n")]
-    [DataRow(ByteOrderMark + "a\tb\r\n1\t2\r\n")]
-    [DataRow(ByteOrderMark + ByteOrderMark + "a\tb\n1\t2\n")]
-    [DataRow(ByteOrderMark)]
-    [DataRow(ByteOrderMark + "\n")]
-    [DataRow(ByteOrderMark + "\na\tb\n1\t2\n")]
-    [DataRow(ByteOrderMark + "\r\n1\t2\r\n")]
-    [DataRow(ByteOrderMark + "#c\na\tb\n1\t2\n")]
-    [DataRow("#c\n" + ByteOrderMark + "a\tb\n1\t2\n")]
-    [DataRow("\n" + ByteOrderMark + "a\tb\n1\t2\n")]
-    [DataRow("a\tb\n" + ByteOrderMark + "1\t2\n")]
-    [DataRow("a\tb\n\nx\ty\tz\n")]
-    [DataRow("a\tb\r\n\r\nx\ty\tz\r\n")]
-    [DataRow("\n\na\tb\n\n\nx\ty\tz\n1\t2\t3\n\n")]
-    [DataRow("a\tb\n\nx\ty\n1\t2\t3\n")]
-    [DataRow("a\tb\n \nx\ty\tz\n")]
-    [DataRow("a\tb\n#c\n1\t2\n\n#c\nx\n")]
-    public async Task Read_TsvMarkOrEmptyLine_MatchesMlr(string input)
+    [DynamicData(nameof(TsvInputsWithFlags))]
+    public async Task Read_TsvMarkOrEmptyLine_MatchesMlr(string input, string flag)
     {
-        foreach (string[] flags in new string[][] { [], ["--ragged"], ["--pass-comments"], ["--skip-comments"] })
-        {
-            await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", .. flags, "cat"]);
-            await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", "--implicit-csv-header", .. flags, "cut", "-f", "1", "then", "unsparsify", "--from-header"]);
-        }
-
-        await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", "--implicit-csv-header", "count", "then", "unsparsify", "--from-header"]);
+        string[] flags = flag.Length == 0 ? [] : [flag];
+        await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", .. flags, "cat"]);
+        await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", "--implicit-csv-header", .. flags, "cut", "-f", "1", "then", "unsparsify", "--from-header"]);
     }
+
+    [TestMethod]
+    [Timeout(120_000)]
+    [DynamicData(nameof(TsvInputs))]
+    public async Task Read_TsvMarkOrEmptyLine_EndsWithTheHeaderMlrHas(string input) =>
+        await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", "--implicit-csv-header", "count", "then", "unsparsify", "--from-header"]);
 
     /// <summary>Bytes that only start like a mark, or are another encoding's, are data.</summary>
     [TestMethod]
