@@ -18,21 +18,11 @@ internal sealed class SystemBatTerminal : IBatTerminal
     public bool IsInput(TextReader input) => !Console.IsInputRedirected && ReferenceEquals(input, Console.In);
 
     /// <inheritdoc/>
-    public void EnableEscapes(TextWriter output, TextWriter error)
+    public void EnableEscapes(TextWriter output)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         if (ReferenceEquals(output, Console.Out))
         {
-            WindowsConsoleEscapes.Enable(WindowsConsoleEscapes.StandardOutput);
-        }
-
-        if (ReferenceEquals(error, Console.Error))
-        {
-            WindowsConsoleEscapes.Enable(WindowsConsoleEscapes.StandardError);
+            WindowsConsoleEscapes.EnableOnOutput();
         }
     }
 

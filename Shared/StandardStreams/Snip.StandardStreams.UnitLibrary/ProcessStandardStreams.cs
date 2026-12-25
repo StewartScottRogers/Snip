@@ -77,4 +77,27 @@ public static class ProcessStandardStreams
         Console.SetOut(new StreamWriter(OpenOutput(), Utf8WithoutByteOrderMark) { AutoFlush = true });
         Console.SetError(new StreamWriter(OpenError(), Utf8WithoutByteOrderMark) { AutoFlush = true });
     }
+
+    /// <summary>
+    /// Makes a Windows console on standard output or error act on escape sequences from the first one written to
+    /// <see cref="Console.Out"/> or <see cref="Console.Error"/>, which this replaces. Does nothing off Windows, and leaves a redirected
+    /// stream alone. Only the <c>snip</c> executable calls it: a console is not the .NET API's or the MCP server's to change (ADR-0450).
+    /// </summary>
+    public static void MakeWindowsConsoleActOnEscapes()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        if (!Console.IsOutputRedirected)
+        {
+            Console.SetOut(new FirstEscapeWriter(Console.Out, WindowsConsoleEscapes.EnableOnOutput));
+        }
+
+        if (!Console.IsErrorRedirected)
+        {
+            Console.SetError(new FirstEscapeWriter(Console.Error, WindowsConsoleEscapes.EnableOnError));
+        }
+    }
 }

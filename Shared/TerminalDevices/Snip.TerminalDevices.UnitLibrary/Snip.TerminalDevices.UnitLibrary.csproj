@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\ProgramStart\Snip.ProgramStart.UnitLibrary\Snip.ProgramStart.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

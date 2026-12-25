@@ -35,7 +35,6 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 
     private int ReportFailure(Func<int> run)
     {
-        system.Terminal.EnableEscapes(invocation.Output, invocation.Error);
         try
         {
             return run();
@@ -102,6 +101,7 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
     {
         if (setsTerminalTitle && settings.Paging.Mode != BatPagingMode.Never)
         {
+            system.Terminal.EnableEscapes(invocation.Output);
             invocation.Output.Write(TerminalTitle.EscapeSequence(inputs));
             invocation.Output.Flush();
         }
@@ -110,6 +110,7 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
         BatPaging paging = anyExists ? settings.Paging : settings.Paging with { Mode = BatPagingMode.Never };
         return new PagedOutput(system, invocation).Print(
             paging,
+            settings.Coloured,
             (target, stopsAtFirstError) => new BatController(settings, system, target, stopsAtFirstError).Run(inputs) ? 0 : 1);
     }
 

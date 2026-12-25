@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Command.Abstractions;
+using Snip.Composition;
 using Snip.StandardStreams;
 
 namespace Snip.Console;
@@ -8,15 +9,17 @@ namespace Snip.Console;
 public sealed class ProgramTests
 {
     [TestMethod]
-    public void Main_Version_Succeeds()
+    [DataRow("--version")]
+    [DataRow("json", "--version")]
+    public void Main_Version_Succeeds(params string[] arguments)
     {
-        // Off Windows Main replaces the console streams of the whole process, here the test host.
+        // Main may replace the console streams of the whole process, here the test host.
         TextReader input = System.Console.In;
         TextWriter output = System.Console.Out;
         TextWriter error = System.Console.Error;
         try
         {
-            int exitCode = Program.Main(["--version"]);
+            int exitCode = Program.Main(arguments);
 
             Assert.AreEqual(SnipExitCodes.Success, exitCode);
         }
@@ -26,6 +29,16 @@ public sealed class ProgramTests
             System.Console.SetOut(output);
             System.Console.SetError(error);
         }
+    }
+
+    [TestMethod]
+    public void EscapesActFor_EachCommand_IsTrueWhereItsUpstreamHasTheConsoleActOnThem()
+    {
+        string[] acting = [.. CommandCatalogue.All.Select(command => command.Name).Where(name => Program.EscapesActFor([name, "--help"])).Order(StringComparer.Ordinal)];
+
+        CollectionAssert.AreEqual(new[] { "data", "disk", "find", "json", "list", "search", "view" }, acting);
+        Assert.IsFalse(Program.EscapesActFor([]));
+        Assert.IsFalse(Program.EscapesActFor(["--help", "find"]));
     }
 
     private static Stream StreamThatMustNotBeOpened() =>

@@ -26,7 +26,7 @@ pseudo-console on Windows; Bat.md holds the results.
   A file's **name** is different: bat shows its control characters as `^[` or `\u{9b}` in the header, the warning and the errors,
   and `snip view` now does so everywhere, piped or not.
 - On Windows the console is told to act on escape sequences before anything is written, as bat does. The code is a copy of the one in
-  Snip.Gdu, since one port cannot use another (ADR-0004).
+  Snip.Gdu, since one port cannot use another (ADR-0004). ADR-0450 replaced both: snip does it once, when a colour is written.
 - With no width, or one of 0, the width is what bat's console library says: 80, and 79 on Windows.
 
 ## Consequences

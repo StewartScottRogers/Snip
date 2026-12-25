@@ -56,11 +56,6 @@ internal sealed class GduProgressLine
             return null;
         }
 
-        if (options.OutputFile.Length > 0)
-        {
-            environment.EnableConsoleEscapes();
-        }
-
         return new GduProgressLine(options, environment, invocation, sizeText);
     }
 

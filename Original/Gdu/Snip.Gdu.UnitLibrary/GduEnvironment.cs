@@ -46,9 +46,6 @@ internal sealed record GduEnvironment(
     /// <summary>Reads a run's arguments again with each byte that is not UTF-8 kept, or gives them back as they are (ADR-0423).</summary>
     public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = ProcessArguments.WithBytesKept;
 
-    /// <summary>Makes a Windows console on standard output act on escape sequences; does nothing elsewhere.</summary>
-    public Action EnableConsoleEscapes { get; init; } = WindowsConsoleEscapes.Enable;
-
     /// <summary>Whether a run's standard error is an interactive terminal, whatever its standard output is.</summary>
     public Func<SnipInvocation, bool> ErrorIsTerminal { get; init; } =
         invocation => IsTerminal(invocation.Error, Console.Error, Console.IsErrorRedirected);

@@ -240,3 +240,6 @@ data: a --prepipe command that goes on for 10 seconds after it closed its output
 duplicates: a file or folder whose name is not UTF-8 (on Windows, holds half a surrogate pair) is left out with a warning, and so is any name with U+FFFD given as an argument or on standard input, where duff lists it (ADR-0447, BL-963)
 json: a repetition with a least number of turns of what can match no text, as in (a??){2}? or (?:b?a??){2,}?, can end at a turn that matched no text where jq goes on to the next, so a capture or, rarely, a match differs (ADR-0449, BL-965)
 json: a repetition of a group in which one alternative is only an anchor or a look-around, as in (?:a|\b)* or (?:|(?=a))+, is matched where jq refuses it with 'target of repeat operator is invalid' (ADR-0147, BL-965)
+json: at a terminal, output is coloured only with -C, and no program means ., where jq colours by itself and prints its usage (BL-728)
+find: on Windows, Ctrl+C ends the process with 0xC000013A, as it does the other commands, where fd exits 130 (BL-728)
+find, search, view, json, data, disk: a Windows console window that shows escape sequences as text is left so by a run that writes no colour, and a program such a run starts finds it so, where the upstream turns them on all the same (ADR-0450)

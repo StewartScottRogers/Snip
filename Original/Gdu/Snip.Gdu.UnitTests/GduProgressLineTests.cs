@@ -175,7 +175,6 @@ public sealed class GduProgressLineTests
         using TemporaryDirectory directory = new();
 
         Assert.AreEqual((0, Writing, string.Empty), _machine.Run("-c", "-o", directory["x.json"], "t"));
-        Assert.AreEqual(1, _machine.ConsoleEscapesEnabled);
         StringAssert.StartsWith(File.ReadAllText(directory["x.json"]), "[1,2,{\"progname\":\"gdu\"");
     }
 
