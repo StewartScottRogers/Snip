@@ -32,3 +32,4 @@ Found by BL-647. Measured in a Linux container on 2026-12-23: a config file for 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 50c1034b 25a0ecdf e8c69e0e 8374a2f7.
