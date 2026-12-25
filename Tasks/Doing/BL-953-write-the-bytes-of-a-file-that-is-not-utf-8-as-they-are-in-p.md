@@ -33,3 +33,4 @@ SimpleBatPrinter turns PlainLineRenderer's bytes into text for the TextWriter, a
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 657a9ea3 167fd18b 45a3a303.
