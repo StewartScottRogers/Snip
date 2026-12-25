@@ -210,6 +210,47 @@ public sealed class FzfQueryTests
         Assert.IsNotNull(FzfQuery.Parse("café", new FzfQuerySettings { Extended = false }).Match("cafe\u0301"));
     }
 
+    // Each row is measured on fzf 0.76.0.
+    [TestMethod]
+    [DataRow("\u00e9", new[] { "e\u0301", "\u00e9", "e" }, new[] { "e\u0301", "\u00e9" })]
+    [DataRow("^\u00e9", new[] { "e\u0301", "\u00e9", "e" }, new[] { "e\u0301", "\u00e9" })]
+    [DataRow("\u00e9$", new[] { "e\u0301", "\u00e9", "e" }, new[] { "e\u0301", "\u00e9" })]
+    [DataRow("'\u00e9", new[] { "e\u0301", "\u00e9", "e" }, new[] { "e\u0301", "\u00e9" })]
+    [DataRow("\u00f1", new[] { "n\u0303", "e\u0301", "e\u0300", "x", "\u00f1", "\u00e9" }, new[] { "n\u0303", "\u00f1" })]
+    [DataRow("\u00e8", new[] { "e\u0300", "e\u0301", "\u00e9" }, new[] { "e\u0300" })]
+    [DataRow("!\u00e9", new[] { "e\u0301", "e", "\u00e9" }, new[] { "e" })]
+    [DataRow("e\u0301", new[] { "e\u0301", "e", "\u00e9" }, new[] { "e\u0301", "\u00e9" })]
+    [DataRow("\uac00", new[] { "\u1100\u1161", "\uac00" }, new[] { "\u1100\u1161", "\uac00" })]
+    public void Match_BothSpellingsOfALetter_MatchesAsMeasured(string query, string[] candidates, string[] expected)
+    {
+        FzfQuery parsed = FzfQuery.Parse(query, new FzfQuerySettings());
+
+        CollectionAssert.AreEqual(expected, candidates.Where(candidate => parsed.Match(candidate) is not null).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("\u00e9", "\u00e9")]
+    [DataRow("e\u0301", "e\u0301")]
+    public void Match_LiteralAccentedLetter_MatchesOnlyItsOwnSpelling(string query, string expected)
+    {
+        FzfQuery parsed = FzfQuery.Parse(query, new FzfQuerySettings { Normalize = false });
+
+        CollectionAssert.AreEqual(new[] { expected }, new[] { "e\u0301", "e", "\u00e9" }.Where(candidate => parsed.Match(candidate) is not null).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("e\u0301\u0323b", new[] { 0, 1 }, DisplayName = "Another mark follows")]
+    [DataRow("\u0301 e\u0301", new[] { 2, 3 }, DisplayName = "A mark starts the line")]
+    [DataRow("e e\u0301", new[] { 2, 3 }, DisplayName = "A plain letter comes first")]
+    [DataRow("e\u0301 \u00e9", new[] { 3 }, DisplayName = "The composed letter wins wherever it is")]
+    public void Match_AccentedLetter_PositionsHoldTheLetterAndItsMark(string candidate, int[] expected)
+    {
+        FzfQueryMatch match = FzfQuery.Parse("'\u00e9", new FzfQuerySettings { WithPositions = true }).Match(candidate)!;
+
+        CollectionAssert.AreEqual(expected, match.Positions!.ToArray());
+        Assert.AreEqual(new FzfQueryOffset(expected[0], expected[^1] + 1), match.Offsets.Single());
+    }
+
     [TestMethod]
     public void Parse_LiteralOrMixedForms_HasNoAlternative()
     {

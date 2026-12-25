@@ -234,3 +234,4 @@ find: on Linux and macOS, -t takes a pipe, socket or device that is deleted betw
 find: on Linux and macOS, in a folder that may be listed but not searched, --color prints pipes, sockets and devices as files, and -L lists a link there, where fd colours them and reports the link as an error (BL-786)
 data: when several input files do not open, mlr names the last one in most runs and an earlier one in some (9 of 200 measured), and snip always the last (BL-819)
 json: a possessive or atomic repetition inside a group that may be left out, as in (?:a++)?a on aaa, is not given up again by .NET, and one that must repeat, as in (?:a++){2,}, matches once; (?<=(?:-|)-) is accepted (ADR-0147, BL-962)
+fuzzy: a combining mark that starts a line is not shown in the finder, where fzf puts it over the blank before the line (BL-894)

@@ -7,6 +7,9 @@ public sealed class LatinNormalizationTests
     [DataRow(0x00E1, 'a')]
     [DataRow(0xFF07, '\'')]
     [DataRow(0xFF3C, '\\')]
+    [DataRow(0x1EBF, 'e')]
+    [DataRow(0x1EA4, 'A')]
+    [DataRow(0x1EF1, 'u')]
     [DataRow('a', 'a')]
     [DataRow(0x4E2D, 0x4E2D)]
     public void NormalizeRune_Rune_FoldsAsFzf(int rune, int expected)

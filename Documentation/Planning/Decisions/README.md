@@ -363,3 +363,4 @@ as one line.
 | [0443](ADR-0443-snip-list-walks-into-directories-that-only-files-does-not-name.md) | snip list -R -f walks into directories it does not name, and filters that cancel each other list everything | Accepted | 2026-12-25 |
 | [0445](ADR-0445-snip-find-asks-the-system-what-a-file-is-and-who-may-execute-it.md) | snip find asks the system what a file is and whether its user may execute it | Accepted | 2026-12-25 |
 | [0446](ADR-0446-snip-data-holds-a-batch-s-output-compactly-and-writes-it-in-pieces.md) | snip data holds a batch's output compactly, writes it in pieces, and stops holding once the verbs have ended | Accepted | 2026-12-25 |
+| [0448](ADR-0448-snip-fuzzy-composes-and-decomposes-its-query-with-its-own-unicode-15-tables.md) | snip fuzzy composes and decomposes its query with its own Unicode 15 tables | Accepted | 2026-12-25 |

@@ -188,6 +188,21 @@ public sealed class FzfDefaultScreenTests
     }
 
     [TestMethod]
+    [DataRow("caf\u00e9", 16)]
+    [DataRow("e\u0301", 5, "--ansi")]
+    public async Task AccentedLetter_HighlightsBothSpellings_MatchesFzf(string query, int matchedCharacters, params string[] options)
+    {
+        FzfFinderCase finderCase = new([.. options, "--no-sort", "-q", query, "--preview=printf %s {} | od -An -tx1", "--preview-window=right,40%"])
+        {
+            Candidates = Encoding.UTF8.GetBytes("cafe\u0301 noir\nun caf\u00e9\ncafe\u0301\u0323s\nx\u0301cafe\u0301\ncafe\nxe\u0301y\n"),
+        };
+
+        PtyScript script = new PtyScript().WaitForMatchedCharacters(matchedCharacters).WaitForEndedPreview("63 61 66 65 cc 81").Press("enter");
+
+        AssertAccepted("cafe\u0301 noir\n", await CompareAsync(finderCase, script));
+    }
+
+    [TestMethod]
     public async Task InputEndsLate_ShowsTheLoadingMarkerUntilThen_MatchesFzf()
     {
         FzfFinderCase finderCase = new()
