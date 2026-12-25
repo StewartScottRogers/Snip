@@ -1,5 +1,5 @@
 ---
-id: BL-957
+id: BL-958
 title: Keep the ignore rules of Z: and Z:\ apart in snip search
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-957 — Keep the ignore rules of Z: and Z:\ apart in snip search
+# BL-958 — Keep the ignore rules of Z: and Z:\ apart in snip search
 
 ## Goal
 
