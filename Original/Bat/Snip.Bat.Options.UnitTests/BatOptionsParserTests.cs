@@ -6,6 +6,7 @@ public sealed class BatOptionsParserTests
     private const string Program = "bat.exe";
     private const string MainUsage = "Usage: bat.exe [OPTIONS] [FILE]...\n       bat.exe <COMMAND>\n";
     private const string CacheFooter = "\nFor more information, try '--help'.\n";
+    private const string EmptyFile = "error: a value is required for '[FILE]...' but none was supplied\n";
 
     [TestMethod]
     public void Parse_EveryLongOption_LandsInItsTypedField()
@@ -175,6 +176,13 @@ public sealed class BatOptionsParserTests
     [DataRow(new[] { "--terminal-width", "x" }, "error: invalid value 'x' for '--terminal-width <width>': must be an offset or number\n")]
     [DataRow(new[] { "--terminal-width=99999999999" }, "error: invalid value '99999999999' for '--terminal-width <width>': must be an offset or number\n")]
     [DataRow(new[] { "--terminal-width", "0" }, "error: invalid value '0' for '--terminal-width <width>': terminal width cannot be zero\n")]
+    [DataRow(new[] { "--wrap=" }, "error: a value is required for '--wrap <mode>' but none was supplied\n  [possible values: auto, never, character, word]\n")]
+    [DataRow(new[] { "--file-name=", "--bogus" }, "error: a value is required for '--file-name <name>' but none was supplied\n")]
+    [DataRow(new[] { "", "a.txt" }, EmptyFile)]
+    [DataRow(new[] { "--", "" }, EmptyFile)]
+    [DataRow(new[] { "", "--version" }, EmptyFile)]
+    [DataRow(new[] { "", "a.txt", "--wrap=bad" }, EmptyFile)]
+    [DataRow(new[] { "--wrap", "bad", "" }, "error: invalid value 'bad' for '--wrap <mode>'\n  [possible values: auto, never, character, word]\n")]
     [DataRow(new[] { "--wrap" }, "error: a value is required for '--wrap <mode>' but none was supplied\n  [possible values: auto, never, character, word]\n")]
     [DataRow(new[] { "-l" }, "error: a value is required for '--language <language>' but none was supplied\n")]
     [DataRow(new[] { "-lrust", "-nl" }, "error: a value is required for '--language <language>' but none was supplied\n")]

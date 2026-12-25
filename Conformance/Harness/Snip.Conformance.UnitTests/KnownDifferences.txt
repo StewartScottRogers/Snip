@@ -216,3 +216,4 @@ view: -u prints a long line of a file whole, where bat prints it in pieces of it
 disk: on Windows the error for a missing --db with -r whose last name is only spaces, as in "sub/ ", names the path where gdu names the file (BL-778)
 search: \b and \B take a letter past U+FFFF, such as U+1D400, for no part of a word, where rg does; and . takes such a character for two when a pattern names more than about 2,000 of them (ADR-0431, BL-817)
 find: ., a negated property and a negated class that names no character past U+FFFF take such a character for two, so find '^.$' does not find a file named with one emoji (ADR-0431, BL-817)
+view: on Windows bat reports NUL, the device, with Incorrect function. (os error 1) and exit 1, where snip prints nothing for it, and / with os error 3, where snip says 5; a NUL in a bad option or value is left out of bat's message and kept in snip's (BL-825)

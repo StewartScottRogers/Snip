@@ -198,6 +198,25 @@ public sealed class BatDifferentialTests
     public async Task Errors_WithTheOperatingSystemsText_MatchesBat(string commandLine) =>
         await AssertMatchesBatAsync(new(["view"], commandLine.Split(' ')));
 
+    [TestMethod]
+    [DataRow("a.txt", "")]
+    [DataRow("", "--wrap=bad")]
+    [DataRow("", "--bogus")]
+    [DataRow("--file-name=", "a.txt")]
+    [DataRow("--wrap=", "a.txt")]
+    public async Task EmptyValue_MatchesBat(string first, string second) =>
+        await AssertMatchesBatAsync(new(["view"], [first, second]));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(" ")]
+    [DataRow("a.txt ")]
+    [DataRow("a.txt.")]
+    [DataRow("a.txt::$DATA")]
+    [DataRow("a:b:c")]
+    public async Task NameThatWindowsTreatsSpecially_MatchesBat(string name) =>
+        await AssertMatchesBatAsync(new(["view"], ["--decorations=always", "--terminal-width=40", "--style=full", name, "a.txt"]));
+
     // Only the user's file: a test never writes the one for every user.
     [TestMethod]
     [DataRow("\uFEFF--decorations=always\r\n--style=numbers\r\n", "utf-8", DisplayName = "byte order mark and CR LF")]
@@ -206,6 +225,9 @@ public sealed class BatDifferentialTests
     [DataRow("\uFEFF-n", "utf-16", DisplayName = "UTF-16")]
     [DataRow("-n\n# \u00FF", "latin1", DisplayName = "not UTF-8")]
     [DataRow("--bogus", "utf-8", DisplayName = "bad option")]
+    [DataRow("-n\n\0\nx\0y", "utf-8", DisplayName = "NUL in file names")]
+    [DataRow("-f\n--file-name=x\0y.rs", "utf-8", DisplayName = "NUL in --file-name")]
+    [DataRow("--paging=always\n--pager=\"more a\0b\"", "utf-8", DisplayName = "NUL in an argument of the pager")]
     public async Task ConfigFile_MatchesBat(string text, string encoding) =>
         await AssertMatchesBatAsync(
             new(["view"], ["--terminal-width=40", "a.txt"])

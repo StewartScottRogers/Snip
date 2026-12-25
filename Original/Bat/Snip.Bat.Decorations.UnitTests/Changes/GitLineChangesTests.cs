@@ -100,6 +100,27 @@ public sealed class GitLineChangesTests
     }
 
     [TestMethod]
+    public void Read_GitFileNamesAPathWithANul_IsNull()
+    {
+        FakeGitRepositoryFiles files = new();
+        string directory = Path.GetFullPath("work");
+        files.Add(Path.Combine(directory, ".git"), GitFixture.Ascii("gitdir: a\0b\n"));
+        files.Add(Path.Combine(directory, "f.txt"), GitFixture.Ascii("x\n"));
+
+        Assert.IsNull(GitLineChanges.Read(Path.Combine(directory, "f.txt"), files));
+    }
+
+    [TestMethod]
+    public void Read_RepositoryAtTheRootOfADrive_FindsTheFileInTheIndex()
+    {
+        GitFixture fixture = new(Path.GetPathRoot(Path.GetFullPath("work")));
+        fixture.Track("f.txt", "a\n");
+        fixture.AddWorkingFile("f.txt", "b\n");
+
+        Assert.AreEqual("1:Modified", Describe(GitLineChanges.Read(fixture.WorkingPath("f.txt"), fixture.Files)!));
+    }
+
+    [TestMethod]
     public void Read_NullFiles_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => GitLineChanges.Read("f.txt", null!));

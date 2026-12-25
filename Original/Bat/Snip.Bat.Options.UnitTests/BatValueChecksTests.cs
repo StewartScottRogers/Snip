@@ -30,6 +30,7 @@ public sealed class BatValueChecksTests
     [DataRow("", "must be an offset or number")]
     [DataRow("2147483648", "must be an offset or number")]
     [DataRow("1x", "must be an offset or number")]
+    [DataRow("4\0", "must be an offset or number")]
     public void CheckTerminalWidth_Text_GivesBatsReason(string text, string? expected)
     {
         string? reason = BatValueChecks.CheckTerminalWidth(text);

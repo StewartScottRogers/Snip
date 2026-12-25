@@ -32,14 +32,16 @@ internal sealed class DiskBatFiles(bool windows, Func<string, byte[]> readAllByt
         {
             return new BatFileContents(null, $"'{name}': {OperatingSystemText(error)}");
         }
+        catch (ArgumentException) // .NET refuses the name before the system sees it.
+        {
+            return new BatFileContents(null, $"'{name}': {RefusedNameText(path)}");
+        }
     }
 
     /// <inheritdoc/>
-    public long? Size(string path)
-    {
-        FileInfo file = new(path);
-        return file.Exists ? file.Length : null;
-    }
+    // FileInfo throws for a name that Path.Exists only denies.
+    public long? Size(string path) =>
+        Path.Exists(path) && new FileInfo(path) is { Exists: true } file ? file.Length : null;
 
     /// <inheritdoc/>
     public bool Exists(string path) => Path.Exists(path);
@@ -48,4 +50,9 @@ internal sealed class DiskBatFiles(bool windows, Func<string, byte[]> readAllByt
     /// <param name="error">The error.</param>
     /// <returns>The text.</returns>
     internal string OperatingSystemText(Exception error) => SystemErrorText.Of(error, windows);
+
+    // Rust's text for a NUL, and Windows' own for a name of blanks only.
+    private string RefusedNameText(string path) => path.Contains('\0')
+        ? windows ? "strings passed to WinAPI cannot contain NULs" : "file name contained an unexpected NUL byte"
+        : "The filename, directory name, or volume label syntax is incorrect. (os error 123)";
 }

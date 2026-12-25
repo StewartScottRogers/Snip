@@ -12,6 +12,9 @@ internal sealed record BatArgumentSpec(string Long, char? Short, BatArgumentKind
     /// <summary>Gets the only values the option accepts, in clap's order; empty when any value is allowed.</summary>
     public IReadOnlyList<string> PossibleValues { get; init; } = [];
 
+    /// <summary>Gets a value indicating whether the value is a path.</summary>
+    public bool IsPath { get; init; }
+
     /// <summary>Gets the value check: it returns clap's error text for a bad value, or null for a good one.</summary>
     public Func<string, string?>? Validate { get; init; }
 
@@ -52,6 +55,14 @@ internal sealed record BatArgumentSpec(string Long, char? Short, BatArgumentKind
 
     /// <summary>Gets a value indicating whether the argument takes a value.</summary>
     public bool TakesValue => Kind is BatArgumentKind.Value or BatArgumentKind.Append;
+
+    /// <summary>Gets a value indicating whether clap takes an empty value for none given: for a path, and where only certain values are allowed.</summary>
+    public bool RefusesEmptyValue => IsPath || PossibleValues.Count > 0;
+
+    /// <summary>Returns whether the option's list of values allows <paramref name="value"/>.</summary>
+    /// <param name="value">A value.</param>
+    /// <returns>True when it is on the list or there is none.</returns>
+    public bool IsPossible(string value) => PossibleValues.Count == 0 || PossibleValues.Contains(value);
 
     /// <summary>Returns whether the long name or one of the aliases is <paramref name="name"/>.</summary>
     /// <param name="name">A long name without "--".</param>

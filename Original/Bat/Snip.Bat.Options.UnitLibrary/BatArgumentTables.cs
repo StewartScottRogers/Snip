@@ -16,7 +16,7 @@ internal static class BatArgumentTables
         Value("language", "language", 'l'),
         Value("fallback-syntax", "fallback-syntax") with { Aliases = ["fallback-language"] },
         Append("highlight-line", "N:M", 'H'),
-        Append("file-name", "name"),
+        Append("file-name", "name") with { IsPath = true },
         Flag("diff", 'd') with { ConflictsWith = ["line-range"] },
         Value("diff-context", "N") with { Validate = BatValueChecks.CheckNumber },
         Value("tabs", "T") with { Validate = BatValueChecks.CheckNumber },

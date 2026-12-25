@@ -1,3 +1,5 @@
+using Snip.Command.Abstractions;
+
 namespace Snip.Bat;
 
 /// <summary>Bat.md's "Errors and exit codes" table, row by row, and the other runtime errors measured beside it.</summary>
@@ -78,6 +80,30 @@ public sealed partial class BatCommandTests
         BatRunResult result = new BatTestSystem().Run("--file-name", "x", "a.txt", "a.txt");
 
         Assert.AreEqual(new BatRunResult(1, string.Empty, BatRunResult.ErrorPrefix + "Must be one file name per input type.\n"), result);
+    }
+
+    // Measured with bat 0.27.0 on Windows and on Linux x64, from a config file: no command line of either can hold a NUL.
+    [TestMethod]
+    [DataRow(true, "strings passed to WinAPI cannot contain NULs")]
+    [DataRow(false, "file name contained an unexpected NUL byte")]
+    public void Run_FileNameWithANul_IsReportedAndTheOthersArePrinted(bool windows, string reason)
+    {
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, "a\n");
+            using StringWriter output = new();
+            using StringWriter error = new();
+            BatSystem system = new BatTestSystem { Windows = windows }.ToSystem() with { Files = new DiskBatFiles(windows) };
+
+            int exitCode = new BatCommand(system).Run(new SnipInvocation([file, "\0", file], TextReader.Null, output, error, CancellationToken.None));
+
+            Assert.AreEqual((1, "a\na\n", BatRunResult.ErrorPrefix + $"'^@': {reason}\n"), (exitCode, output.ToString(), error.ToString()));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [TestMethod]

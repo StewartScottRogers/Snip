@@ -48,6 +48,11 @@ internal sealed class BatCommandLineErrors(string programName, BatCommandDefinit
     public BatCommandLineException ValueRequired(BatArgumentSpec spec) =>
         Error(new StringBuilder($"error: a value is required for '{spec.Display}' but none was supplied\n").Append(PossibleValuesLine(spec)));
 
+    /// <summary>An empty FILE argument, which clap takes for none given.</summary>
+    /// <returns>The error.</returns>
+    public BatCommandLineException FileRequired() =>
+        Error(new StringBuilder("error: a value is required for '[FILE]...' but none was supplied\n"));
+
     /// <summary>A value an option does not accept.</summary>
     /// <param name="spec">The option.</param>
     /// <param name="value">The value.</param>

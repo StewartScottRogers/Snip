@@ -445,6 +445,9 @@ the working directory makes `bat cache` take it for a file to print. bat never e
 |---|---|---|
 | Success, including an unknown `--theme` (ADR-0271 has the other ways to name one) | none; with colour on, `[bat warning]: Unknown theme 'nosuch', using default.` | 0 |
 | Missing file (`missing.txt`, or among other files) | `\e[31m[bat error]\e[0m: 'missing.txt': The system cannot find the file specified. (os error 2)`; the other files are still printed, in order | 1 |
+| A name that holds a NUL, which only a config file, `BAT_OPTS`, the .NET API or the MCP server can give (measured 2026-12-24 on Windows, and on Linux x64 the day before) | `[bat error]: 'x^@y': strings passed to WinAPI cannot contain NULs` on Windows, `file name contained an unexpected NUL byte` elsewhere; the other files are still printed. `--file-name` may hold one: it is shown as `^@`, and its extension still chooses the syntax. A pager with one in an argument counts as not found | 1 |
+| A name of blanks only | `[bat error]: ' ': The filename, directory name, or volume label syntax is incorrect. (os error 123)` on Windows; elsewhere a name like any other | 1 |
+| An empty FILE, `--file-name=`, or an empty value of an option with possible values (`--wrap=`) | `error: a value is required for '[FILE]...' but none was supplied`, then `[possible values: ...]` where there are any | 2 |
 | A directory (`bat dd`) | `[bat error]: 'dd': Access is denied. (os error 5)` on Windows; the OS text differs on Linux and macOS | 1 |
 | Unknown language (`-l nosuchlang`) | `[bat error]: unknown syntax: 'nosuchlang'` | 1 |
 | Bad line range (`-r x`) | `[bat error]: invalid digit found in string` | 1 |
