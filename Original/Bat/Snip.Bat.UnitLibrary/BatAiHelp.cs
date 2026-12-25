@@ -9,6 +9,7 @@ internal static class BatAiHelp
 
         Usage: `snip view [options] [file]...` - bat's own options, output and exit codes. With no file,
         or `-`, it reads standard input. Piped or redirected, each file is written as it is, byte for byte.
+        The .NET API and the MCP server give text, where bytes that are not UTF-8 read as U+FFFD.
         At a terminal the default is a pager (`less -R -F -K`), colour (unless `NO_COLOR` is set), a grid with line
         numbers and a header, and wrapped lines; `-pp` prints plain text with no pager, in colour. Control characters in
         a file reach the terminal, except with `-A` or `--sanitize=auto`.

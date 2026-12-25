@@ -79,9 +79,9 @@ internal sealed class BatController(BatSettings settings, BatSystem system, Snip
 
         if (input.FilePath is null)
         {
-            string text = standardInputRead ? string.Empty : invocation.Input.ReadToEnd();
+            byte[] standardInput = standardInputRead ? [] : StandardStreamBytes.ReadToEnd(invocation.Input);
             standardInputRead = true;
-            return Encoding.UTF8.GetBytes(text);
+            return standardInput;
         }
 
         BatFileContents contents = system.Files.Read(input.FilePath);
