@@ -151,9 +151,9 @@ public sealed class SortedJoinTransformerTests
         RecordListSink sink = new();
         RecordContext context = new() { RecordNumber = 1, FileRecordNumber = 1, FileName = "r", FileNumber = 1 };
 
-        foreach (MillerMap right in FakeMapSource.Records(keys))
+        foreach (JoinLeftRecord right in FakeMapSource.Records(keys))
         {
-            transformer.TransformRecord(right, context, sink);
+            transformer.TransformRecord(right.Record, context, sink);
         }
 
         transformer.EndOfStream(context, sink);
@@ -178,16 +178,16 @@ public sealed class SortedJoinTransformerTests
 
     private sealed class FakeMapSource(MillerValue[] keys) : IJoinLeftRecordSource
     {
-        public static IEnumerable<MillerMap> Records(MillerValue[] keys)
+        public static IEnumerable<JoinLeftRecord> Records(MillerValue[] keys)
         {
             foreach (MillerValue key in keys)
             {
                 MillerMap record = new();
                 record.Put("k", key);
-                yield return record;
+                yield return new JoinLeftRecord(record, null);
             }
         }
 
-        public IEnumerable<MillerMap> ReadLeftRecords(JoinLeftFile leftFile) => Records(keys);
+        public IEnumerable<JoinLeftRecord> ReadLeftRecords(JoinLeftFile leftFile) => Records(keys);
     }
 }

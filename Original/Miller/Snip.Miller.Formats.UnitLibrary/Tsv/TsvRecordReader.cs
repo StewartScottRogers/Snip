@@ -5,11 +5,12 @@ using Snip.Miller.Records;
 namespace Snip.Miller.Formats.Tsv;
 
 /// <summary>Reads TSV as mlr 6.24.0 does: the first line names the fields (taken as written, without decoding escapes), each later line is a record whose fields have their backslash escapes decoded; a data line must have as many fields as the header unless ragged input is allowed; an empty line has no fields.</summary>
-public sealed class TsvRecordReader : IRecordReader
+public sealed class TsvRecordReader : IHeaderRecordReader
 {
     private readonly ReaderSettings settings;
     private readonly TsvInputOptions tsvOptions;
     private readonly bool passesOverTrivialLines;
+    private readonly HeaderFieldNames headerFieldNames;
 
     /// <summary>Initializes a new instance of the <see cref="TsvRecordReader"/> class.</summary>
     /// <param name="options">The main reader options; TSV accepts no field separator but a tab, no field separator regular expression, and no record separator but a line feed or a carriage return and line feed.</param>
@@ -22,10 +23,14 @@ public sealed class TsvRecordReader : IRecordReader
         RefuseAlteredSeparators(options);
         this.settings = ReaderSettings.Resolve(options, TsvFormat.Separators);
         this.tsvOptions = tsvOptions;
+        this.headerFieldNames = new HeaderFieldNames(this.settings);
 
         // mlr never passes over a line under an implicit header.
         this.passesOverTrivialLines = tsvOptions is { SkipTrivialLines: true, AllowRaggedInput: false, ImplicitHeader: false };
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? HeaderFieldNames => this.headerFieldNames.Current;
 
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput) =>
@@ -93,9 +98,14 @@ public sealed class TsvRecordReader : IRecordReader
         }
 
         List<string> fields = this.SplitFields(line);
-        bool isHeaderLine = position.Header is null && !this.tsvOptions.ImplicitHeader;
-        position.Header ??= this.tsvOptions.ImplicitHeader ? PositionalNames(fields.Count) : fields;
-        return isHeaderLine ? null : this.ReadDataLine(position.Header, fields, position);
+        if (position.Header is null)
+        {
+            position.Header = this.tsvOptions.ImplicitHeader ? PositionalNames(fields.Count) : fields;
+            this.headerFieldNames.Take(position.Header);
+            return this.tsvOptions.ImplicitHeader ? this.ReadDataLine(position.Header, fields, position) : null;
+        }
+
+        return this.ReadDataLine(position.Header, fields, position);
     }
 
     /// <summary>Gives a data line's record, or <see langword="null"/> for a line of empty fields that is passed over rather than failing for its length. It still counts as a line.</summary>

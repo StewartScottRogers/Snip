@@ -151,4 +151,15 @@ public sealed class JoinVerbTests
             },
             contexts);
     }
+
+    // Measured with CSV files: then unsparsify --from-header fills an unpaired left record from the left file's header, and any other from the right one's.
+    [TestMethod]
+    [DataRow(new string[0], "id,rv|id,rv|id,lv", DisplayName = "unsorted")]
+    [DataRow(new[] { "-s" }, "id,lv|id,rv|id,rv", DisplayName = "sorted")]
+    public void Run_UnpairedLeftRecord_ComesOutWithTheLeftFilesHeader(string[] sorted, string expected)
+    {
+        string[] headers = JoinRun.Headers([.. sorted, "--ul", "--ur", "-j", "id", "-f", "left.dkvp"], ["id=1,lv=a", "id=2,lv=b"], ["id=2,rv=x", "id=3,rv=y"]);
+
+        Assert.AreEqual(expected, string.Join('|', headers));
+    }
 }

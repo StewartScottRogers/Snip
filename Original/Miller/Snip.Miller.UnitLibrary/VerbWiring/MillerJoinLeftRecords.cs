@@ -21,7 +21,7 @@ internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOp
     private readonly bool skipTrivialRecords = options.Reader.SkipTrivialRecords;
 
     /// <inheritdoc/>
-    public IEnumerable<MillerMap> ReadLeftRecords(JoinLeftFile leftFile)
+    public IEnumerable<JoinLeftRecord> ReadLeftRecords(JoinLeftFile leftFile)
     {
         ArgumentNullException.ThrowIfNull(leftFile);
         MillerOptions leftOptions = MillerOptionsCopy.Of(options);
@@ -36,14 +36,14 @@ internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOp
         return this.Read(leftFile.FileName, leftOptions);
     }
 
-    private IEnumerable<MillerMap> Read(string fileName, MillerOptions leftOptions)
+    private IEnumerable<JoinLeftRecord> Read(string fileName, MillerOptions leftOptions)
     {
         IRecordReader reader = Stop(() => MillerRecordReaders.Create(leftOptions, new JsonListInput(), MillerFormatSettings.Columns(leftOptions.Reader), fileName));
         using TextReader input = Stop(() => opener.Open(fileName, leftOptions.Reader));
         using IEnumerator<MillerMap> records = Stop(() => MillerRecordReaders.Read(reader, input, TextWriter.Null, fileName).GetEnumerator());
         while (Stop(records.MoveNext))
         {
-            yield return records.Current;
+            yield return new JoinLeftRecord(records.Current, (reader as IHeaderRecordReader)?.HeaderFieldNames);
         }
     }
 

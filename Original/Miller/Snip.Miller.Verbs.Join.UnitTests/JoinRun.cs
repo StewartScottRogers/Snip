@@ -35,18 +35,27 @@ internal static class JoinRun
     /// <param name="left">The left file's DKVP lines.</param>
     /// <param name="right">The right file's DKVP lines.</param>
     /// <returns>The context of each output record.</returns>
-    internal static string[] Contexts(string[] joinFlags, string[] left, string[] right)
+    internal static string[] Contexts(string[] joinFlags, string[] left, string[] right) => [.. RunNotingContexts(joinFlags, left, right).Contexts];
+
+    /// <summary>Runs as <see cref="Contexts"/> does, with the right file under the header <c>id,rv</c>.</summary>
+    /// <param name="joinFlags">The flags after <c>join</c>.</param>
+    /// <param name="left">The left file's DKVP lines.</param>
+    /// <param name="right">The right file's DKVP lines.</param>
+    /// <returns>The header each output record comes out with, its names joined with commas.</returns>
+    internal static string[] Headers(string[] joinFlags, string[] left, string[] right) => [.. RunNotingContexts(joinFlags, left, right).Headers];
+
+    private static ContextSink RunNotingContexts(string[] joinFlags, string[] left, string[] right)
     {
         JoinParse parse = JoinVerb.Parse(["join", .. joinFlags], 0, new FakeLeftFileFormat());
         IRecordTransformer transformer = JoinVerb.CreateTransformer(parse.Options!, new FakeLeftRecordSource(left));
         ContextSink sink = new();
         for (int line = 0; line < right.Length; line++)
         {
-            sink.Current = new() { RecordNumber = line + 1, FileRecordNumber = line + 1, FileName = "right.dkvp", FileNumber = 1 };
+            sink.Current = new() { RecordNumber = line + 1, FileRecordNumber = line + 1, FileName = "right.dkvp", FileNumber = 1, HeaderFieldNames = ["id", "rv"] };
             transformer.TransformRecord(Dkvp.Parse(right[line]), sink.Current, sink);
         }
 
         transformer.EndOfStream(sink.Current, sink);
-        return [.. sink.Contexts];
+        return sink;
     }
 }

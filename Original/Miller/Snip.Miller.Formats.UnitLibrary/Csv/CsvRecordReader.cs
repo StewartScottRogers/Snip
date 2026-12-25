@@ -10,7 +10,7 @@ namespace Snip.Miller.Formats.Csv;
 /// comment lines are taken only where a record starts, and so is a record whose first field, once parsed, starts with
 /// the comment prefix.
 /// </summary>
-public sealed class CsvRecordReader : IRecordReader
+public sealed class CsvRecordReader : IHeaderRecordReader
 {
     private const string PassedCommentWithManyFields = "Internal coding error detected at file record_reader_csv.go line 420";
 
@@ -18,6 +18,7 @@ public sealed class CsvRecordReader : IRecordReader
     private readonly CsvReaderOptions csvOptions;
     private readonly char separator;
     private readonly CsvRecordBuilder builder;
+    private readonly HeaderFieldNames headerFieldNames;
     private readonly bool passesOverTrivialRows;
 
     /// <summary>Initializes a new instance of the <see cref="CsvRecordReader"/> class.</summary>
@@ -35,7 +36,11 @@ public sealed class CsvRecordReader : IRecordReader
         this.passesOverTrivialRows = csvOptions is { SkipTrivialLines: true, AllowRaggedInput: false };
         ReaderSettings settings = ReaderSettings.Resolve(options with { FieldSeparatorRegex = null, PairSeparatorRegex = null }, CsvFormat.Separators);
         this.builder = new CsvRecordBuilder(settings, csvOptions.AllowRaggedInput, fillShortWithEmpty: false, "row");
+        this.headerFieldNames = new HeaderFieldNames(settings);
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? HeaderFieldNames => this.headerFieldNames.Current;
 
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput) => this.ReadRecords(input, commentOutput, CsvFormat.StandardInputName);
@@ -87,13 +92,16 @@ public sealed class CsvRecordReader : IRecordReader
         foreach (List<string> values in this.ReadRows(reader, commentOutput))
         {
             row++;
-            if (header is null && !this.csvOptions.ImplicitHeader)
+            if (header is null)
             {
-                header = values;
-                continue;
+                header = this.csvOptions.ImplicitHeader ? CsvRecordBuilder.PositionalHeader(values.Count) : values;
+                this.headerFieldNames.Take(header);
+                if (!this.csvOptions.ImplicitHeader)
+                {
+                    continue;
+                }
             }
 
-            header ??= CsvRecordBuilder.PositionalHeader(values.Count);
             if (!this.IsPassedOver(header, values))
             {
                 yield return this.builder.Build(header, values, fileName, row);
