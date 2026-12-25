@@ -47,6 +47,7 @@ public sealed class RipgrepCommand : ISnipCommand
     {
         ArgumentNullException.ThrowIfNull(invocation);
         RipgrepEnvironment environment = readEnvironment();
+        RipgrepErrorWriter error = new(invocation.Error, environment.ErrorIsTerminal(invocation));
         DiskConfigFileReader configReader = new(environment.WorkingDirectory, environment.IsWindows);
         string? configPath = environment.ReadVariable("RIPGREP_CONFIG_PATH");
         RipgrepParseResult parsed = RipgrepCommandLineParser.Parse(invocation.Arguments, configPath, configReader);
@@ -54,33 +55,33 @@ public sealed class RipgrepCommand : ISnipCommand
         {
             if (parsed.SettingsWithoutPattern is RipgrepSettings incomplete)
             {
-                WriteMessages(parsed, incomplete, invocation);
-                LogConfig(parsed, configPath, invocation, environment);
-                _ = StartLog(incomplete, MessagesFor(incomplete, invocation), environment);
+                WriteMessages(parsed, incomplete, error);
+                LogConfig(parsed, configPath, error, environment);
+                _ = StartLog(incomplete, MessagesFor(incomplete, error), environment);
             }
             else
             {
-                LogConfig(parsed, configPath, invocation, environment);
+                LogConfig(parsed, configPath, error, environment);
             }
 
-            invocation.Error.Write(parsed.Error + "\n");
+            WriteError(parsed, error);
             return Failed;
         }
 
-        WriteMessages(parsed, settings, invocation);
-        LogConfig(parsed, configPath, invocation, environment);
+        WriteMessages(parsed, settings, error);
+        LogConfig(parsed, configPath, error, environment);
         try
         {
-            return Run(settings, invocation, environment);
+            return Run(settings, invocation, error, environment);
         }
         catch (RipgrepStoppedException stopped)
         {
-            invocation.Error.Write(stopped.Message + "\n");
+            stopped.WriteTo(error);
             return Failed;
         }
     }
 
-    private static int Run(RipgrepSettings settings, SnipInvocation invocation, RipgrepEnvironment environment)
+    private static int Run(RipgrepSettings settings, SnipInvocation invocation, RipgrepErrorWriter error, RipgrepEnvironment environment)
     {
         if (settings.SpecialMode != RipgrepSpecialMode.None)
         {
@@ -89,7 +90,7 @@ public sealed class RipgrepCommand : ISnipCommand
         }
 
         SearchEncoding encoding = settings.Encoding is string label ? SearchEncoding.FromLabel(label) : SearchEncoding.Auto;
-        RipgrepMessages messages = MessagesFor(settings, invocation);
+        RipgrepMessages messages = MessagesFor(settings, error);
         RipgrepLog? log = StartLog(settings, messages, environment);
         if (settings.RunMode is RipgrepRunMode.Search or RipgrepRunMode.Files)
         {
@@ -109,8 +110,8 @@ public sealed class RipgrepCommand : ISnipCommand
         return types is "" ? NothingListed : Success;
     }
 
-    private static RipgrepMessages MessagesFor(RipgrepSettings settings, SnipInvocation invocation) =>
-        new(invocation.Error, !settings.NoMessages, !settings.NoIgnoreMessages);
+    private static RipgrepMessages MessagesFor(RipgrepSettings settings, RipgrepErrorWriter error) =>
+        new(error, !settings.NoMessages, !settings.NoIgnoreMessages);
 
     private static RipgrepLog? StartLog(RipgrepSettings settings, RipgrepMessages messages, RipgrepEnvironment environment)
     {
@@ -119,20 +120,29 @@ public sealed class RipgrepCommand : ISnipCommand
         return log;
     }
 
-    private static void LogConfig(RipgrepParseResult parsed, string? configPath, SnipInvocation invocation, RipgrepEnvironment environment)
+    private static void LogConfig(RipgrepParseResult parsed, string? configPath, RipgrepErrorWriter error, RipgrepEnvironment environment)
     {
-        if (parsed.Config is RipgrepConfigStage stage && RipgrepLog.For(new RipgrepMessages(invocation.Error, true, true), stage.LogLevel, environment.IsWindows) is RipgrepLog log)
+        if (parsed.Config is RipgrepConfigStage stage && RipgrepLog.For(new RipgrepMessages(error, true, true), stage.LogLevel, environment.IsWindows) is RipgrepLog log)
         {
             ConfigStageLog.Write(log, stage, configPath);
         }
     }
 
-    private static void WriteMessages(RipgrepParseResult parsed, RipgrepSettings settings, SnipInvocation invocation)
+    private static void WriteMessages(RipgrepParseResult parsed, RipgrepSettings settings, RipgrepErrorWriter error)
     {
         bool isShown = !settings.NoMessages && settings.SpecialMode == RipgrepSpecialMode.None;
         foreach (string message in isShown ? parsed.Messages : [])
         {
-            invocation.Error.Write(message + "\n");
+            error.WriteLine(message);
+        }
+    }
+
+    private static void WriteError(RipgrepParseResult parsed, RipgrepErrorWriter error)
+    {
+        error.WriteLine(parsed.Error!);
+        if (parsed.Advice is not null)
+        {
+            error.WriteLine(parsed.Advice);
         }
     }
 }

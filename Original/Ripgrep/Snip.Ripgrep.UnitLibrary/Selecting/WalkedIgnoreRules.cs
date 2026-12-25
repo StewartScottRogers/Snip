@@ -154,7 +154,7 @@ internal sealed class WalkedIgnoreRules
         IReadOnlyList<IgnoreFileError> errors = ReadAlone(path);
         if (IsReported(errors))
         {
-            reads.Write(LogSource.GlobalExcludesProblem, report.Describe(errors, name => name));
+            reads.WriteLines(LogSource.GlobalExcludesProblem, report.Describe(errors, name => name));
         }
 
         return 1;

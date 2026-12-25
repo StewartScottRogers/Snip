@@ -100,7 +100,7 @@ internal static class RipgrepArgumentApplier
         }
         catch (RipgrepFlagValueException exception)
         {
-            throw new RipgrepCommandLineException($"error parsing flag {written}: {exception.Message}");
+            throw new RipgrepCommandLineException($"error parsing flag {written}: {exception.Message}") { Advice = exception.Advice };
         }
     }
 }

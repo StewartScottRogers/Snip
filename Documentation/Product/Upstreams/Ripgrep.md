@@ -106,6 +106,17 @@ Measured behaviour:
 | `rg --type-list` | 231 lines, `ada: *.adb, *.ads` first | 0 |
 | `rg --pcre2-version` | `PCRE2 10.45 is available (JIT is available)` | 0 |
 
+## Control characters in paths
+
+Measured at a pseudo-terminal: rg writes U+FFFD for each C0 control (a tab included), DEL and C1 control of a path, and for a byte 80 to 9F
+that is not UTF-8. Format and bidirectional characters stay. A pipe or a file gets the bytes as they are, also with `--color=always`; so do
+`--json` and the lines found. In a hyperlink's address the same characters are percent-encoded. In messages rg replaces them only in a path that
+starts the message, when standard error is a terminal.
+
+Snip does the same on standard output. In messages at a terminal it replaces them everywhere, also in the second path of
+`PATH: IO error for operation on PATH`, in arguments and logs, and in what a `--pre` program wrote (ADR-0452). Standard output and standard
+error are asked about separately. The .NET API and the MCP server get every byte.
+
 ## Exit codes
 
 | Exit | When (measured) |

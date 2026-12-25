@@ -9,6 +9,9 @@ public sealed record RipgrepParseResult(RipgrepSettings? Settings, IReadOnlyList
     /// <summary>2 when the parse failed, as ripgrep exits; <see langword="null"/> when it succeeded.</summary>
     public int? ExitCode => Error is null ? null : 2;
 
+    /// <summary>The line of advice ripgrep writes after <see cref="Error"/>; <see langword="null"/> for none.</summary>
+    public string? Advice { get; init; }
+
     /// <summary>What became of the config file; <see langword="null"/> when the command line itself is wrong or asks only for the help or the version.</summary>
     public RipgrepConfigStage? Config { get; init; }
 

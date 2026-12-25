@@ -26,15 +26,20 @@ internal sealed class RipgrepLog
     public static RipgrepLog? For(RipgrepMessages messages, RipgrepLogLevel level, bool isWindows) =>
         level == RipgrepLogLevel.None ? null : new RipgrepLog(messages, level, isWindows);
 
-    /// <summary>Writes a message, unless it needs <c>--trace</c> and only <c>--debug</c> is given.</summary>
+    /// <summary>Writes a message of one line, unless it needs <c>--trace</c> and only <c>--debug</c> is given.</summary>
     /// <param name="source">Where rg prints it.</param>
-    /// <param name="message">The message.</param>
-    public void Write(LogSource source, string message)
+    /// <param name="line">The message.</param>
+    public void Write(LogSource source, string line) => WriteLines(source, messages.Quotable(line));
+
+    /// <summary>Writes a message of several lines, unless it needs <c>--trace</c> and only <c>--debug</c> is given.</summary>
+    /// <param name="source">Where rg prints it.</param>
+    /// <param name="lines">The message, with <see cref="RipgrepMessages.Quotable"/> applied to each path in it.</param>
+    public void WriteLines(LogSource source, string lines)
     {
         if (source.Level <= level)
         {
             string file = isWindows ? source.File.Replace('/', '\\') : source.File;
-            messages.Log($"{source.Level.ToString().ToUpperInvariant()}|{source.Target}|{file}:{source.Line}: {message}");
+            messages.Log($"{source.Level.ToString().ToUpperInvariant()}|{source.Target}|{file}:{source.Line}: {lines}");
         }
     }
 }

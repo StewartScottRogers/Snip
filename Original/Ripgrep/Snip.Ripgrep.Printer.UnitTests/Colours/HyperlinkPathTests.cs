@@ -21,6 +21,18 @@ public sealed class HyperlinkPathTests
         Assert.AreEqual(expected, Encode(path, isWindows: false));
 
     [TestMethod]
+    [DataRow("C280C29BC29F", "%C2%80%C2%9B%C2%9F")]
+    [DataRow("1B0A7F", "%1B%0A%7F")]
+    [DataRow("9BA0FF", "%9B%A0%FF")]
+    [DataRow("E2825F", "%E2%82_")]
+    public void Encode_ControlsAndBytesThatAreNotUtf8_ArePercentEncoded(string path, string expected) =>
+        Assert.AreEqual(expected, Encoding.UTF8.GetString(HyperlinkPath.Encode(Convert.FromHexString(path), isWindows: false)));
+
+    [TestMethod]
+    [DataRow("\u00a0\u00ad\u200d\u200e\u2028\u202e\ue000\ufeff\ufffd\U0001f600")]
+    public void Encode_FormatAndOtherCharactersOutsideAscii_AreKept(string path) => Assert.AreEqual(path, Encode(path, isWindows: false));
+
+    [TestMethod]
     [DataRow(true, "Ubu", "")]
     [DataRow(false, "Ubu", "wsl$/Ubu")]
     [DataRow(false, null, "")]

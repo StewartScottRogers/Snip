@@ -74,7 +74,7 @@ public sealed class RipgrepParseErrorTests
     {
         RipgrepParseResult result = RipgrepCommandLineParser.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries), null, FakeRipgrepConfigFileReader.Empty);
 
-        Assert.AreEqual(expected, result.Error);
+        Assert.AreEqual(expected, result.Advice is null ? result.Error : result.Error + "\n" + result.Advice);
         Assert.AreEqual(2, result.ExitCode);
         Assert.IsNull(result.Settings);
     }

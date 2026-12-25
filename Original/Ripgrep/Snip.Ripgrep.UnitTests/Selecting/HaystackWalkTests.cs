@@ -100,7 +100,7 @@ public sealed class HaystackWalkTests : IDisposable
 
     private HaystackWalk Walk(bool isImplicit, int threads, string? glob = null, string[]? paths = null, bool goesOn = true)
     {
-        RipgrepMessages messages = new(error, true, true);
+        RipgrepMessages messages = new(new RipgrepErrorWriter(error, isTerminal: false), true, true);
         WalkSettings settings = new(new SearchPaths(paths ?? ["docs"], isImplicit, IsOneFile: false), threads, false, null, false, false);
         EntryRules rules = new(new OverrideGlobs(glob is null ? [] : [glob], [], false, fixture.Root), new FileTypeTable().Build(), includesHidden: false);
         WalkedIgnoreRules ignoreRules = new(new IgnoreOptions(), settings, fixture.Environment, new IgnoreErrorReport(messages, fixture.Environment.IsWindows), log: null);

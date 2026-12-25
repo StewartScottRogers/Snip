@@ -36,6 +36,9 @@ internal sealed record RipgrepEnvironment(
     ExecutableResolver Programs,
     IChildProcessStarter ProgramStarter)
 {
+    /// <summary>Whether a run's standard error is a terminal, whatever its standard output is.</summary>
+    public Func<SnipInvocation, bool> ErrorIsTerminal { get; init; } = invocation => IsTerminal(invocation.Error, Console.Error, Console.IsErrorRedirected);
+
     /// <summary>The longest one search of a text may take where .NET can only backtrack (ADR-0301).</summary>
     public TimeSpan BacktrackingLimit { get; init; } = TimeSpan.FromSeconds(30);
 
@@ -61,10 +64,10 @@ internal sealed record RipgrepEnvironment(
         ExecutableResolver.ForCurrentProcess(),
         new SystemChildProcessStarter());
 
-    /// <summary>Whether <paramref name="output"/> is the console's own standard output and that is not redirected.</summary>
-    /// <param name="output">The run's standard output.</param>
-    /// <param name="consoleOutput">The process's console output.</param>
-    /// <param name="consoleIsRedirected">Whether the process's standard output is redirected.</param>
+    /// <summary>Whether <paramref name="output"/> is the console's own standard output or error and that is not redirected.</summary>
+    /// <param name="output">The run's standard output or error.</param>
+    /// <param name="consoleOutput">The process's console writer for that stream.</param>
+    /// <param name="consoleIsRedirected">Whether the process's stream is redirected.</param>
     internal static bool IsTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected) =>
         ReferenceEquals(output, consoleOutput) && !consoleIsRedirected;
 

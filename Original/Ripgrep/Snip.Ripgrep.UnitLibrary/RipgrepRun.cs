@@ -114,7 +114,7 @@ internal sealed class RipgrepRun(
             });
             if (walk.Paths.IsImplicit && foundFiles == 0)
             {
-                messages.ReportError(NothingSearched);
+                messages.ReportErrorLines(NothingSearched);
             }
 
             writer.Finish();

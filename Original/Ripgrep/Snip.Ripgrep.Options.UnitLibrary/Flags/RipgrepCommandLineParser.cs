@@ -30,7 +30,7 @@ public static class RipgrepCommandLineParser
         }
         catch (RipgrepCommandLineException exception)
         {
-            return new RipgrepParseResult(null, messages, "rg: " + exception.Message) { Config = config };
+            return new RipgrepParseResult(null, messages, "rg: " + exception.Message) { Config = config, Advice = exception.Advice };
         }
     }
 

@@ -18,7 +18,7 @@ internal sealed class IgnoreErrorReport(RipgrepMessages messages, bool isWindows
     {
         if (errors.Count > 0)
         {
-            messages.ReportIgnoreFileProblem(Describe(errors, nameFile));
+            messages.ReportIgnoreFileProblems(Describe(errors, nameFile));
         }
     }
 
@@ -29,15 +29,15 @@ internal sealed class IgnoreErrorReport(RipgrepMessages messages, bool isWindows
     {
         if (errors.Count > 0)
         {
-            messages.ReportError(Describe(errors, nameFile));
+            messages.ReportErrorLines(Describe(errors, nameFile));
         }
     }
 
-    /// <summary>Words problems, each on a line.</summary>
+    /// <summary>Words problems, each on a line, as a message of several lines quotes them.</summary>
     /// <param name="errors">The problems.</param>
     /// <param name="nameFile">Names a file as rg does.</param>
     public string Describe(IEnumerable<IgnoreFileError> errors, Func<string, string> nameFile) =>
-        string.Join('\n', errors.Select(error => $"{nameFile(error.Path)}: {Describe(error)}"));
+        string.Join('\n', errors.Select(error => messages.Quotable($"{nameFile(error.Path)}: {Describe(error)}")));
 
     private string Describe(IgnoreFileError error)
     {

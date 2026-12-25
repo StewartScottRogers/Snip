@@ -367,3 +367,4 @@ as one line.
 | [0451](ADR-0451-snip-data-reads-a-prepipe-command-on-after-head-as-a-file-for-ten-seconds-at-most.md) | snip data reads a prepipe command on after head as it reads a file, for ten seconds at most | Accepted | 2026-12-25 |
 | [0447](ADR-0447-snip-duplicates-leaves-out-a-file-whose-name-could-be-another-s.md) | snip duplicates leaves out a file whose name could be another file's | Accepted | 2026-12-25 |
 | [0449](ADR-0449-snip-json-writes-lazy-repetitions-of-what-can-match-no-text-another-way.md) | snip json writes lazy repetitions of what can match no text another way, and makes a failure of .NET's engine an error | Accepted | 2026-12-25 |
+| [0452](ADR-0452-at-a-terminal-snip-search-writes-u-fffd-for-control-characters-in-names-as-ripgrep-does.md) | At a terminal snip search writes U+FFFD for control characters in names, as ripgrep does | Accepted | 2026-12-25 |

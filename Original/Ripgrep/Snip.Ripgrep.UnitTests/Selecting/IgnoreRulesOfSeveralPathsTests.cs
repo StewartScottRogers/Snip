@@ -78,7 +78,7 @@ public sealed class IgnoreRulesOfSeveralPathsTests
         using StringWriter error = new();
         WalkSettings settings = new(new SearchPaths([first, second], IsImplicit: false, IsOneFile: false), 4, false, null, false, false);
         WalkedIgnoreRules rules = new(
-            new IgnoreOptions { UseParentDirectories = false }, settings, fixture.Environment, new IgnoreErrorReport(new RipgrepMessages(error, true, true), isWindows: true), log: null);
+            new IgnoreOptions { UseParentDirectories = false }, settings, fixture.Environment, new IgnoreErrorReport(new RipgrepMessages(new RipgrepErrorWriter(error, isTerminal: false), true, true), isWindows: true), log: null);
         string inner = RipgrepFixture.Native("a/b");
         string file = RipgrepFixture.Native("a/b/x.txt");
 

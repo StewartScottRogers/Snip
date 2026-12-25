@@ -72,8 +72,10 @@ internal static class RipgrepValueParsers
         return bytes <= 1
             ? value
             : throw new RipgrepFlagValueException(
-                $"A path separator must be exactly one byte, but the given separator is {bytes} bytes: {value}\n"
-                + "In some shells on Windows '/' is automatically expanded. Use '//' instead.");
+                $"A path separator must be exactly one byte, but the given separator is {bytes} bytes: {value}")
+            {
+                Advice = "In some shells on Windows '/' is automatically expanded. Use '//' instead.",
+            };
     }
 
     /// <summary>Checks a <c>--colors</c> value as rg does while parsing, and returns it as given.</summary>
