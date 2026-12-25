@@ -142,6 +142,50 @@ public sealed class TsvRecordReaderTests
         Assert.AreEqual("a=,b=\na=,b=,3=\n", output.ToString());
     }
 
+    /// <summary>mlr drops one mark, before it looks at the line, and only from the start of the input.</summary>
+    [TestMethod]
+    [DataRow("\uFEFFa\tb\n1\t2\n", false, "a=1,b=2\n", DisplayName = "header")]
+    [DataRow("\uFEFFa\tb\r\n1\t2\r\n", true, "1=a,2=b\n1=1,2=2\n", DisplayName = "implicit header")]
+    [DataRow("\uFEFF\uFEFFa\tb\n1\t2\n", false, "\uFEFFa=1,b=2\n", DisplayName = "two marks")]
+    [DataRow("a\tb\n\uFEFF1\t2\n", false, "a=\uFEFF1,b=2\n", DisplayName = "on the second line")]
+    [DataRow("\uFEFF#c\na\tb\n1\t2\n", false, "a=1,b=2\n", DisplayName = "before a comment")]
+    [DataRow("\uFEFF", true, "", DisplayName = "alone, implicit header")]
+    [DataRow("\uFEFF", false, "", DisplayName = "alone")]
+    [DataRow("\uFEFF\na\tb\n", true, "1=a,2=b\n", DisplayName = "before an empty line")]
+    public void ReadRecords_ByteOrderMark_IsDroppedOnceFromTheFirstLine(string input, bool implicitHeader, string expected)
+    {
+        using StringWriter output = new();
+        Read(input, new RecordReaderOptions { Comments = CommentHandling.Skip }, new TsvInputOptions { ImplicitHeader = implicitHeader }, output, "bom.tsv");
+
+        Assert.AreEqual(expected, output.ToString());
+    }
+
+    [TestMethod]
+    [DataRow("a\tb\n\nx\ty\tz\n1\t2\t3\n\n", false, "1=a,2=b\n1=x,2=y,3=z\n1=1,2=2,3=3\n")]
+    [DataRow("a\tb\n1\n\n1\n", true, "1=a,2=b\n1=1,2=\n1=1\n", DisplayName = "ragged")]
+    public void ReadRecords_ImplicitHeaderAndEmptyLine_StartsANewHeader(string input, bool ragged, string expected)
+    {
+        using StringWriter output = new();
+        Read(input, new RecordReaderOptions(), new TsvInputOptions { ImplicitHeader = true, AllowRaggedInput = ragged }, output, "blocks.tsv");
+
+        Assert.AreEqual(expected, output.ToString());
+    }
+
+    /// <summary>Measured: <c>count then unsparsify --from-header</c> fills from the last block's header.</summary>
+    [TestMethod]
+    public void ReadRecords_ImplicitHeaderAndEmptyLine_GivesEachRecordItsBlocksHeader()
+    {
+        TsvRecordReader reader = new(new RecordReaderOptions(), new TsvInputOptions { ImplicitHeader = true });
+        List<int?> widths = [];
+        foreach (MillerMap _ in reader.ReadRecords(new StringReader("a\tb\n\nx\ty\tz\n\n"), TextWriter.Null))
+        {
+            widths.Add(reader.HeaderFieldNames?.Count);
+        }
+
+        CollectionAssert.AreEqual(new int?[] { 2, 3 }, widths);
+        Assert.HasCount(3, reader.HeaderFieldNames!);
+    }
+
     [TestMethod]
     public void ReadRecords_EmptyHeaderLine_HasNoFieldsSoEmptyLinesAreEmptyRecords()
     {
