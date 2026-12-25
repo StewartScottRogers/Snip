@@ -44,3 +44,4 @@ Not measured: a path holding a NUL in these options, which only the .NET API and
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: c2ff77e1 bdd87999 66dffbe6 5f5f5268.
