@@ -29,6 +29,7 @@ public static class JsonText
     /// <param name="value">The value.</param>
     /// <param name="multiLine">Whether a map, or an array that holds a map or an array, spans lines.</param>
     /// <returns>The text, without a line feed after it.</returns>
+    /// <exception cref="MillerAbsentTextException">The value is or holds an absent.</exception>
     public static string Write(MillerValue value, bool multiLine)
     {
         ArgumentNullException.ThrowIfNull(value);

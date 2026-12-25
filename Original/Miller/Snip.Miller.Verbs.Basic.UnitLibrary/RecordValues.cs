@@ -32,6 +32,10 @@ internal static class RecordValues
         return true;
     }
 
-    /// <summary>Gets a record's text: two records with the same text are the same record to <c>uniq -a</c>.</summary>
-    public static string RecordKey(MillerMap record) => MillerValueString.KeyOf(MillerValue.FromMap(record));
+    /// <summary>Gets a record's text: two records with the same text are the same record to <c>uniq -a</c>. mlr has none for a record that holds an absent, so all of those are one.</summary>
+    public static string RecordKey(MillerMap record)
+    {
+        MillerValue whole = MillerValue.FromMap(record);
+        return MillerAbsentValues.IsIn(whole) ? string.Empty : MillerValueString.KeyOf(whole);
+    }
 }

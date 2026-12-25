@@ -31,15 +31,18 @@ internal static class SqlValuesRun
     private static IReadOnlyList<SqlValue>[] Evaluate(SqlValuesBody values, SqlSelectExecutor executor, ISqlEvaluationScope? outer)
     {
         SqlSelectFrame scope = new(new SqlFrameContext(executor, SqlRelation.Empty, outer), []);
-        SqlReferenceCheck check = new(executor.Environment.Functions);
+        SqlReferenceCheck check = executor.NewReferenceCheck();
         SqlSelectFrame resolver = scope.In(scope.Context with { ResolvesOnly = true });
         foreach (SqlExpression value in values.Rows.SelectMany(row => row))
         {
             check.Check(value, resolver, aggregatesAllowed: true);
         }
 
-        return check.SawAggregate
-            ? throw new SqlException($"misuse of aggregate: {check.LastAggregate!.Name}()")
-            : [.. values.Rows.Select(row => (IReadOnlyList<SqlValue>)[.. row.Select(value => executor.Evaluator.Evaluate(value, scope))])];
+        if (check.SawAggregate)
+        {
+            throw new SqlException($"misuse of aggregate: {check.LastAggregate!.Name}()");
+        }
+
+        return executor.Environment.Correlation is not null ? [] : [.. values.Rows.Select(row => (IReadOnlyList<SqlValue>)[.. row.Select(value => executor.Evaluator.Evaluate(value, scope))])];
     }
 }

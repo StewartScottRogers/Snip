@@ -33,9 +33,15 @@ public sealed class JsonRecordWriter : IRecordWriter
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(output);
-        if (this.options.ListWrap)
+        if (this.options.ListWrap && !this.wroteAny)
         {
-            output.Write(this.wroteAny ? ",\n" : "[\n");
+            output.Write("[\n");
+        }
+
+        this.values.ThrowIfNotWritable(record);
+        if (this.options.ListWrap && this.wroteAny)
+        {
+            output.Write(",\n");
         }
 
         this.values.WriteRecord(record, this.options.VerticalStack, output);

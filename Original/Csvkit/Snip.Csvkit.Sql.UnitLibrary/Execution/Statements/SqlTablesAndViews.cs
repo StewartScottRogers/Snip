@@ -6,22 +6,33 @@ using Snip.Csvkit.Sql.Storage;
 namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
-/// The tables and views a statement reads. A view's SELECT runs when the view is first read and its rows are kept until the
-/// catalogue changes, so that views built on one another do not run again for each place that reads them. A view sees
+/// The tables and views a statement reads. A view's SELECT runs when the view is first read and its rows are kept until
+/// something it reads changes, so that views built on one another do not run again for each place that reads them. A view sees
 /// neither the statement's common table expressions nor its rows, and a view in <c>main</c> sees only <c>main</c>
 /// (observed).
 /// </summary>
-/// <param name="catalogue">The database.</param>
-/// <param name="environment">The environment of the statement, which views' SELECTs run in but for its tables and parameters.</param>
-internal sealed class SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnvironment environment) : ITableSource
+internal sealed class SqlTablesAndViews : ITableSource
 {
-    private readonly Dictionary<SqlView, SqlTableContents> kept = [];
-    private long keptAtVersion;
+    private readonly SqlCatalogue catalogue;
+    private readonly SqlSelectEnvironment environment;
+    private readonly Dictionary<SqlView, SqlKeptContents> kept = [];
     private bool isRunningView;
+
+    private SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnvironment environment)
+    {
+        this.catalogue = catalogue;
+        this.environment = environment with { Tables = this, Reads = new SqlTableReads(Find, () => catalogue.Journal.Version) };
+    }
+
+    /// <summary>The environment of a statement, given these tables and views.</summary>
+    /// <param name="catalogue">The database.</param>
+    /// <param name="environment">The rest of the environment, which views' SELECTs run in but for its parameters.</param>
+    internal static SqlSelectEnvironment In(SqlCatalogue catalogue, SqlSelectEnvironment environment) => new SqlTablesAndViews(catalogue, environment).environment;
 
     /// <inheritdoc/>
     public bool TryFindTable(SqlQualifiedName name, [NotNullWhen(true)] out SqlTableContents? table)
     {
+        environment.Reads.Note(name);
         if (catalogue.FindTableOrView(name) is not SqlView view)
         {
             return catalogue.TryFindTable(name, out table);
@@ -70,23 +81,22 @@ internal sealed class SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnviron
 
     private SqlTableContents ContentsOf(SqlView view)
     {
-        if (keptAtVersion != catalogue.Journal.Version)
-        {
-            kept.Clear();
-            keptAtVersion = catalogue.Journal.Version;
-        }
-
-        if (!kept.TryGetValue(view, out SqlTableContents? contents))
-        {
-            SqlSelectResult result = Run(view);
-            contents = environment.ChecksNamesOnly
-                ? new SqlTableContents(ColumnsToCheck(view, result.Columns), [])
-                : new SqlTableContents(ColumnsOf(view, result.Columns), result.Rows);
-            kept.Add(view, contents);
-        }
-
-        return contents;
+        SqlKeptContents contents = environment.Reads.Of(kept.GetValueOrDefault(view), () => RowsOf(view));
+        kept[view] = contents;
+        return contents.Contents;
     }
+
+    private SqlTableContents RowsOf(SqlView view)
+    {
+        SqlSelectResult result = Run(view);
+        return environment.ChecksNamesOnly
+            ? new SqlTableContents(ColumnsToCheck(view, result.Columns), [])
+            : new SqlTableContents(ColumnsOf(view, result.Columns), result.Rows);
+    }
+
+    // A table's contents are made again after every change to it, and a schema table's each time.
+    private object? Find(SqlQualifiedName name) =>
+        catalogue.FindTableOrView(name) is SqlView view ? view : catalogue.TryFindTable(name, out SqlTableContents? table) ? table : null;
 
     private SqlSelectExecutor ExecutorOf(SqlView view)
     {

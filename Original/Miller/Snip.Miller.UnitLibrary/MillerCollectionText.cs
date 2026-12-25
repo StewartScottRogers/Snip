@@ -17,6 +17,7 @@ internal sealed class MillerCollectionText(MillerFunctionRegistry functions, Mil
     /// <summary>Gives the record with every map or array field as its JSON text, or the record itself when it has none.</summary>
     /// <param name="record">The record.</param>
     /// <returns>The record to write.</returns>
+    /// <exception cref="MillerAbsentTextException">A map or array field holds an absent.</exception>
     public MillerMap Render(MillerMap record)
     {
         if (!record.Any(field => IsCollection(field.Value)))
@@ -35,6 +36,7 @@ internal sealed class MillerCollectionText(MillerFunctionRegistry functions, Mil
 
     private static bool IsCollection(MillerValue value) => value.Kind is MillerValueKind.Map or MillerValueKind.Array;
 
-    private MillerValue Encode(MillerValue value) =>
-        MillerValue.FromString(this.jsonStringify(new MillerFunctionCall("json_stringify", [value, MillerValue.True], context)).OutputText);
+    private MillerValue Encode(MillerValue value) => MillerAbsentValues.IsIn(value)
+        ? throw new MillerAbsentTextException()
+        : MillerValue.FromString(this.jsonStringify(new MillerFunctionCall("json_stringify", [value, MillerValue.True], context)).OutputText);
 }

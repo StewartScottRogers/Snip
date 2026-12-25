@@ -22,6 +22,14 @@ public sealed class SqlCompoundRunner : ISqlCompoundRunner
         (SqlSelectResult combined, IReadOnlyList<SqlSelectedColumn> collating) = Combine(select.Body, executor, outer, select.OrderBy.Count > 0);
         SqlSelectFrame noSources = new(new SqlFrameContext(executor, SqlRelation.Empty, outer), []);
         SqlCompoundOrdering ordering = SqlCompoundOrdering.Plan(select.OrderBy, [.. PartsOf(select.Body)], collating, noSources);
+        if (executor.Environment.Correlation is not null)
+        {
+            SqlReferenceCheck check = executor.NewReferenceCheck();
+            check.Check(select.Limit, noSources, aggregatesAllowed: false);
+            check.Check(select.Offset, noSources, aggregatesAllowed: false);
+            return combined;
+        }
+
         SqlLimitClause limit = SqlLimitClause.Evaluate(select.Limit, select.Offset, noSources);
         return combined with { Rows = [.. limit.Apply(ordering.Apply(combined.Rows))] };
     }

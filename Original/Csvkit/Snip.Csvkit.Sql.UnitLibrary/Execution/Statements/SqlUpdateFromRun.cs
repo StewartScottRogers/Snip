@@ -69,7 +69,7 @@ internal sealed class SqlUpdateFromRun
             foreach (SqlSelectFrame match in table.IsViewRows ? matches : matches.TakeLast(1))
             {
                 SqlValue[] values = assignments.ValuesIn(evaluator, match);
-                found.Add(new SqlFoundRow(rowId, row, assignments.ChangeOf(rowId, values), moved => assignments.ChangeOf(moved, values)));
+                found.Add(new SqlFoundRow(rowId, row, at => assignments.ChangeOf(at, values)));
             }
         }
 

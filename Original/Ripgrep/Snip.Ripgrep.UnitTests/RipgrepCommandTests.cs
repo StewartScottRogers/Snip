@@ -229,6 +229,32 @@ public sealed class RipgrepCommandTests : IDisposable
         Assert.AreEqual(string.Empty, silent.Error);
     }
 
+    // The config file is read before the command line, so any of the two there wins over one in the file.
+    [TestMethod]
+    [DataRow("", "-x -w", true)]
+    [DataRow("", "-w -x", false)]
+    [DataRow("", "-xw", true)]
+    [DataRow("", "-wx", false)]
+    [DataRow("", "-x -w -x", false)]
+    [DataRow("", "--line-regexp --word-regexp", true)]
+    [DataRow("", "--word-regexp --line-regexp", false)]
+    [DataRow("", "-P -x -w", true)]
+    [DataRow("", "-P -w -x", false)]
+    [DataRow("-x\n-w\n", "--color=never", true)]
+    [DataRow("-w\n-x\n", "--color=never", false)]
+    [DataRow("-x\n", "-w", true)]
+    [DataRow("-w\n", "-x", false)]
+    public void Run_WordAndLineRegexp_FollowsTheLastOne(string config, string arguments, bool finds)
+    {
+        fixture.Write("words.txt", "word word\n");
+        fixture.Write("config", config);
+        fixture.Variables["RIPGREP_CONFIG_PATH"] = "config";
+
+        RunResult result = fixture.Run(arguments + " -c word words.txt");
+
+        Assert.AreEqual(finds ? new RunResult(0, "1\n", string.Empty) : new RunResult(1, string.Empty, string.Empty), result);
+    }
+
     [TestMethod]
     [DataRow("-V", "ripgrep 16.0.0")]
     [DataRow("--version", "ripgrep 16.0.0")]

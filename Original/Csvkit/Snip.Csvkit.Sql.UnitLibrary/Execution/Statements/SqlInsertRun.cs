@@ -24,9 +24,9 @@ internal static class SqlInsertRun
             : SqlColumnTargets.WithoutList(table);
         IReadOnlyList<IReadOnlyList<SqlValue>> rows = ReadSource(context, insert, table, ref targets);
         RequireNoUpsertOfView(insert, table);
-        context = context.With(insert.With);
         bool givesRowId = targets.Contains(table.Key.AliasColumn ?? SqlColumnTargets.RowId);
-        SqlUpsertPlan? upserts = insert.Upserts.Count > 0 ? new SqlUpsertPlan(context, table, insert, givesRowId) : null;
+        SqlUpsertPlan? upserts = insert.Upserts.Count > 0 ? new SqlUpsertPlan(context.KeepingSubqueries().With(insert.With), table, insert, givesRowId) : null;
+        context = context.With(insert.With);
         SqlChangedRows changed = SqlChangedRows.Plan(context, table, insert.Returning);
         SqlRowInserter inserter = new(context, target, new SqlRowWriter(context, table, conflict, upserts), targets, changed);
         target.Triggers.RequireRunnableFor(rows.Count);

@@ -11,10 +11,11 @@ namespace Snip.Csvkit.Sql.Execution.Select;
 /// <c>no such column: name</c>, <c>ambiguous column name: name</c>, <c>no such function: name</c>,
 /// <c>wrong number of arguments to function name()</c>, and <c>misuse of aggregate function name()</c> where no
 /// aggregate may stand (WHERE, ON, LIMIT, OFFSET, and inside another aggregate's arguments, ORDER BY or FILTER, whose
-/// names are checked too). A subquery's names are checked when it runs.
+/// names are checked too). A subquery's names are checked when it runs, unless <paramref name="visit"/> looks into it.
 /// </summary>
 /// <param name="functions">The functions calls reach.</param>
-internal sealed class SqlReferenceCheck(SqlFunctionRegistry functions)
+/// <param name="visit">Called with every expression once it is checked and the scope it is in, or null.</param>
+internal sealed class SqlReferenceCheck(SqlFunctionRegistry functions, Action<SqlExpression, ISqlEvaluationScope>? visit = null)
 {
     /// <summary>True once an aggregate call was seen where one may stand: the select core then groups its rows.</summary>
     internal bool SawAggregate => LastAggregate is not null;
@@ -58,6 +59,8 @@ internal sealed class SqlReferenceCheck(SqlFunctionRegistry functions)
         {
             CheckNonAggregate(expression, scope);
         }
+
+        visit?.Invoke(expression, scope);
     }
 
     private SqlFunctionCallExpression? AggregateOrNull(SqlExpression expression) =>

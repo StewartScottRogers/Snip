@@ -1,3 +1,4 @@
+using Snip.Miller.Records;
 using Snip.Miller.Verbs.Contracts;
 
 namespace Snip.Miller.Verbs.Nesting;
@@ -12,4 +13,17 @@ public sealed class JsonStringifyVerbTests
     [DataRow(new[] { "--jvstack", "--no-jvstack", "-f", "a" }, """{"a": "{\"x\": [1, {\"y\": 2}]}", "b": [1, 2], "c": "s", "d": 1.50, "e": null}""", DisplayName = "the last flag wins")]
     public void Run_Value_BecomesItsJsonText(string[] flags, string expected) =>
         Assert.AreEqual(expected, JsonVerbRun.Run(new VerbTestRun(JsonStringifyVerb.Entry), """{"a":{"x":[1,{"y":2}]},"b":[1,2],"c":"s","d":1.50,"e":null}""", flags));
+
+    [TestMethod]
+    public void Run_AbsentInside_IsAnError()
+    {
+        IRecordTransformer transformer = new VerbTestRun(JsonStringifyVerb.Entry).Parse().Construct(new VerbTestRun(JsonStringifyVerb.Entry).Surroundings());
+        MillerMap record = new();
+        record.Put("a", MillerValue.FromArray([MillerValue.Absent]));
+        RecordListSink sink = new();
+
+        transformer.TransformRecord(record, new RecordContext { RecordNumber = 1, FileRecordNumber = 1, FileName = "(stdin)", FileNumber = 1 }, sink);
+
+        Assert.AreEqual(MillerValueKind.Error, sink.Records.Single().Get("a").Kind);
+    }
 }

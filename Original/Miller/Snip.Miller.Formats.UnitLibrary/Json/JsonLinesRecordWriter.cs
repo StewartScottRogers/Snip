@@ -21,6 +21,7 @@ public sealed class JsonLinesRecordWriter : IRecordWriter
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(output);
+        this.values.ThrowIfNotWritable(record);
         this.values.WriteRecord(record, stacked: false, output);
         output.Write('\n');
     }

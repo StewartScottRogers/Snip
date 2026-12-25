@@ -176,6 +176,54 @@ public sealed class JsonValueWriterTests
         Assert.AreEqual("{\"a\": [\"(absent)\", \"1\"]}\n", output.ToString());
     }
 
+    /// <summary>Measured: the record is not begun, not even with the comma before it, and the list is not ended.</summary>
+    [TestMethod]
+    [DataRow(true, 0, "[\n")]
+    [DataRow(true, 1, "[\n{\n  \"a\": 1\n}")]
+    [DataRow(false, 0, "")]
+    [DataRow(false, 1, "{\n  \"a\": 1\n}\n")]
+    public void WriteRecord_AbsentDeepInside_StopsBeforeTheRecord(bool listWrap, int goodRecords, string expected)
+    {
+        using StringWriter output = new();
+        JsonRecordWriter writer = new(new JsonWriterOptions { ListWrap = listWrap }, new JsonListInput());
+        for (int number = 0; number < goodRecords; number++)
+        {
+            writer.WriteRecord(MapOf("a", MillerValue.FromInt(1)), output);
+        }
+
+        AssertStops(() => writer.WriteRecord(MapOf("a", NestedArrays(100_000, MillerValue.Absent)), output));
+
+        Assert.AreEqual(expected, output.ToString());
+    }
+
+    [TestMethod]
+    public void WriteRecord_AbsentInJsonLines_StopsBeforeTheRecord()
+    {
+        using StringWriter output = new();
+
+        AssertStops(() => new JsonLinesRecordWriter(quoteAll: false).WriteRecord(MapOf("a", MillerValue.Absent), output));
+
+        Assert.AreEqual(string.Empty, output.ToString());
+    }
+
+    private static void AssertStops(Action write)
+    {
+        MillerFormatException exception = Assert.ThrowsExactly<MillerFormatException>(write);
+        Assert.AreEqual("mlr: internal coding error: absent-values should not have been assigned\nmlr: exiting due to data error", exception.Message);
+        Assert.IsFalse(exception.StopsTheRunAtOnce);
+    }
+
+    private static MillerValue NestedArrays(int levels, MillerValue innermost)
+    {
+        MillerValue value = innermost;
+        for (int level = 0; level < levels; level++)
+        {
+            value = MillerValue.FromArray([value]);
+        }
+
+        return value;
+    }
+
     private static MillerMap RecordOfBytes()
     {
         MillerValue digits = MillerValue.FromBytes("xy"u8.ToArray());

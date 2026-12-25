@@ -8,7 +8,7 @@ depends-on: [BL-485]
 touches: [Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Options.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-24
 ---
 # BL-841 — Let the last of -w and -x win in snip search
 
@@ -24,12 +24,17 @@ config file, which is read first.
 
 ## Acceptance criteria
 
-- [ ] `-x -w -c word` and `-w -x -c word` on that file give rg 16.0.0's output and exit code in unit tests.
-- [ ] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
+- [x] `-x -w -c word` and `-w -x -c word` on that file give rg 16.0.0's output and exit code in unit tests.
+- [x] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
 
 ## Notes
+
+BL-755 (f38cb82d) had already made each flag clear the other; this task added the command-level tests. Compared with rg 16.0.0 on the
+command line, in the config file and one in each, with -P, -F, -U, -v, -c and --no-config: the same output and exit code. rg has no --no- form of
+either flag; for --no-word-regexp it also prints "similar flags that are available", which snip leaves out for any unknown flag.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: a89aa0f6 db405df1.
+- 2026-12-24: Doing -> Done. Checked against rg 16.0.0; unit tests added.

@@ -197,6 +197,8 @@ the catalogue's and its views (`SqlTablesAndViews`).
   rowid. NOT NULL and CHECK fail before any clause acts. A skipped or updated row still uses up its AUTOINCREMENT rowid.
 - RETURNING (`SqlChangedRows`): each row computed right after it is written, so a subquery sees the rows changed so far. It
   reads the changed table only, by its own name: no alias, schema, `excluded` or FROM table. No aggregates.
+- UPDATE finds its rows first, then computes and writes them one by one. A subquery in SET or DO UPDATE runs once when nothing in it names a
+  column outside it (`SqlKeptSubqueries`; `SqlCorrelationCheck` plans it to find out), else for each row, seeing the rows written so far.
 - UPDATE FROM (`SqlUpdateFromRun`): the table joined to the FROM clause, whose ON conditions and subqueries do not see the table.
   Each row changes once, from the last joined row WHERE is true for. Naming the target itself in FROM without another
   alias is `target object/alias may not appear in FROM clause: t`.
@@ -210,7 +212,7 @@ the catalogue's and its views (`SqlTablesAndViews`).
   unknown name, expressions in PRIMARY KEY/UNIQUE, reserved `sqlite_` names, `unknown database`, TEMP rules.
   A DEFAULT calling a non-scalar function fails when used: `unknown function: name()`.
 - Views (`lang_createview.html`, ADR-0182): `SqlViewExpansion` checks a view and all it reads before it runs (circular, too
-  deep, too many references); `SqlTablesAndViews` runs it when first read and keeps its rows until the catalogue changes.
+  deep, too many references); `SqlTablesAndViews` runs it when first read and keeps its rows until something it read changes (`SqlTableReads`).
   A view in `main` sees only `main` (`no such table: main.t`) and may name no other schema; one in `temp` sees both. The
   reading statement's WITH tables and rows are not visible in it. Writing to one is `cannot modify v because it is a view`,
   once its own SELECT is found to compile (`SqlTablesAndViews.RequireCompiles`, ADR-0303: `ChecksNamesOnly` runs it
@@ -231,8 +233,10 @@ the catalogue's and its views (`SqlTablesAndViews`).
 
 ### Known differences from SQLite
 
-- An UPDATE whose SET or WHERE has a subquery that reads the updated table and names the row (`SET b = (SELECT sum(x.b) FROM t AS x WHERE
-  x.a <= t.a)`) sees the old rows; SQLite's sees the rows changed before it.
+- In SET, a subquery that names the row reads all its tables, FROM subqueries, views and common tables as they are by then. SQLite reads some
+  as they were for the first row: the automatic index of a join, a subquery that groups in a join, and a common table that groups and is named twice.
+- Names in a subquery that no row evaluates are not checked, and a subquery's GROUP BY, ORDER BY, LIMIT and OFFSET may name a column of the
+  statement around it: `no such column` in SQLite.
 - An UPDATE or DELETE of a WITHOUT ROWID table goes in the key's order; SQLite may go in that of another index, which shows in the order of
   RETURNING and in which rows OR IGNORE, OR REPLACE and OR FAIL change. In a UTF-16 file text is ordered as in UTF-8.
 - A whole number in a generated column of type REAL is always REAL here; SQLite sometimes gives an INTEGER where the column passes

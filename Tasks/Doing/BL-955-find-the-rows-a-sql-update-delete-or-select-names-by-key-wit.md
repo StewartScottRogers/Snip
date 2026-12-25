@@ -31,3 +31,4 @@ Found by BL-747 (ADR-0429). Every UPDATE, DELETE and SELECT evaluates WHERE for 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 2427392c 3df53455 d761f33b.

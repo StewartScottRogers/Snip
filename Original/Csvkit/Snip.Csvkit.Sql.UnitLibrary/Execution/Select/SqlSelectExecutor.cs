@@ -1,3 +1,4 @@
+using Snip.Csvkit.Sql.Ast.Expressions;
 using Snip.Csvkit.Sql.Ast.Statements;
 using Snip.Csvkit.Sql.Evaluation;
 
@@ -67,6 +68,33 @@ public sealed class SqlSelectExecutor
     /// <returns>Its columns and rows.</returns>
     /// <exception cref="SqlException">SQLite would report an error.</exception>
     public SqlSelectResult ExecuteBody(SqlSelectBody body, ISqlEvaluationScope? outer) => Execute(new SqlSelectStatement([], body, [], null, null), outer);
+
+    /// <summary>The SELECT that reads the right of <c>x IN table</c>: <c>SELECT * FROM table</c> (<c>lang_expr.html</c> section 8).</summary>
+    internal static SqlSelectStatement EveryRowOf(SqlInTableExpression expression)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        SqlTableSource source = expression.Arguments is null
+            ? new SqlTableReference(expression.Table, null)
+            : new SqlTableFunctionSource(expression.Table, expression.Arguments, null);
+        return new SqlSelectStatement([], new SqlSelectCore(false, [new SqlStarResultColumn(null)], source, null, [], null), [], null, null);
+    }
+
+    /// <summary>Runs a subquery in an expression, or gives what was kept of it.</summary>
+    /// <param name="select">The subquery.</param>
+    /// <param name="scope">The row its expression is evaluated for.</param>
+    internal SqlSubqueryResult RunSubquery(SqlSelectStatement select, ISqlEvaluationScope scope) => ResultOf(select, select, scope);
+
+    /// <summary>Reads the right of <c>x IN table</c>, or gives what was kept of it.</summary>
+    /// <param name="expression">The IN expression.</param>
+    /// <param name="scope">The row it is evaluated for.</param>
+    internal SqlSubqueryResult ReadTable(SqlInTableExpression expression, ISqlEvaluationScope scope) => ResultOf(expression, EveryRowOf(expression), scope);
+
+    /// <summary>What checks the names of a SELECT that is planned, those in its subqueries too when their correlation is asked for.</summary>
+    internal SqlReferenceCheck NewReferenceCheck() =>
+        new(Environment.Functions, Environment.Correlation is SqlCorrelationCheck correlation ? (expression, scope) => correlation.Visit(expression, this, scope) : null);
+
+    private SqlSubqueryResult ResultOf(object node, SqlSelectStatement select, ISqlEvaluationScope scope) =>
+        (Environment.Subqueries is SqlKeptSubqueries kept ? kept.ResultOf(node, select, this, scope) : Execute(select, scope)).ToSubqueryResult();
 
     private SqlSelectResult ExecuteWith(SqlSelectStatement select, ISqlEvaluationScope? outer)
     {

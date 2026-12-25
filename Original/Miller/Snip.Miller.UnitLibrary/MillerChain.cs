@@ -15,7 +15,7 @@ namespace Snip.Miller;
 /// mlr 6.24.0 runs a whole batch through one verb before the next verb sees it, so a <c>tee</c> or <c>split</c> has been given the
 /// batch, and has mostly written it, when a verb after it, or the writer, fails on one of its records (ADR-0255). Here such a
 /// failure is held back until the verbs before it have had the rest of the batch (<see cref="HasFailed"/>) and the end of the
-/// stream; then <see cref="End"/> throws it. The data error of <c>-x</c> is held back until the end of the batch in every chain (ADR-0374).
+/// stream; then <see cref="End"/> throws it. A record the writer stops at (<see cref="MillerStopException.IsDataError"/>) is held back until the end of the batch in every chain (ADR-0374, ADR-0428).
 /// </para>
 /// <para>
 /// A verb hands a record on from inside its own call, so the call stack grows with the chain. .NET cannot catch a stack overflow, so
@@ -75,7 +75,7 @@ internal sealed class MillerChain
     public bool HasFailed => this.failure is not null;
 
     /// <summary>
-    /// Throws the data error of <c>-x</c>, if there is one, at the end of a batch that is not the last: mlr ends then, and the verbs do not see
+    /// Throws the failure of a writer that stopped at a record, if there is one, at the end of a batch that is not the last: mlr ends then, and the verbs do not see
     /// the end of the stream. After a <c>tee</c> or <c>split</c> it stays held back, for their files.
     /// </summary>
     public void ThrowDataError()
@@ -90,7 +90,7 @@ internal sealed class MillerChain
     /// <param name="exception">The exception.</param>
     /// <returns>Whether it is.</returns>
     public static bool EndsTheRun(Exception exception) =>
-        exception is Dsl.Evaluator.MillerDslException or Verbs.Stats.VerbRuntimeException or MillerStopException or Formats.Abstractions.MillerFormatException;
+        exception is Dsl.Evaluator.MillerDslException or Verbs.Stats.VerbRuntimeException or MillerStopException or MillerAbsentTextException or Formats.Abstractions.MillerFormatException;
 
     /// <summary>Sends one record from the input down the chain.</summary>
     /// <param name="record">The record.</param>
@@ -109,10 +109,10 @@ internal sealed class MillerChain
         this.EndFrom(0);
     }
 
-    /// <summary>Ends the stream through the verbs after the one that has just thrown, which emit what they held.</summary>
+    /// <summary>Ends the stream through the verbs after the one that has just thrown, which emit what they held. A writer that failed too throws again: its output has ended.</summary>
     public void EndAfterFailedVerb()
     {
-        this.failure = null;
+        this.failure = this.links[^1].IsClosed ? this.failure : null;
         this.EndFrom(this.running + 1);
     }
 
@@ -193,7 +193,7 @@ internal sealed class MillerChain
         public void EndStreamAs(RecordContext context) => chain.context = context;
 
         /// <summary>A verb after this one turns its own <see cref="DslNestingTooDeepException"/> into the end of the run, so one that arrives here is the chain's.</summary>
-        /// <summary>Tells whether a failure waits for the rest of the batch: any after a <c>tee</c> or <c>split</c>, and the data error of <c>-x</c>.</summary>
+        /// <summary>Tells whether a failure waits for the rest of the batch: any after a <c>tee</c> or <c>split</c>, and a writer that stopped at a record.</summary>
         private bool HoldsBack(Exception exception) =>
             EndsTheRun(exception) && (chain.firstOutputVerb < index || exception is MillerStopException { IsDataError: true });
 

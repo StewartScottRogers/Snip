@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Evaluation/SqlColumnBinding.cs]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-866 — Let an UPDATE's subqueries see the rows changed before in Snip.Csvkit.Sql
 
@@ -27,15 +27,23 @@ UPDATE FROM computes its values before the first write in SQLite too (observed),
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin an UPDATE with a correlated subquery, an uncorrelated one, one inside CASE, `IN` and `EXISTS`, and one in WHERE, each over the updated table, as observed from the pinned sqlite3 3.50.4 shell.
-- [ ] "Known differences" in `Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/README.md` no longer lists it.
-- [ ] `Snip.Csvkit.Sql.UnitLibrary` meets the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+- [x] Unit tests pin an UPDATE with a correlated subquery, an uncorrelated one, one inside CASE, `IN` and `EXISTS`, and one in WHERE, each over the updated table, as observed from the pinned sqlite3 3.50.4 shell.
+- [x] "Known differences" in `Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/README.md` no longer lists it.
+- [x] `Snip.Csvkit.Sql.UnitLibrary` meets the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30.
 
 ## Notes
 
 Filed by BL-652.
 
+- 2026-12-24: `touches` widened by `SqlColumnBinding.cs`, which says whether a column is a trigger's OLD or NEW. No other task in Doing names it.
+- Decision: ADR-0436. A subquery that names nothing outside itself runs once, wherever it stands; that is found by planning it, not from its first run.
+- The same rule holds for DO UPDATE's subqueries (observed), which ran for every row; fixed here as it is the same code.
+- Left different, in `Execution/README.md`: where SQLite's planner copies rows once (automatic index, grouped subquery in a join).
+
 ## Log
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 44448ec9 8dfdd70d 01c39457.
+- 2026-12-24: Measured: Snip.Csvkit.Sql 100% line and branch, complexity and CRAP at most 10; 5,669 unit tests pass. Correlated subqueries over 1,000 rows take as long
+  as before; one that names nothing outside itself went from 1.7 to 0.5 seconds.
+- 2026-12-24: Doing -> Done. UPDATE and DO UPDATE subqueries behave as the pinned shell's; ADR-0436

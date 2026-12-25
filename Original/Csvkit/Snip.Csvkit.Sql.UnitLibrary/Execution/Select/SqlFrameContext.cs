@@ -16,4 +16,7 @@ internal sealed record SqlFrameContext(SqlSelectExecutor Executor, SqlRelation R
 
     /// <summary>True while names are only checked, before any row is read: a found column then reads as NULL.</summary>
     internal bool ResolvesOnly { get; init; }
+
+    /// <summary>Called when a name is found in the outer row, but for a trigger's <c>OLD</c> and <c>NEW</c>, which a statement never changes; or null.</summary>
+    internal Action? OuterRead { get; init; }
 }

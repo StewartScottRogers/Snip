@@ -27,7 +27,7 @@ csvsql 2.2.0 inserts into a view with an INSTEAD OF trigger, and into a table wi
   conflict resolution does.
 - **A view's rows are given to the runs as a table of no schema** (`SqlTable.IsViewRows`), which only INSTEAD OF triggers act on.
 - **With triggers, an UPDATE works out each row's new values as it writes the row**, since the triggers of an earlier row may have changed
-  it. A subquery that reads no column of the row runs once (observed). Without triggers all are still worked out first.
+  it. A subquery that reads no column of the row runs once (observed). ADR-0436 does the same without triggers.
 
 ## Consequences
 

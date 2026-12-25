@@ -39,7 +39,7 @@ internal sealed class MillerStopException : Exception
     public bool EndsLaterVerbs { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether this is the data error of <c>-x</c>: the writer met a field that holds an error. The records before it are
+    /// Gets a value indicating whether the writer stopped at a record: one with a field that holds an error, with <c>-x</c>, or one the format cannot take. The records before it are
     /// kept, and the verbs still have the rest of the batch.
     /// </summary>
     public bool IsDataError { get; init; }

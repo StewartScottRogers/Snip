@@ -13,9 +13,6 @@ internal sealed class JsonValueWriter
 {
     private const string ShortEscaped = "\"\\\b\f\n\r\t";
 
-    // mlr 6.24.0 writes an absent with --jvquoteall only; without it, it ends with an error (BL-720).
-    private const string QuotedAbsentText = "(absent)";
-
     private static readonly string[] ShortEscapes = ["\\\"", "\\\\", "\\b", "\\f", "\\n", "\\r", "\\t"];
 
     private readonly bool quoteAll;
@@ -35,6 +32,20 @@ internal sealed class JsonValueWriter
     /// <param name="stacked">Whether the object spans lines.</param>
     /// <param name="output">Where the text goes.</param>
     public void WriteRecord(MillerMap record, bool stacked, TextWriter output) => this.WriteValue(MillerValue.FromMap(record), stacked, output);
+
+    /// <summary>
+    /// Stops the output at a record that holds an absent, before any of it is written. mlr 6.24.0 has a text for one with
+    /// <c>--jvquoteall</c> only.
+    /// </summary>
+    /// <param name="record">The record about to be written.</param>
+    /// <exception cref="MillerFormatException">The record holds an absent, however deep.</exception>
+    public void ThrowIfNotWritable(MillerMap record)
+    {
+        if (!this.quoteAll && MillerAbsentValues.IsIn(MillerValue.FromMap(record)))
+        {
+            throw new MillerFormatException(MillerAbsentTextException.StandardErrorLine + "\nmlr: exiting due to data error");
+        }
+    }
 
     /// <summary>Gives a string as a quoted JSON string: <c>"</c> and <c>\</c> escaped, a control character as <c>\b</c>, <c>\f</c>, <c>\n</c>, <c>\r</c>, <c>\t</c> or <c>\u00XX</c>, anything else as it is.</summary>
     /// <param name="text">The string.</param>
@@ -79,6 +90,7 @@ internal sealed class JsonValueWriter
     /// <param name="value">The value.</param>
     /// <param name="stacked">Whether a map, or an array that holds a map or an array, spans lines.</param>
     /// <param name="output">Where the text goes.</param>
+    /// <exception cref="MillerAbsentTextException">The value is or holds an absent, and not every scalar is quoted.</exception>
     internal void WriteValue(MillerValue value, bool stacked, TextWriter output)
     {
         Stack<JsonCollectionWriting> open = new();
@@ -114,7 +126,7 @@ internal sealed class JsonValueWriter
 
     private void WriteScalar(MillerValue value, TextWriter output)
     {
-        string text = this.quoteAll && value.Kind == MillerValueKind.Absent ? QuotedAbsentText : value.OutputText;
+        string text = value.Kind == MillerValueKind.Absent ? this.AbsentText() : value.OutputText;
         if (this.quoteAll || IsString(value))
         {
             text = Quoted(text);
@@ -126,6 +138,8 @@ internal sealed class JsonValueWriter
 
         output.Write(this.fieldText.Value(text));
     }
+
+    private string AbsentText() => this.quoteAll ? MillerAbsentValues.Text : throw new MillerAbsentTextException();
 
     private static bool IsString(MillerValue value) => value.Kind is MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Bytes;
 

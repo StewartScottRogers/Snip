@@ -46,7 +46,7 @@ internal sealed class MillerWriterSink : IRecordSink
     /// <summary>Writes a record, or with <c>-x</c> ends the output at one with a field that holds an error.</summary>
     /// <param name="record">The record.</param>
     /// <param name="context">Where it sits in the input, which the error names.</param>
-    /// <exception cref="MillerStopException">A field holds an error.</exception>
+    /// <exception cref="MillerStopException">A field holds an error, or the format cannot take the record.</exception>
     public void Emit(MillerMap record, RecordContext context)
     {
         MillerMap written = this.Shape(record);
@@ -56,7 +56,17 @@ internal sealed class MillerWriterSink : IRecordSink
             throw dataError;
         }
 
-        this.writer.WriteRecord(this.collectionText?.Render(written) ?? written, this.output.Held);
+        try
+        {
+            this.writer.WriteRecord(this.collectionText?.Render(written) ?? written, this.output.Held);
+        }
+        catch (MillerFormatException exception) when (!exception.StopsTheRunAtOnce)
+        {
+            // mlr has run the whole batch through the verbs by now, so what they write elsewhere still comes; the writer takes nothing more.
+            this.output.EndHeld();
+            throw new MillerStopException(exception.Message + "\n", exception) { IsDataError = true };
+        }
+
         this.output.WriteHeldWhenLarge();
     }
 

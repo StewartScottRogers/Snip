@@ -17,6 +17,11 @@ internal static class SqlCoreRun
     internal static SqlSelectResult Run(SqlSelectCore core, SqlSelectStatement statement, SqlSelectExecutor executor, ISqlEvaluationScope? outer)
     {
         SqlCorePlan plan = SqlCorePlan.Make(core, statement, executor, outer);
+        if (executor.Environment.Correlation is not null)
+        {
+            return new SqlSelectResult(plan.Projection.Columns, []);
+        }
+
         SqlLimitClause limit = SqlLimitClause.Evaluate(statement.Limit, statement.Offset, plan.NoSources);
         IReadOnlyList<SqlSelectFrame> frames = FramesOf(plan, RowsFor(plan, executor));
 

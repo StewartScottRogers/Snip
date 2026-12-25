@@ -36,5 +36,5 @@ internal sealed class SparsifyTransformer(string filler, IReadOnlySet<string>? n
     /// </summary>
     private bool IsFiller(MillerValue value) => value.Kind is MillerValueKind.Map or MillerValueKind.Array
         ? MillerValueString.CodePointLengthOf(value) == this.fillerLength && MillerValueString.Of(value) == filler
-        : value.OutputText == filler;
+        : MillerValueString.Of(value) == filler;
 }

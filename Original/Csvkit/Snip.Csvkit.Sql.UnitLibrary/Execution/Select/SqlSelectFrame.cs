@@ -63,8 +63,7 @@ public sealed class SqlSelectFrame : ISqlEvaluationScope
             return true;
         }
 
-        binding = null;
-        return Context.Outer is not null && Context.Outer.TryResolveColumn(column, out binding);
+        return TryResolveOutside(column, out binding);
     }
 
     /// <inheritdoc/>
@@ -75,18 +74,10 @@ public sealed class SqlSelectFrame : ISqlEvaluationScope
     }
 
     /// <inheritdoc/>
-    public SqlSubqueryResult RunSubquery(SqlSelectStatement select) => Context.Executor.Execute(select, this).ToSubqueryResult();
+    public SqlSubqueryResult RunSubquery(SqlSelectStatement select) => Context.Executor.RunSubquery(select, this);
 
     /// <inheritdoc/>
-    public SqlSubqueryResult ReadTable(SqlInTableExpression expression)
-    {
-        ArgumentNullException.ThrowIfNull(expression);
-        SqlTableSource source = expression.Arguments is null
-            ? new SqlTableReference(expression.Table, null)
-            : new SqlTableFunctionSource(expression.Table, expression.Arguments, null);
-        SqlSelectCore everyColumn = new(false, [new SqlStarResultColumn(null)], source, null, [], null);
-        return Context.Executor.Execute(new SqlSelectStatement([], everyColumn, [], null, null), this).ToSubqueryResult();
-    }
+    public SqlSubqueryResult ReadTable(SqlInTableExpression expression) => Context.Executor.ReadTable(expression, this);
 
     /// <inheritdoc/>
     /// <exception cref="SqlException">
@@ -96,6 +87,22 @@ public sealed class SqlSelectFrame : ISqlEvaluationScope
     {
         ArgumentNullException.ThrowIfNull(call);
         return aggregates is not null ? aggregates(call) : throw new SqlException($"misuse of aggregate function {call.Name}()");
+    }
+
+    private bool TryResolveOutside(SqlColumnExpression column, [NotNullWhen(true)] out SqlColumnBinding? binding)
+    {
+        binding = null;
+        if (Context.Outer is null || !Context.Outer.TryResolveColumn(column, out binding))
+        {
+            return false;
+        }
+
+        if (!binding.IsOfTriggerRow)
+        {
+            Context.OuterRead?.Invoke();
+        }
+
+        return true;
     }
 
     private SqlAlias? FindAlias(SqlColumnExpression column) =>

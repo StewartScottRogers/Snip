@@ -17,8 +17,6 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable table, string? alias, long rowId, SqlValue[]? row)
     : ISqlEvaluationScope
 {
-    private bool wasRead;
-
     /// <summary>Whether the rowid's names resolve; an index's terms may not name it (observed: <c>no such column: rowid</c>).</summary>
     internal bool ReadsRowId { get; init; } = true;
 
@@ -27,9 +25,6 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
 
     /// <summary>Whether a column's name alone reaches the row; a trigger's must be written <c>old.a</c> or <c>new.a</c> (observed).</summary>
     internal bool AnswersToBareNames { get; init; } = true;
-
-    /// <summary>What keeps the rows of the subqueries that do not read this row, or null when each runs every time.</summary>
-    internal SqlKeptSubqueries? KeptSubqueries { get; init; }
 
     /// <inheritdoc/>
     public string? DeterministicPlace { get; init; }
@@ -48,7 +43,6 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
     {
         ArgumentNullException.ThrowIfNull(column);
         binding = Qualifies(column) ? Bind(column.Name) : null;
-        wasRead |= binding is not null;
         return binding is not null || (Outer is not null && Outer.TryResolveColumn(column, out binding));
     }
 
@@ -60,18 +54,10 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
     }
 
     /// <inheritdoc/>
-    public SqlSubqueryResult RunSubquery(SqlSelectStatement select) => RowsOf(select, select);
+    public SqlSubqueryResult RunSubquery(SqlSelectStatement select) => context.Select.RunSubquery(select, this);
 
     /// <inheritdoc/>
-    public SqlSubqueryResult ReadTable(SqlInTableExpression expression)
-    {
-        ArgumentNullException.ThrowIfNull(expression);
-        SqlTableSource source = expression.Arguments is null
-            ? new SqlTableReference(expression.Table, null)
-            : new SqlTableFunctionSource(expression.Table, expression.Arguments, null);
-        SqlSelectCore everyColumn = new(false, [new SqlStarResultColumn(null)], source, null, [], null);
-        return RowsOf(expression, new SqlSelectStatement([], everyColumn, [], null, null));
-    }
+    public SqlSubqueryResult ReadTable(SqlInTableExpression expression) => context.Select.ReadTable(expression, this);
 
     /// <inheritdoc/>
     public SqlValue ResolveAggregate(SqlFunctionCallExpression call)
@@ -80,31 +66,20 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
         throw new SqlException($"misuse of aggregate function {call.Name}()");
     }
 
-    private SqlSubqueryResult RowsOf(object subquery, SqlSelectStatement select)
-    {
-        return KeptSubqueries is null ? Run().Result : KeptSubqueries.RowsOf(subquery, Run);
-
-        (SqlSubqueryResult Result, bool ReadsRow) Run()
-        {
-            wasRead = false;
-            return (context.Select.Execute(select, this).ToSubqueryResult(), wasRead);
-        }
-    }
-
     private SqlColumnBinding? Bind(string name)
     {
         int index = table.FindColumn(name);
         if (index >= 0)
         {
             SqlColumnSchema schema = table.Columns[index];
-            return new SqlColumnBinding(row is null ? SqlValue.Null : table.ValueIn(row, index), schema.Affinity, schema.Collation);
+            return new SqlColumnBinding(row is null ? SqlValue.Null : table.ValueIn(row, index), schema.Affinity, schema.Collation) { IsOfTriggerRow = !AnswersToBareNames };
         }
 
         return ReadsRowId && !table.IsViewRows && table.IsRowIdName(name) ? BindRowId() : null;
     }
 
     private SqlColumnBinding BindRowId() =>
-        new(row is null ? SqlValue.Null : SqlValue.FromInteger(rowId), SqlAffinity.Integer, SqlCollations.Binary);
+        new(row is null ? SqlValue.Null : SqlValue.FromInteger(rowId), SqlAffinity.Integer, SqlCollations.Binary) { IsOfTriggerRow = !AnswersToBareNames };
 
     private bool Qualifies(SqlColumnExpression column) =>
         (column.Schema is null || (AnswersToSchema && SqlNameComparer.Instance.Equals(column.Schema, table.Schema)))
