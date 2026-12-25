@@ -349,3 +349,4 @@ as one line.
 | [0423](ADR-0423-snip-disk-and-snip-list-read-a-path-argument-by-its-bytes-on-linux-and-macos.md) | snip disk and snip list read a path argument by its bytes on Linux and macOS | Accepted | 2026-12-24 |
 | [0426](ADR-0426-snip-view-copies-the-bytes-of-its-input-to-an-output-that-has-bytes.md) | snip view copies the bytes of its input to an output that has bytes, and gives text to one that has none | Accepted | 2026-12-24 |
 | [0432](ADR-0432-snip-view-reads-standard-input-as-it-arrives-and-stops-waiting-when-it-is-cancelled.md) | snip view reads standard input as it arrives, as bat does, and stops waiting for it when the run is cancelled | Accepted | 2026-12-24 |
+| [0431](ADR-0431-snip-search-puts-one-surrogate-in-the-place-of-a-character-past-u-ffff.md) | snip search puts one surrogate in the place of a character past U+FFFF, in the text and the expression | Accepted | 2026-12-24 |

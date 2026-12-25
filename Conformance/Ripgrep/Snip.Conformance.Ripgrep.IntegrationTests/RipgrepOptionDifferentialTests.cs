@@ -58,6 +58,20 @@ public sealed class RipgrepOptionDifferentialTests
     public async Task Search_PatternCmdWouldChange_MatchesRg(params string[] arguments) =>
         await RipgrepComparer.AssertMatchesAsync(TestContext, 0, new RipgrepRun(["--sort", "path", .. arguments]) { StandardInput = string.Empty });
 
+    // On standard input, so that no pattern goes through cmd.exe.
+    [TestMethod]
+    [DataRow("--count-matches", ".")]
+    [DataRow("-o", ".")]
+    [DataRow("--json", ".")]
+    [DataRow("-c", "^hello [^a]$")]
+    [DataRow("-r", "[$0]", ".")]
+    [DataRow("-o", "-b", "[\U0001F600-\U0001F602]")]
+    [DataRow("-o", "-b", "[^\U0001F600]")]
+    [DataRow("-o", "\\P{L}+")]
+    [DataRow("-U", "-o", "-b", "\\W\\n")]
+    public async Task Search_CharacterPastTheBasicPlane_MatchesRg(params string[] arguments) =>
+        await RipgrepComparer.AssertMatchesAsync(TestContext, 0, new RipgrepRun([.. arguments, "-"]) { StandardInput = "hello \U0001F600\nhello\n" });
+
     [TestMethod]
     [DataRow("-g", "*.txt", "alpha", ".")]
     [DataRow("-g", "!a.txt", "alpha", "data")]

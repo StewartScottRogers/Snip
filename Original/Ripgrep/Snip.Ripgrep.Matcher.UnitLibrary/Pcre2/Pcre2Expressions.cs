@@ -6,7 +6,7 @@ namespace Snip.Ripgrep.Matcher.Pcre2;
 internal sealed class Pcre2Expressions
 {
     // By what the texts hold, as the number of a TextKinds.
-    private readonly Lazy<CompiledPattern>[] compiled;
+    private readonly Lazy<TextPattern>[] compiled;
 
     /// <summary>Reads the patterns.</summary>
     /// <param name="joined">All of them as one, as ripgrep joins them.</param>
@@ -16,14 +16,14 @@ internal sealed class Pcre2Expressions
     {
         Pcre2Pattern pattern = Pcre2Pattern.Read(Wrap(joined, options), FlagsOf(joined, options));
         BackReferenceText? backReferences = options.NoUnicode ? null : BackReferenceText.For(pattern);
-        compiled = [.. Enumerable.Range(0, 4).Select(kinds => new Lazy<CompiledPattern>(() =>
-            new CompiledPattern(Pcre2ExpressionWriter.Write(pattern, (TextKinds)kinds), RegexOptions.CultureInvariant, options, pattern.GroupNumbers, backReferences)))];
+        compiled = [.. Enumerable.Range(0, 4).Select(kinds => new Lazy<TextPattern>(() =>
+            new TextPattern(new CompiledPattern(Pcre2ExpressionWriter.Write(pattern, (TextKinds)kinds), RegexOptions.CultureInvariant, options, pattern.GroupNumbers, backReferences))))];
         _ = compiled[(int)TextKinds.Basic].Value;
     }
 
     /// <summary>The expression for a text.</summary>
     /// <param name="text">The text.</param>
-    public CompiledPattern For(SearchedText text) => compiled[(int)(
+    public TextPattern For(SearchedText text) => compiled[(int)(
         (text.HasSupplementary ? TextKinds.Supplementary : TextKinds.Basic) | (text.HasInvalidBytes ? TextKinds.Invalid : TextKinds.Basic))].Value;
 
     /// <summary>Whether there is an uppercase letter, with which <c>-S</c> heeds case. As in ripgrep, a character straight after a backslash is not looked at.</summary>

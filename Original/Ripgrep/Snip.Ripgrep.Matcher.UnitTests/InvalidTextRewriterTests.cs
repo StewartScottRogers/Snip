@@ -17,6 +17,8 @@ public sealed class InvalidTextRewriterTests
     [DataRow("\\uFFFF", false, "[\\uFFFF-[\\uFFFF]]")]
     [DataRow("a\\.b", false, "a\\.b")]
     [DataRow("(?<!\\w)a(?!\\w)", false, "(?<![\\w\\uFFFF])a(?![\\w\\uFFFF])")]
+    [DataRow("(?<![\\w\\uD801])a(?![\\w\\uD801])", false, "(?<![\\w\\uD801\\uFFFF])a(?![\\w\\uD801\\uFFFF])")]
+    [DataRow("(?<!b)a(?!\\u0062)", false, "(?<!b)a(?!\\u0062)")]
     [DataRow("a\\B", false, "a(?:(?<!\\uFFFF)\\B(?!\\uFFFF))")]
     [DataRow("a\\b", false, "a\\b")]
     public void Rewrite_Expression_LeavesOutWhatStandsForInvalidBytes(string expression, bool isDotAll, string expected) =>
