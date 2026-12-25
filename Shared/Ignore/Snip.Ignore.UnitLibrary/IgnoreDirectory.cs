@@ -47,8 +47,8 @@ public sealed class IgnoreDirectory
     /// <param name="fileSystem">Where to read them.</param>
     /// <param name="workingDirectory">The full path relative paths start from.</param>
     /// <param name="searchRoot">
-    /// The directory, as the user gave it: global and explicit patterns match the path as written. Symbolic links in it
-    /// are not resolved, so the directories above it are those its text names.
+    /// The directory, as the user gave it: global and explicit patterns match the path as written. The directories above it
+    /// are those of its real path, by <see cref="IIgnoreFileSystem.FindRealPath"/>, and their patterns match that path.
     /// </param>
     public static IgnoreDirectory OpenRoot(IgnoreOptions options, IIgnoreFileSystem fileSystem, string workingDirectory, string searchRoot)
     {
@@ -64,12 +64,13 @@ public sealed class IgnoreDirectory
         string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(workingDirectory, searchRoot)));
 
         IgnoreDirectory directory = new(loader, "", "", false, [.. Enumerable.Repeat<AppliedIgnoreRules[]>([], loader.Kinds.Count + 2)], []);
-        foreach (string ancestor in AncestorsFromTheTop(fullPath))
+        string? realPath = loader.FindRealPath(fullPath);
+        foreach (string ancestor in AncestorsFromTheTop(realPath))
         {
-            directory = directory.Open(ancestor, "", appliesFiles: options.UseParentDirectories, errors);
+            directory = directory.Open(ancestor, Path.GetFileName(ancestor), "", appliesFiles: options.UseParentDirectories, errors);
         }
 
-        directory = directory.Open(fullPath, walkedPath, appliesFiles: true, errors);
+        directory = directory.Open(fullPath, Path.GetFileName(realPath) ?? "", walkedPath, appliesFiles: true, errors);
         directory._rulesByKind[^2] = loader.LoadGlobal() is IgnoreRules global ? [new AppliedIgnoreRules(global, prefix)] : [];
         directory._rulesByKind[^1] = explicitRules;
         return directory;
@@ -80,7 +81,7 @@ public sealed class IgnoreDirectory
     public IgnoreDirectory OpenChild(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return Open(Path.Join(_fullPath, name), _walkedPath + name + "/", appliesFiles: true, []);
+        return Open(Path.Join(_fullPath, name), name, _walkedPath + name + "/", appliesFiles: true, []);
     }
 
     /// <summary>What the ignore files say about this directory's entry <paramref name="name"/>.</summary>
@@ -141,10 +142,10 @@ public sealed class IgnoreDirectory
         return null;
     }
 
-    private static Stack<string> AncestorsFromTheTop(string fullPath)
+    private static Stack<string> AncestorsFromTheTop(string? realPath)
     {
         Stack<string> ancestors = new();
-        for (string? ancestor = Path.GetDirectoryName(fullPath); ancestor is not null; ancestor = Path.GetDirectoryName(ancestor))
+        for (string? ancestor = Path.GetDirectoryName(realPath); ancestor is not null; ancestor = Path.GetDirectoryName(ancestor))
         {
             ancestors.Push(ancestor);
         }
@@ -160,9 +161,9 @@ public sealed class IgnoreDirectory
     /// <summary>Whether files of this kind from further up stop at the directory.</summary>
     private bool StopsAt(IgnoreFileKind file, bool isRepository) => file.IsGit && isRepository && _loader.Options.RequireGitRepository;
 
-    private IgnoreDirectory Open(string fullPath, string walkedPath, bool appliesFiles, List<IgnoreFileError> errors)
+    // The name is the directory's real one, which a search root's full path need not end in.
+    private IgnoreDirectory Open(string fullPath, string name, string walkedPath, bool appliesFiles, List<IgnoreFileError> errors)
     {
-        string name = Path.GetFileName(fullPath);
         bool isRepository = _loader.IsRepository(fullPath);
         bool isInRepository = isRepository || _isInRepository;
         AppliedIgnoreRules[][] rulesByKind =

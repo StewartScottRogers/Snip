@@ -16,60 +16,41 @@ public sealed class IgnoreFileNamesTests
         // What is given keeps its separators, and what is joined to it has the platform's.
         string shown = root.TrimEnd('/') + (root.EndsWith('/') ? "/" : Path.DirectorySeparatorChar) + RipgrepFixture.Native(expected[(root.TrimEnd('/').Length + 1)..]);
 
-        Assert.AreEqual(shown, Names(isWindows: true).Name(Full(file), new WalkedRoot(Full("r"), root)));
+        Assert.AreEqual(shown, Names().Name(Full(file), new WalkedRoot(Full("r"), root)));
     }
 
     [TestMethod]
-    [DataRow(".ignore")]
-    [DataRow("r/.gitignore")]
-    [DataRow("r/.git/info/exclude")]
-    public void Name_FileAboveTheRoot_IsCanonical(string file)
-    {
-        WalkedRoot root = new(Full("r/s"), "s");
-
-        Assert.AreEqual(@"\\?\" + Full(file), Names(isWindows: true).Name(Full(file), root));
-        Assert.AreEqual(Full(file), Names(isWindows: false).Name(Full(file), root));
-    }
+    public void Name_FileBelowARootThatEndsInASeparator_StartsWithTheRootAsGiven() =>
+        Assert.AreEqual("/" + RipgrepFixture.Native("s/.ignore"), Names().Name(Full("s/.ignore"), new WalkedRoot(Top, "/")));
 
     [TestMethod]
-    public void Name_FileAboveTheRootOnAShare_IsCanonicalAsRustHasIt()
-    {
-        string share = @"\\host" + Path.DirectorySeparatorChar + "share" + Path.DirectorySeparatorChar;
+    [DataRow(@"\\?\Q:\.ignore")]
+    [DataRow(@"\\?\Q:\r\.git\info\exclude")]
+    [DataRow(@"\\?\UNC\host\share\.gitignore")]
+    public void Name_FileAboveTheRoot_IsItsRealPath(string file) =>
+        Assert.AreEqual(file, Names().Name(file, new WalkedRoot(Full("r/s"), "s")));
 
-        Assert.AreEqual(@"\\?\UNC\" + share[2..] + ".ignore", Names(isWindows: true).Name(share + ".ignore", new WalkedRoot(share + "r", "r")));
-    }
-
-    // As rg 16.0.0 names one folder given in several forms.
     [TestMethod]
-    [DataRow(@"Q:\a", @"\\?\Q:\a")]
-    [DataRow(@"q:\a", @"\\?\Q:\a")]
-    [DataRow(@"\\?\Q:\a", @"\\?\Q:\a")]
-    [DataRow(@"\\.\q:\a", @"\\?\Q:\a")]
-    [DataRow(@"\\host\share\a", @"\\?\UNC\host\share\a")]
-    [DataRow(@"\\?\UNC\host\share\a", @"\\?\UNC\host\share\a")]
-    public void Canonical_EveryFormOfAWindowsPath_IsOne(string path, string expected)
-    {
-        Assert.AreEqual(expected, Names(isWindows: true).Canonical(path));
-        Assert.AreEqual(path, Names(isWindows: false).Canonical(path));
-    }
+    public void Name_ExcludeFileWithoutTheLongPathPrefix_KeepsRgsSlash() =>
+        Assert.AreEqual(Full("main/.git/") + "info/exclude", Names().Name(Full("main/.git/info/exclude"), new WalkedRoot(Full("r"), "r")));
 
     [TestMethod]
     [DataRow("other/.ignore")]
     [DataRow("r/named")]
     public void Name_FileNamedOnTheCommandLine_IsAsGiven(string file) =>
-        Assert.AreEqual(Full(file), Names(isWindows: true).Name(Full(file), new WalkedRoot(Full("r"), "r")));
+        Assert.AreEqual(Full(file), Names().Name(Full(file), new WalkedRoot(Full("r"), "r")));
 
     [TestMethod]
     public void IsIgnoreFile_KindTurnedOff_IsNone()
     {
-        IgnoreFileNames none = new(new IgnoreOptions { UseDotIgnore = false, UseGitIgnore = false, UseGitExclude = false }, isWindows: true);
+        IgnoreFileNames none = new(new IgnoreOptions { UseDotIgnore = false, UseGitIgnore = false, UseGitExclude = false });
 
         Assert.IsFalse(none.IsIgnoreFile(Full("r/.ignore")));
-        Assert.IsFalse(Names(isWindows: true).IsIgnoreFile(Full("r/.git")));
-        Assert.IsTrue(Names(isWindows: true).IsIgnoreFile(Full("r/info/exclude")));
+        Assert.IsFalse(Names().IsIgnoreFile(Full("r/.git")));
+        Assert.IsTrue(Names().IsIgnoreFile(Full("r/info/exclude")));
     }
 
     private static string Full(string path) => Top + RipgrepFixture.Native(path);
 
-    private static IgnoreFileNames Names(bool isWindows) => new(new IgnoreOptions { CustomFileNames = [".rgignore"] }, isWindows);
+    private static IgnoreFileNames Names() => new(new IgnoreOptions { CustomFileNames = [".rgignore"] });
 }

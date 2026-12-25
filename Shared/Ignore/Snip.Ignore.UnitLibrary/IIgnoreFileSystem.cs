@@ -25,4 +25,11 @@ public interface IIgnoreFileSystem
     /// <exception cref="IOException">The file cannot be read, or is no regular file and does not end.</exception>
     /// <exception cref="UnauthorizedAccessException">Reading the file is not allowed.</exception>
     byte[]? ReadNamedFile(string path) => ReadFile(path);
+
+    /// <summary>
+    /// The real path of a directory, with its links followed and each name in the letter case it has on disk, or null when there is none.
+    /// The directories above a search root are those of its real path. Without an implementation of its own it answers with the path itself.
+    /// </summary>
+    /// <param name="path">A full path.</param>
+    string? FindRealPath(string path) => path;
 }

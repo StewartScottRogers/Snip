@@ -45,6 +45,27 @@ public sealed class IgnoreRulesOfSeveralPathsTests
         Assert.AreEqual($@"rg: \\?\{above}: line 1: error parsing glob '{{': unclosed alternate group; missing '}}' (maybe escape '{{' with '[{{]'?)" + "\n", result.Error);
     }
 
+    // As rg does, each path is shown as it was typed, and the rules and reports of the files above it use its real name (BL-959).
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("--no-messages")]
+    [DataRow("--debug")]
+    public void Run_OneFolderInTwoLetterCases_AppliesTheRulesAboveBothAndReportsThemOnce(string option)
+    {
+        using RipgrepFixture fixture = new();
+        string above = fixture.Write(".ignore", "{\n/area/out.txt\n");
+        fixture.Write("area/in.txt", "x\n");
+        fixture.Write("area/out.txt", "x\n");
+
+        RunResult plain = fixture.Run(["--files", "-j1", "AREA", "area"]);
+        RunResult result = fixture.Run(["--files", "-j1", option, "AREA", "area"]);
+
+        Assert.AreEqual("AREA\\in.txt\narea\\in.txt", plain.SortedOutput);
+        Assert.AreEqual(plain.SortedOutput, result.SortedOutput);
+        Assert.HasCount(2, plain.Error.Split($@"\\?\{above}: line 1: "));
+        Assert.HasCount(option == "--debug" ? 2 : 1, result.Error.Split($@"opened gitignore file: \\?\{above}" + "\n"));
+    }
+
     // The outer walk goes into "a/b" with the rules of "a", which the path "a/b" does not have.
     [TestMethod]
     [DataRow("a", "a/b")]

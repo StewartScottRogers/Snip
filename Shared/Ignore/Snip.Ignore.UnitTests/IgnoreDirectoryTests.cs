@@ -85,6 +85,56 @@ public sealed class IgnoreDirectoryTests
     }
 
     [TestMethod]
+    public void Match_ForASearchRootInAnotherLetterCase_MatchesTheRulesAboveItWithItsRealName()
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/w/.ignore", "/sub/a\n/SUB/b\n/sub/in/c").Leads("/w/SUB", "/w/sub");
+
+        IgnoreDirectory directory = Open(files, Everything, "SUB");
+
+        Assert.AreEqual(IgnoreMatch.Ignored, directory.Match("a", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.None, directory.Match("b", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.Ignored, directory.OpenChild("in").Match("c", isDirectory: false));
+        CollectionAssert.AreEqual(new[] { Path.GetFullPath("/w/SUB") }, files.Resolved, "asked once, for the root alone");
+    }
+
+    [TestMethod]
+    public void Match_ForASearchRootThatIsALink_AppliesTheRulesAboveItsTarget()
+    {
+        FakeIgnoreFileSystem files = Repository().Directory("/o/.git").Leads("/w/link", "/o/target")
+            .File("/w/.ignore", "a").File("/w/.gitignore", "a").File("/o/.gitignore", "/target/b\n/link/c").File("/w/link/.ignore", "/d").File("/w/explicit", "/link/e");
+
+        IgnoreDirectory directory = Open(files, Everything, "link");
+
+        string ignored = string.Concat("abcde".Where(name => directory.Match(name.ToString(), isDirectory: false) == IgnoreMatch.Ignored));
+        Assert.AreEqual("bde", ignored);
+    }
+
+    [TestMethod]
+    public void Match_ForASearchRootWithoutARealPath_AppliesNoRulesAboveIt()
+    {
+        FakeIgnoreFileSystem files = Repository().Leads("/w/s", null).File("/w/.ignore", "a\n{").File("/w/s/.ignore", "/b").File("/w/s/.gitignore", "c").File("/w/explicit", "/s/d");
+
+        IgnoreDirectory directory = Open(files, Everything, "s");
+
+        string ignored = string.Concat("abcd".Where(name => directory.Match(name.ToString(), isDirectory: false) == IgnoreMatch.Ignored));
+        Assert.AreEqual("bd", ignored);
+        Assert.IsEmpty(directory.Errors);
+    }
+
+    [TestMethod]
+    [DataRow(false, null, 0)]
+    [DataRow(false, "/home/ignore", 1)]
+    [DataRow(true, null, 1)]
+    public void OpenRoot_LooksForTheRealPathOnlyWhenARuleCouldComeFromAbove(bool usesDotIgnore, string? globalFile, int expected)
+    {
+        FakeIgnoreFileSystem files = new();
+
+        Open(files, new IgnoreOptions { UseDotIgnore = usesDotIgnore, UseGitIgnore = false, UseGitExclude = false, GlobalGitIgnoreFile = globalFile, ExplicitIgnoreFiles = ["explicit"] });
+
+        Assert.HasCount(expected, files.Resolved);
+    }
+
+    [TestMethod]
     public void Match_WhenTheSearchRootItselfIsIgnored_KeepsItsEntries() =>
         Assert.AreEqual(IgnoreMatch.None, Open(Repository().File("/w/.gitignore", "d/"), Everything, "/w/d").Match("a", isDirectory: false));
 

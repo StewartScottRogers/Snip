@@ -18,6 +18,13 @@ internal sealed class IgnoreFileLoader(IgnoreOptions options, IIgnoreFileSystem 
     /// <summary>The kinds of per-directory ignore file the options select, highest precedence first.</summary>
     public IReadOnlyList<IgnoreFileKind> Kinds => _kinds;
 
+    /// <summary>
+    /// The real path of a search root, whose directories above it can hold rules; null when it has none, or when no selected file could be
+    /// there. Then no directory above it counts, as in both upstreams.
+    /// </summary>
+    public string? FindRealPath(string searchRoot) =>
+        _kinds.Length > 0 || options.GlobalGitIgnoreFile is not null ? fileSystem.FindRealPath(searchRoot) : null;
+
     /// <summary>Whether <paramref name="directory"/> is the top of a git or Jujutsu repository.</summary>
     public bool IsRepository(string directory) =>
         fileSystem.Exists(Path.Join(directory, ".git")) || fileSystem.Exists(Path.Join(directory, ".jj"));

@@ -100,6 +100,61 @@ public sealed class RipgrepBehaviourDifferentialTests
     public async Task ThreadsVariable_IsAccepted_MatchesRg() =>
         await RipgrepComparer.AssertMatchesAsync(TestContext, 0, new RipgrepRun("hello") { Environment = new Dictionary<string, string> { ["RIPGREP_THREADS"] = "1" } });
 
+    // The rules above a search path name its real folders (BL-959). The bad line, for which rg exits with 2, shows how each file is named, and how often it is read.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("work/SUB")]
+    [DataRow("WORK/Sub/")]
+    [DataRow("work/SUB/IN")]
+    [DataRow("work/SUB", "work/sub")]
+    [DataRow("--no-ignore-parent", "work/SUB")]
+    public async Task SearchPathInAnotherLetterCase_MatchesRg(params string[] arguments) => await AssertBelowRulesAsync(arguments, withLinks: false);
+
+    [TestMethod]
+    [DataRow("work/link")]
+    [DataRow("work/link/in")]
+    [DataRow("work/up")]
+    [DataRow("work/up/in")]
+    [DataRow("work/up", "other", "work/link")]
+    [DataRow("--no-ignore-parent", "work/up/in")]
+    public async Task SearchPathThroughALink_MatchesRg(params string[] arguments) => await AssertBelowRulesAsync(arguments, withLinks: true);
+
+    private async Task AssertBelowRulesAsync(string[] arguments, bool withLinks)
+    {
+        FixtureTreeBuilder fixture = new FixtureTreeBuilder()
+            .AddFile(".ignore", "/work/sub/a\n/work/link/b\n/other/in/c\n{\n")
+            .AddFile("work/.ignore", "/sub/d\n/link/e\n/sub/in/f\n")
+            .AddFile("work/sub/.ignore", "/g\n")
+            .AddFile("other/.gitignore", "/in/h\n[\n")
+            .AddDirectory("other/.git");
+        foreach (string directory in new[] { "work/sub/", "work/sub/in/", "other/in/" })
+        {
+            foreach (char name in "abcdefghi")
+            {
+                fixture.AddFile(directory + name, "x");
+            }
+        }
+
+        DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-ripgrep-real-");
+        try
+        {
+            string tree = Path.Join(temporary.FullName, "tree");
+            fixture.WriteTo(tree);
+            if (withLinks)
+            {
+                Directory.CreateSymbolicLink(Path.Join(tree, "work", "link"), "sub");
+                Directory.CreateSymbolicLink(Path.Join(tree, "work", "up"), Path.Join("..", "other"));
+            }
+
+            string[] full = [.. arguments.Select(argument => argument.StartsWith('-') ? argument : Path.Join(tree, argument))];
+            await RipgrepComparer.AssertMatchesAsync(TestContext, 2, ["--files", "--sort", "path", .. full]);
+        }
+        finally
+        {
+            temporary.Delete(recursive: true);
+        }
+    }
+
     private static RipgrepRun WithConfigFile(string path, params string[] arguments) =>
         new(arguments) { Environment = new Dictionary<string, string> { ["RIPGREP_CONFIG_PATH"] = path } };
 

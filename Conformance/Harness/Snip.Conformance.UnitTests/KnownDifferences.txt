@@ -227,3 +227,6 @@ view: on Windows a file that a wildcard finds is never taken for an option, - or
 find: letter case is ignored by .NET's rules, so s does not find the long s, nor σ the final ς, nor a letter past U+FFFF its other case; a capital in a comment of (?x) makes the pattern case-sensitive; and . matches half of a surrogate pair in a name on Windows (BL-929)
 find: on Linux and macOS, $ in a regular expression also matches before a line feed that ends a name (BL-929)
 fuzzy: on Windows, on a computer with few processors, a command starts or is cancelled seconds late while others print without a pause (two to four at once on 4 processors: up to 16 s measured), because each command holds up to three of the threads the finder shares (BL-961)
+find, search: on Windows the anchored rules of the ignore files in the folder searched apply for the search paths Z:., Z:.\ and Z:.\., where fd and rg do not apply them (BL-959)
+search: on Windows a pattern Z:/b.txt of an --ignore-file leaves out Z:b.txt for the search path Z:, where rg lists it; and the search path \\?\Z: without a separator ends with os error 87, where rg says 1 (BL-959)
+find: on Windows a junction to nothing as the only search path gives no error and exit code 0, where fd says that it is not a directory and exits 1 (BL-959)
