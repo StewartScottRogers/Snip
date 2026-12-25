@@ -46,3 +46,4 @@ Rarer results of the same step, to take along when they are small and else to no
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 376028f4 3ccdacf0 19e660fb.
