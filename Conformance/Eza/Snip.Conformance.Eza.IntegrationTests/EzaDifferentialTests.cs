@@ -152,6 +152,10 @@ public sealed class EzaDifferentialTests
     [DataRow("-T", ".")]
     [DataRow("-T", "-L", "1", ".")]
     [DataRow("-1R", ".")]
+    [DataRow("-1R", "-f", ".")]
+    [DataRow("-1R", "-f", "-D", "-L", "2", ".")]
+    [DataRow("-1", "-f", "--no-symlinks", ".")]
+    [DataRow("-1", "-f", "-aa", ".")]
     [DataRow("-T", "-f", "src", "a.txt")]
     [DataRow("-T", "-I", "src", "src", "a.txt")]
     [DataRow("-l", "-G", "-T", "--no-time", "-w", "200", "src", "a.txt")]
@@ -230,6 +234,13 @@ public sealed class EzaDifferentialTests
     [DataRow("-1", "--color=always", "--hyperlink=always", "links")]
     [DataRow("-1", "--absolute=follow", "links")]
     [DataRow("-1", "-X", "--color=always", "links")]
+    [DataRow("-1R", "-f", ".")]
+    [DataRow("-1R", "-f", "--no-symlinks", ".")]
+    [DataRow("-1R", "-f", "--follow-symlinks", "-L", "3", ".")]
+    [DataRow("-1", "-f", "--no-symlinks", "links")]
+    [DataRow("-1", "-f", "--show-symlinks", "links")]
+    [DataRow("-1", "-D", "--show-symlinks", "--no-symlinks", "links")]
+    [DataRow("-1", "--show-symlinks", "--no-symlinks", "links")]
     public async Task LinksOnUnix_ShowTheirTargets_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true, Links = SymbolicLinks }, arguments);
 

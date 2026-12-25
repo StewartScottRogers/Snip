@@ -160,7 +160,7 @@ fuzzy: with --sync, result is raised also for a list still being read, and a sea
 list: a control character in the parent of a FILE argument is escaped in the colour of the parent, where eza has a colour of its own for it (ADR-0334, BL-796)
 find: the usage line for a switch given a value shows [pattern], where fd shows the options and arguments read before it (BL-798)
 search: --max-columns-preview counts code points, where rg counts the characters a reader sees, so a line of combined accents or joined emoji is cut earlier (BL-800)
-list: --absolute -d keeps the slash after a directory given with one and adds one to a drive alone, and --absolute=follow keeps a small drive letter; -aa of a link shows . and .. otherwise than eza; -l -G sorts FILE arguments that eza keeps in the order given; and -l -T --header -f prints no header (BL-802)
+list: --absolute -d keeps the slash after a directory given with one and adds one to a drive alone, and --absolute=follow keeps a small drive letter; -aa of a link shows . and .. otherwise than eza, and with --show-symlinks -D leaves out and -f lists the . of an absolute link or junction, where eza does the reverse; -l -G sorts FILE arguments that eza keeps in the order given; and -l -T --header -f prints no header (BL-802)
 fuzzy: after change-with-nth, --header-lines with --tail keeps the first header, where fzf shows the oldest lines it still has (BL-803)
 json: on Linux, strptime("%s") refuses the last second glibc can hold, and strftime of a year and month past 32 bits, and of NaN on arm64, can differ from jq (ADR-0211, BL-815)
 view: the error for a bad value of an option lacks bat's tip about a similar value (BL-826)

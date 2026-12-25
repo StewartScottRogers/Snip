@@ -230,11 +230,11 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
     {
         DotFiles = DotFilesOf(options),
         TreatDirectoriesAsFiles = options.TreatDirsAsFiles,
-        // Measured: in a tree -f leaves out the FILEs that are directories, and nothing below those that are left; -D with -f leaves out nothing.
-        OnlyDirectories = options.OnlyDirs || (options.OnlyFiles && DrawsTree(options)),
+        OnlyDirectories = options.OnlyDirs,
         OnlyFiles = options.OnlyFiles,
         ShowSymlinks = options.ShowSymlinks,
         NoSymlinks = options.NoSymlinks,
+        EntersDirectories = options.Recurse || DrawsTree(options),
         GitIgnore = options.GitIgnore,
         IgnoreGlobs = options.IgnoreGlob is { } globs ? IgnoreGlob.ParseList(globs) : [],
     };
