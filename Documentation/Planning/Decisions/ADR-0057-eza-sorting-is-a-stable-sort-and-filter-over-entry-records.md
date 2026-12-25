@@ -14,7 +14,7 @@ symbolic links, hidden names and natural-number names.
 
 - **Entries are records.** `EzaEntry` pairs a name with `Snip.Eza.Metadata.EntryMetadata` and says whether a
   link points at a directory. The library never touches the disk; the command (BL-097) reads entries, prepends
-  `.` and `..` when `EzaEntryFilter.ListsDotAndDotDot` (`-aa`), and filters before it sorts.
+  `.` and `..` when `EzaEntryFilter.ListsDotEntry` says so (`-aa`), and filters before it sorts.
 - **The sort is stable, and `-r` reverses the comparison, not the list.** Measured: entries that tie (equal
   size, equal time, `none`) keep directory order under `-r` as well, and `--group-directories-first`/`-last`
   is applied after the sort and is not reversed. `age` is newest first with ties in directory order, so it is
@@ -36,7 +36,7 @@ symbolic links, hidden names and natural-number names.
   documentation of dotfiles). `-A` is `-a`.
 - **Kind filters:** `-D` keeps directories, `-f` everything else; with `--show-symlinks` each also keeps links
   to what it keeps; `--no-symlinks` drops links; `-D` with `-f` keeps everything, `--no-symlinks` included
-  (measured).
+  (measured). ADR-0443 has the other combinations, and what `-R` and `-T` change.
 - **`-I` globs** are hand-built: case-sensitive, matched against the name only, `*`, `?`, `[set]`, ranges,
   `[!set]`, `\` escapes; braces are literal and `[^set]` is a set holding `^` (measured). `Shared/Globset` is
   not used because its brace and `^` behaviour follow ripgrep and fd, not eza.

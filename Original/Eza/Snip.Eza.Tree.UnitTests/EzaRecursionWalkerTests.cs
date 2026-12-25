@@ -111,6 +111,40 @@ public sealed class EzaRecursionWalkerTests
     }
 
     [TestMethod]
+    public void Recurse_OnlyFiles_WalksIntoTheDirectoriesItDoesNotName()
+    {
+        EzaFilterOptions onlyFiles = new() { OnlyFiles = true, EntersDirectories = true };
+
+        Assert.AreEqual(
+            $"a.txt\nlb\nlf\nz.txt\n\n{Heading("r", "b")}\nc.txt\nup\n\n{Heading("r", "b", "d")}\ne.txt\n\n{Heading("r", "f")}",
+            Walks.Recursion(Measured(), Walks.Options(filter: onlyFiles)));
+        Assert.AreEqual(
+            $"a.txt\nlb\nlf\nz.txt\n\n{Heading("r", "b")}\nc.txt\nup\n\n{Heading("r", "f")}\n\n{Heading("r", "lb")}\nc.txt\nup",
+            Walks.Recursion(Measured(), Walks.Options(level: 3, follow: true, filter: onlyFiles)));
+    }
+
+    [TestMethod]
+    public void Recurse_OnlyFilesFollowingSymlinksWithNoLevel_StopsAtALinkBackIntoTheWalk()
+    {
+        Assert.AreEqual(
+            $"a.txt\nlb\nlf\nz.txt\n\n{Heading("r", "b")}\nc.txt\nup\n\n{Heading("r", "b", "d")}\ne.txt\n\n{Heading("r", "f")}\n\n"
+            + $"{Heading("r", "lb")}\nc.txt\nup\n\n{Heading("r", "lb", "d")}\ne.txt",
+            Walks.Recursion(Measured(), Walks.Options(follow: true, filter: new EzaFilterOptions { OnlyFiles = true, EntersDirectories = true })));
+    }
+
+    [TestMethod]
+    public void Recurse_OnlyFilesPastADirectoryThatCannotBeRead_ListsTheRest()
+    {
+        FakeDirectorySource source = Measured().WithFailure(P("r", "b"), new UnauthorizedAccessException());
+
+        IReadOnlyList<RecursionSection> sections =
+            new EzaRecursionWalker(source, Walks.Options(filter: new EzaFilterOptions { OnlyFiles = true, EntersDirectories = true })).Walk("r");
+
+        Assert.AreEqual($"r|{P("r", "b")}|{P("r", "f")}", string.Join('|', sections.Select(section => section.DirectoryPath)));
+        Assert.IsInstanceOfType<UnauthorizedAccessException>(sections[1].ReadFailure);
+    }
+
+    [TestMethod]
     public void Recurse_OfOneOfSeveralArguments_HeadsTheArgumentAsGiven()
     {
         Assert.AreEqual(

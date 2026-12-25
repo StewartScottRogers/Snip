@@ -17,7 +17,7 @@ view is Snip.Eza.Render's; composing the arguments is the command's (BL-097).
 - **One argument per walk, over `IEzaDirectorySource`.** `EzaTreeWalker.Walk` returns `TreeLine`s (entry, path,
   depth, branch glyphs); `EzaRecursionWalker.Walk` returns `RecursionSection`s (directory path, depth, entries).
   Each directory's entries go through `EzaEntryFilter.Apply` then `EzaEntrySorter.Sort`, and only listed entries
-  are walked into (so `-D`, `-I` and hidden-file rules prune the walk). `FileSystemDirectorySource` reads the
+  are walked into (so `-D`, `-I` and hidden-file rules prune the walk), but `-R -f` also walks directories it does not name (ADR-0443). `FileSystemDirectorySource` reads the
   disk with a metadata reader passed in, giving entries in ordinal name order so no walk depends on the
   platform's enumeration order (since ADR-0344 on Windows only; elsewhere in the directory's own order).
 - **Tree drawing.** The root line has no branches; each entry gets `├── ` (more entries follow) or `└── ` (last),

@@ -5,11 +5,8 @@ namespace Snip.Ripgrep.Selecting;
 
 /// <summary>Names ignore files as rg 16.0.0 does in its messages.</summary>
 /// <param name="options">Which ignore files apply.</param>
-/// <param name="isWindows">Whether paths are Windows'.</param>
-internal sealed class IgnoreFileNames(IgnoreOptions options, bool isWindows)
+internal sealed class IgnoreFileNames(IgnoreOptions options)
 {
-    private static readonly string[] DevicePrefixes = [@"\\?\", @"\\.\"];
-
     private static readonly string ExcludeFile = Path.Join("info", "exclude");
 
     // The files read from each directory without being named on the command line.
@@ -38,45 +35,13 @@ internal sealed class IgnoreFileNames(IgnoreOptions options, bool isWindows)
     /// <param name="root">Where the walk started.</param>
     public string Name(string path, WalkedRoot root)
     {
-        if (DirectoryOf(path) is string directory)
+        if (DirectoryOf(path) is string directory && IsWithin(directory, root.FullPath))
         {
-            if (IsWithin(directory, root.FullPath))
-            {
-                return ShownPath.Join(root.ShownPath, WithGitsSlash(Path.GetRelativePath(root.FullPath, path)));
-            }
-
-            if (IsWithin(root.FullPath, directory))
-            {
-                return Canonical(path);
-            }
+            return ShownPath.Join(root.ShownPath, WithGitsSlash(Path.GetRelativePath(root.FullPath, path)));
         }
 
-        return WithGitsSlash(path);
-    }
-
-    /// <summary>
-    /// The path in the one form Rust's <c>canonicalize</c> has for it on Windows, with the long-path prefix and a capital drive letter;
-    /// elsewhere the path itself. The letter case of the names, and links among them, stay as they are.
-    /// </summary>
-    /// <param name="path">A full path, which may have such a prefix already.</param>
-    public string Canonical(string path)
-    {
-        if (!isWindows)
-        {
-            return path;
-        }
-
-        string bare = path;
-        if (DevicePrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal)))
-        {
-            bare = path[4..];
-        }
-        else if (path.StartsWith(@"\\", StringComparison.Ordinal))
-        {
-            bare = @"UNC\" + path[2..];
-        }
-
-        return @"\\?\" + char.ToUpperInvariant(bare[0]) + bare[1..];
+        // Rust turns every slash joined to a path behind \\?\ round, and the real paths of the directories above a root are such.
+        return path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path : WithGitsSlash(path);
     }
 
     private static bool IsWithin(string path, string directory) =>

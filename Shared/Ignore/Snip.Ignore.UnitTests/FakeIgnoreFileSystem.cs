@@ -8,6 +8,10 @@ internal sealed class FakeIgnoreFileSystem : IIgnoreFileSystem
     private readonly Dictionary<string, byte[]> _files = [];
     private readonly Dictionary<string, Exception> _failures = [];
     private readonly HashSet<string> _directories = [];
+    private readonly Dictionary<string, string?> _realPaths = [];
+
+    /// <summary>The paths whose real path was asked for.</summary>
+    public List<string> Resolved { get; } = [];
 
     public FakeIgnoreFileSystem File(string path, string content) => File(path, Encoding.UTF8.GetBytes(content));
 
@@ -27,6 +31,19 @@ internal sealed class FakeIgnoreFileSystem : IIgnoreFileSystem
     {
         _failures[Path.GetFullPath(path)] = failure;
         return this;
+    }
+
+    /// <summary>Gives a path another real one, or none. Every other path is real.</summary>
+    public FakeIgnoreFileSystem Leads(string path, string? realPath)
+    {
+        _realPaths[Path.GetFullPath(path)] = realPath is null ? null : Path.GetFullPath(realPath);
+        return this;
+    }
+
+    public string? FindRealPath(string path)
+    {
+        Resolved.Add(path);
+        return _realPaths.GetValueOrDefault(path, path);
     }
 
     public bool Exists(string path) => _files.ContainsKey(Path.GetFullPath(path)) || _directories.Contains(Path.GetFullPath(path));

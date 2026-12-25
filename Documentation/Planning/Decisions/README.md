@@ -358,3 +358,5 @@ as one line.
 | [0433](ADR-0433-snip-view-expands-wildcards-on-windows-as-bat-does-but-never-into-an-option.md) | snip view expands wildcards on Windows as bat does, but never into an option | Accepted | 2026-12-24 |
 | [0439](ADR-0439-snip-json-looks-at-its-cancellation-at-every-step-and-inside-each-long-operation.md) | snip json looks at its cancellation at every step and inside each long operation | Accepted | 2026-12-25 |
 | [0440](ADR-0440-an-mcp-call-reads-no-configuration-file-or-option-variable-of-the-upstreams.md) | An MCP call reads no configuration file or option variable of the upstreams | Accepted | 2026-12-25 |
+| [0430](ADR-0430-the-ignore-files-above-a-search-path-are-those-of-its-real-path.md) | The ignore files above a search path are those of its real path | Accepted | 2026-12-25 |
+| [0443](ADR-0443-snip-list-walks-into-directories-that-only-files-does-not-name.md) | snip list -R -f walks into directories it does not name, and filters that cancel each other list everything | Accepted | 2026-12-25 |

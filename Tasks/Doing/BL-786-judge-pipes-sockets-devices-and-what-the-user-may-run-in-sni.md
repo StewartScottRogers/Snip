@@ -40,3 +40,4 @@ ADR-0018, ADR-0324. `FdEntryInspector` calls every entry that is no directory or
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 09965fcf cc07c402 245868ff.

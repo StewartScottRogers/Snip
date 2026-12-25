@@ -18,8 +18,14 @@ public sealed record EzaFilterOptions
     /// <summary>Gets a value indicating whether <c>-D</c> and <c>-f</c> keep symbolic links to what they list (<c>--show-symlinks</c>).</summary>
     public bool ShowSymlinks { get; init; }
 
-    /// <summary>Gets a value indicating whether symbolic links are left out (<c>--no-symlinks</c>).</summary>
+    /// <summary>
+    /// Gets a value indicating whether symbolic links are left out (<c>--no-symlinks</c>); beside <c>-f</c> or <c>--show-symlinks</c>
+    /// everything is listed instead.
+    /// </summary>
     public bool NoSymlinks { get; init; }
+
+    /// <summary>Gets a value indicating whether the listing goes into the directories it finds (<c>-R</c>, or a tree).</summary>
+    public bool EntersDirectories { get; init; }
 
     /// <summary>Gets the patterns of names to leave out (<c>-I</c>).</summary>
     public IReadOnlyList<IgnoreGlob> IgnoreGlobs { get; init; } = [];

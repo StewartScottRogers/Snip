@@ -35,4 +35,7 @@ public sealed class DiskIgnoreFileSystem : IIgnoreFileSystem
         using SafeFileHandle file = File.OpenHandle(path);
         return OpenedFile.ReadToEnd(file, OpenedFile.IsRegular(file) ? Array.MaxLength : StreamLimit);
     }
+
+    /// <inheritdoc/>
+    public string? FindRealPath(string path) => RealPath.Of(path);
 }

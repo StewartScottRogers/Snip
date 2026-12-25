@@ -18,7 +18,7 @@ namespace Snip.Eza.Listing;
 /// as themselves (files, and directories under <c>-d</c>; <c>-I</c> leaves some out) come first, sorted, as one listing;
 /// then each directory's contents in command-line order, headed <c>path:</c> when more than one argument was read, a
 /// blank line before each heading that follows output; <c>-R</c> adds a section per directory below it, and <c>-aa</c>
-/// lists <c>.</c> and <c>..</c> first in each. With <c>-T</c>: every argument sorted, each drawn as a tree, all in one listing;
+/// lists <c>.</c> and <c>..</c> first in each, unless <c>-f</c> or <c>-I</c> leaves them out. With <c>-T</c>: every argument sorted, each drawn as a tree, all in one listing;
 /// <c>-I</c> leaves some out, and <c>-f</c> the directories, but not the links to them.
 /// With <c>--code</c> the arguments are counted instead of listed. <c>--loc</c> gives each entry its share of the code of its
 /// own listing: the directory, or the arguments listed together, counted to the bottom whatever is listed. The git columns come
@@ -226,7 +226,7 @@ internal sealed class EzaListingWriter
             return rows;
         }
 
-        EzaRow[] dots = [DotRow(".", section.DirectoryPath), DotRow("..", Path.Join(section.DirectoryPath, ".."))];
+        EzaRow[] dots = [.. DotRow(".", section.DirectoryPath), .. DotRow("..", Path.Join(section.DirectoryPath, ".."))];
         return settings.Sort.Reverse ? [.. rows, .. dots.Reverse()] : [.. dots, .. rows];
     }
 
@@ -247,7 +247,12 @@ internal sealed class EzaListingWriter
         return row.Entry with { Language = cells.Language, CodeLines = cells.Lines, CodePercent = cells.Percent };
     }
 
-    private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, entryReader.ReadListed(path, EntryKind.Directory)), path);
+    // Measured: . is the link itself in a directory reached through one, and a relative link is filtered as one that leads nowhere (ADR-0443).
+    private EzaRow[] DotRow(string name, string path)
+    {
+        EzaEntry entry = new(name, entryReader.ReadListed(path, EntryKind.Directory));
+        return filter.PrintsDotEntry(entry) ? [Row(entry, path)] : [];
+    }
 
     private EzaRow Row(EzaEntry entry, string path) => details.AddTo(RowOf(Listed(entry, path), path), path);
 

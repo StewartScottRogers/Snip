@@ -39,8 +39,8 @@ internal sealed class WalkedIgnoreRules
         this.report = report;
         this.log = log;
         files = log is null ? environment.IgnoreFiles : new ReadIgnoreFiles(environment.IgnoreFiles);
-        names = new IgnoreFileNames(options, environment.IsWindows);
-        ancestors = new AncestorsRead(walk.IsSerial, names);
+        names = new IgnoreFileNames(options);
+        ancestors = new AncestorsRead(walk.IsSerial);
 
         // What rg puts before a walked path in its messages.
         shownPrefix = walk.Paths.IsImplicit ? SearchPaths.WorkingDirectoryPath : string.Empty;
@@ -193,15 +193,14 @@ internal sealed class WalkedIgnoreRules
 
     private void ReportAbove(IReadOnlyList<IgnoreFileError> errors, string[] read, WalkedRoot root)
     {
-        string[] unplaced = [.. errors.Select(error => error.Path).Concat(read).Where(path => names.DirectoryOf(path) is null)];
-        IReadOnlySet<string> held = ancestors.Enter(root.FullPath, unplaced);
+        IReadOnlySet<string> held = ancestors.Enter(errors.Select(error => error.Path).Concat(read).Where(path => !IsOwn(path, root)));
         if (readsAbove)
         {
             LogOpened(read.Where(IsNew), path => names.Name(path, root));
             report.ReportAbove([.. errors.Where(error => IsNew(error.Path))], path => names.Name(path, root));
         }
 
-        bool IsNew(string path) => !IsOwn(path, root) && !held.Contains(names.Canonical(names.DirectoryOf(path) ?? path));
+        bool IsNew(string path) => !IsOwn(path, root) && !held.Contains(path);
     }
 
     // The exclude file of a linked worktree lies elsewhere, and is read for the directory that holds ".git".
