@@ -38,13 +38,16 @@ internal static class FdUsageErrors
             $"Usage: {programName} {spec.UsageToken} [pattern] [path]...\n\n{Footer}",
             UsageExitCode);
 
-    /// <summary>Two options were given that fd refuses together.</summary>
+    /// <summary>Options were given that fd refuses together.</summary>
     /// <param name="firstToken">The usage token of the one given first.</param>
-    /// <param name="otherToken">The usage token of the one it conflicts with.</param>
+    /// <param name="otherTokens">The usage tokens of those it conflicts with, in the order given; one at least.</param>
     /// <param name="usage">The usage line after <c>Usage: </c>.</param>
     /// <returns>The exception to throw.</returns>
-    public static FdCommandLineException ArgumentConflict(string firstToken, string otherToken, string usage) =>
-        new($"error: the argument '{firstToken}' cannot be used with '{otherToken}'\n\nUsage: {usage}\n\n{Footer}", UsageExitCode);
+    public static FdCommandLineException ArgumentConflict(string firstToken, IReadOnlyList<string> otherTokens, string usage)
+    {
+        string others = otherTokens.Count == 1 ? $" '{otherTokens[0]}'" : ":" + string.Concat(otherTokens.Select(token => "\n  " + token));
+        return new($"error: the argument '{firstToken}' cannot be used with{others}\n\nUsage: {usage}\n\n{Footer}", UsageExitCode);
+    }
 
     /// <summary>An option was given without the option it requires.</summary>
     /// <param name="requiredToken">The usage token of the missing option.</param>

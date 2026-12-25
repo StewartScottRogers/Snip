@@ -6,8 +6,8 @@ namespace Snip.Fd.Filters;
 /// </summary>
 public sealed class EntryFilter
 {
-    /// <summary>The search pattern, matched against the entry's file name.</summary>
-    public NamePattern? Pattern { get; init; }
+    /// <summary>The search patterns, each matched against the entry's file name, or its whole path when that is searched; an entry must match them all.</summary>
+    public IReadOnlyList<NamePattern> Patterns { get; init; } = [];
 
     /// <summary>The <c>-e</c> filter.</summary>
     public ExtensionFilter? Extensions { get; init; }
@@ -33,7 +33,7 @@ public sealed class EntryFilter
     public bool MatchesNameTypeAndOwner(FilterEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return MatchesName(entry.Name) && MatchesTypeAndOwner(entry);
+        return MatchesPatternsAndExtension(entry) && MatchesTypeAndOwner(entry);
     }
 
     /// <summary>Whether <paramref name="entry"/> meets every size and time constraint.</summary>
@@ -44,8 +44,11 @@ public sealed class EntryFilter
         return Sizes.All(size => size.IsSatisfiedBy(entry)) && Times.All(time => time.IsSatisfiedBy(entry));
     }
 
-    private bool MatchesName(string name) =>
-        (Pattern is null || Pattern.IsMatch(name)) && (Extensions is null || Extensions.IsMatch(name));
+    private bool MatchesPatternsAndExtension(FilterEntry entry)
+    {
+        string searched = entry.SearchedPath ?? entry.Name;
+        return Patterns.All(pattern => pattern.IsMatch(searched)) && (Extensions is null || Extensions.IsMatch(entry.Name));
+    }
 
     private bool MatchesTypeAndOwner(FilterEntry entry) =>
         (Types is null || Types.IsMatch(entry)) && (Owner is null || Owner.IsMatch(entry));

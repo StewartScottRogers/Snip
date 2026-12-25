@@ -30,3 +30,4 @@ Found by BL-810. No jq project reads `SnipInvocation.Cancellation`, so a program
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 1edce333 45a3a303.

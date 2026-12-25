@@ -128,7 +128,7 @@ public sealed class FdOwnerFilterTests
     {
         OwnerFilter owner = new(new OwnerCheck(3, false), null);
 
-        EntryFilter filter = FdFilterBuilder.Build(new Options.FdOptions { Owner = owner }, TimeProvider.System);
+        EntryFilter filter = FdFilterBuilder.Build(new Options.FdOptions { Owner = owner }, TimeProvider.System, isWindows: false);
 
         Assert.AreSame(owner, filter.Owner);
     }

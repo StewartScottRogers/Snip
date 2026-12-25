@@ -82,19 +82,75 @@ try {
     Test-That 'no connection is said' ($code -eq 1 -and "$out" -match 'could not be reached') $out
 
     # A stand-in dotnet counts the test runs, and during the first one another push moves the branch, as a claim or another lane does.
+    # It writes a .trx file for each project of the solution as dotnet test does, but for a project with no test, which it names nowhere.
     $tools = Join-Path $base 'tools'; New-Item -ItemType Directory $tools | Out-Null; $path = $env:PATH
     $other = Join-Path $base 'other'; git clone -q -b work/dark-factory $origin $other
-    [IO.File]::WriteAllText("$tools/dotnet.ps1", 'if ($args[0] -ne "test") { exit 0 }; Add-Content "$PSScriptRoot/runs.txt" "run"; if (Test-Path "$PSScriptRoot/move.txt") { $file = [IO.File]::ReadAllText("$PSScriptRoot/move.txt"); Remove-Item "$PSScriptRoot/move.txt"; $repo = Join-Path $PSScriptRoot "../other"; git -C $repo pull -q --rebase; New-Item -ItemType Directory -Force (Split-Path "$repo/$file") | Out-Null; Set-Content "$repo/$file" "moved"; git -C $repo add -A; git -C $repo commit -q -m "test: move the branch"; git -C $repo push -q origin HEAD }; exit 0')
+    [IO.File]::WriteAllText("$tools/dotnet.ps1", @'
+if ($args[0] -ne 'test') { exit 0 }
+Add-Content "$PSScriptRoot/runs.txt" 'run'
+$say = if (Test-Path "$PSScriptRoot/say.txt") { "$(Get-Content "$PSScriptRoot/say.txt")" }
+$results = $args[[Array]::IndexOf($args, '--results-directory') + 1]; New-Item -ItemType Directory -Force $results | Out-Null
+$line = ''
+foreach ($m in [regex]::Matches([IO.File]::ReadAllText($args[1]), 'Path="([^"]+)"')) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($m.Groups[1].Value); $outcome = 'Completed'; $counts = 'total="1" executed="1" passed="1" failed="0"'
+    if ($name -like '*Empty*' -or ($say -eq 'silent' -and $name -like '*In2csv*')) { continue }
+    if ($name -like '*In2csv*') {
+        if ($say -eq 'skipped') { $counts = 'total="1" executed="0" passed="0" failed="0"' }
+        if ($say -eq 'crashed') { $outcome = 'Failed' }
+        if ($say -eq 'failed') { $counts = 'total="2" executed="2" passed="1" failed="1"' }
+    }
+    [IO.File]::WriteAllText("$results/$name.trx", "<TestRun><TestDefinitions><UnitTest storage=`"$(Split-Path $m.Groups[1].Value)/bin/$($name.ToLower()).dll`" /></TestDefinitions><ResultSummary outcome=`"$outcome`"><Counters $counts /></ResultSummary></TestRun>")
+    $line += "Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 1 s - $name.dll (net10.0)"
+}
+$line
+if (Test-Path "$PSScriptRoot/move.txt") {
+    $files = [IO.File]::ReadAllText("$PSScriptRoot/move.txt") -split ';'; Remove-Item "$PSScriptRoot/move.txt"; $repo = Join-Path $PSScriptRoot '../other'
+    git -C $repo pull -q --rebase
+    foreach ($file in $files) { New-Item -ItemType Directory -Force (Split-Path "$repo/$file") | Out-Null; Set-Content "$repo/$file" 'moved' }
+    git -C $repo add -A; git -C $repo commit -q -m 'test: move the branch'; git -C $repo push -q origin HEAD
+}
+exit 0
+'@)
     if (Test-FactoryOnWindows) { [IO.File]::WriteAllText("$tools/dotnet.cmd", "@$PowerShellExe -NoProfile -ExecutionPolicy Bypass -File ""%~dp0dotnet.ps1"" %*`r`n") }
     else { [IO.File]::WriteAllText("$tools/dotnet", "#!/bin/sh`nexec pwsh -NoProfile -File ""`$(dirname ""`$0"")/dotnet.ps1"" ""`$@""`n"); & chmod +x "$tools/dotnet" }
-    foreach ($case in @('Tasks/README.md', 1, 'a board push during the tests does not test again'), @('Shared/Other.cs', 2, 'a code push during the tests tests again')) {
-        New-Item -ItemType Directory -Force "$lane/Shared" | Out-Null; [IO.File]::WriteAllText("$lane/Shared/Mine$($case[1]).cs", "// $($case[1])`n"); git -C $lane add -A; git -C $lane commit -q -m 'test: change code'
-        [IO.File]::WriteAllText("$tools/move.txt", $case[0]); [IO.File]::WriteAllText("$tools/runs.txt", '')
-        $env:PATH = "$tools$([IO.Path]::PathSeparator)$path"
-        try { Invoke-Script $lane 'Integrate-Task' @('-Worktree', $lane) } finally { $env:PATH = $path }
-        $runs = @(Get-Content "$tools/runs.txt" | Where-Object { $_ }).Count; $files = "$(git -C $origin ls-tree -r --name-only work/dark-factory)"
-        Test-That $case[2] ($code -eq 0 -and $runs -eq $case[1] -and -not (Test-Path "$tools/move.txt") -and $files -match "Shared/Mine$($case[1])" -and $files -match [regex]::Escape($case[0]) -and "$out" -match 'Push refused') (@("$runs test runs") + $out)
+    foreach ($project in 'Original/Fd/Snip.Fd.UnitTests', 'Original/Csvkit/Snip.Csvkit.In2csv.UnitTests', 'Shared/Empty/Snip.Empty.UnitTests') {
+        New-Item -ItemType Directory -Force "$lane/$project" | Out-Null; [IO.File]::WriteAllText("$lane/$project/$(Split-Path $project -Leaf).csproj", "<Project />`n")
+        [IO.File]::WriteAllText("$lane/$project/Tests.cs", $(if ($project -like '*Empty*') { "// None yet.`n" } else { "[TestMethod]`n" }))
     }
+    $integrate = {
+        param([string]$Id)
+        New-Item -ItemType Directory -Force "$lane/Shared" | Out-Null; [IO.File]::WriteAllText("$lane/Shared/Mine$Id.cs", "// $Id`n"); git -C $lane add -A; git -C $lane commit -q -m 'test: change code'
+        [IO.File]::WriteAllText("$tools/runs.txt", ''); $env:PATH = "$tools$([IO.Path]::PathSeparator)$path"
+        try { Invoke-Script $lane 'Integrate-Task' @('-Worktree', $lane) } finally { $env:PATH = $path }
+        $script:runs = @(Get-Content "$tools/runs.txt" | Where-Object { $_ }).Count; $script:files = "$(git -C $origin ls-tree -r --name-only work/dark-factory)"
+    }
+    & $integrate 'Line'
+    $log = [IO.File]::ReadAllText((Join-Path $variables.TEMP 'integrate-lane-3.log'))
+    Test-That 'two results on one line count as two' ($code -eq 0 -and $log -match 'Passed!.*Passed!' -and "$out" -match 'Passed: 2 assemblies' -and $files -match 'MineLine') (@($out) + $log)
+    Test-That 'a project without a fast test is named and does not stop the push' ($code -eq 0 -and "$out" -match 'No fast test to run here: Snip\.Empty\.UnitTests ') $out
+    foreach ($say in 'silent', 'crashed', 'failed') {
+        [IO.File]::WriteAllText("$tools/say.txt", $say); & $integrate $say
+        Test-That "a project whose tests are $say stops the push, although dotnet test exits 0" ($code -eq 5 -and $out -contains 'No passed result: Snip.Csvkit.In2csv.UnitTests' -and $files -notmatch "Mine$say") $out
+    }
+    [IO.File]::WriteAllText("$tools/say.txt", 'skipped'); & $integrate 'Skipped'
+    Test-That 'a project whose tests are all skipped here does not stop the push' ($code -eq 0 -and "$out" -match 'run here: .*Snip\.Csvkit\.In2csv\.UnitTests' -and "$out" -match 'Passed: 1 assemblies') $out
+    [IO.File]::WriteAllText("$tools/say.txt", '')
+    $affected = { $env:PATH = "$tools$([IO.Path]::PathSeparator)$path"; try { Invoke-Script $lane 'Test-Affected' @('-Worktree', $lane) } finally { $env:PATH = $path } }
+    [IO.File]::WriteAllText("$lane/Original/Fd/Snip.Fd.UnitTests/Snip.Fd.UnitTests.csproj", "<Project></Project>`n")
+    & $affected; Test-That 'the check before a commit passes and counts in the same way' ($code -eq 0 -and "$out" -match 'Passed: all 2 affected') $out
+    [IO.File]::WriteAllText("$tools/say.txt", 'silent')
+    & $affected; Test-That 'the check before a commit names a project without a result' ($code -eq 5 -and "$out" -match 'Not passed: Snip\.Csvkit\.In2csv\.UnitTests') $out
+    [IO.File]::WriteAllText("$tools/say.txt", '')
+    $scripts = '.claude/skills/parallel-lanes'
+    foreach ($case in @('Tasks/README.md', 1, 'a board push during the tests does not test again'), @('Shared/Other.cs', 2, 'a code push during the tests tests again'), @("$scripts/Integrate-Task.ps1;$scripts/TestResults.ps1;$scripts/LanePaths.ps1", 2, 'a push that replaces the running scripts does not disturb them')) {
+        [IO.File]::WriteAllText("$tools/move.txt", $case[0]); $id = "$([Array]::IndexOf(@('T', 'S', '.'), $case[0].Substring(0, 1)))"
+        & $integrate $id
+        $there = -not @($case[0] -split ';' | Where-Object { $files -notmatch [regex]::Escape($_) -or "$(git -C $lane show "HEAD:$_")" -ne 'moved' }).Count
+        Test-That $case[2] ($code -eq 0 -and $runs -eq $case[1] -and -not (Test-Path "$tools/move.txt") -and $files -match "Shared/Mine$id" -and $there -and "$out" -match 'Push refused') (@("$runs test runs") + $out)
+    }
+    # The last case broke the scripts; the lane goes on with the real ones.
+    foreach ($name in 'Integrate-Task', 'TestResults', 'LanePaths') { Copy-Item "$PSScriptRoot/$name.ps1" "$lane/$scripts/$name.ps1" }
+    git -C $lane add -A; git -C $lane commit -q -m 'test: restore the scripts'; git -C $lane push -q origin HEAD:work/dark-factory
     git -C $clone pull -q --rebase
 
     # The test folders: made and cleared from the lane, whose main checkout they belong to.

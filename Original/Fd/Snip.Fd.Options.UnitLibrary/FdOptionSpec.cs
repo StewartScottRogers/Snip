@@ -21,6 +21,12 @@ internal sealed record FdOptionSpec(
     /// </summary>
     public string? Undoes { get; init; }
 
+    /// <summary>
+    /// The usage token of an option that this one and that one undo in each other, or <see langword="null"/>: the last one given wins, and
+    /// clap's usage line lists it alone.
+    /// </summary>
+    public string? Replaces { get; init; }
+
     /// <summary>Whether clap's usage line leaves the option out though it undoes nothing: fd hides it from its help too.</summary>
     public bool LeftOutOfUsage { get; init; }
 

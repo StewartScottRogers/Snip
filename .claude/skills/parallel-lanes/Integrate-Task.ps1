@@ -1,10 +1,11 @@
 # Rebases a subagent's committed work onto origin/work/dark-factory, builds it, runs the fast tests its
 # changes can affect and pushes it. One caller at a time; the lock is freed even if the caller dies.
 # Exit codes: 0 pushed, 2 uncommitted changes, 3 rebase conflict (rebase aborted), 4 build failed,
-# 5 tests failed, 6 push refused, 7 another caller held the lock for 8 minutes: run it again.
+# 5 tests failed or a project gave no result, 6 push refused, 7 another caller held the lock for 8 minutes: run it again.
 param([Parameter(Mandatory = $true)][string]$Worktree)
 $ErrorActionPreference = 'Continue'
 . "$PSScriptRoot/LanePaths.ps1"
+. "$PSScriptRoot/TestResults.ps1"
 $branch = $LaneBranch
 $env:MSBUILDDISABLENODEREUSE = '1'
 Remove-Item Env:GIT_DIR, Env:PYTHONIOENCODING, Env:DOTNET_ROOT -ErrorAction SilentlyContinue
@@ -64,12 +65,16 @@ try {
                 $projects = @($projects | Where-Object { $p = $_ -split '/'; $p[0] -in 'Hosts', 'CommandLine' -or $p[1] -in $areas -or $p[1] -eq 'Harness' })
             }
             "Testing $($projects.Count) projects."
-            $solution = Join-Path ([IO.Path]::GetTempPath()) "integrate-$(Split-Path $Worktree -Leaf).slnx"
-            $lines = @('<Solution>') + @($projects | ForEach-Object { "<Project Path=`"$(Join-Path $Worktree $_)`" />" }) + '</Solution>'
-            [IO.File]::WriteAllLines($solution, $lines)
-            dotnet test $solution --no-build --filter 'TestCategory!=Integration' -nologo *> $log
-            if ($LASTEXITCODE -ne 0) { "Tests failed (full log $log):"; Select-String $log -Pattern '^\s+Failed |Failed!|error' | Select-Object -First 25 | ForEach-Object Line; exit 5 }
-            "Passed: $(@(Select-String $log -Pattern 'Passed!').Count) assemblies."
+            $files = Join-Path ([IO.Path]::GetTempPath()) "integrate-$(Split-Path $Worktree -Leaf)"
+            $tests = Invoke-FastTests -Projects @($projects | ForEach-Object { Join-Path $Worktree $_ }) -Solution "$files.slnx" -Log $log -Results "$files-results"
+            if ($tests.Code -ne 0 -or $tests.Missing.Count) {
+                "Tests failed (full log $log):"
+                if ($tests.Missing.Count) { "No passed result: $($tests.Missing -join ', ')" }
+                Select-String $log -Pattern '^\s+Failed |Failed!|error|aborted' | Select-Object -First 25 | ForEach-Object Line
+                exit 5
+            }
+            if ($tests.NoTests.Count) { "No fast test to run here: $($tests.NoTests -join ', ')" }
+            "Passed: $($tests.Passed.Count) assemblies."
         }
         $tested = "$(git rev-parse HEAD)"
         git push -q origin "HEAD:$branch"

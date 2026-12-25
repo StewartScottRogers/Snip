@@ -55,23 +55,30 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
     private void RefuseConflict(bool lacksExecBatch)
     {
-        if (FirstConflict() is var (first, other))
+        if (FirstConflict() is var (first, others))
         {
             // clap's usage line starts with an option another requires, even when that is not what it reports.
             string? required = lacksExecBatch ? FdOptionCatalogue.ExecBatchUsage : null;
-            throw FdUsageErrors.ArgumentConflict(first, other, _used.UsageLineWithout(programName, other, required));
+            throw FdUsageErrors.ArgumentConflict(first, others, _used.UsageLineWithout(programName, others, required));
         }
     }
 
     private bool IsGiven(string usageToken) => _used.PositionOf(usageToken) >= 0;
 
-    /// <summary>The conflict clap reports: of the arguments given that conflict with another, the one given first, and that other.</summary>
-    private (string First, string Other)? FirstConflict() => FdOptionCatalogue.Conflicts
-        .Where(pair => IsGiven(pair.One) && IsGiven(pair.Another))
-        .Select(pair => _used.PositionOf(pair.One) < _used.PositionOf(pair.Another) ? pair : (One: pair.Another, Another: pair.One))
-        .OrderBy(pair => _used.PositionOf(pair.One))
-        .Cast<(string, string)?>()
-        .FirstOrDefault();
+    /// <summary>The conflict clap reports: of the arguments given that conflict with others, the one given first, and those others.</summary>
+    private (string First, IReadOnlyList<string> Others)? FirstConflict()
+    {
+        foreach (string token in _used.Tokens)
+        {
+            string[] others = [.. _used.Tokens.Where(other => FdOptionCatalogue.Conflicts.Any(pair => pair == (token, other) || pair == (other, token)))];
+            if (others.Length > 0)
+            {
+                return (token, others);
+            }
+        }
+
+        return null;
+    }
 
     private static bool LooksLikeOption(string argument) => argument.Length > 1 && argument[0] == '-';
 
@@ -187,6 +194,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
     private void CountAsUsed(FdOptionSpec spec)
     {
+        ForgetReplaced(spec);
         if (spec.Undoes is string undone)
         {
             _used.Remove(undone);
@@ -194,6 +202,15 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         else if (!spec.LeftOutOfUsage)
         {
             _used.Use(spec.UsageToken, spec.MovesOnRepeat);
+        }
+    }
+
+    private void ForgetReplaced(FdOptionSpec? spec)
+    {
+        string? replaced = spec?.Replaces;
+        if (replaced is not null)
+        {
+            _used.Remove(replaced);
         }
     }
 
@@ -249,6 +266,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
     {
         if (suggestion.Value is string token)
         {
+            ForgetReplaced(FdOptionCatalogue.FindLong(suggestion.Key, unix));
             _used.Use(token, movesOnRepeat: false);
         }
         else if (FdOptionCatalogue.FindLong(suggestion.Key, unix)?.Undoes is string undone)

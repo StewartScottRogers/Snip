@@ -8,6 +8,7 @@
 param([Parameter(Mandatory = $true)][string]$Worktree, [switch]$ListOnly)
 $ErrorActionPreference = 'Continue'
 . "$PSScriptRoot/LanePaths.ps1"
+. "$PSScriptRoot/TestResults.ps1"
 $env:MSBUILDDISABLENODEREUSE = '1'
 Remove-Item Env:GIT_DIR, Env:PYTHONIOENCODING, Env:DOTNET_ROOT -ErrorAction SilentlyContinue
 Set-Location -LiteralPath $Worktree
@@ -66,28 +67,15 @@ $failed = 0
 if (-not $affected.Projects.Count) { 'No test project is affected.' }
 else {
     $folders = Get-RepoProjectFolders $Worktree
-    $solution = Join-Path $temp "affected-$name.slnx"
-    $lines = @('<Solution>') + @($affected.Projects | ForEach-Object { "<Project Path=`"$(Join-Path $Worktree "$($folders[$_])/$_.csproj")`" />" }) + '</Solution>'
-    [IO.File]::WriteAllLines($solution, $lines)
-    # Results come from the .trx files: the console output of projects running side by side can split a result line.
-    $results = Join-Path $temp "affected-$name-results"
-    Remove-Item -LiteralPath $results -Recurse -Force -ErrorAction SilentlyContinue
-    dotnet test $solution --no-build --filter 'TestCategory!=Integration' --blame-hang-timeout 10m --logger trx --results-directory $results -nologo *> $log
-    $code = $LASTEXITCODE
-    $passed = @(Get-ChildItem -LiteralPath $results -Recurse -Filter *.trx -ErrorAction SilentlyContinue | ForEach-Object {
-        $run = ([xml][IO.File]::ReadAllText($_.FullName)).TestRun
-        $counts = $run.ResultSummary.Counters
-        if ($run.ResultSummary.outcome -eq 'Completed' -and [int]$counts.passed -gt 0 -and [int]$counts.failed -eq 0) {
-            [IO.Path]::GetFileNameWithoutExtension(@($run.TestDefinitions.UnitTest)[0].storage)
-        }
-    } | Sort-Object -Unique)
-    $missing = @($affected.Projects | Where-Object { $_ -notin $passed })
-    if ($code -ne 0 -or $missing.Count) {
-        "Tests failed (full log $log). Not passed: $($missing -join ', ')"
+    $projects = @($affected.Projects | ForEach-Object { Join-Path $Worktree "$($folders[$_])/$_.csproj" })
+    $tests = Invoke-FastTests -Projects $projects -Solution (Join-Path $temp "affected-$name.slnx") -Log $log -Results (Join-Path $temp "affected-$name-results")
+    if ($tests.NoTests.Count) { "No fast test to run here: $($tests.NoTests -join ', ')" }
+    if ($tests.Code -ne 0 -or $tests.Missing.Count) {
+        "Tests failed (full log $log). Not passed: $($tests.Missing -join ', ')"
         Select-String $log -Pattern '^\s+Failed |Failed!|error|aborted' | Select-Object -First 25 | ForEach-Object Line
         $failed = 5
     }
-    else { "Passed: all $($passed.Count) affected test projects." }
+    else { "Passed: all $($tests.Passed.Count) affected test projects." }
 }
 if (-not $format) { 'No C# file changed, so there is no format to check.'; exit $failed }
 $format.WaitForExit()

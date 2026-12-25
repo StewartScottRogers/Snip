@@ -5,6 +5,7 @@ using Snip.Fd.Exec;
 using Snip.Fd.Filters;
 using Snip.Fd.Options;
 using Snip.Fd.Output;
+using Snip.Globset;
 using Snip.Ignore;
 using Snip.Output;
 using Snip.RustRegex;
@@ -86,7 +87,7 @@ internal sealed class FdSearch(
     /// </returns>
     public async Task<int> RunAsync(FdOptions options, string workingDirectory, SnipInvocation invocation)
     {
-        // fd builds the commands first, then checks the search paths, then the path separator, then the time options, then the pattern.
+        // fd builds the commands first, then checks the search paths, then whether a pattern is a path, then the path separator, then the time options, then the patterns.
         IReadOnlyList<FdCommandTemplate> commands;
         try
         {
@@ -105,6 +106,12 @@ internal sealed class FdSearch(
             return ErrorExitCode;
         }
 
+        if (FdPatternRefusals.DescribePath(options, workingDirectory, OperatingSystem.IsWindows()) is string pathRefusal)
+        {
+            invocation.Error.Write(pathRefusal);
+            return ErrorExitCode;
+        }
+
         string? separator = FdPathSeparator.Choose(options.PathSeparator, readEnvironmentVariable, OperatingSystem.IsWindows());
         if (FdPathSeparator.DescribeRefusal(separator, OperatingSystem.IsWindows()) is string refusal)
         {
@@ -115,18 +122,18 @@ internal sealed class FdSearch(
         EntryFilter filter;
         try
         {
-            filter = FdFilterBuilder.Build(options, clock);
+            filter = FdFilterBuilder.Build(options, clock, OperatingSystem.IsWindows());
         }
         catch (FormatException exception)
         {
-            invocation.Error.Write(DescribeError(options, exception));
+            invocation.Error.Write(DescribeError(exception));
             return ErrorExitCode;
         }
 
         bool runsCommands = commands.Count > 0;
         FdOutputSettings settings = SettingsFrom(options, separator, runsCommands);
         ConcurrentQueue<string> matches = new();
-        FdEntryReads reads = new(options.FileTypes.Count > 0, filter.Times.Count > 0, options.Follow, workingDirectory);
+        FdEntryReads reads = new(options.FileTypes.Count > 0, filter.Times.Count > 0, options.Follow, options.FullPath, workingDirectory);
         WalkOptions walk = FdWalkOptions.From(options, globalIgnoreFiles, workingDirectory);
         ReportGlobalIgnoreFileProblem(walk.Ignore!.ExplicitIgnoreFiles, workingDirectory, invocation.Error);
         Action<WalkProblem> reportProblem = ChooseProblemReport(options, invocation.Error);
@@ -227,16 +234,16 @@ internal sealed class FdSearch(
 
     /// <summary>
     /// fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps,
-    /// whether the translation to .NET's syntax or .NET itself found it, else <c>[fd error]: </c> and the message.
+    /// whether the translation to .NET's syntax or .NET itself found it, globset's own for a glob, else <c>[fd error]: </c> and the message.
     /// </summary>
-    private static string DescribeError(FdOptions options, FormatException exception)
+    private static string DescribeError(FormatException exception) =>
+        (exception is NamePatternException invalid ? DescribePatternError(invalid) : null) ?? $"[fd error]: {exception.Message}\n";
+
+    private static string? DescribePatternError(NamePatternException invalid) => invalid.InnerException switch
     {
-        string? regexText = exception switch
-        {
-            RegexSyntaxException syntax => FdRegexErrorText.Describe(options.Pattern!, syntax),
-            RegexEngineException engine => FdRegexErrorText.Describe(options.Pattern!, engine.ParseError, engine.PatternOffset),
-            _ => null,
-        };
-        return regexText ?? $"[fd error]: {exception.Message}\n";
-    }
+        RegexSyntaxException syntax => FdRegexErrorText.Describe(invalid.Pattern, syntax),
+        RegexEngineException engine => FdRegexErrorText.Describe(invalid.Pattern, engine.ParseError, engine.PatternOffset),
+        GlobSyntaxException glob => $"[fd error]: {FdGlobErrorText.Describe(invalid.Pattern, glob)}\n",
+        _ => null,
+    };
 }

@@ -318,7 +318,7 @@ public sealed class FdCommandTests
         List<WalkEntry> reported = [];
         List<WalkProblem> problems = [];
         FdResultVisitor visitor = new(
-            new EntryFilter(), FdEntryInspector.ForCurrentPlatform, new(false, false, false, root), 1, (entry, _) => reported.Add(entry), problems.Add);
+            new EntryFilter(), FdEntryInspector.ForCurrentPlatform, new(false, false, false, false, root), 1, (entry, _) => reported.Add(entry), problems.Add);
         WalkProblem problem = new("p", 1, WalkProblemKind.Unreadable, new IOException(), null);
 
         visitor.VisitProblem(problem);

@@ -9,7 +9,8 @@ internal static class FdAiHelp
 
         Usage: `snip find [options] [pattern] [path]...` - fd's own options, output and exit codes.
         The pattern is a regular expression matched against each file name, smart case
-        (case-insensitive unless it holds an uppercase letter). Hidden entries and entries
+        (case-insensitive unless a pattern holds an uppercase letter); the options `-s`, `-i`, `-g`, `-F`, `--exact`,
+        `--and` and `-p` change that. Hidden entries and entries
         ignored by `.gitignore`, `.ignore` and `.fdignore` are skipped, and so are those ignored by
         the user's own files: in a git repository, git's global excludes file (`core.excludesFile`, else
         `~/.config/git/ignore`), and everywhere `fd/ignore` in `APPDATA` on Windows, or in
@@ -28,7 +29,17 @@ internal static class FdAiHelp
         - `--no-hidden`, `--ignore`, `--ignore-vcs`, `--ignore-parent` and `--require-git` undo `-H`, `-I`, `--no-ignore-vcs`,
           `--no-ignore-parent` and `--no-require-git`; the last one given wins. `--no-hidden` and `--ignore` also take
           their half of `-u` away, wherever they stand: `--ignore -u` is `-H`.
-        - `-g`, `--glob`: the pattern is a glob, not a regular expression.
+        - `-s`, `--case-sensitive`: tell capital letters from small ones. `-i`, `--ignore-case`: never do. The last one given wins.
+        - `-g`, `--glob`: the pattern is a glob for the whole name, not a regular expression. `*` and `?` match no path separator, `**` does.
+        - `--regex`: the pattern is a regular expression, the default. Of `-g` and `--regex` the last one given wins; it undoes neither `-F` nor `--exact`.
+        - `-F`, `--fixed-strings` (alias `--literal`): the pattern is plain text to find anywhere in the name; no character has a meaning of its own.
+        - `--exact`: the pattern is plain text that must be the whole name. `-g`, `-F` and `--exact` refuse each other (exit 2).
+        - `--and <pattern>`: a further pattern that must match too, read in the same way; repeatable: `snip find report --and 2026`. The next
+          argument is always its value, even `-x`. An uppercase letter in one pattern makes all of them case-sensitive.
+        - `-p`, `--full-path`: match the patterns against the whole absolute path, with the platform's own separators (`\` on Windows; in a
+          glob `/` stands for it too), whatever form of the path is printed. Below a bare drive such as `C:` it is the path as printed,
+          `C:sub\a.txt`, unless `-a` is given. `-e` still looks at the file name. Without `-p`, a pattern that holds a `/`, or on Windows a `\`
+          and names a directory, is refused with advice (exit 1), for no file name matches it.
         - `-e`, `--extension <ext>`: keep only files with this extension; repeatable.
         - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,
           `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable.
@@ -92,15 +103,15 @@ internal static class FdAiHelp
           also describes the options below.
 
         Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
-        fd", even when help is asked for after it: `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`,
-        `--fixed-strings`, `--exact`, `--and`, `-l`, `--list-details`, `-p`, `--full-path`, `--min-depth`, `--exact-depth`, `-E`,
+        fd", even when help is asked for after it: `-l`, `--list-details`, `--min-depth`, `--exact-depth`, `-E`,
         `--exclude`, `--prune`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
         `-q`, `--quiet`, `-C`, `--base-directory`, `--search-path`.
         Not yet ported either, and not in fd's help: `--relative-path`, `--max-buffer-time` and `--gen-completions`.
 
         Exit codes:
         - 0: the search ran, whether or not anything matched.
-        - 1: an error stopped it: an invalid pattern, a time value that is not a valid date or duration,
+        - 1: an error stopped it: an invalid pattern, one that can match no name (one with a `/` and no `-p`; on Linux and macOS also
+          one that only matches a leading dot, as `^\.git`, without `-H`), a time value that is not a valid date or duration,
           a path separator fd refuses, or no search path is a directory; or a `-x`/`-X` command failed, exited non-zero or was not found; or the program
           reading the output (as `head -1`) went before the end.
         - 2: the command line is not valid, or names an option not yet ported.

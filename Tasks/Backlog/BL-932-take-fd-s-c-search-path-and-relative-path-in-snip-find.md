@@ -20,6 +20,13 @@ completed:
 
 Found in BL-903. `FdOptionCatalogue` names the options, but `snip find` refuses them as not yet ported. `--relative-path` undoes `--absolute-path`. Measure the usage lines `--search-path` changes, a base directory that is missing, and the directory `-x` commands start in.
 
+Noted in BL-954: a drive-relative search path such as `Z:` or `Z:sub` must start from the base directory, not from the folder the process runs
+in. `IgnoreDirectory.OpenRoot` (`Shared/Ignore/Snip.Ignore.UnitLibrary`) resolves one with `Path.GetFullPath` of one argument, so with
+`--base-directory` the ignore files would be read from the wrong folder, and `FdSearchRoots.Resolve` looks for the folder with
+`Path.Combine(workingDirectory, path)`, which has the same fault. `ListedPath.FromWorkingDirectory` does it right. `OpenRoot` is shared with
+`snip search`: add it to `touches` first. Measured with fd 10.5.2: `. Z: --base-directory ign` lists `Z:keep\...`,
+`. Z:deep --base-directory sub` finds the folder below `sub`, and `-a` gives full paths below the base directory.
+
 ## Acceptance criteria
 
 - [ ] Differential tests in Snip.Conformance.Fd.IntegrationTests compare each option, its aliases, its combinations and each usage error with fd 10.5.2.
