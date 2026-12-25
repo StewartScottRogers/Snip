@@ -37,6 +37,12 @@ public sealed partial class RipgrepLogDifferentialTests
         await AssertLogMatchesAsync(new RipgrepRun(["--sort", "path", "--debug", "--trace", .. arguments]), inOrder: true);
     }
 
+    // The drive's current folder, which is not its root: rg names C:.gitignore.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task Log_BelowABareDrive_MatchesRg() =>
+        await AssertLogMatchesAsync(new RipgrepRun("--sort", "path", "--debug", "--files", Path.GetTempPath()[..2]), inOrder: true);
+
     [TestMethod]
     [DataRow("--debug", "hello")]
     [DataRow("--trace", "-j3", "--files", "--hidden")]

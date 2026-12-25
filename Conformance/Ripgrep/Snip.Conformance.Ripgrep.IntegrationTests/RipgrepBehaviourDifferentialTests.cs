@@ -31,6 +31,14 @@ public sealed class RipgrepBehaviourDifferentialTests
     public async Task Search_FindsOrLists_MatchesRg(params string[] arguments) =>
         await RipgrepComparer.AssertMatchesAsync(TestContext, 0, arguments);
 
+    // The drive's current folder, which is not its root: rg writes C:src\main.rs.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("--files", "--sort", "path")]
+    [DataRow("-l", "--sort", "path", "hello")]
+    public async Task BareDrive_MatchesRg(params string[] arguments) =>
+        await RipgrepComparer.AssertMatchesAsync(TestContext, 0, [.. arguments, Path.GetTempPath()[..2]]);
+
     [TestMethod]
     [DataRow("zzz")]
     [DataRow("-q", "zzz")]

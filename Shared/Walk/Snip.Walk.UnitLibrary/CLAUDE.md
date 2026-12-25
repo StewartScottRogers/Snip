@@ -19,3 +19,5 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Behaviour was measured on the pinned ripgrep 16.0.0 and fd 10.5.2 for Windows (ADR-0014). The two differ in one
   rule: fd reports a link it cannot follow even when an ignore rule or hiddenness skips it, ripgrep does not. A port
   of fd that follows links sets `WalkOptions.ReportIgnoredLinksNotFollowed`.
+- `ShownPath.Join` writes a path below a root as the user reads it, and `ListedPath.FromWorkingDirectory` finds the folder a root names. On
+  Windows `Z:` is a drive's current folder, not its root: use these two, not `Path.Join` and `Path.GetFullPath`, so that both name one file.

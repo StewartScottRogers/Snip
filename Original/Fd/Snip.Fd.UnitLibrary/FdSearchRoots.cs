@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Snip.Fd.Options;
 using Snip.Fd.Output;
+using Snip.Walk;
 
 namespace Snip.Fd;
 
@@ -87,7 +88,7 @@ internal static class FdSearchRoots
 
     // .NET asks the disk for the long name of WORKFO~1, which fd keeps (ADR-0389), only where it sees a ~. No name holds a *.
     private static string FullPathWithShortNamesKept(string path, string workingDirectory) =>
-        Path.GetFullPath(path.Replace('~', '*'), workingDirectory.Replace('~', '*')).Replace('*', '~');
+        ListedPath.FromWorkingDirectory(path.Replace('~', '*'), workingDirectory.Replace('~', '*')).Replace('*', '~');
 
     // As Rust compares paths: ".", "./", ".//" and "./." are all the current directory.
     private static bool IsCurrentDirectory(string path) =>

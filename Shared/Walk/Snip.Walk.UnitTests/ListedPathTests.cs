@@ -46,6 +46,33 @@ public sealed class ListedPathTests
     public void OfRoot_OnWindows_KeepsASpaceAndDropsADot(string path, string expected) =>
         Assert.AreEqual(expected, ListedPath.OfRoot(path, @"C:\w", isWindows: true));
 
+    // C: is the working directory's own drive here, so C:s starts from it whatever the process's current folder is.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("C:", @"C:\w")]
+    [DataRow("c:s", @"c:\w\s")]
+    [DataRow(@"C:\", @"C:\")]
+    [DataRow(@"\s", @"C:\s")]
+    [DataRow("s", @"C:\w\s")]
+    public void FromWorkingDirectory_PathOnItsDriveOnWindows_StartsFromIt(string path, string expected) =>
+        Assert.AreEqual(expected, ListedPath.FromWorkingDirectory(path, @"C:\w"), ignoreCase: true);
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("", "")]
+    [DataRow("s", @"\s")]
+    [DataRow("s ", @"\s ")]
+    [DataRow("s.", @"\s")]
+    public void OfRoot_OnAnotherDriveThanTheWorkingDirectory_StartsFromThatDrivesCurrentFolder(string name, string expected)
+    {
+        string current = Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory);
+        string workingDirectory = current.StartsWith("C:", StringComparison.OrdinalIgnoreCase) ? @"D:\w" : @"C:\w";
+
+        string fullPath = ListedPath.OfRoot(current[..2] + name, workingDirectory, isWindows: true);
+
+        Assert.AreEqual(current + expected, fullPath);
+    }
+
     [TestMethod]
     public void EveryForm_Elsewhere_IsThePath()
     {

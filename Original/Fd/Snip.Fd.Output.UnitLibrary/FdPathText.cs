@@ -34,8 +34,8 @@ public static class FdPathText
     }
 
     /// <summary>
-    /// The parent directory (fd's <c>{//}</c>): <c>.</c> when the path has no separator, and the
-    /// root itself (<c>/</c>, <c>C:\</c>) when the parent is a root.
+    /// The parent directory (fd's <c>{//}</c>): <c>.</c> for a bare name, the drive for a name in its current folder
+    /// (<c>C:</c> of <c>C:x</c>), and the root itself (<c>/</c>, <c>C:\</c>) when the parent is a root.
     /// </summary>
     /// <param name="path">The path.</param>
     /// <param name="nativeSeparator">The platform's own directory separator.</param>
@@ -44,9 +44,10 @@ public static class FdPathText
     {
         ArgumentNullException.ThrowIfNull(path);
         int last = LastSeparator(path, nativeSeparator);
-        if (last < 0)
+        int prefix = FdPathComponents.PrefixLength(path, nativeSeparator);
+        if (last < prefix)
         {
-            return ".";
+            return prefix == 0 ? "." : path[..prefix];
         }
 
         int end = last;
@@ -76,7 +77,7 @@ public static class FdPathText
         }
 
         string directory = Parent(path, nativeSeparator);
-        string joined = IsSeparator(directory[^1], nativeSeparator)
+        string joined = IsSeparator(directory[^1], nativeSeparator) || IsRoot(directory, nativeSeparator)
             ? directory + FileStem(name)
             : directory + nativeSeparator + FileStem(name);
         return WithoutCurrentDirectory(joined, nativeSeparator);
@@ -110,6 +111,16 @@ public static class FdPathText
     public static bool IsSeparator(char character, char nativeSeparator) =>
         character == '/' || character == nativeSeparator;
 
+    /// <summary>Where the last component starts: after the last separator, or after the drive of a path such as <c>C:x</c>.</summary>
+    /// <param name="path">The path.</param>
+    /// <param name="nativeSeparator">The platform's own directory separator.</param>
+    /// <returns>The index of the component's first character; the path's length when it has none.</returns>
+    public static int NameStart(string path, char nativeSeparator)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return Math.Max(LastSeparator(path, nativeSeparator) + 1, FdPathComponents.PrefixLength(path, nativeSeparator));
+    }
+
     private static string WithoutCurrentDirectory(string path, char nativeSeparator)
     {
         if (path == ".")
@@ -138,7 +149,7 @@ public static class FdPathText
 
     private static string? FileName(string path, char nativeSeparator)
     {
-        string name = path[(LastSeparator(path, nativeSeparator) + 1)..];
+        string name = path[NameStart(path, nativeSeparator)..];
         return name is "" or "." or ".." ? null : name;
     }
 

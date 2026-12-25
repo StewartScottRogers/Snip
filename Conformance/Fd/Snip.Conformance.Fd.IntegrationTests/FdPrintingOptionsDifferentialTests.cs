@@ -107,6 +107,35 @@ public sealed class FdPrintingOptionsDifferentialTests
         ["^b", "--path-separator", "\\"],
     ]);
 
+    // The fixture's folder is not the drive's root, so a separator after the drive would name another file.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task BareDrive_MatchesFd()
+    {
+        string drive = Path.GetTempPath()[..2];
+
+        await AssertMatchFdAsync(null,
+        [
+            ["^b", drive],
+            ["deep", drive],
+            ["dash", drive],
+            ["^b", drive, "-0"],
+            ["^b", drive, "-a"],
+            ["deep", drive, "--color", "always"],
+            ["dash", drive, "--color", "always"],
+            ["^b", drive, "--path-separator", "+"],
+            ["^b", drive, "--format", EveryPlaceholder],
+            ["dash", drive, "--format", EveryPlaceholder],
+            ["dash", drive, "--format", EveryPlaceholder, "--path-separator", "+"],
+            ["^b", drive + "sub"],
+            ["^b", drive + "."],
+            ["^b", drive + "..", "--format", EveryPlaceholder],
+            ["dash", drive, "-x", "cmd", "/c", "echo", "{}", "{/}", "{//}", "{.}", "{/.}"],
+            ["^b", drive, "-x", "cmd", "/c", "type"],
+            ["^b", drive, "-X", "cmd", "/c", "type"],
+        ]);
+    }
+
     private async Task AssertMatchFdAsync(string? msystem, string[][] commandLines)
     {
         string? fd = UpstreamEnvironment.Find("fd", Environment.GetEnvironmentVariable);
