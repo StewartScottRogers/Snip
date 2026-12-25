@@ -43,7 +43,7 @@ look-arounds, which jq's patterns can hold, so look first at writing the repetit
   (6,000). None ended with a .NET exception or the new error. 48 differ, nearly all repetitions with a least number of turns, such as `(a??){2}?`; many differ only in a capture. They are not refused, since nearly
   all such patterns match rightly. In 2,156 jq refuses what snip matches, `target of repeat operator is invalid` for a group with an alternative that is only an anchor or look-around, and in 2 it gives up with `retry-limit-in-match over`. On 3 jq itself ended. 2 took snip longer
   than 40 seconds: one of them ended in 6 seconds alone, and both answer shorter texts, so it is backtracking and not a loop. All but the last is in `KnownDifferences.txt`; ADR-0449 has the last.
-- Measured in the other commands with such patterns: `csvgrep -r` ends with the same exception (BL-966); `fuzzy -d` runs out of memory (BL-967); `find` with `\b{start}` in the pattern runs without end or out
+- Measured in the other commands with such patterns: `csvgrep -r` ends with the same exception (BL-970); `fuzzy -d` runs out of memory (BL-971); `find` with `\b{start}` in the pattern runs without end or out
   of memory, noted in BL-910. `search` simulates them and `-P` refuses them, `data` and `disk` have an engine of their own and answered. `list` and `view` take no regular expression from the user.
 
 ## Log

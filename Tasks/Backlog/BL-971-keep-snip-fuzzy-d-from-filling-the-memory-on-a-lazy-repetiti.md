@@ -1,5 +1,5 @@
 ---
-id: BL-967
+id: BL-971
 title: Keep snip fuzzy -d from filling the memory on a lazy repetition of what can match no text
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-25
 completed:
 ---
-# BL-967 — Keep snip fuzzy -d from filling the memory on a lazy repetition of what can match no text
+# BL-971 — Keep snip fuzzy -d from filling the memory on a lazy repetition of what can match no text
 
 ## Goal
 

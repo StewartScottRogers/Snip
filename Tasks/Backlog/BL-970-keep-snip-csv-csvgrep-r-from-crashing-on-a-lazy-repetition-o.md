@@ -1,5 +1,5 @@
 ---
-id: BL-966
+id: BL-970
 title: Keep snip csv csvgrep -r from crashing on a lazy repetition of what can match no text
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-25
 completed:
 ---
-# BL-966 — Keep snip csv csvgrep -r from crashing on a lazy repetition of what can match no text
+# BL-970 — Keep snip csv csvgrep -r from crashing on a lazy repetition of what can match no text
 
 ## Goal
 
