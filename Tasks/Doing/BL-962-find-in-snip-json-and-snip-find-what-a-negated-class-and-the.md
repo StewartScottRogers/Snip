@@ -47,3 +47,4 @@ The rewriter reads expressions with `PatternAtomReader` of Snip.Ripgrep.Matcher,
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: ea80046c db405df1.
