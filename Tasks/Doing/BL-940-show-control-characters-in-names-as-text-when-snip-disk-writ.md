@@ -41,3 +41,4 @@ BL-744 would let a raw byte 80 to 9F through; at a terminal it is `\x9b` (see it
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 6393f5d4 d0cbc7f4 2f974a6b b0343795 45a3a303 4ee1942c.
