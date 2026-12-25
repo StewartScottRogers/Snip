@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/skills/parallel-lanes/Integrate-Task.ps1, .claude/skills/parallel-lanes/Test-Affected.ps1, .claude/skills/parallel-lanes/TestResults.ps1, .claude/skills/parallel-lanes/Test-LaneScripts.ps1]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-25
 ---
 # BL-830 — Fail an integration when a test project gives no result
 
@@ -40,3 +40,4 @@ Reading it showed a gap: the script trusts the exit code of `dotnet test` alone 
 
 - 2026-12-23: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 21c4703d 51cd0218 9cefa96a.
+- 2026-12-25: Doing -> Done. integration names each project without a passed result; script tests pass on Windows and Linux
