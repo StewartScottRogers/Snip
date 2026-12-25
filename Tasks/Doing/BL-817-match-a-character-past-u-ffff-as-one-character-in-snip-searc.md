@@ -35,3 +35,4 @@ searches (`RustClassTranslator` in `Shared/RustRegex`, which `snip find` uses to
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 9adf57dc 5e091978 e4cfc2d8 db405df1.
