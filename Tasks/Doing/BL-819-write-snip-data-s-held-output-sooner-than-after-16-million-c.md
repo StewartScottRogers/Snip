@@ -31,3 +31,4 @@ Found by BL-810. `MillerOutput.LargestHeldLength` is 16 million characters, and 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 06cbdbb6 08a485bc 45a3a303.

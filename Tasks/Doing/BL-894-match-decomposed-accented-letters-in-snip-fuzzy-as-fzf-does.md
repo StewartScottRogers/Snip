@@ -44,3 +44,4 @@ fzf is MIT (ADR-0003). `LatinNormalization` in `Snip.Fzf.Algorithm` folds single
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: c4cbcbe6 11a02632 2a8c7792.

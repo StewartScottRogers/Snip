@@ -5,7 +5,8 @@ namespace Snip.Conformance.Gdu;
 /// <summary>Conditions on a screen of gdu's terminal UI, for <see cref="GduScreens"/> to wait for.</summary>
 internal static class GduScreenText
 {
-    private static readonly TerminalColour SelectedRowBackground = TerminalColour.FromAnsi(2);
+    // In colour, and with --no-color.
+    private static readonly TerminalColour[] SelectedRowBackgrounds = [TerminalColour.FromAnsi(2), TerminalColour.FromAnsi(8)];
 
     /// <summary>One row holds the text.</summary>
     /// <param name="text">The text.</param>
@@ -15,10 +16,10 @@ internal static class GduScreenText
     /// <param name="text">The text.</param>
     public static Func<ScreenFrame, bool> Lacks(string text) => screen => FindRow(screen, text) < 0;
 
-    /// <summary>The row that holds the text is the selected one, in colour.</summary>
+    /// <summary>The row that holds the text is the selected one, in gdu's own colours or with --no-color.</summary>
     /// <param name="text">A text in one row only.</param>
     public static Func<ScreenFrame, bool> Selects(string text) => screen =>
-        FindRow(screen, text) is int row and >= 0 && screen[row, screen.RowText(row).IndexOf(text, StringComparison.Ordinal)].Style.Background == SelectedRowBackground;
+        FindRow(screen, text) is int row and >= 0 && SelectedRowBackgrounds.Contains(screen[row, screen.RowText(row).IndexOf(text, StringComparison.Ordinal)].Style.Background);
 
     /// <summary>The first text stands in a higher row than the second.</summary>
     /// <param name="upper">The first text.</param>

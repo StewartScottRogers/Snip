@@ -46,6 +46,12 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
         return text.Text;
     }
 
+    /// <summary>Tells whether a row has a marked item's colours, which an ignored one does not.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="browser">The listing it is part of.</param>
+    public static bool IsShownAsMarked(ListingRow row, DirectoryBrowser browser) =>
+        !row.IsIgnored && row.Item is not null && browser.MarkedItems.Contains(row.Item);
+
     private CellStyle PlainStyle(bool isIgnored, bool isMarked) =>
         isIgnored ? theme.IgnoredRow : isMarked ? theme.MarkedRow : default;
 

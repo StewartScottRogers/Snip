@@ -23,17 +23,12 @@ internal sealed class GduScreens : IAsyncDisposable
     /// <summary>The size of a default terminal.</summary>
     public static readonly TerminalSize StandardSize = new(Columns: 80, Rows: 24);
 
-    /// <summary>What the help of <c>snip disk</c> writes after a key it has not ported (ADR-0196).</summary>
-    public const string NotPortedMark = " (not ported)";
-
     // The first screen of a program just built can take a minute, while the virus scanner reads it.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan KeyTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan CompareInterval = TimeSpan.FromMilliseconds(25);
-    private const int ShownCellLimit = 20;
 
     private const int PathRow = 1;
-    private const string PathStart = " --- ";
     private const string PathEnd = " ---";
 
     private const string ConfigFile = "gdu.yaml";
@@ -45,7 +40,7 @@ internal sealed class GduScreens : IAsyncDisposable
     private static readonly FrozenSet<string> HarmlessKeys = new[]
     {
         "up", "down", "left", "right", "home", "end", "page-up", "page-down", "enter", "esc", "ctrl-c",
-        "h", "j", "k", "l", "g", "G", "a", "B", "c", "m", "n", "s", "C", "M", "I", "i", "r", "/", "T", "?", "q", "Q",
+        "h", "j", "k", "l", "g", "G", "space", "a", "B", "c", "m", "n", "s", "C", "M", "I", "i", "r", "/", "T", "?", "q", "Q",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>The keys gdu refuses in an archive before anything else, for <see cref="PressInArchiveAsync"/> alone.</summary>
@@ -137,6 +132,23 @@ internal sealed class GduScreens : IAsyncDisposable
         Assert.IsFalse(condition(gdu.CopyScreen()), $"{expectation} was on the screen before {key} was pressed, so waiting for it proves nothing.");
         Send(key);
         return WaitForSameScreenAsync(condition, $"{expectation} after {key}", KeyTimeout);
+    }
+
+    /// <summary>Presses keys whose screens no text tells apart, and compares the screens after each.</summary>
+    /// <param name="condition">What every one of those screens shows.</param>
+    /// <param name="expectation">What the condition asks for, for a failure message.</param>
+    /// <param name="keys">The keys, as for the other overloads.</param>
+    /// <returns>A task that ends when both meet it and are the same after the last key.</returns>
+    public async Task PressInTurnAsync(Func<ScreenFrame, bool> condition, string expectation, params string[] keys)
+    {
+        foreach (string key in keys)
+        {
+            Send(key);
+
+            // Long enough for a key to be drawn; a screen drawn later still is compared after the next one.
+            await Task.Delay(CompareInterval * 8, cancellation);
+            await WaitForSameScreenAsync(condition, $"{expectation} after {key}", KeyTimeout);
+        }
     }
 
     /// <summary>Presses one key, then another until the screen is the one looked for, comparing the screens after each.</summary>
@@ -312,7 +324,7 @@ internal sealed class GduScreens : IAsyncDisposable
     {
         ScreenFrame upstream = gdu.CopyScreen();
         ScreenFrame actual = snip.CopyScreen();
-        string differences = DescribeDifferences(upstream, actual);
+        string differences = GduScreenComparison.DescribeDifferences(upstream, actual);
         return differences.Length == 0 && !condition(upstream) ? $"Neither shows it any more:\n{upstream}" : differences;
     }
 
@@ -322,7 +334,7 @@ internal sealed class GduScreens : IAsyncDisposable
         PtyResult actual = await CollectAsync("snip", snip, timeout);
         Assert.AreEqual(expectedExitCode, upstream.ExitCode, "gdu's exit code");
         Assert.AreEqual(upstream.ExitCode, actual.ExitCode, "snip's exit code");
-        Assert.AreEqual(string.Empty, DescribeDifferences(upstream.PrimaryFrame, actual.PrimaryFrame), "the screens left behind");
+        Assert.AreEqual(string.Empty, GduScreenComparison.DescribeDifferences(upstream.PrimaryFrame, actual.PrimaryFrame), "the screens left behind");
         Assert.AreSequenceEqual(expectedTree, ListTree(), "the tree");
         return upstream.PrimaryFrame;
     }
@@ -360,62 +372,4 @@ internal sealed class GduScreens : IAsyncDisposable
                 .ToDictionary(variable => variable.Name, variable => variable.Value),
         };
     }
-
-    private static string DescribeDifferences(ScreenFrame upstream, ScreenFrame snip)
-    {
-        if (upstream.Size != snip.Size)
-        {
-            return $"gdu's terminal is {upstream.Size} and snip's {snip.Size}.";
-        }
-
-        List<string> cells =
-        [
-            .. from row in Enumerable.Range(0, upstream.Size.Rows)
-               let passedOver = KnownDifferencesIn(row, upstream.RowText(row), snip.RowText(row))
-               from column in Enumerable.Range(0, upstream.Size.Columns)
-               where !LookSame(upstream[row, column], snip[row, column], isPassedOver: passedOver.Contains(column))
-               select string.Create(CultureInfo.InvariantCulture, $"  row {row}, column {column}: gdu {Describe(upstream[row, column])}, snip {Describe(snip[row, column])}"),
-        ];
-        return cells.Count == 0
-            ? string.Empty
-            : string.Create(CultureInfo.InvariantCulture, $"{cells.Count} cells differ:\n{string.Join('\n', cells.Take(ShownCellLimit))}\ngdu:\n{upstream}\nsnip:\n{snip}\n");
-    }
-
-    // The columns in which a known difference excuses other text. The background is compared in them too.
-    private static HashSet<int> KnownDifferencesIn(int row, string upstream, string snip) =>
-        row == PathRow && upstream != snip ? ColumnsAfterPathCutOff(upstream, snip) : ColumnsOfNotPortedMark(upstream, snip);
-
-    // The mark the help of snip disk has after a key it has not ported, where gdu's has nothing or " (disabled)" (ADR-0196).
-    private static HashSet<int> ColumnsOfNotPortedMark(string upstream, string snip)
-    {
-        int start = snip.IndexOf(NotPortedMark, StringComparison.Ordinal);
-        return start >= 0 && upstream.Substring(start, NotPortedMark.Length).Trim() is "" or "(disabled)"
-            ? [.. Enumerable.Range(start, NotPortedMark.Length)]
-            : [];
-    }
-
-    // Both cut a path too long for the terminal after a place where a line may break, but not always the same one (BL-574).
-    // How long the path is depends on the computer's temporary directory.
-    private static HashSet<int> ColumnsAfterPathCutOff(string upstream, string snip)
-    {
-        string shorter = upstream.TrimEnd().Length < snip.TrimEnd().Length ? upstream.TrimEnd() : snip.TrimEnd();
-        string longer = shorter == upstream.TrimEnd() ? snip.TrimEnd() : upstream.TrimEnd();
-        return shorter.StartsWith(PathStart, StringComparison.Ordinal) && longer.StartsWith(shorter, StringComparison.Ordinal) && !longer.EndsWith(PathEnd, StringComparison.Ordinal)
-            ? [.. Enumerable.Range(shorter.Length, upstream.Length - shorter.Length)]
-            : [];
-    }
-
-    // The pseudo-console gives a blank cell whatever text colour and weight it wrote last, which nobody sees.
-    private static bool LookSame(ScreenCell upstream, ScreenCell snip, bool isPassedOver) =>
-        upstream.Style.Background == snip.Style.Background
-        && (isPassedOver
-            || (upstream.Grapheme == snip.Grapheme && (upstream.Grapheme == " " ? BlankStyleOf(upstream) == BlankStyleOf(snip) : upstream.Style == snip.Style)));
-
-    private static CellAttributes BlankStyleOf(ScreenCell cell) =>
-        cell.Style.Attributes & (CellAttributes.Underline | CellAttributes.Reverse | CellAttributes.Strikethrough);
-
-    private static string Describe(ScreenCell cell) =>
-        $"'{cell.Grapheme}' {Describe(cell.Style.Foreground)} on {Describe(cell.Style.Background)} {cell.Style.Attributes}";
-
-    private static string Describe(TerminalColour colour) => string.Create(CultureInfo.InvariantCulture, $"{colour.Kind} {colour.Value:x}");
 }

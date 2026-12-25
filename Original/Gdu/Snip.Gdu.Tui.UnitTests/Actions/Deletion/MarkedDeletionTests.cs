@@ -131,7 +131,7 @@ public sealed class MarkedDeletionTests
         Assert.AreSequenceEqual(
             ["    5.9 KiB █████████▉▏✓ /a", "@       9 B           ▏✓ link", "e       0 B           ▏  /empty"],
             driver.Rows()[2..5]);
-        Assert.StartsWith(" Total disk usage: 5.9 KiB", driver.Rows()[^1]);
+        Assert.StartsWith(" Selected items: 2 Total disk usage: 5.9 KiB", driver.Rows()[^1]);
         Assert.AreEqual(0, driver.Session.Browser.SelectedRow);
     }
 
@@ -161,6 +161,7 @@ public sealed class MarkedDeletionTests
         Assert.AreEqual(DiskEntryKind.Link, files.KindOf("/work/t/link"));
         Assert.DoesNotContain(change => change.Contains("outside"), files.Changes);
         Assert.AreEqual("link", driver.Session.Browser.MarkedItems.Single().Name);
+        Assert.StartsWith(" Selected items: 1 Total disk usage: ", driver.Press(KeyKind.Enter).Rows()[^1]);
     }
 
     [TestMethod]

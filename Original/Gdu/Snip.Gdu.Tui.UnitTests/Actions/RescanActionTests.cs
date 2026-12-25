@@ -22,6 +22,7 @@ public sealed class RescanActionTests
         driver.Type("r").FinishWork();
 
         Assert.IsEmpty(driver.Session.Browser.MarkedItems);
+        Assert.StartsWith(" Total disk usage: ", driver.Rows()[^1]);
     }
 
     [TestMethod]

@@ -22,6 +22,20 @@ public sealed class FilterActionTests
         Assert.AreEqual("Name: BI         Total disk usage: 68.4 KiB Apparent size: 68.4 KiB Items: 1 Sorting by: size desc", typed[^1]);
     }
 
+    /// <summary>gdu still draws the dropped marks once a filter is opened, until something is typed (ADR-0318).</summary>
+    [TestMethod]
+    public void Marks_AreCountedAfterTheLine_AndNotOnceTheyAreDropped()
+    {
+        string opened = driver.Type(" /").Rows(130)[^1];
+        string marked = driver.Type("i").Press(KeyKind.Enter).Type(" ").Rows(130)[^1];
+        string typed = driver.Type("/n").Rows(130)[^1];
+
+        Assert.DoesNotContain("Selected items", opened);
+        Assert.Contains(" Selected items: 1 Total disk usage: ", marked);
+        Assert.StartsWith("Name: i", marked);
+        Assert.DoesNotContain("Selected items", typed);
+    }
+
     [TestMethod]
     public void Type_IsNamedInTheFooter_BeforeTheTimeFilter()
     {
