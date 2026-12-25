@@ -36,3 +36,4 @@ To see them, run both programs with `-aN` and `\w` on a file with one line for e
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 7327f620 54c5799b 04b43eeb af55b009.
