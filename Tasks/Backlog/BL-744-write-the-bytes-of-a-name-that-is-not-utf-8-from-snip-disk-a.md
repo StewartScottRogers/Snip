@@ -1,7 +1,7 @@
 ---
 id: BL-744
 title: Write the bytes of a name that is not UTF-8 from snip disk and snip find as gdu and fd do
-priority: Normal
+priority: High
 assignee: Claude
 pipeline: port
 depends-on: [BL-731]
