@@ -57,7 +57,8 @@ Fixture `t`: `a/one.txt` (1000 bytes), `a/b/two.json` (5000 bytes), `c/x.yaml` (
 
 The listing of a directory shows its direct children, largest first: a size right-aligned in a
 column, a space, then the name. A directory's name is prefixed with `/`; a file's is not. On
-Windows the disk usage equals the apparent size for these files, so `-a` changed nothing here; on
+Windows the disk usage equals the apparent size for these files, so `-a` changed nothing here (see
+[the size on disk on Windows](#size-on-disk-on-windows)); on
 Linux and macOS disk usage counts allocated blocks and differs.
 
 | Command line | Output (one line each) | Exit |
@@ -97,6 +98,22 @@ Linux and macOS disk usage counts allocated blocks and differs.
 Units (fixture `u`): binary prefixes by default, one decimal, bytes below 1024:
 `    1.0 MiB f1048576`, `    1.5 KiB f1536`, `    1.0 KiB f1024`, `     1023 B f1023`.
 With `--si`: `1.0 MB`, `1.5 kB`, `1.0 kB`, `1.0 kB` (1023 bytes is already `1.0 kB`).
+
+### Size on disk on Windows
+
+Measured on 2026-12-24 on NTFS. The export of files of 4,000,000 bytes, each given its attribute, and of one of 5 GiB without data:
+
+| File | gdu's export |
+|---|---|
+| plain, or with the offline attribute | `"asize":4000000,"dsize":4000000` |
+| compressed (`compact /c`) | `"asize":4000000,"dsize":253952`: the bytes it occupies |
+| sparse, half of it empty | `"asize":4000000,"dsize":1966080` |
+| sparse, 5 GiB without data | `"asize":5368709120`, no `dsize`: 0 bytes |
+| online-only (the recall-on-open attribute) | `"asize":4000000`, no `dsize`: 0 bytes |
+| a link to the compressed file | with `-L` or as the root its `dsize`, otherwise none |
+
+The recall-on-data-access attribute counts 0 bytes too (`dir_windows.go`; not measured, as Windows does not let a program set it). A
+compressed or sparse file whose size on disk cannot be read counts its apparent size. A file with several hard links counts each time.
 
 ### Database storage
 

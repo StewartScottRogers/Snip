@@ -179,7 +179,7 @@ search: --no-unicode matches whole characters outside ASCII with both engines, w
 search: a byte order mark at the start of a file that --in reads is dropped, where rg takes it for part of the first name and does not find the file (BL-905)
 search: on Linux the warning for an ignore file that is a directory or a link to itself is worded otherwise than rg's, and none is given for a .git file that may not be read (BL-909)
 find, search: a repetition after \b{start}, \b{end}, \< or \> does not hold for all of the boundary, so -o '\<?x' finds one match in xx, where rg finds two (BL-911)
-disk: on Windows, for a file whose name ends in a dot or a space, the size is the file's own, where gdu without -a gives that of the file named without it (BL-918)
+disk: on Windows, for a compressed or sparse file whose name ends in a dot or a space, or is a device's such as NUL, the disk usage is the file's own, where gdu gives that of the file named without the end, or 0 B (BL-918, BL-779)
 find: the hidden --gen-completions is not ported and is refused (BL-934)
 disk: an error about an -X or -G file shows control characters of the pattern as they are, where gdu escapes them, and words a file name Windows refuses with .NET's text and the full path (BL-854)
 disk: in the file viewer, text in scripts such as Thai and Hangul can break in other places than in gdu (ADR-0313, BL-780)
