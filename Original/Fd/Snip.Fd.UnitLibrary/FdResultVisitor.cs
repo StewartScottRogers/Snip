@@ -79,11 +79,14 @@ internal sealed class FdResultVisitor(
 
     private void ReportIfMatch(WalkEntry entry, WalkEntry read)
     {
-        FilterEntry described = inspector.Describe(read, reads.Details, reads.LastWriteTime, readsOwner) with
+        // The name first, as fd does: an entry whose name is not wanted has nothing read about it.
+        if (!filter.MatchesName(entry.Name, reads.SearchedPath ? FdSearchedPath.Of(entry.Path, reads.WorkingDirectory, Path.DirectorySeparatorChar) : null))
         {
-            SearchedPath = reads.SearchedPath ? FdSearchedPath.Of(entry.Path, reads.WorkingDirectory, Path.DirectorySeparatorChar) : null,
-        };
-        if (filter.MatchesNameTypeAndOwner(described) && filter.MatchesSizeAndTime(WithLengthIfNeeded(described, read)))
+            return;
+        }
+
+        FilterEntry described = inspector.Describe(read, entry.FullPath, filter.Types, reads.LastWriteTime, readsOwner);
+        if (filter.MatchesTypeAndOwner(described) && filter.MatchesSizeAndTime(WithLengthIfNeeded(described, read)))
         {
             reportMatch(entry, read);
         }

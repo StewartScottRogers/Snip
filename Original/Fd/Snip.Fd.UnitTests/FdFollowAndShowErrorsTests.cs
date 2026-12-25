@@ -51,7 +51,7 @@ public sealed class FdFollowAndShowErrorsTests
     {
         List<WalkEntry> listed = [];
         FdResultVisitor visitor = new(
-            new(), FdEntryInspector.ForCurrentPlatform, new(false, false, true, false, root), minimumDepth, (entry, _) => listed.Add(entry), _ => Assert.Fail("reported"));
+            new(), FdEntryInspector.ForCurrentPlatform, new(false, true, false, root), minimumDepth, (entry, _) => listed.Add(entry), _ => Assert.Fail("reported"));
 
         visitor.VisitProblem(new WalkProblem(Shown("s/broken"), 1, WalkProblemKind.LinkNotFollowed, new FileNotFoundException(), null));
 

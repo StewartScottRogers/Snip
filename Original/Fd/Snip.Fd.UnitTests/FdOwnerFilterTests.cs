@@ -77,9 +77,9 @@ public sealed class FdOwnerFilterTests
     public void Describe_ReadsOwner_FillsTheIdsTheReaderGives()
     {
         WalkEntry entry = EntryFor("mine.txt");
-        FdEntryInspector inspector = new(true, _ => UnixFileMode.UserRead, path => path == entry.FullPath ? (5u, 6u) : null);
+        FdEntryInspector inspector = new(new WindowsFdEntryTypeReader(), path => path == entry.FullPath ? (5u, 6u) : null);
 
-        FilterEntry described = inspector.Describe(entry, readsDetails: false, readsLastWriteTime: false, readsOwner: true);
+        FilterEntry described = inspector.Describe(entry, entry.FullPath, types: null, readsLastWriteTime: false, readsOwner: true);
 
         Assert.AreEqual(5u, described.UserId);
         Assert.AreEqual(6u, described.GroupId);
@@ -88,9 +88,9 @@ public sealed class FdOwnerFilterTests
     [TestMethod]
     public void Describe_OwnerNotAsked_LeavesTheIdsNull()
     {
-        FdEntryInspector inspector = new(true, _ => UnixFileMode.UserRead, _ => (5u, 6u));
+        FdEntryInspector inspector = new(new WindowsFdEntryTypeReader(), _ => (5u, 6u));
 
-        FilterEntry described = inspector.Describe(EntryFor("mine.txt"), readsDetails: false);
+        FilterEntry described = inspector.Describe(EntryFor("mine.txt"), Path.Join(root, "mine.txt"), types: null);
 
         Assert.IsNull(described.UserId);
         Assert.IsNull(described.GroupId);
@@ -99,9 +99,9 @@ public sealed class FdOwnerFilterTests
     [TestMethod]
     public void Describe_NoOwnerReader_LeavesTheIdsNull()
     {
-        FdEntryInspector inspector = new(false, _ => UnixFileMode.UserRead);
+        FdEntryInspector inspector = new(new WindowsFdEntryTypeReader());
 
-        FilterEntry described = inspector.Describe(EntryFor("mine.txt"), readsDetails: false, readsOwner: true);
+        FilterEntry described = inspector.Describe(EntryFor("mine.txt"), Path.Join(root, "mine.txt"), types: null, readsOwner: true);
 
         Assert.IsNull(described.UserId);
         Assert.IsNull(described.GroupId);
@@ -110,9 +110,9 @@ public sealed class FdOwnerFilterTests
     [TestMethod]
     public void Describe_UnreadableOwner_LeavesTheIdsNull()
     {
-        FdEntryInspector inspector = new(true, _ => UnixFileMode.UserRead, _ => null);
+        FdEntryInspector inspector = new(new WindowsFdEntryTypeReader(), _ => null);
 
-        FilterEntry described = inspector.Describe(EntryFor("mine.txt"), readsDetails: false, readsOwner: true);
+        FilterEntry described = inspector.Describe(EntryFor("mine.txt"), Path.Join(root, "mine.txt"), types: null, readsOwner: true);
 
         Assert.IsNull(described.UserId);
     }

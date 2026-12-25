@@ -47,7 +47,7 @@ internal sealed class CompiledPattern
         simulated = isPcre2 ? null : SimulatedPattern.ReadIfNeeded(expression, options, settings.BacktrackingLimit);
         linear = isPcre2 || simulated is not null ? null : CompileLinear(expression, options);
         spare = simulatesWhenSlow ? new(() => SimulatedPattern.Read(expression, options, settings.BacktrackingLimit)) : null;
-        backtracking = new Regex(expression, options, LimitFor(settings, hasOther: simulatesWhenSlow || linear is not null));
+        backtracking = new Regex(BoundaryRepetitionRewriter.Rewrite(expression, options), options, LimitFor(settings, hasOther: simulatesWhenSlow || linear is not null));
     }
 
     /// <summary>Whether anything in <paramref name="text"/> matches.</summary>

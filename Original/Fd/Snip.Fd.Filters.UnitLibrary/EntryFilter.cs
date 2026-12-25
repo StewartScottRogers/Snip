@@ -26,14 +26,27 @@ public sealed class EntryFilter
 
     /// <summary>Whether <paramref name="entry"/> meets every filter.</summary>
     /// <param name="entry">The entry.</param>
-    public bool IsMatch(FilterEntry entry) => MatchesNameTypeAndOwner(entry) && MatchesSizeAndTime(entry);
-
-    /// <summary>Whether <paramref name="entry"/> meets the filters fd asks before the size: name, extension, type and owner.</summary>
-    /// <param name="entry">The entry; its length need not have been read.</param>
-    public bool MatchesNameTypeAndOwner(FilterEntry entry)
+    public bool IsMatch(FilterEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return MatchesPatternsAndExtension(entry) && MatchesTypeAndOwner(entry);
+        return MatchesName(entry.Name, entry.SearchedPath) && MatchesTypeAndOwner(entry) && MatchesSizeAndTime(entry);
+    }
+
+    /// <summary>Whether an entry meets the filters fd asks first, which need nothing read: the patterns and the extension.</summary>
+    /// <param name="name">The entry's file name.</param>
+    /// <param name="searchedPath">The whole path the patterns are matched against, or null to match them against <paramref name="name"/>.</param>
+    public bool MatchesName(string name, string? searchedPath)
+    {
+        string searched = searchedPath ?? name;
+        return Patterns.All(pattern => pattern.IsMatch(searched)) && (Extensions is null || Extensions.IsMatch(name));
+    }
+
+    /// <summary>Whether <paramref name="entry"/> meets the filters fd asks between the name and the size: type and owner.</summary>
+    /// <param name="entry">The entry; its length need not have been read.</param>
+    public bool MatchesTypeAndOwner(FilterEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return (Types is null || Types.IsMatch(entry)) && (Owner is null || Owner.IsMatch(entry));
     }
 
     /// <summary>Whether <paramref name="entry"/> meets every size and time constraint.</summary>
@@ -43,13 +56,4 @@ public sealed class EntryFilter
         ArgumentNullException.ThrowIfNull(entry);
         return Sizes.All(size => size.IsSatisfiedBy(entry)) && Times.All(time => time.IsSatisfiedBy(entry));
     }
-
-    private bool MatchesPatternsAndExtension(FilterEntry entry)
-    {
-        string searched = entry.SearchedPath ?? entry.Name;
-        return Patterns.All(pattern => pattern.IsMatch(searched)) && (Extensions is null || Extensions.IsMatch(entry.Name));
-    }
-
-    private bool MatchesTypeAndOwner(FilterEntry entry) =>
-        (Types is null || Types.IsMatch(entry)) && (Owner is null || Owner.IsMatch(entry));
 }

@@ -48,11 +48,14 @@ internal sealed class UnixFdFileStatusReader : IFdFileStatusReader
         return LinuxStatx(CurrentDirectoryHandle, path, 0, HardLinkCountMask, status) == 0 ? BitConverter.ToUInt32(status, LinuxHardLinkCountOffset) : 1;
     }
 
-    private static FdFileKind KindOf(int fileType) => fileType switch
+    /// <summary>Names the kind of a file type, the bits of <c>st_mode</c> under 0xF000.</summary>
+    /// <param name="fileType">The type's bits.</param>
+    internal static FdFileKind KindOf(int fileType) => fileType switch
     {
         0x8000 => FdFileKind.File,
         0x4000 => FdFileKind.Directory,
         0x1000 => FdFileKind.Pipe,
+        0xA000 => FdFileKind.Link,
         0xC000 => FdFileKind.Socket,
         0x6000 => FdFileKind.BlockDevice,
         0x2000 => FdFileKind.CharacterDevice,

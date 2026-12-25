@@ -98,7 +98,7 @@ internal static class SideEffectCatalogue
         "__fxstatat*", "_NSGetArgv", "__lxstat*", "close", "dirfd", "fstatat*", "getattrlist", "getfsstat*", "getgrgid", "getgrnam", "getgrouplist", "getpgrp",
         "getpwnam", "getpwuid", "getpwuid_r", "getuid", "getxattr", "lgetxattr", "listxattr", "llistxattr", "lstat*", "poll",
         "posix_spawn_file_actions_*", "posix_spawnattr_*", "read", "realpath", "select", "sigaddset", "sigemptyset", "stat", "stat$INODE64", "statfs*", "statx", "waitid", "waitpid",
-        "__exp10", "_hypot", "_j0", "_j1", "_jn", "_y0", "_y1", "_yn", "erf", "erfc", "exp10", "exp2", "expm1", "hypot", "j0", "j1", "jn",
+        "__exp10", "_hypot", "_j0", "_j1", "_jn", "_y0", "_y1", "_yn", "erf", "erfc", "exp10", "exp2", "expm1", "faccessat", "hypot", "j0", "j1", "jn",
         "lgamma", "log1p", "tgamma", "y0", "y1", "yn",
     ];
 
@@ -183,8 +183,8 @@ internal static class SideEffectCatalogue
     // Each only reads when its flags, or its code, are constants that neither create, change nor delete the file.
     private static bool OnlyReads(string function, IReadOnlyList<IlValue> arguments) => function switch
     {
-        // The access may ask to read data, attributes or permissions; the disposition must be OPEN_EXISTING, without FILE_FLAG_DELETE_ON_CLOSE.
-        "CreateFileW" => arguments.Count == 7 && arguments[1].HasNone(0x7FFFFFFF & ~0x00120089) && arguments[4].Is(3) && arguments[5].HasNone(DeleteOnClose),
+        // The access may ask to read data, attributes or permissions, or to execute; the disposition must be OPEN_EXISTING, without FILE_FLAG_DELETE_ON_CLOSE.
+        "CreateFileW" => arguments.Count == 7 && arguments[1].HasNone(0x7FFFFFFF & ~0x001200A9) && arguments[4].Is(3) && arguments[5].HasNone(DeleteOnClose),
 
         // FSCTL_GET_REPARSE_POINT, the one code known to read; others write to the file or the device.
         "DeviceIoControl" => arguments.Count == 8 && arguments[1].Is(0x000900A8),

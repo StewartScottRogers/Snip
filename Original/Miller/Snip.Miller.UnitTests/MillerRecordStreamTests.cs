@@ -1,3 +1,8 @@
+using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
+using Snip.Miller.Options;
+using Snip.Miller.Records;
+
 namespace Snip.Miller;
 
 /// <summary>
@@ -51,9 +56,40 @@ public sealed class MillerRecordStreamTests
         (int exitCode, string output, _) = FakeMillerSystem.RunWith(system, string.Empty, "--icsv", "--ojson", "repeat", "-n", "20", "then", "put", "if (NR==2) {$c = asserting_int(\"q\")}", "long.csv");
 
         Assert.AreEqual(1, exitCode);
-        Assert.IsGreaterThanOrEqualTo(MillerOutput.LargestHeldLength, output.Length);
+        Assert.IsGreaterThanOrEqualTo(MillerHeldText.LargestHeldLength, output.Length);
     }
 
+    /// <summary>mlr 6.24.0 loses a batch of any size: 20 MB of records, and as much that <c>tac</c> or an <c>end</c> block has made (measured).</summary>
+    [TestMethod]
+    [DataRow("repeat", "-n", "100", "then", "put", "if (NR==2) {$c = asserting_int(\"q\")}", DisplayName = "in a batch")]
+    [DataRow("repeat", "-n", "100", "then", "tac", "then", "put", "if ($a==1) {$c = asserting_int(\"q\")}", DisplayName = "at the end of the stream")]
+    [DataRow("repeat", "-n", "100", "then", "put", "print $a; end{x = asserting_int(\"q\")}", DisplayName = "in an end block")]
+    public void Run_FatalErrorAfterManyPieces_LosesThemAll(params string[] verbs)
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["long.csv"] = "a\n1\n" + new string('x', 20_000) + "\n2\n";
+
+        (int exitCode, string output, _) = FakeMillerSystem.RunWith(system, string.Empty, ["--icsv", "--ojson", .. verbs, "long.csv"]);
+
+        Assert.AreEqual((1, string.Empty), (exitCode, output));
+    }
+
+    /// <summary>Once the verbs have ended, no error loses output, so a table is written as it is laid out.</summary>
+    [TestMethod]
+    public void Run_WriterEndsTheStream_WritesAsItGoes()
+    {
+        using StringWriter written = new();
+        MillerOutput output = new(written, TextWriter.Null);
+        output.WriteStandardOutput("held\n");
+        MillerInputOpener opener = new(new FakeMillerFiles(), TextWriter.Null, new MillerPrepipe(new FakeMillerSystem(), TextReader.Null));
+        TableAtTheEnd writer = new(written);
+
+        int exitCode = new MillerRecordStream(new MillerOptions { NoInput = true }, opener, TextReader.Null, output, new JsonListInput()).Run(new MillerChain([], new NoSink()), writer);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(("held\n".Length, "held\n".Length + MillerHeldText.PieceLength), (writer.LengthBefore, writer.LengthAfterOnePiece));
+        Assert.AreEqual("held\n".Length + MillerHeldText.PieceLength + 1, written.ToString().Length);
+    }
     [TestMethod]
     public void Run_CsvSchemaChange_KeepsTheEarlierOutput()
     {
@@ -190,5 +226,30 @@ public sealed class MillerRecordStreamTests
         (_, string output, _) = FakeMillerSystem.RunWith(new FakeMillerSystem(), input, "head", "-n", "1", "then", "put", "-q", "end{print NR}");
 
         Assert.AreEqual("1200\n", output);
+    }
+
+    private sealed class TableAtTheEnd(StringWriter written) : IRecordWriter
+    {
+        public int LengthBefore { get; private set; }
+
+        public int LengthAfterOnePiece { get; private set; }
+
+        public void WriteRecord(MillerMap record, TextWriter output)
+        {
+        }
+
+        public void EndOfStream(TextWriter output)
+        {
+            this.LengthBefore = written.GetStringBuilder().Length;
+            output.Write(new string('t', MillerHeldText.PieceLength + 1));
+            this.LengthAfterOnePiece = written.GetStringBuilder().Length;
+        }
+    }
+
+    private sealed class NoSink : IRecordSink
+    {
+        public void Emit(MillerMap record)
+        {
+        }
     }
 }

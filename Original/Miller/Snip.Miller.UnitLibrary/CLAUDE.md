@@ -29,7 +29,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `skip-trivial-records` sets `Reader.SkipTrivialRecords` as it is built. `join` copies the value then.
 - `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
 - mlr has one type inference for the whole program, so `-S`, `-A` and `-O` also count among the flags of `join`, `tee`, `split`, `put` and `filter` (except `put -S`), for the verbs before them too; the last flag wins, `.mlrrc` first, then the main flags, then the verbs in order. `MillerRun` keeps the inference in force in the main options' `TypeInference` as it builds the verbs. Everything that infers a type from text takes `MillerTypeInferrer.For(options)`, never `MillerValue.InferFromText`: the readers, `VerbSurroundings.InferType` and `MillerFunctionContext.InferType`. DSL number literals, `fmtnum` results and YAML input do not follow the flags, as in mlr.
-- `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
+- `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerHeldText` (ADR-0446).
   - `--igen` opens no input and ignores `-n`. Once `head` wants no more it stops after the batch; other inputs 10,000 records on, or not at all
     (`MillerEarlyStop`, ADR-0345).
   - An input that fails to open or read stops only that input. The last such error is printed after the stream.

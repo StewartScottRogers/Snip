@@ -43,6 +43,14 @@ Apache-2.0**, confirmed on 2026-12-23 (BL-583) from `Cargo.toml`, `LICENSE-MIT` 
 Its source was read after that, and `FdColourTable` and `FdColourStyle` follow its rules (ADR-0324), so `THIRD-PARTY-NOTICES.txt`
 holds its notice.
 
+### The crate behind `-t x`
+
+fd 10.5.2 asks the `faccess` crate, which its `Cargo.lock` pins at 0.2.4, whether an entry is executable. Its licence is **MIT**,
+"Copyright 2020 Thomas Hurst", confirmed on 2026-12-25 (BL-786) from `LICENSE.txt` and `Cargo.toml` in
+<https://static.crates.io/crates/faccess/faccess-0.2.4.crate>, whose SHA-256 equals the lock file's checksum. Its source was read
+after that, and `WindowsFdEntryTypeReader` and `UnixFdEntryTypeReader` follow its rules (ADR-0445), so `THIRD-PARTY-NOTICES.txt` holds
+its notice.
+
 ## How the port is made
 
 **The port may read fd's source** and translate it to C#. ADR-0003 asks for the licence to be

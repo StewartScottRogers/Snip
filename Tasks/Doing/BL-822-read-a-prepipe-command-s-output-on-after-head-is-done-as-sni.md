@@ -39,3 +39,4 @@ for ever mlr does not end where snip does today (ADR-0321, Consequences): decide
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 5f7a1d78 573ea030 d006a1c9.

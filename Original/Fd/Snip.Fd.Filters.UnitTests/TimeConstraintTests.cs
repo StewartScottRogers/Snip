@@ -78,4 +78,10 @@ public sealed class TimeConstraintTests
 
         Assert.IsTrue(constraint.IsSatisfiedBy(FilterEntries.Directory("d")));
     }
+
+    [TestMethod]
+    [DataRow(TimeConstraintKind.ChangedBefore)]
+    [DataRow(TimeConstraintKind.ChangedWithin)]
+    public void IsSatisfiedBy_TimeThatCouldNotBeRead_IsNever(TimeConstraintKind kind) =>
+        Assert.IsFalse(new TimeConstraint(kind, FilterEntries.Noon).IsSatisfiedBy(FilterEntries.File("x") with { LastWriteTime = null }));
 }

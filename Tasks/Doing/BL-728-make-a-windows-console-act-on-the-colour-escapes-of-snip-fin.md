@@ -31,3 +31,4 @@ Found by BL-308 (ADR-0294). A console window (`conhost`) on Windows starts with 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 1d46031c ca4875af dd735875.

@@ -230,3 +230,6 @@ fuzzy: on Windows, on a computer with few processors, a command starts or is can
 find, search: on Windows the anchored rules of the ignore files in the folder searched apply for the search paths Z:., Z:.\ and Z:.\., where fd and rg do not apply them (BL-959)
 search: on Windows a pattern Z:/b.txt of an --ignore-file leaves out Z:b.txt for the search path Z:, where rg lists it; and the search path \\?\Z: without a separator ends with os error 87, where rg says 1 (BL-959)
 find: on Windows a junction to nothing as the only search path gives no error and exit code 0, where fd says that it is not a directory and exits 1 (BL-959)
+find: on Linux and macOS, -t takes a pipe, socket or device that is deleted between the listing of its folder and the look at it for a file, where fd remembers its type; and on Windows, -t x leaves out a file whose extension holds half of a surrogate pair, where fd takes it for one without an extension (ADR-0445, BL-786)
+find: on Linux and macOS, in a folder that may be listed but not searched, --color prints pipes, sockets and devices as files, and -L lists a link there, where fd colours them and reports the link as an error (BL-786)
+data: when several input files do not open, mlr names the last one in most runs and an earlier one in some (9 of 200 measured), and snip always the last (BL-819)

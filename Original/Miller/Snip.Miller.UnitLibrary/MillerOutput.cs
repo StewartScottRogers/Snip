@@ -1,13 +1,12 @@
-using Snip.Cancellation;
 using Snip.Miller.Dsl.Evaluator;
 
 namespace Snip.Miller;
 
 /// <summary>
 /// Standard output and standard error as mlr 6.24.0 writes them. Records, the DSL's <c>print</c> text and passed comments
-/// (<see cref="MillerPassedCommentOutput"/>) go down one ordered stream, held as Miller holds a batch of 500 records: written when a batch ends or the stream ends, and lost
+/// (<see cref="MillerPassedCommentOutput"/>) go down one ordered stream, held as Miller holds a batch of 500 records: written when a batch ends or the verbs have ended, and lost
 /// when a fatal error stops the run first. A verb such as <c>repeat</c> can make any amount of output from one batch, so
-/// what is held is also written once it reaches <see cref="LargestHeldLength"/>. Standard error is
+/// what is held is also written once it reaches <see cref="MillerHeldText.LargestHeldLength"/> (ADR-0446). Standard error is
 /// written at once.
 /// </summary>
 /// <param name="output">Standard output.</param>
@@ -16,13 +15,10 @@ namespace Snip.Miller;
 /// <param name="cancellation">Stops whatever writes to the ordered stream, such as a writer that lays out a whole table at the end.</param>
 internal sealed class MillerOutput(TextWriter output, TextWriter error, TextWriter? recordOutput = null, CancellationToken cancellation = default) : IDslTextOutput
 {
-    /// <summary>How many characters may be held before they are written although the batch goes on.</summary>
-    internal const int LargestHeldLength = 16 * 1024 * 1024;
-
     private bool heldHasEnded;
 
     /// <summary>Gets the text held for standard output, or for the file <c>-I</c> rewrites: records, print text and passed comments, in order.</summary>
-    public StringWriter Held { get; } = new CancellableStringWriter(cancellation);
+    public MillerHeldText Held { get; } = new(recordOutput ?? output, cancellation);
 
     /// <summary>Gets standard output itself, for what Miller writes at once (<c>put -v</c>, <c>fmtnum</c>'s complaint about a format).</summary>
     public TextWriter Direct => output;
@@ -37,34 +33,18 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error, TextWrit
     public void EndHeld() => this.heldHasEnded = true;
 
     /// <summary>Writes what is held to standard output, or to the file <c>-I</c> rewrites.</summary>
-    public void WriteHeld()
-    {
-        (recordOutput ?? output).Write(this.Held.ToString());
-        this.Held.GetStringBuilder().Clear();
-    }
-
-    /// <summary>Writes what is held if it has reached <see cref="LargestHeldLength"/>, so that memory stays bounded.</summary>
-    public void WriteHeldWhenLarge()
-    {
-        if (this.Held.GetStringBuilder().Length >= LargestHeldLength)
-        {
-            this.WriteHeld();
-        }
-    }
+    public void WriteHeld() => this.Held.WriteOut();
 
     /// <summary>Drops what is held, as a fatal error loses the batch in flight.</summary>
-    public void DropHeld() => this.Held.GetStringBuilder().Clear();
+    public void DropHeld() => this.Held.Drop();
 
     /// <inheritdoc/>
     public void WriteStandardOutput(string text)
     {
-        if (this.heldHasEnded)
+        if (!this.heldHasEnded)
         {
-            return;
+            this.Held.Write(text);
         }
-
-        this.Held.Write(text);
-        this.WriteHeldWhenLarge();
     }
 
     /// <inheritdoc/>
