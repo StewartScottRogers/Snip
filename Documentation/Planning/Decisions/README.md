@@ -369,3 +369,4 @@ as one line.
 | [0449](ADR-0449-snip-json-writes-lazy-repetitions-of-what-can-match-no-text-another-way.md) | snip json writes lazy repetitions of what can match no text another way, and makes a failure of .NET's engine an error | Accepted | 2026-12-25 |
 | [0452](ADR-0452-at-a-terminal-snip-search-writes-u-fffd-for-control-characters-in-names-as-ripgrep-does.md) | At a terminal snip search writes U+FFFD for control characters in names, as ripgrep does | Accepted | 2026-12-25 |
 | [0450](ADR-0450-the-snip-executable-makes-a-windows-console-act-on-escapes-at-the-first-one-written.md) | The snip executable makes a Windows console act on escapes at the first one written | Accepted | 2026-12-25 |
+| [0453](ADR-0453-snip-data-gives-a-command-its-streams-on-windows-without-making-them-inheritable-in-its-own-process.md) | snip data gives a command its streams on Windows without making them inheritable in its own process | Accepted | 2026-12-25 |
