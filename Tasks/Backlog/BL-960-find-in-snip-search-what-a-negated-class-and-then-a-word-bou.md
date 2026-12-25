@@ -1,5 +1,5 @@
 ---
-id: BL-958
+id: BL-960
 title: Find in snip search what a negated class and then a word boundary match
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-25
 completed:
 ---
-# BL-958 — Find in snip search what a negated class and then a word boundary match
+# BL-960 — Find in snip search what a negated class and then a word boundary match
 
 ## Goal
 

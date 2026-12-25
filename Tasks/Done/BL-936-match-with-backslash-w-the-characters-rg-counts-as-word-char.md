@@ -40,7 +40,7 @@ To see them, run both programs with `-aN` and `\w` on a file with one line for e
 - `\b`, `\B` and `-w` are right past U+FFFF too (ADR-0435). `snip find` keeps .NET's `\b` and `\B` (`KnownDifferences.txt`).
 - `\w+` with `--count-matches`, processor time of 30 runs each in turn, old and new: 17 MB of plain text, least 1,828 and 1,859 ms, median 2,422 and 2,461 ms,
   new slower in 17; the same text with emoji, least 2,281 and 2,125 ms, median 2,953 and 2,922 ms, new slower in 12.
-- `[^a-z]+\b-` finds no match, before this task too: BL-958.
+- `[^a-z]+\b-` finds no match, before this task too: BL-960.
 
 ## Log
 
