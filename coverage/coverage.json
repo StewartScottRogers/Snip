@@ -1,5 +1,5 @@
 {
-    "measuredAt":  "2026-12-25T13:22:34Z",
+    "measuredAt":  "2026-12-25T14:11:03Z",
     "thresholds":  {
                        "linePercent":  100,
                        "branchPercent":  100,
@@ -9,10 +9,10 @@
     "totals":  {
                    "linePercent":  100,
                    "branchPercent":  100,
-                   "linesCovered":  139881,
-                   "linesTotal":  139881,
-                   "branchesCovered":  57965,
-                   "branchesTotal":  57965,
+                   "linesCovered":  140060,
+                   "linesTotal":  140060,
+                   "branchesCovered":  58087,
+                   "branchesTotal":  58087,
                    "libraries":  126,
                    "librariesAtGate":  126,
                    "failingMembers":  0
@@ -106,10 +106,10 @@
                           "name":  "Snip.Bat.UnitLibrary",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  2329,
-                          "linesTotal":  2329,
-                          "branchesCovered":  1268,
-                          "branchesTotal":  1268,
+                          "linesCovered":  2336,
+                          "linesTotal":  2336,
+                          "branchesCovered":  1270,
+                          "branchesTotal":  1270,
                           "members":  481,
                           "failingMembers":  0,
                           "worstCrap":  10
@@ -178,13 +178,13 @@
                           "name":  "Snip.Console",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  24,
-                          "linesTotal":  24,
-                          "branchesCovered":  10,
-                          "branchesTotal":  10,
-                          "members":  6,
+                          "linesCovered":  30,
+                          "linesTotal":  30,
+                          "branchesCovered":  14,
+                          "branchesTotal":  14,
+                          "members":  7,
                           "failingMembers":  0,
-                          "worstCrap":  6
+                          "worstCrap":  8
                       },
                       {
                           "name":  "Snip.Csvkit.Agate.UnitLibrary",
@@ -466,11 +466,11 @@
                           "name":  "Snip.Duff.UnitLibrary",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  434,
-                          "linesTotal":  434,
-                          "branchesCovered":  200,
-                          "branchesTotal":  200,
-                          "members":  85,
+                          "linesCovered":  471,
+                          "linesTotal":  471,
+                          "branchesCovered":  224,
+                          "branchesTotal":  224,
+                          "members":  90,
                           "failingMembers":  0,
                           "worstCrap":  10
                       },
@@ -862,10 +862,10 @@
                           "name":  "Snip.Gdu.UnitLibrary",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  1539,
-                          "linesTotal":  1539,
-                          "branchesCovered":  695,
-                          "branchesTotal":  695,
+                          "linesCovered":  1524,
+                          "linesTotal":  1524,
+                          "branchesCovered":  691,
+                          "branchesTotal":  691,
                           "members":  278,
                           "failingMembers":  0,
                           "worstCrap":  10
@@ -946,11 +946,11 @@
                           "name":  "Snip.Jq.Builtins.Strings.UnitLibrary",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  1055,
-                          "linesTotal":  1055,
-                          "branchesCovered":  510,
-                          "branchesTotal":  510,
-                          "members":  250,
+                          "linesCovered":  1117,
+                          "linesTotal":  1117,
+                          "branchesCovered":  556,
+                          "branchesTotal":  556,
+                          "members":  267,
                           "failingMembers":  0,
                           "worstCrap":  10
                       },
@@ -1402,8 +1402,8 @@
                           "name":  "Snip.Ripgrep.Options.UnitLibrary",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  797,
-                          "linesTotal":  797,
+                          "linesCovered":  799,
+                          "linesTotal":  799,
                           "branchesCovered":  188,
                           "branchesTotal":  188,
                           "members":  238,
@@ -1414,11 +1414,11 @@
                           "name":  "Snip.Ripgrep.Printer.UnitLibrary",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  1223,
-                          "linesTotal":  1223,
-                          "branchesCovered":  537,
-                          "branchesTotal":  537,
-                          "members":  200,
+                          "linesCovered":  1240,
+                          "linesTotal":  1240,
+                          "branchesCovered":  553,
+                          "branchesTotal":  553,
+                          "members":  203,
                           "failingMembers":  0,
                           "worstCrap":  10
                       },
@@ -1438,11 +1438,11 @@
                           "name":  "Snip.Ripgrep.UnitLibrary",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  2015,
-                          "linesTotal":  2015,
-                          "branchesCovered":  988,
-                          "branchesTotal":  988,
-                          "members":  420,
+                          "linesCovered":  2052,
+                          "linesTotal":  2052,
+                          "branchesCovered":  1016,
+                          "branchesTotal":  1016,
+                          "members":  434,
                           "failingMembers":  0,
                           "worstCrap":  10
                       },
@@ -1474,11 +1474,11 @@
                           "name":  "Snip.StandardStreams.UnitLibrary",
                           "linePercent":  100,
                           "branchPercent":  100,
-                          "linesCovered":  64,
-                          "linesTotal":  64,
-                          "branchesCovered":  20,
-                          "branchesTotal":  20,
-                          "members":  23,
+                          "linesCovered":  90,
+                          "linesTotal":  90,
+                          "branchesCovered":  26,
+                          "branchesTotal":  26,
+                          "members":  31,
                           "failingMembers":  0,
                           "worstCrap":  6
                       },
@@ -1586,11 +1586,6 @@
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real terminal driver, which needs a terminal.\")]"
                        },
                        {
-                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\ColourSchemes\\WindowsConsoleEscapes.cs",
-                           "line":  10,
-                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console; ADR-0319 records what was measured.\")]"
-                       },
-                       {
                            "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\ColourSchemes\\WindowsConsoleInput.cs",
                            "line":  8,
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console.\")]"
@@ -1662,12 +1657,17 @@
                        },
                        {
                            "file":  "Original\\Duff\\Snip.Duff.UnitLibrary\\DiskDuffFileSystem.cs",
-                           "line":  58,
+                           "line":  65,
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
                        },
                        {
                            "file":  "Original\\Duff\\Snip.Duff.UnitLibrary\\DiskDuffFileSystem.cs",
-                           "line":  62,
+                           "line":  69,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Duff\\Snip.Duff.UnitLibrary\\DiskDuffFileSystem.cs",
+                           "line":  74,
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
                        },
                        {
@@ -1986,11 +1986,6 @@
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"Does nothing on Windows, where coverage is measured; GduTruncatedFileTests check the mode elsewhere.\")]"
                        },
                        {
-                           "file":  "Original\\Gdu\\Snip.Gdu.UnitLibrary\\WindowsConsoleEscapes.cs",
-                           "line":  10,
-                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console; ADR-0294 records what was measured.\")]"
-                       },
-                       {
                            "file":  "Original\\Jq\\Snip.Jq.Builtins.Math.UnitLibrary\\Libm\\LinuxCMath.cs",
                            "line":  9,
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux; coverage is measured on Windows only.\")]"
@@ -2057,7 +2052,7 @@
                        },
                        {
                            "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\WindowsCommandStart.cs",
-                           "line":  13,
+                           "line":  19,
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts a real child process, on Windows only; Snip.Conformance.Miller.IntegrationTests run it.\")]"
                        },
                        {
@@ -2156,6 +2151,16 @@
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads and writes real descriptors, off Windows only; RealDescriptorTests cover its writes there.\")]"
                        },
                        {
+                           "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\WindowsConsoleEscapes.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console; WindowsConsoleColourTests runs snip in one.\")]"
+                       },
+                       {
+                           "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\WindowsConsoleMode.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console; WindowsConsoleColourTests runs snip in one.\")]"
+                       },
+                       {
                            "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\WindowsStandardDescriptor.cs",
                            "line":  11,
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"Writes to a real handle, on Windows only; RealDescriptorTests cover it there.\")]"
@@ -2192,7 +2197,7 @@
                        },
                        {
                            "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\Windows\\Kernel32Console.cs",
-                           "line":  8,
+                           "line":  9,
                            "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console; WindowsTerminalDeviceTests use a fake.\")]"
                        },
                        {
