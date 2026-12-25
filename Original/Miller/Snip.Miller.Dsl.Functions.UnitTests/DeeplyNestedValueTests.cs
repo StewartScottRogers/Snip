@@ -95,6 +95,7 @@ public sealed class DeeplyNestedValueTests
     [DataRow("string")]
     [DataRow("splitax")]
     [DataRow("mode")]
+    [DataRow("clean_whitespace")]
     public void TextFunctions_DeepArrays_IndentEveryLevel(string name)
     {
         MillerValue deep = Arrays(LevelsOfMultilineText);
@@ -142,6 +143,18 @@ public sealed class DeeplyNestedValueTests
         MillerValue formatted = Call(name, Arrays(Levels), MillerValue.FromString("%03d"));
 
         Assert.IsTrue(Call("json_stringify", formatted).OutputText.Contains("[007]", StringComparison.Ordinal) || Call("max", formatted).OutputText == "007");
+    }
+
+    [TestMethod]
+    public void Latin1Conversions_DeepArrays_ConvertTheInnermostElement()
+    {
+        const string LoneByte = "\udce9";
+
+        MillerValue utf8 = Call("latin1_to_utf8", Arrays(Levels, MillerValue.FromString(LoneByte)));
+        MillerValue latin1 = Call("utf8_to_latin1", utf8);
+
+        Assert.AreEqual("é", Call("flatten", utf8, MillerValue.FromString(".")).MapValue.Get(PositionsJoined()).OutputText);
+        Assert.AreEqual(LoneByte, Call("flatten", latin1, MillerValue.FromString(".")).MapValue.Get(PositionsJoined()).OutputText);
     }
 
     [TestMethod]

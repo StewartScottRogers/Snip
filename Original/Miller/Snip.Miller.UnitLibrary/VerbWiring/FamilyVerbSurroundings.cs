@@ -24,7 +24,7 @@ internal static class FamilyVerbSurroundings
             StandardError = seams.StandardError,
             WarnedUnflattenNames = seams.WarnedUnflattenNames,
             FlattenSeparator = seams.Dsl.Separators.FlattenSeparator,
-            InferType = MillerTypeInferrer.For(seams.Options),
+            InferType = MillerTypeInferrer.ForProgramText(seams.Options),
         };
     }
 

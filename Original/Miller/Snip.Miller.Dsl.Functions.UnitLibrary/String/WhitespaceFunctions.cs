@@ -6,8 +6,8 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 /// Miller's <c>lstrip</c>, <c>rstrip</c>, <c>strip</c>, <c>collapse_whitespace</c> and
 /// <c>clean_whitespace</c>, ported from <c>pkg/bifs/strings.go</c>. Stripping removes spaces and tabs only;
 /// collapsing turns each run of Go's <c>\s</c> (space, tab, newline, form feed, carriage return) into one
-/// space. Only a string changes; any other value comes back unchanged, except that <c>clean_whitespace</c>
-/// re-infers the type of its result from text.
+/// space. Only a string changes; any other value comes back unchanged, except that <c>clean_whitespace</c> gives
+/// the value inferred from the result's text, which for a map or an array is its JSON text with the whitespace in it as it was.
 /// </summary>
 internal static class WhitespaceFunctions
 {
@@ -33,9 +33,6 @@ internal static class WhitespaceFunctions
 
     private static string Collapse(string text) => GoWhitespaceRun.Replace(text, " ");
 
-    private static MillerValue CleanWhitespace(MillerValue input, Func<string, MillerValue> inferType)
-    {
-        string? text = MillerStringText.ToText(MapString(input, text => Strip(Collapse(text))));
-        return text is null ? MillerValue.Error : inferType(text);
-    }
+    private static MillerValue CleanWhitespace(MillerValue input, Func<string, MillerValue> inferType) =>
+        inferType(MillerValueText.Format(MapString(input, text => Strip(Collapse(text)))));
 }

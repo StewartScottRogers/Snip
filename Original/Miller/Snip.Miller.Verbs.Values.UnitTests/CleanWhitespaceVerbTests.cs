@@ -22,6 +22,14 @@ public sealed class CleanWhitespaceVerbTests
         Assert.AreEqual(1L, SingleRecordRun.Change(CleanWhitespaceVerb.Entry, MillerValue.FromString(" 1 ")).IntValue);
 
     [TestMethod]
+    public void TransformRecord_Array_IsItsJsonText() =>
+        Assert.AreEqual("[\"a  b\"]", SingleRecordRun.Change(CleanWhitespaceVerb.Entry, MillerValue.FromArray([MillerValue.FromString("a  b")])).OutputText);
+
+    [TestMethod]
+    public void TransformRecord_Boolean_StaysABoolean() =>
+        Assert.AreSame(MillerValue.True, SingleRecordRun.Change(CleanWhitespaceVerb.Entry, MillerValue.True));
+
+    [TestMethod]
     public void Parse_UnknownFlag_IsRefused() =>
         Assert.AreEqual("mlr clean-whitespace: option \"-q\" not recognized\n", new VerbTestRun(CleanWhitespaceVerb.Entry).Parse("-q").StandardError);
 }

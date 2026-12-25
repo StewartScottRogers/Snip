@@ -22,6 +22,6 @@ public sealed class VerbSurroundings
     /// <summary>Gets the separator that joins the names of flattened fields (<c>--flatsep</c>).</summary>
     public required string FlattenSeparator { get; init; }
 
-    /// <summary>Gets how text becomes a typed value, as Miller infers field values, <c>-O</c> among the main flags included.</summary>
+    /// <summary>Gets how text becomes a typed value, as Miller infers field values, <c>-O</c> among the main flags included, but <c>true</c> and <c>false</c> are booleans.</summary>
     public required Func<string, MillerValue> InferType { get; init; }
 }

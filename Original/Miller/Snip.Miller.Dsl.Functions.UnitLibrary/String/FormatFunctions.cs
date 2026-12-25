@@ -67,7 +67,7 @@ internal static class FormatFunctions
             return null;
         }
 
-        return index < arguments.Count ? MillerStringText.ToText(arguments[index]) : string.Empty;
+        return index < arguments.Count ? MillerValueText.Format(arguments[index]) : string.Empty;
     }
 
     /// <summary>Reads <c>{n}</c>'s position, or 0 when it does not fit an int (Go's <c>strconv.Atoi</c> fails).</summary>

@@ -51,13 +51,13 @@ internal static class LengthFunctions
             return passedThrough;
         }
 
-        string? input = MillerStringText.ToText(arguments[0]);
-        string? pad = MillerStringText.ToText(arguments[2]);
-        if (arguments[1].Kind != MillerValueKind.Int || input is null || pad is null)
+        if (arguments[1].Kind != MillerValueKind.Int)
         {
             return MillerValue.Error;
         }
 
+        string input = MillerValueText.Format(arguments[0]);
+        string pad = MillerValueText.Format(arguments[2]);
         string padding = Padding(MillerStringText.CountRunes(input), pad, arguments[1].IntValue);
         return MillerValue.FromString(padLeft ? padding + input : input + padding);
     }

@@ -8,6 +8,7 @@ public sealed class MillerValuesVerbsDifferentialTests
     private const string Words = "abc=hello,bcd=5,x=,y=hollow\n";
     private const string Numbers = "a=0x1F,b=1_000,c=-0b11,d=1e5,e=Inf,f=NaN,g=+5,h=1.500,i=,j=abé\"c`,k=true,l=007\n";
     private const string Nested = "{\"a\":\"abc é\",\"b\":{\"c\":\"abc é\"},\"d\":[\"abc\"],\"e\":true,\"f\":null,\"g\":{},\"h\":\"\",\"i\":-3,\"j\":1.5}\n";
+    private const string NestedWhitespace = "{\"b\":{\"c  d\":\"a  b\"},\"d\":[\"a  b\"],\"e\":{},\"f\":[],\"g\":[1,{\"x\":\" y  z\\n\"}],\"h\":true,\"i\":null,\"j\":\" 010 \",\" k  k \":1.50,\"l\":\" true \"}\n";
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -174,4 +175,49 @@ public sealed class MillerValuesVerbsDifferentialTests
     [DataRow("utf8-to-latin1", "a=abc,é=日,n=5,z=\n")]
     public async Task Run_Latin1_MatchesMlr(string verb, string input) =>
         Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, input, verb)).ExitCode);
+
+    [TestMethod]
+    [DataRow]
+    [DataRow("-O")]
+    [DataRow("-S")]
+    [DataRow("-A")]
+    [DataRow("--ojsonl")]
+    [DataRow("--ocsv")]
+    [DataRow("--oxtab")]
+    [DataRow("-C")]
+    public async Task Run_CleanWhitespaceOnNestedValues_MatchesMlr(params string[] flags)
+    {
+        const string Types = "for(k,v in $*){$[k.\"_type\"]=typeof(v)}";
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, NestedWhitespace, ["--json", .. flags, "clean-whitespace"])).ExitCode);
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, NestedWhitespace, ["--json", .. flags, "clean-whitespace", "-v", "then", "put", Types])).ExitCode);
+    }
+
+    [TestMethod]
+    [DataRow]
+    [DataRow("-O")]
+    public async Task Run_CleanWhitespaceThenTypeof_MatchesMlr(params string[] flags) => Assert.AreEqual(
+        0,
+        (await MillerComparer.AssertMatchesWithInputAsync(TestContext, "a= 010 ,b= -08 ,c= 0x1F ,d= true\n", [.. flags, "clean-whitespace", "then", "put", "$t=typeof($a).typeof($b).typeof($c).typeof($d);$u=$a+1;$v=typeof(clean_whitespace(\" 010 \"))"])).ExitCode);
+
+    [TestMethod]
+    [DataRow("fill-empty", "-v", "true")]
+    [DataRow("-S", "fill-empty", "-v", "false")]
+    [DataRow("fill-empty", "-S", "-v", "true")]
+    public async Task Run_FillEmptyWithABooleanWord_MatchesMlr(params string[] arguments) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, "a=1,b=\n", ["--ojson", .. arguments])).ExitCode);
+
+    /// <summary>These functions take the JSON text of a map or an array.</summary>
+    [TestMethod]
+    [DataRow("format(\"{}:{}\",[1,2],{\"a\":3})")]
+    [DataRow("leftpad([1,2],10,\"*\")")]
+    [DataRow("rightpad({\"a\":1},14,\"*\")")]
+    [DataRow("leftpad(\"a\",20,[1])")]
+    [DataRow("leftpad([1],\"a\",\"b\")")]
+    [DataRow("substr0([1,2],1,3)")]
+    [DataRow("substr1({\"a\":1},1,3)")]
+    [DataRow("clean_whitespace({\"a  b\":[1,[\" 2  3 \"],{\"q\":{}}]})")]
+    [DataRow("contains([1,2],\"1\")")]
+    [DataRow("index(\"a[1]\",[1])")]
+    public async Task Run_TextFunctionOnACollection_MatchesMlr(string expression) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, "-n", "put", $"end{{print {expression}}}")).ExitCode);
 }

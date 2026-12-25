@@ -76,6 +76,23 @@ public sealed class MillerValueTests
     }
 
     [TestMethod]
+    [DataRow("true", "bool")]
+    [DataRow("false", "bool")]
+    [DataRow("True", "string")]
+    [DataRow("1", "int")]
+    [DataRow("", "empty")]
+    public void InferBooleanOr_Text_IsABooleanOnlyForTheTwoWords(string text, string expectedType)
+    {
+        MillerValue value = MillerValue.InferBooleanOr(text, MillerValue.InferFromText);
+
+        Assert.AreEqual((expectedType, text), (value.TypeName, value.OutputText));
+    }
+
+    [TestMethod]
+    public void InferBooleanOr_NullFunction_Throws() =>
+        Assert.ThrowsExactly<ArgumentNullException>(() => MillerValue.InferBooleanOr("true", null!));
+
+    [TestMethod]
     public void FromString_Text_IsStringWithoutInference()
     {
         MillerValue value = MillerValue.FromString("1");

@@ -42,6 +42,15 @@ public sealed class VerbParseResultTests
     }
 
     [TestMethod]
+    public void Construct_DefaultInference_FillEmptyFillsABoolean()
+    {
+        // mlr fill-empty -v true fills the boolean true (measured: --ojson writes it without quotes).
+        IReadOnlyList<MillerMap> records = VerbHarness.Stream(VerbHarness.Parse("fill-empty -v true").Construct(), DkvpText.Read("a="));
+
+        Assert.AreEqual(MillerValueKind.Boolean, records.Single().Get("a").Kind);
+    }
+
+    [TestMethod]
     public void Construct_Twice_GivesSeparateTransformers()
     {
         VerbParseResult result = VerbHarness.Parse("unsparsify");

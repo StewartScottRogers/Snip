@@ -19,4 +19,16 @@ internal static class MillerTypeInferrer
         MillerTypeInference.OctalAsInt => MillerValue.InferFromText(text, leadingZeroIsOctal: true),
         _ => MillerValue.InferFromText(text),
     };
+
+    /// <summary>
+    /// Gives the function that infers a value from text that is not a whole field: what a DSL function takes apart or cleans, <c>put -s</c> and
+    /// a verb's argument. It is that of <see cref="For"/>, except that <c>true</c> and <c>false</c> are booleans, also with <c>-S</c>.
+    /// </summary>
+    /// <param name="options">The main options.</param>
+    /// <returns>The function.</returns>
+    public static Func<string, MillerValue> ForProgramText(MillerOptions options)
+    {
+        Func<string, MillerValue> inferOther = For(options);
+        return text => MillerValue.InferBooleanOr(text, inferOther);
+    }
 }

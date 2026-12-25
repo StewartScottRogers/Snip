@@ -98,6 +98,8 @@ public sealed class MillerRawBytesDifferentialTests
     [DataRow("$z=min($x,\"a\\u00e9\");$w=max(\"\\x80\",\"\\u00e9\")")]
     [DataRow("$z=sort([\"\\xff\",\"\\u00e9\",\"\\x80\",\"z\",\"\\U0001f600\",\"\\uff01\"]);$w=sort([\"\\xff\",\"\\u00e9\",\"\\x80\",\"Z\"],\"c\")")]
     [DataRow("$z=utf8_to_latin1(\"caf\\u00e9\");$w=utf8_to_latin1($y);$v=latin1_to_utf8($x)")]
+    [DataRow("$z=latin1_to_utf8([$x,{\"\u00c3\u00a9\":$y}]);$w=utf8_to_latin1([$x,$y,\"caf\u00e9\",[\"\u65e5\"]]);$v=latin1_to_utf8($*)")]
+    [DataRow("$z=clean_whitespace([$x,{\"k  k\":$y}]);$w=clean_whitespace(\" \".$x.\"  \".$y);$v=substr0([$x],0,3)")]
     [DataRow("print $x;emit {\"k\":$y};eprint $y;dump {\"d\":$x}")]
     [DataRow("$z=\"q\" =~ $x")]
     public async Task DslOnBytes_MatchesMlr(string program) => await this.AssertMatchesAsync(Dkvp, "--ojson", "put", program);

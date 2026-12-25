@@ -7,7 +7,7 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 /// <c>latin1_to_utf8</c> and <c>utf8_to_latin1</c>, ported from <c>pkg/bifs/base64.go</c>,
 /// <c>pkg/bifs/hex.go</c>, <c>pkg/bifs/strings.go</c> and <c>pkg/lib/latin1.go</c>. The decoders give a bytes
 /// value, which prints as lowercase hex; the encoders encode a string's UTF-8 bytes or a bytes value's own bytes;
-/// the Latin-1 conversions leave bytes as they are.
+/// the Latin-1 conversions leave bytes as they are, and convert the strings in a copy of a map or an array, but not its keys.
 /// </summary>
 internal static class EncodingFunctions
 {
@@ -36,8 +36,8 @@ internal static class EncodingFunctions
 
     private static void RegisterLatin1Conversions(MillerFunctionRegistry registry)
     {
-        registry.Register("latin1_to_utf8", call => MapString(call.Arguments[0], Latin1ToUtf8));
-        registry.Register("utf8_to_latin1", call => MapString(call.Arguments[0], Utf8ToLatin1));
+        registry.Register("latin1_to_utf8", call => ConvertStrings(call.Arguments[0], Latin1ToUtf8));
+        registry.Register("utf8_to_latin1", call => ConvertStrings(call.Arguments[0], Utf8ToLatin1));
     }
 
     private static MillerValue EncodeBytes(MillerValue input, Func<byte[], string> encode)
@@ -74,15 +74,17 @@ internal static class EncodingFunctions
         }
     }
 
-    private static MillerValue MapString(MillerValue input, Func<string, string?> change)
+    private static MillerValue ConvertStrings(MillerValue input, Func<string, string?> convert) => input.DeepCopy(scalar => ConvertString(scalar, convert));
+
+    private static MillerValue ConvertString(MillerValue input, Func<string, string?> convert)
     {
         if (input.Kind != MillerValueKind.String)
         {
             return input;
         }
 
-        string? changed = change(input.OutputText);
-        return changed is null ? MillerValue.Error : MillerValue.FromString(changed);
+        string? converted = convert(input.OutputText);
+        return converted is null ? MillerValue.Error : MillerValue.FromString(converted);
     }
 
     /// <summary>Reads each UTF-8 byte of <paramref name="text"/> as one Latin-1 character.</summary>

@@ -143,6 +143,24 @@ public sealed class MillerValue
         return value.Kind == MillerValueKind.Int ? FromInferredFloat(text, value.intValue) : value;
     }
 
+    /// <summary>
+    /// Gives a boolean for <c>true</c> and <c>false</c>, and what <paramref name="inferOther"/> gives for any other text: mlr 6.24.0's inference for text in
+    /// a program or a verb's argument. A field's text is never a boolean.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="inferOther">Infers a value from any other text.</param>
+    /// <returns>The value.</returns>
+    public static MillerValue InferBooleanOr(string text, Func<string, MillerValue> inferOther)
+    {
+        ArgumentNullException.ThrowIfNull(inferOther);
+        return text switch
+        {
+            "true" => True,
+            "false" => False,
+            _ => inferOther(text),
+        };
+    }
+
     /// <summary>Makes a string value without inference; the empty string gives <see cref="Empty"/>.</summary>
     /// <param name="text">The string.</param>
     /// <returns>The string value.</returns>

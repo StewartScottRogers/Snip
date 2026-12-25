@@ -1,6 +1,6 @@
 # ADR-0115: Miller's string functions follow measured mlr where snip's values allow
 
-- Status: Accepted; for `snip data`, bytes that are not UTF-8 are kept by ADR-0420; what it says of .NET's regular expressions is replaced by ADR-0263
+- Status: Accepted; for `snip data`, bytes that are not UTF-8 are kept by ADR-0420; what it says of .NET's regular expressions is replaced by ADR-0263; what it says of maps and arrays with members, and of a bytes kind, is replaced by the updates below
 - Date: 2026-12-17
 - Decided by Claude under Stewart's delegation (BL-197)
 
@@ -47,3 +47,16 @@ Since BL-248 gave `MillerValue` a bytes kind, the decoders give a bytes value (`
 and `base64_decode("")` is empty bytes), the encoders encode a bytes value's own bytes, and the
 Latin-1 conversions leave bytes as they are, all as measured on mlr 6.24.0. The first exception
 above is closed.
+
+## Update (BL-665)
+
+Measured with mlr 6.24.0, and now the same in snip:
+
+- **A map or array with members reads as its JSON text**, as `Mlrval.String()` gives it, in `clean_whitespace`, `format`, `leftpad`, `rightpad`, `substr`,
+  `substr0` and `substr1`. Since ADR-0265 the writer of that text is in `Snip.Miller.Records`, so the reason to give `(error)` is gone. Whitespace inside
+  the text stays as it is. A text longer than a .NET string can be stops the run with a message, as in the function `string`.
+- **`latin1_to_utf8` and `utf8_to_latin1` go into maps and arrays**, at any depth, and give a copy: strings are converted, keys and other values stay,
+  and a string that is not Latin-1 is `(error)` in its own place. The verbs of those names change only the string fields of a record.
+- **The words `true` and `false` become booleans** wherever a program's or a verb's text is inferred: `clean_whitespace` and its verb, `splita`, `splitnv`,
+  `splitkv`, `unformat`, `put -s` and `fill-empty -v`, also with `-S`. A field that is read stays a string. `MillerTypeInferrer` has a function for each.
+- With `-O`, `clean_whitespace(" 010 ")` is the int 8, since those functions infer as the main flags say.

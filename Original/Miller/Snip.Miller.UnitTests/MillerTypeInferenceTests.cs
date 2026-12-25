@@ -54,6 +54,15 @@ public sealed class MillerTypeInferenceTests
     [DataRow("stringfloat\n", "tee", "-S", "x", "then", "put", "-s", "x=1", "end{print typeof(@x).typeof(splita(\"1\",\",\")[1])}", "then", "tee", "-A", "x")]
     public void Run_TextOnTheCommandLine_IsInferredAsItsVerbIsBuilt(string expected, params string[] arguments) => AssertPrints(expected, ["-n", .. arguments]);
 
+    /// <summary>A field is never a boolean, but text in a program and a verb's argument is, also with <c>-S</c>.</summary>
+    [TestMethod]
+    [DataRow("-S")]
+    [DataRow("-A")]
+    [DataRow("-O")]
+    public void Run_BooleanWord_IsABooleanInAProgramOnly(string flag) => AssertPrints(
+        "bool\nbool\nbool\nstring\n",
+        [flag, "put", "-q", "-s", "x=true", "print typeof(@x);print typeof(clean_whitespace(\" true \"));print typeof(splita(\"false\",\",\")[1])", "then", "put", "-q", "end{print typeof(strip(\"true\"))}"]);
+
     private static void AssertPrints(string expected, string[] arguments) => AssertPrints(new FakeMillerSystem(), expected, arguments);
 
     private static void AssertPrints(FakeMillerSystem system, string expected, string[] arguments)

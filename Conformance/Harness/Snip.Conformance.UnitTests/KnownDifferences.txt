@@ -210,3 +210,4 @@ find, search, view, fuzzy: on Linux a program started by find -x, search --pre, 
 fuzzy: -f --no-sort piped to a program that stops reading ends at its next match and stops the start:reload command, where fzf on Windows goes on until its input ends and on Linux leaves the command running (ADR-0425, BL-754)
 fuzzy: on Windows -f --no-sort drops the carriage return of a CR LF that falls apart over two reads, as it does of every other CR LF, where fzf keeps that one (BL-754)
 view: at a terminal -pp --color=never shows a byte that is not UTF-8 as U+FFFD, because the console takes text; what bat shows there was not measured (ADR-0426, BL-953)
+data: string, format, substr and clean_whitespace of an array or map that holds an absent value take it for the text (absent), where mlr stops with an internal coding error (BL-665)
