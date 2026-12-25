@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Snip.Gdu.Scanner;
+namespace Snip.UnixPaths;
 
 [TestClass]
 public sealed class PathBytesTests
@@ -58,6 +58,16 @@ public sealed class PathBytesTests
         Assert.AreEqual("EFBFBD", Convert.ToHexString(PathBytes.Of("\uDD00")));
         Assert.IsFalse(PathBytes.HasByteOutsideUtf8("a\uD800\uDC7F\uDD00"));
         Assert.IsTrue(PathBytes.HasByteOutsideUtf8("a\uDC80"));
+    }
+
+    [TestMethod]
+    public void ReplacementTextOf_Text_ShowsOneReplacementCharacterForACharacterCutShort()
+    {
+        const string Text = "caf\u00E9 \U0001F600 \uFFFD";
+
+        Assert.AreSame(Text, PathBytes.ReplacementTextOf(Text));
+        Assert.AreEqual("cut\uFFFDx", PathBytes.ReplacementTextOf("cut\uDCE2\uDC82x"));
+        Assert.AreEqual("\uFFFD\uFFFD", PathBytes.ReplacementTextOf("\uDCC0\uDCAF"));
     }
 
     [TestMethod]

@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Snip.Gdu.Scanner;
+namespace Snip.UnixPaths;
 
 /// <summary>
 /// Text that stands for the bytes of a path on Linux and macOS, where a name is any bytes but <c>/</c> and NUL (ADR-0297).
@@ -72,6 +72,14 @@ public static class PathBytes
         ArgumentNullException.ThrowIfNull(text);
         return IndexOfEscape(text, 0) >= 0;
     }
+
+    /// <summary>
+    /// Gives a text as it is shown, with U+FFFD for what is not UTF-8: one for each character cut short, as .NET and Rust read bytes,
+    /// and so not one for each byte.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>Text without a byte's stand-in; <paramref name="text"/> itself when it has none.</returns>
+    public static string ReplacementTextOf(string text) => HasByteOutsideUtf8(text) ? Encoding.UTF8.GetString(Of(text)) : text;
 
     /// <summary>Orders two texts by the bytes they stand for, as Go orders strings.</summary>
     /// <param name="first">The first text.</param>

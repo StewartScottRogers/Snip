@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Snip.Gdu.Scanner.Unix;
 using Snip.Gdu.Scanner.Windows;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Scanner;
 
@@ -99,7 +100,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     private static bool IsOnlySpaces(string path) => path.Length > 0 && path.AsSpan().Trim(' ').IsEmpty;
 
     private string FindUnixWorkingDirectory() =>
-        UnixWorkingDirectory.Find(this, Environment.GetEnvironmentVariable("PWD"), Directory.GetCurrentDirectory);
+        UnixWorkingDirectory.Find(this, Environment.GetEnvironmentVariable("PWD"), PathFiles.WorkingDirectory);
 
     /// <inheritdoc/>
     public ScanEntry? GetEntry(string fullPath) => _unixFiles is null ? GetSystemEntry(fullPath) : _unixFiles.GetEntry(fullPath);

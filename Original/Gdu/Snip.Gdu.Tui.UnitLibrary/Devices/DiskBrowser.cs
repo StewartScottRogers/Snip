@@ -2,6 +2,7 @@ using Snip.Gdu.Analysis;
 using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Tui.Input;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Tui.Devices;
 

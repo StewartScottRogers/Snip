@@ -53,6 +53,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, parsed.Error!);
         }
 
+        options = WithPathsByTheirBytes(options, arguments);
         if (options.Help)
         {
             return Print(GduHelpTexts.Root(environment.ProcessorCount));
@@ -88,6 +89,15 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private static bool NeedsNoTerminal(GduOptions options) =>
         options.Version || options.OutputFile.Length > 0 || options.NoPrefix || options.NoProgress || options.Summarize || options.Top > 0;
+
+    // Only what the scan reads by its bytes: .NET opens the files that the other options name, and would reach another one (ADR-0423).
+    private GduOptions WithPathsByTheirBytes(GduOptions options, IReadOnlyList<string> arguments)
+    {
+        IReadOnlyList<string> byBytes = environment.KeepArgumentBytes(arguments);
+        return ReferenceEquals(byBytes, arguments) || GduCommandLine.Parse(byBytes, environment.ConfigFiles).Options is not GduOptions parsed
+            ? options
+            : options with { Paths = parsed.Paths, IgnoreDirs = parsed.IgnoreDirs };
+    }
 
     // gdu falls back to its default file for --config-file= too, and to no name at all without a home directory.
     private GduOptions WithConfigFileNamed(GduOptions options) =>

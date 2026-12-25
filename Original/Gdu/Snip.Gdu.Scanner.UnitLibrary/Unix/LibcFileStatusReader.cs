@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Scanner.Unix;
 

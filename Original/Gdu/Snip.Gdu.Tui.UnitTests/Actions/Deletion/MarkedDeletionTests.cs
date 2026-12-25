@@ -4,6 +4,7 @@ using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Loading;
 using Snip.Gdu.Tui.Screen;
 using Snip.SideEffects;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Tui.Actions.Deletion;
 

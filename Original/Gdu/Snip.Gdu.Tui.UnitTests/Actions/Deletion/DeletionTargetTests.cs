@@ -1,5 +1,6 @@
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Tui.Actions.Deletion;
 

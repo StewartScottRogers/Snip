@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Snip.Gdu.Scanner.Annex;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Scanner;
 

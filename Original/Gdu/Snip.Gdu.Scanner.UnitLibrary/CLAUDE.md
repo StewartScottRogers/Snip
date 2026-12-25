@@ -22,7 +22,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - On Windows a path keeps its 8.3 short names (ADR-0389): make it absolute with `GetFullPath`, never .NET's `Path.GetFullPath`, and never take an
   entry's path from `FullName`; both give long names. Only `EvaluatedLinkPath` gives long ones, as Go's `EvalSymlinks` does.
 - On Linux and macOS `SystemScanFileSystem()` reads each entry's `lstat` (ADR-0142): `Unix/LibcFileStatusReader` makes the call (Unix only, excluded from coverage), `Unix/StatLayout` decodes each system's `struct stat` and is unit tested with hand-built buffers. `SystemScanFileSystem(bool)` reads through `System.IO` alone (the ADR-0043 approximation).
-- Off Windows a name is bytes (ADR-0297): `PathBytes` holds one that is not UTF-8 as text that gives its bytes back. Never pass a path to a
+- Off Windows a name is bytes (ADR-0297, ADR-0423): the shared `Snip.UnixPaths`' `PathBytes` holds one that is not UTF-8 as text that gives its bytes back. Never pass a path to a
   .NET file function there unless `PathBytes.HasByteOutsideUtf8` is false: .NET would reach another file. `Unix/UnixScanFiles` turns what
   `LibcDirectoryReader` (Unix only, excluded from coverage) reads into entries, and an entry the system will not describe has a `StatusRefusal`.
 - `-X` and `-G` files are read by `GoScannedLines`, line by line with the limit of Go's `bufio.Scanner` (ADR-0365): never read one whole.

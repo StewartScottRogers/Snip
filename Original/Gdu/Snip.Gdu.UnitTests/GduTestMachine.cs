@@ -50,6 +50,9 @@ internal sealed class GduTestMachine
 
     public Func<string, bool, JsonImportOutcome> ReadAnalysisFile { get; set; } = (path, _) => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory") { IsOpened = false };
 
+    /// <summary>Reads the arguments again by their bytes; by default they stay as they are.</summary>
+    public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = arguments => arguments;
+
     public GduCommand Command() => new(Environment());
 
     public GduEnvironment Environment() => new(
@@ -67,6 +70,7 @@ internal sealed class GduTestMachine
         OpenArchive = Disk.OpenFile,
         MountedDisks = MountedDisks,
         NewSharedUsageMeter = NewSharedUsageMeter,
+        KeepArgumentBytes = KeepArgumentBytes,
         EnableConsoleEscapes = () => ConsoleEscapesEnabled++,
     };
 

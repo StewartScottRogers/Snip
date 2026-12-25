@@ -5,6 +5,7 @@ using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.ExclusiveUsage;
 using Snip.Gdu.Tui;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu;
 
@@ -39,6 +40,9 @@ internal sealed record GduEnvironment(
 
     /// <summary>The mounted disks <c>--show-disks</c> lists.</summary>
     public IMountedDiskReader MountedDisks { get; init; } = SystemMountedDisks.ForThisMachine();
+
+    /// <summary>Reads a run's arguments again with each byte that is not UTF-8 kept, or gives them back as they are (ADR-0423).</summary>
+    public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = ProcessArguments.WithBytesKept;
 
     /// <summary>Makes a Windows console on standard output act on escape sequences; does nothing elsewhere.</summary>
     public Action EnableConsoleEscapes { get; init; } = WindowsConsoleEscapes.Enable;

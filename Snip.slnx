@@ -366,6 +366,10 @@
     <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.UnitLibrary/Snip.TerminalDevices.UnitLibrary.csproj" />
     <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.UnitTests/Snip.TerminalDevices.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/UnixPaths/">
+    <Project Path="Shared/UnixPaths/Snip.UnixPaths.UnitLibrary/Snip.UnixPaths.UnitLibrary.csproj" />
+    <Project Path="Shared/UnixPaths/Snip.UnixPaths.UnitTests/Snip.UnixPaths.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Walk/">
     <Project Path="Shared/Walk/Snip.Walk.IntegrationTests/Snip.Walk.IntegrationTests.csproj" />
     <Project Path="Shared/Walk/Snip.Walk.UnitLibrary/Snip.Walk.UnitLibrary.csproj" />

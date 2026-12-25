@@ -34,6 +34,30 @@ public sealed class GduDiskRunTests
         Assert.AreEqual(expected, GduDiskRun.RunsNonInteractively(options, terminal));
     }
 
+    /// <summary>Beside each path that is not UTF-8 stands the one .NET reads for it.</summary>
+    [TestMethod]
+    [DataRow("       20 B in\n", "u/d\uFFFD")]
+    [DataRow("       20 B in\n", "-i", "/none", "--", "u/d\uFFFD")]
+    [DataRow("        2 B /d\uFFFD\n", "-i", "/work/u/d\uFFFD", "/work/u")]
+    [DataRow("        2 B /d\uFFFD\n", "--ignore-dirs=/none,u/d\uFFFD", "u")]
+    public void Run_PathThatIsNotUtf8_IsReadByItsBytes(string expected, params string[] arguments)
+    {
+        GduTestMachine machine = new() { KeepArgumentBytes = given => [.. given.Select(argument => argument.Replace('\uFFFD', '\uDCFF'))] };
+        machine.Disk.AddDirectory("/work/u").AddDirectory("/work/u/d\uDCFF").AddFile("/work/u/d\uDCFF/in", 10).AddDirectory("/work/u/d\uFFFD").AddFile("/work/u/d\uFFFD/other", 1);
+
+        (int exitCode, string output, string error) = machine.Run(["-np", .. arguments]);
+
+        Assert.AreEqual((0, expected, string.Empty), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void Run_ArgumentsByTheirBytesThatDoNotParse_KeepsThePathsDotNetGave()
+    {
+        GduTestMachine machine = new() { KeepArgumentBytes = _ => ["--nosuch"] };
+
+        Assert.AreEqual(new GduTestMachine().Run("-np", "t"), machine.Run("-np", "t"));
+    }
+
     /// <summary>Each as gdu 6.0.0 printed fixture t to a pipe with the variable set.</summary>
     [TestMethod]
     [DataRow("BLOCK_SIZE", "kB", "        6kB /a\n        1kB /.h\n        1kB /c\n", "-npa", "t")]

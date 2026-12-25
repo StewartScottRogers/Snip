@@ -2,6 +2,7 @@ using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Snip.Gdu.Scanner;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Tui.Processes;
 
