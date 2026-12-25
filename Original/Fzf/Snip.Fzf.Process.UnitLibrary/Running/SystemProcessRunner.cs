@@ -32,16 +32,33 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         (FzfStartedChild? started, string? failure) = Start(request);
         if (started is null)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return FzfProcessResult.NotStarted(failure!);
         }
 
+        return await CollectOrKillAsync(started, request, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Feeds and collects a started child's streams, waits for it to exit and disposes it, or kills it when cancelled.</summary>
+    /// <param name="started">The child, which this disposes.</param>
+    /// <param name="request">What the child was started for.</param>
+    /// <param name="cancellationToken">Kills the child.</param>
+    /// <returns>How the child ended.</returns>
+    /// <exception cref="OperationCanceledException">The call was cancelled before it had a result to return, also when the child had already ended.</exception>
+    internal static async Task<FzfProcessResult> CollectOrKillAsync(FzfStartedChild started, FzfProcessRequest request, CancellationToken cancellationToken)
+    {
         using FzfStartedChild child = started;
         using CancellationTokenRegistration kill = cancellationToken.Register(child.Kill);
         try
         {
-            return await CollectAsync(child, request, cancellationToken).ConfigureAwait(false);
+            FzfProcessResult result = await CollectAsync(child, request, cancellationToken).ConfigureAwait(false);
+
+            // On Windows .NET cancels a waiting read from the thread pool, so the kill can come first: the reads then meet the end of the
+            // output, and Process.WaitForExitAsync returns for an exited process whatever its token says.
+            cancellationToken.ThrowIfCancellationRequested();
+            return result;
         }
-        catch (Exception exception) when (cancellationToken.IsCancellationRequested && exception is OperationCanceledException or IOException)
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
             // The cancelled stream can end this before the registered kill has begun, and disposing the registration would then drop it.
             child.Kill();
@@ -191,6 +208,7 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         private readonly Stream target;
         private readonly AnonymousPipeServerStream? pipeWriter;
         private readonly AnonymousPipeClientStream? pipeReader;
+        private bool readerHasReturned;
 
         private OutputSink(Stream target, AnonymousPipeServerStream? pipeWriter, AnonymousPipeClientStream? pipeReader, Task reading)
         {
@@ -255,6 +273,11 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         {
             lock (gate)
             {
+                if (readerHasReturned)
+                {
+                    return;
+                }
+
                 try
                 {
                     target.Write(bytes);
@@ -262,7 +285,8 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
                 }
                 catch (IOException) when (pipeWriter is not null)
                 {
-                    // The reader has returned: the rest is dropped, and the command runs on until it ends or is cancelled.
+                    // The rest is dropped, and the command runs on until it ends or is cancelled.
+                    readerHasReturned = true;
                 }
             }
         }

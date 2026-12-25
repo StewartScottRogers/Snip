@@ -88,6 +88,20 @@ public sealed class ScriptedProcessRunnerTests
     }
 
     [TestMethod]
+    public async Task RunAsync_CancelledByItsReader_ThrowsInsteadOfReturningTheResult()
+    {
+        ScriptedProcessRunner runner = new ScriptedProcessRunner().Respond(FzfProcessResult.Exited(0, "a\n"));
+        using CancellationTokenSource cancellation = new();
+        FzfProcessRequest request = new(FzfCommandLine.Of("x"))
+        {
+            StandardOutput = FzfOutputMode.Stream,
+            StandardOutputReader = (_, _) => cancellation.CancelAsync(),
+        };
+
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => runner.RunAsync(request, cancellation.Token));
+    }
+
+    [TestMethod]
     public async Task RunAsync_AlreadyCancelled_ThrowsWithoutRecording()
     {
         ScriptedProcessRunner runner = new();

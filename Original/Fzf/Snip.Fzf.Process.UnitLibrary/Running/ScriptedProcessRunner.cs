@@ -48,7 +48,9 @@ public sealed class ScriptedProcessRunner : IFzfProcessRunner
         }
 
         FzfProcessResult result = await response(cancellationToken).ConfigureAwait(false);
-        return await DeliverAsync(request, result, cancellationToken).ConfigureAwait(false);
+        FzfProcessResult delivered = await DeliverAsync(request, result, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return delivered;
     }
 
     private static async Task<FzfProcessResult> WaitUntilCancelledAsync(CancellationToken cancellationToken)
