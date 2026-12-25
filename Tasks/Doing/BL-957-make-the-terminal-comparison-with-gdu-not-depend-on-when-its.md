@@ -38,3 +38,4 @@ If gdu always does one thing, snip must do it too. If gdu itself varies, the tes
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 7f8c08ce 0f8d26c2 d7ed0e7e f754234f.
