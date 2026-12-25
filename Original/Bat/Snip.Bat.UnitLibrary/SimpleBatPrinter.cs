@@ -1,4 +1,3 @@
-using System.Text;
 using Snip.Bat.Paging.Content;
 using Snip.Bat.Paging.Ranges;
 
@@ -31,7 +30,7 @@ internal sealed class SimpleBatPrinter(BatSettings settings, ContentType? conten
             return;
         }
 
-        output.Write(Encoding.UTF8.GetString(PlainLineRenderer.Render(line.Line, (int)line.Number, contentType, settings.Content)));
+        StandardStreamBytes.Write(output, PlainLineRenderer.Render(line.Line, (int)line.Number, contentType, settings.Content));
     }
 
     /// <inheritdoc/>

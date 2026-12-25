@@ -100,6 +100,32 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
         return copier;
     }
 
+    // The bytes the pager writes stay as they are where the command's output has bytes (ADR-0426).
+    private static Thread StartCopyingOutput(StreamReader source, TextWriter destination)
+    {
+        if (destination is not StreamWriter writer)
+        {
+            return StartCopying(source, destination);
+        }
+
+        Thread copier = new(() => CopyBytes(source.BaseStream, writer)) { IsBackground = true };
+        copier.Start();
+        return copier;
+    }
+
+    private static void CopyBytes(Stream source, StreamWriter destination)
+    {
+        try
+        {
+            destination.Flush();
+            source.CopyTo(destination.BaseStream);
+        }
+        catch (IOException)
+        {
+            source.Dispose(); // Whoever read the output has gone; closing the pipe tells the pager so.
+        }
+    }
+
     private static void Copy(TextReader source, TextWriter destination)
     {
         char[] buffer = new char[8192];
@@ -132,7 +158,7 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
             this.error = error;
             if (output is not null)
             {
-                copiers.Add(StartCopying(process.StandardOutput, output));
+                copiers.Add(StartCopyingOutput(process.StandardOutput, output));
             }
 
             if (error is not null)

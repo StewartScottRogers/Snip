@@ -84,6 +84,20 @@ internal sealed class BatTestSystem
         return new BatRunResult(exitCode, output.ToString(), error.ToString());
     }
 
+    /// <summary>Runs over byte streams, as the console does with redirected ones. The writer holds text back until it is flushed.</summary>
+    /// <param name="standardInput">The bytes of standard input.</param>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The exit code and the bytes of standard output.</returns>
+    public (int ExitCode, byte[] Output) RunOverBytes(byte[] standardInput, params string[] arguments)
+    {
+        using MemoryStream bytes = new();
+        using StreamWriter output = new(bytes, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        using StreamReader input = new(new MemoryStream(standardInput));
+        int exitCode = new BatCommand(ToSystem()).Run(new SnipInvocation(arguments, input, output, TextWriter.Null, CancellationToken.None));
+        output.Flush();
+        return (exitCode, bytes.ToArray());
+    }
+
     private sealed class FakeBatFiles(Dictionary<string, byte[]> files) : IBatFiles
     {
         public BatFileContents Read(string path) => files.TryGetValue(path, out byte[]? bytes)

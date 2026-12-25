@@ -292,6 +292,8 @@ Fixtures: `a.txt` is `a\nb\n`; `s.txt` is `a\n\n\n\nb\tc\n`; `b.bin` is `x\0y`.
 | `bat a.txt`, `--color=never a.txt`, `-p a.txt`, `-pp a.txt`, `-P a.txt`, `-u a.txt`, `-E a.txt`, `--pager=builtin a.txt` | `a\nb\n` (the bytes as they are) | 0 |
 | `-n --color=never a.txt` | `   1 a\n   2 b\n` (with `-n` the number column is shown even when piped) | 0 |
 | `bat b.bin` | `x\0y` (binary content written as it is when undecorated) | 0 |
+| A file or standard input that is not UTF-8: Latin-1, NUL, a lone CR, no last line feed, a UTF-8, UTF-16 or UTF-32 byte order mark; several, UTF-8 and not, in one run; with `--paging=always` and a pager that copies its input | the bytes as they are, in order (measured 2026-12-24, BL-953) | 0 |
+| `-n` on the bytes `78 FF FE 0A` | `   1 x` and U+FFFD twice | 0 |
 | `printf q \| bat`, `printf q \| bat - a.txt` | `q`, `qa\nb\n` | 0 |
 | `-s s.txt` | `a\n\nb\tc\n` (blank runs squeezed to one) | 0 |
 | `-A s.txt` | `a␊\n␊\n␊\n␊\nb├─┤c␊\n` (a tab after one character drawn to the next stop, line feeds as `␊`) | 0 |

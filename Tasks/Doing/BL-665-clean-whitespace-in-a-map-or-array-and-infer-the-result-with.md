@@ -41,3 +41,4 @@ BL-607 is about the same functions given a collection that holds a funct. ADR-01
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
+- 2026-12-24: Backlog -> Doing. Criteria at claim: d891feb9 42fc395e 73618814.

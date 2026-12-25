@@ -40,3 +40,4 @@ ON CONFLICT then skips; a DO UPDATE runs BEFORE INSERT, BEFORE UPDATE and AFTER 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 51f4b3ef 45ed30a4 bf91aaab 5f9da278.
