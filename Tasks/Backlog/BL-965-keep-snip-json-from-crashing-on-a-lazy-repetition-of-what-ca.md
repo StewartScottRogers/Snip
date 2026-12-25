@@ -1,5 +1,5 @@
 ---
-id: BL-963
+id: BL-965
 title: Keep snip json from crashing on a lazy repetition of what can match no text
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-25
 completed:
 ---
-# BL-963 — Keep snip json from crashing on a lazy repetition of what can match no text
+# BL-965 — Keep snip json from crashing on a lazy repetition of what can match no text
 
 ## Goal
 
