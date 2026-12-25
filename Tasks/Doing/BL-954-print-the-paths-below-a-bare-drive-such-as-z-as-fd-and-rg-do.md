@@ -37,3 +37,4 @@ fd's placeholders must then split `Z:sub` too, which `FdPathText` and `FdPathPar
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 4f8428c8 de24a75e cbc1de9f.
