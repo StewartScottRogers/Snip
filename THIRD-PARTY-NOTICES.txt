@@ -1380,7 +1380,7 @@ THE SOFTWARE.
 x/text v0.44.0 (golang.org/x/text)
 ================================================================================
 
-In Snip: snip data (upper, lower and title case of the case verb): the rules of its cases package.
+In Snip: snip data (upper, lower and title case of the case verb): the rules of its cases package; snip fuzzy: the limit on marks in a row of its norm package, read at v0.28.0, whose LICENSE is the same.
 Text from: https://raw.githubusercontent.com/golang/text/v0.44.0/LICENSE
 
 Copyright 2009 The Go Authors.
@@ -3074,7 +3074,7 @@ SPDX-License-Identifier: Unicode-3.0
 Unicode Character Database
 ================================================================================
 
-In Snip: snip view, list, data, fuzzy and disk (the ranges of characters two columns wide, which follow EastAsianWidth.txt; no record says which version or copy they were made from).
+In Snip: snip view, list, data, fuzzy and disk (the ranges of characters two columns wide, which follow EastAsianWidth.txt; no record says which version or copy they were made from); snip fuzzy (the canonical decompositions and combining classes of version 15.0.0, from UnicodeData.txt and CompositionExclusions.txt).
 Text from: https://www.unicode.org/license.txt
 
 UNICODE LICENSE V3

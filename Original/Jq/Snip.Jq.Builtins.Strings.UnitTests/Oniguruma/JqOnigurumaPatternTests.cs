@@ -162,4 +162,19 @@ public sealed class JqOnigurumaPatternTests
     {
         Assert.AreEqual(expected, PatternRunner.Matches(text, pattern));
     }
+
+    [TestMethod]
+    [DataRow("aa 12-x, ab--cd", "[^a-z]+\\b-", "[[2,4,\" 12-\",[]]]")]
+    [DataRow("aa 12-x, ab--cd", "(?<n>[^0-9]+?)\\b ", "[[0,3,\"aa \",[\"n\"]]]")]
+    [DataRow("aa 12-x, ab--cd", "\\D+\\B.", "[[0,2,\"aa\",[]],[5,10,\"-x, ab--cd\",[]]]")]
+    [DataRow("aa 12-x, ab--cd", "(?<=[^a-z]\\b)-", "[[5,1,\"-\",[]]]")]
+    [DataRow("ab---cd", "-+\\B", "[[2,2,\"--\",[]]]")]
+    [DataRow("ab---cd", "(?>-+)\\B", "[]")]
+    [DataRow("ab---cd", "-++\\B", "[]")]
+    [DataRow("K-k 1--", "(?i)[^k]+\\b-", "[[3,3,\" 1-\",[]]]")]
+    [DataRow("ab---cd", "-+\\B)", "E:Regex failure: unmatched close parenthesis")]
+    public void Translate_RepetitionBeforeAWordBoundary_MatchesJq(string text, string pattern, string expected)
+    {
+        Assert.AreEqual(expected, PatternRunner.Matches(text, pattern));
+    }
 }

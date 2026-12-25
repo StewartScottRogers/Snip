@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Snip.DotNetRegex;
 using Snip.Ripgrep.Matcher.Pcre2;
 using Snip.Ripgrep.Matcher.Simulation;
 

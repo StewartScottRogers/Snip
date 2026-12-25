@@ -38,3 +38,4 @@ Unchanged: the lines found, which are content and stay as `cat` would show them;
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 6f3140a7 f99a9737 ebe9ee8a 4c89040b 45a3a303 4ee1942c.

@@ -30,8 +30,11 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
         (".zst", MillerFileInputEncoding.Zstd),
     ];
 
-    /// <summary>Gets what tells whether the verbs ignore every further record, so that a command that writes for ever may be stopped.</summary>
+    /// <summary>Gets what tells whether the verbs ignore every further record, so that a command that never ends may be left (<see cref="HeadLimitedCommandOutput"/>).</summary>
     public Func<bool> IgnoresFurtherRecords { get; init; } = () => false;
+
+    /// <summary>Gets the clock that measures how long such a command is still read.</summary>
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
 
     /// <summary>
     /// Gets a value indicating whether input that fails as it is read, or JSON with bytes that are not UTF-8, stops the run: the file is to
@@ -122,8 +125,9 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
         ? reader.BaseStream
         : new MemoryStream(MillerTextEncoding.Instance.GetBytes(input.ReadToEnd()));
 
-    private PrepipeText StartPrepipe(string fileName, MillerReaderOptions reader) =>
-        new(prepipe.Start(fileName, reader), reader.RecordsPerBatch, this.IgnoresFurtherRecords);
+    /// <summary>Gives the text a command writes, with every byte and a byte order mark kept as data.</summary>
+    private StreamReader StartPrepipe(string fileName, MillerReaderOptions reader) =>
+        new(new HeadLimitedCommandOutput(prepipe.Start(fileName, reader), this.IgnoresFurtherRecords, this.Clock), MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
 
     private StreamReader Text(Stream input, MillerFileInputEncoding encoding, MillerReaderOptions reader, Stream? closedWithIt, string fileName)
     {

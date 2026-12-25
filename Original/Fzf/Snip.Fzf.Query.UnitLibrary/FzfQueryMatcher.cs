@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Fzf.Algorithm;
 
 namespace Snip.Fzf.Query;
@@ -62,11 +63,13 @@ internal static class FzfQueryMatcher
         return hit is null && term.Alternative is not null ? MatchFields(algorithm, input, term.Alternative, matchSettings) : hit;
     }
 
+    // A text of only ASCII characters folds to ASCII characters, so it never holds a pattern with another one and is not scanned for it.
     private static TermHit? MatchFields(Func<string, string, MatchSettings, MatchResult?> algorithm, IReadOnlyList<FzfFieldToken> input, string pattern, MatchSettings matchSettings)
     {
+        bool patternIsAscii = Ascii.IsValid(pattern);
         foreach (FzfFieldToken field in input)
         {
-            MatchResult? result = algorithm(field.Text, pattern, matchSettings);
+            MatchResult? result = patternIsAscii || !Ascii.IsValid(field.Text) ? algorithm(field.Text, pattern, matchSettings) : null;
             if (result is not null)
             {
                 int prefix = field.PrefixLength;

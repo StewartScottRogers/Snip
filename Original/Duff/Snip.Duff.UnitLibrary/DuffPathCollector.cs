@@ -11,9 +11,9 @@ namespace Snip.Duff;
 /// </summary>
 /// <param name="options">duff's options.</param>
 /// <param name="fileSystem">Where paths are examined and directories listed.</param>
-/// <param name="error">Receives the warnings.</param>
+/// <param name="messages">Receives the warnings.</param>
 /// <param name="isWindows">Whether <c>C:/</c> and <c>C:</c> mean what they do on Windows: a drive's root, and its current directory.</param>
-internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fileSystem, TextWriter error, bool isWindows)
+internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fileSystem, DuffMessageWriter messages, bool isWindows)
 {
     private static readonly Dictionary<DuffPathKind, string> SkippedKinds = new()
     {
@@ -83,7 +83,7 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
             throw new DuffFatalException("This cannot happen");
         }
 
-        DuffMessages.Warn(error, $"{path} is {description}; skipping");
+        messages.Warn($"{path} is {description}; skipping");
     }
 
     // stat_path: a link is followed only under -L, or -H for a path given at depth 0, and a
@@ -159,7 +159,7 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
     {
         if (!options.Quiet)
         {
-            DuffMessages.Warn(error, $"{path}: {DuffErrorText.Describe(exception)}");
+            messages.Warn($"{path}: {DuffErrorText.Describe(exception)}");
         }
     }
 }

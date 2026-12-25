@@ -14,7 +14,8 @@ internal static class DuffAiHelp
         `-0`). On Windows a line may end in CR LF, and a name must be exact: a dot or space at its
         end counts. Delete such a file by its full path after `\\?\`, or Windows deletes the file
         whose name lacks the dot or space. Options may be bundled (`-rz`) and take their
-        argument attached or as the next word.
+        argument attached or as the next word. At a terminal, control characters in names are
+        shown as `\x1B`; a pipe or a file gets the names as they are.
 
         Options:
         - `-0`: read and write file names terminated by a null character.

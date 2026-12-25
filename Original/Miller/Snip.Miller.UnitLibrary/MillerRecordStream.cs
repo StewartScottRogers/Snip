@@ -256,6 +256,10 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
             this.readError = exception.Message;
             return false;
         }
+        catch (CommandOutputLeftException)
+        {
+            return false;
+        }
         catch (IOException exception) when (exception is not OutputReaderGoneException)
         {
             // JSON alone: the other readers take an input that fails as it is read for one that has ended, as mlr's do, or word the failure themselves.

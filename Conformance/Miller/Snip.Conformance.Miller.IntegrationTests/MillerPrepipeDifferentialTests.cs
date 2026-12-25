@@ -132,6 +132,37 @@ public sealed class MillerPrepipeDifferentialTests
     public async Task Run_CommandWritesForEver_EndsWithHeadAsMlr(string flag, string command, string format) =>
         await this.AssertStartsNothingElseAsync(["-i", format, "--ojson", flag, command, "head", "-n", "1", "p"]);
 
+    /// <summary>
+    /// A command's output is read on after <c>head</c> is done, as a file is. mlr printed 5000 in 100 of 100 runs of the first on Windows and 197 of 200 on Linux,
+    /// where it otherwise printed 3000, 4000 or 4500, and always for the second (ADR-0451).
+    /// </summary>
+    [TestMethod]
+    [Timeout(120_000)]
+    [DataRow("records", "put", "-q", "@c+=1;emit $*;end{print @c}", "then", "head", "-n", "1", "then", "put", "-q", "false", DisplayName = "put counts before head")]
+    [DataRow("list.json", "--ijson", "--ojsonl", "head", "-n", "1", "then", "put", "-q", "end{print NR}", DisplayName = "a list of records")]
+    public async Task Run_HeadIsDone_NoRecordOfTheCommandIsLostAsMlr(string file, params string[] arguments)
+    {
+        FixtureTreeBuilder files = new FixtureTreeBuilder()
+            .AddFile("records", string.Concat(Enumerable.Repeat("a=1\n", 5_000)))
+            .AddFile("list.json", "[" + string.Concat(Enumerable.Repeat("{\"a\":1},\n", 4_999)) + "{\"a\":1}]\n");
+        string copy = OperatingSystem.IsWindows() ? @"C:\Windows\System32\findstr.exe a" : "cat";
+
+        await MillerComparer.AssertBothCountEveryRecordAsync(this.TestContext, files, PlatformShell, 5_000, ["--prepipe", copy, .. arguments, file]);
+    }
+
+    [TestMethod]
+    [DataRow("4500\n", true)]
+    [DataRow("500\n", true)]
+    [DataRow("5000\n", false)]
+    [DataRow("4501\n", false)]
+    [DataRow("0\n", false)]
+    [DataRow("5500\n", false)]
+    [DataRow("4500", false)]
+    [DataRow("4500\n4500\n", false)]
+    [DataRow("", false)]
+    public void IsPartOf_OnlyASmallerCountOfWholeBatches_IsTrue(string output, bool expected) =>
+        Assert.AreEqual(expected, MillerComparer.IsPartOf(5_000, output));
+
     /// <summary>A caller of the .NET API gives a reader of its own, which reaches the command whether or not the command reads all of it.</summary>
     [TestMethod]
     [DataRow("--prepipe", "sort", 1, "a=1\n")]
@@ -258,7 +289,20 @@ public sealed class MillerPrepipeDifferentialTests
     [DataRow("--prepipe", "(for /L %i in (1,1,20) do @echo a=1) & ping -n 60 127.0.0.1 >nul", "i=0; while [ $i -lt 20 ]; do echo a=1; i=$((i+1)); done; sleep 60; :", DisplayName = "goes on without writing")]
     [DataRow("--prepipe", "type messages 1>&2 & echo a=1", "cat messages >&2; echo a=1", DisplayName = "fills standard error")]
     [DataRow("--prepipe", "echo a=1", "echo a=1", DisplayName = "never reads its input")]
-    public async Task Run_CommandThatDoesNotEndByItself_IsStopped(string flag, string windowsCommand, string unixCommand)
+    public Task Run_CommandThatDoesNotEndByItself_IsStopped(string flag, string windowsCommand, string unixCommand) =>
+        this.AssertIsStoppedAsync(flag, OperatingSystem.IsWindows() ? windowsCommand : unixCommand, "large");
+
+    /// <summary>mlr reads the second command without end. snip leaves each command some time after <c>head</c> is done (ADR-0451).</summary>
+    [TestMethod]
+    public Task Run_TwoCommandsWriteForEver_AreBothStopped() =>
+        this.AssertIsStoppedAsync("--prepipe", OperatingSystem.IsWindows() ? "for /L %i in (0,0,1) do @echo a=1" : "while :; do echo a=1; done", "large", "large");
+
+    /// <summary>mlr leaves such a command running. No command of <c>cmd.exe</c> closes its output and goes on.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public Task Run_CommandGoesOnAfterItClosedItsOutput_IsStopped() => this.AssertIsStoppedAsync("--prepipe", "echo a=1; exec >&-; sleep 600; :", "large");
+
+    private async Task AssertIsStoppedAsync(string flag, string platformCommand, params string[] files)
     {
         await RunSnipInFolderAsync(async (folder, start) =>
         {
@@ -279,11 +323,11 @@ public sealed class MillerPrepipeDifferentialTests
 
             // The record reads no input and writes nothing to the command's output or standard error.
             string started = Path.Combine(folder, "started.txt");
-            string command = OperatingSystem.IsWindows() ? "echo x> started.txt& " + windowsCommand : "echo x > started.txt; " + unixCommand;
+            string command = (OperatingSystem.IsWindows() ? "echo x> started.txt& " : "echo x > started.txt; ") + platformCommand;
             (int ExitCode, string Output, string Error, DateTime Ended) run;
             try
             {
-                run = await this.RunSnipAsync(start, ["--records-per-batch", "10", flag, command, "head", "-n", "1", "large"]);
+                run = await this.RunSnipAsync(start, ["--records-per-batch", "10", flag, command, "head", "-n", "1", .. files]);
             }
             catch (OperationCanceledException) when (!this.TestContext.CancellationToken.IsCancellationRequested)
             {

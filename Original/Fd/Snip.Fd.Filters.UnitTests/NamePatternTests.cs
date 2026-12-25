@@ -198,6 +198,10 @@ public sealed class NamePatternTests
     [TestMethod]
     [DataRow("a{99999}", "a", false)]
     [DataRow("a{2}{3}", "aaaaaa", true)]
+    [DataRow("[^a-z]+\\b-\\b{start}", "aa 12-x", true)]
+    [DataRow("[^a-z]+\\b-x\\b{end}", "aa 12-x", true)]
+    [DataRow("-+\\B-\\b{start}", "ab---cd", true)]
+    [DataRow("[^a-z]+\\b-\\b{start}", "aa 12", false)]
     public void IsMatch_RegexCrateSyntax_MatchesAsFdDoes(string pattern, string name, bool expected)
     {
         Assert.AreEqual(expected, NamePattern.Create(pattern, PatternSyntax.Regex, CaseMode.Sensitive).IsMatch(name));

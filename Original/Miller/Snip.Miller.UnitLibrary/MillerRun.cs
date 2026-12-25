@@ -273,7 +273,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
 
         MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText), invocation.Cancellation);
-        MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, StopsAtLostInput = rewritten is not null };
+        MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, Clock = system.Clock, StopsAtLostInput = rewritten is not null };
         try
         {
             int exitCode = new MillerRecordStream(options, opener, invocation.Input, this.output, jsonList).Run(chain, writer!);

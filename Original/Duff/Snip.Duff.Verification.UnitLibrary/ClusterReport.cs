@@ -5,7 +5,7 @@ namespace Snip.Duff.Verification;
 /// <c>src/duffdriver.c</c> <c>report_cluster</c> and <c>src/duffutil.c</c>
 /// <c>get_field_terminator</c>.
 /// </summary>
-/// <param name="options">The header format, <c>-e</c> and <c>-0</c>.</param>
+/// <param name="options">The header format, <c>-e</c>, <c>-0</c> and how a path is shown. The header is the user's own text and is never changed.</param>
 /// <param name="digestOfFile">
 /// Returns a file's digest; called for the cluster's first file only when the header uses it.
 /// </param>
@@ -46,7 +46,8 @@ public sealed class ClusterReport(ClusterReportOptions options, Func<DuffFile, b
     {
         for (int position = first; position < cluster.Count; position++)
         {
-            output.Write(cluster[position].Path);
+            string path = cluster[position].Path;
+            output.Write(options.ShowControlsAsText ? ControlCharacterText.Format(path) : path);
             output.Write(Terminator);
         }
     }

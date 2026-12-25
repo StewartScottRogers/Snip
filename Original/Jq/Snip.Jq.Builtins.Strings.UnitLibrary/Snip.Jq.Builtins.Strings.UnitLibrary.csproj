@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\Cancellation\Snip.Cancellation.UnitLibrary\Snip.Cancellation.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\DotNetRegex\Snip.DotNetRegex.UnitLibrary\Snip.DotNetRegex.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Jq.Evaluator.UnitLibrary\Snip.Jq.Evaluator.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Jq.Json.UnitLibrary\Snip.Jq.Json.UnitLibrary.csproj" />
   </ItemGroup>

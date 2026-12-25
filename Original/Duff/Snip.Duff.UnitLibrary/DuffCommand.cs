@@ -52,13 +52,20 @@ public sealed class DuffCommand : ISnipCommand
     /// <inheritdoc/>
     public string AiHelp => DuffAiHelp.Text;
 
+    /// <summary>Whether a run's standard output is a terminal.</summary>
+    internal Func<TextWriter, bool> OutputIsTerminal { get; init; } = output => IsTerminal(output, Console.Out, Console.IsOutputRedirected);
+
+    /// <summary>Whether a run's standard error is a terminal, whatever its standard output is.</summary>
+    internal Func<TextWriter, bool> ErrorIsTerminal { get; init; } = error => IsTerminal(error, Console.Error, Console.IsErrorRedirected);
+
     /// <inheritdoc/>
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
         DuffOptions options = new();
+        DuffMessageWriter messages = new(invocation.Error, ErrorIsTerminal(invocation.Error));
         // A C program sees each argument up to its first NUL.
-        int? exitCode = new DuffOptionParser(invocation.Output, invocation.Error).Parse([.. invocation.Arguments.Select(DuffNameInput.EndAtNul)], options);
+        int? exitCode = new DuffOptionParser(invocation.Output, messages).Parse([.. invocation.Arguments.Select(DuffNameInput.EndAtNul)], options);
         if (exitCode is not null)
         {
             return exitCode.Value;
@@ -66,29 +73,30 @@ public sealed class DuffCommand : ISnipCommand
 
         try
         {
-            ReportDuplicates(invocation, options);
+            ReportDuplicates(invocation, options, messages);
             return 0;
         }
         catch (DuffFatalException fatal)
         {
-            DuffMessages.Warn(invocation.Error, fatal.Message);
+            messages.Warn(fatal.Message);
             return 1;
         }
     }
 
     // duffdriver.c process_args and process_clusters.
-    private void ReportDuplicates(SnipInvocation invocation, DuffOptions options)
+    private void ReportDuplicates(SnipInvocation invocation, DuffOptions options, DuffMessageWriter messages)
     {
         IEnumerable<string> paths = options.Operands.Count > 0
             ? options.Operands
             : new DuffNameInput(fileSystem, OperatingSystem.IsWindows()).ReadNames(invocation.Input, options.Terminator);
-        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, invocation.Error, OperatingSystem.IsWindows()).Collect(paths);
+        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, messages, OperatingSystem.IsWindows()).Collect(paths);
 
         string header = options.HeaderFormat!;
-        DuffCandidateGrouper grouper = new(ToGroupingOptions(options, header), contents, failure => WarnReadFailure(invocation.Error, options, failure));
+        DuffCandidateGrouper grouper = new(ToGroupingOptions(options, header), contents, failure => WarnReadFailure(messages, options, failure));
 
         byte[] digest = [];
-        ClusterReport report = new(new ClusterReportOptions(header, options.Excess, options.NullTerminate), _ => digest);
+        ClusterReportOptions reportOptions = new(header, options.Excess, options.NullTerminate, OutputIsTerminal(invocation.Output));
+        ClusterReport report = new(reportOptions, _ => digest);
         foreach (DuffCluster cluster in grouper.GroupClusters(entries))
         {
             digest = [.. cluster.Digest ?? []];
@@ -107,11 +115,22 @@ public sealed class DuffCommand : ISnipCommand
         IncludeDigest = !options.Excess && ClusterHeader.UsesDigest(header),
     };
 
-    private static void WarnReadFailure(TextWriter error, DuffOptions options, DuffReadFailure failure)
+    private static void WarnReadFailure(DuffMessageWriter messages, DuffOptions options, DuffReadFailure failure)
     {
         if (!options.Quiet)
         {
-            DuffMessages.Warn(error, $"{failure.Path}: {DuffErrorText.Describe(failure.Error)}");
+            messages.Warn($"{failure.Path}: {DuffErrorText.Describe(failure.Error)}");
         }
     }
+
+    /// <summary>
+    /// Tells whether a run writes a stream to the terminal of this process. The .NET API and the MCP server give a run writers of their own,
+    /// so for them it never does.
+    /// </summary>
+    /// <param name="writer">The run's standard output or error.</param>
+    /// <param name="consoleWriter">The process's console writer for that stream.</param>
+    /// <param name="consoleIsRedirected">Whether the process's stream is a file or a pipe.</param>
+    /// <returns><see langword="true"/> at a terminal.</returns>
+    internal static bool IsTerminal(TextWriter writer, TextWriter consoleWriter, bool consoleIsRedirected) =>
+        ReferenceEquals(writer, consoleWriter) && !consoleIsRedirected;
 }

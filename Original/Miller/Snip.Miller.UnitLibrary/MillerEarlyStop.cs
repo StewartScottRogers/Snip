@@ -13,6 +13,7 @@ namespace Snip.Miller;
 /// is done, how many differing from run to run, and the verbs around <c>head</c> can tell: <c>put</c> counts the records in an <c>end</c> block or writes them with
 /// <c>tee &gt;</c>. Here <see cref="RecordsReadOn"/> more are always read, so that nothing is lost that mlr gives reliably (ADR-0345).
 /// Each <c>head</c> that is done stops one input, and the next is read; for CSV, CSV-lite, TSV and PPRINT without bars it ends the reading of all of them (measured).
+/// A command's output is read no further than that either, and for a limited time (<see cref="HeadLimitedCommandOutput"/>).
 /// </summary>
 /// <param name="options">The main options.</param>
 /// <param name="chain">The verb chain.</param>

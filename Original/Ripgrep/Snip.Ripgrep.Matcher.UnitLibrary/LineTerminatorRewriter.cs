@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.DotNetRegex;
 
 namespace Snip.Ripgrep.Matcher;
 

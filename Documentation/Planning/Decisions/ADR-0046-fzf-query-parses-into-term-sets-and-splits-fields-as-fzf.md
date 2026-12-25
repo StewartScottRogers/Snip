@@ -24,7 +24,7 @@ Measured with the pinned fzf 0.76.0 (`-f`), beyond Fzf.md's Filter mode table: `
 - The query is split on runs of spaces after `\ ` becomes a placeholder, as fzf's `" +"` split; the empty
   tokens that split leaves at the ends never make a term, so a plain split without empty entries is used.
 - Normal forms use .NET's `string.Normalize` (NFC and NFD) for Go's `x/text/unicode/norm`; case folding uses
-  `ToLowerInvariant` for Go's `strings.ToLower`.
+  `ToLowerInvariant` for Go's `strings.ToLower`. ADR-0448 replaced `string.Normalize`, which does nothing in the built `snip`.
 - A `--delimiter` is a regular expression when it is longer than one rune, holds one of Go's `QuoteMeta`
   metacharacters and compiles with .NET's `Regex`; otherwise it is literal. Go's RE2 and .NET differ in
   syntax at the edges (a pattern only one of them accepts is a regular expression in one and literal in the

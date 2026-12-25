@@ -1,6 +1,6 @@
 # ADR-0345 — snip data reads 10,000 records on after head is done, then stops
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0451 in the consequence for an input read through `--prepipe`; the rest stands
 - **Date:** 2026-12-23
 - **Decided by:** Claude under Stewart's delegation (BL-646)
 

@@ -35,6 +35,13 @@ public sealed class FzfDifferentialTests
         "b\u001b\\5mfoo", "b😀\bfoo\u001b😀d", "e\u0301\bfoo\b\bb", "\u001b[1;31mfoo\u001b[1 q b", "\u001b[>4mfoo\u001b[1", "\u000efoo\u000f b\u001b(B", "\u009b31mfoo b", "b\0\u001b]8;;é\0\u0007foo",
         string.Empty));
 
+    // Accented letters written as one character and as a letter with its marks: alone, in words, with more marks, with a mark at
+    // the start, with 30 and 31 marks, Hangul, and Vietnamese letters that carry two accents.
+    private static readonly byte[] AccentedCandidates = Encoding.UTF8.GetBytes(string.Join('\n',
+        "e\u0301", "\u00e9", "e", "n\u0303", "\u00f1", "e\u0300", "un cafe\u0301 noir", "un caf\u00e9 noir", "a/cafe\u0301.txt", "a/caf\u00e9.txt", "Cafe\u0301", "CAF\u00c9", "cafe",
+        "cafe\u0301/caf\u00e9", "  cafe\u0301  ", "\u0301caf\u00e9", "\u0301e\u0301", "xe\u0301\u0301y", "e\u0301\u0323", "\u1eb9\u0301", "vie\u0323\u0302t", "vi\u1ec7t", "viet",
+        "\u1100\u1161", "\uac00", "\u1100\u1161\u11a8", "\uac01", "\u212b", "\u00c5", "A\u030a", "e" + new string('\u0301', 30), "e" + new string('\u0301', 31), string.Empty));
+
     // fzf reads candidates from standard input, so the tree it runs in stays empty.
     private static readonly FixtureTreeBuilder EmptyFixture = new();
 
@@ -136,6 +143,35 @@ public sealed class FzfDifferentialTests
     [DataRow("^foo", "--with-nth=1")]
     public async Task Ansi_TakesOutTheEscapesOfEachLine_MatchesFzf(string query, params string[] options) =>
         await AssertMatchesFzfAsync(EscapedCandidates, new Dictionary<string, string?>(), ["-f", query, "--ansi", .. options]);
+
+    [TestMethod]
+    [DataRow("\u00e9")]
+    [DataRow("e\u0301")]
+    [DataRow("^\u00e9")]
+    [DataRow("\u00e9$")]
+    [DataRow("^\u00e9$")]
+    [DataRow("!\u00e9")]
+    [DataRow("'caf\u00e9'")]
+    [DataRow("caf\u00e9")]
+    [DataRow("Caf\u00e9")]
+    [DataRow("f\u00e9 | \u00f1")]
+    [DataRow("\u1ec7")]
+    [DataRow("viet")]
+    [DataRow("\uac00")]
+    [DataRow("\u212b")]
+    [DataRow("e\u0301 \u00e9")]
+    [DataRow("e\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301")]
+    [DataRow("\u00e9", "--literal")]
+    [DataRow("caf\u00e9", "--algo=v1")]
+    [DataRow("caf\u00e9", "+i")]
+    [DataRow("CAF\u00c9", "-i")]
+    [DataRow("caf\u00e9", "+x")]
+    [DataRow("caf\u00e9", "--tac", "--scheme=path")]
+    [DataRow("caf\u00e9", "--tiebreak=end")]
+    [DataRow("caf\u00e9", "-n", "2")]
+    [DataRow("caf\u00e9", "-d", "/", "--with-nth=2", "--accept-nth=1")]
+    public async Task AccentedLetter_MatchesBothSpellings_MatchesFzf(string query, params string[] options) =>
+        await AssertMatchesFzfAsync(AccentedCandidates, new Dictionary<string, string?>(), ["-f", query, .. options]);
 
     [TestMethod]
     public async Task DefaultOptsError_NamesTheVariable_MatchesFzf() =>

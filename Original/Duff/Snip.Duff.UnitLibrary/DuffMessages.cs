@@ -2,7 +2,7 @@
 // (Copyright (c) 2005 Camilla Berglund, zlib/libpng licence); not the original software.
 namespace Snip.Duff;
 
-/// <summary>duff 0.5.2's fixed texts: <c>-h</c>, <c>-v</c> and the prefix of every warning and error.</summary>
+/// <summary>duff 0.5.2's fixed texts: <c>-h</c> and <c>-v</c>.</summary>
 internal static class DuffMessages
 {
     /// <summary>duff.c <c>usage</c> followed by <c>bugs</c>, printed on stdout by <c>-h</c> and after a getopt error.</summary>
@@ -35,9 +35,4 @@ internal static class DuffMessages
         "Copyright (c) 2005 Camilla Berglund <elmindreda@elmindreda.org>\n" +
         "duff contains shaX-asaddi\n" +
         "Copyright (c) 2001-2003 Allan Saddi <allan@saddi.com>\n";
-
-    /// <summary>Writes one duff <c>warning</c> or <c>error</c> line: <c>duff: </c>, the message and a newline.</summary>
-    /// <param name="error">Standard error.</param>
-    /// <param name="message">The message.</param>
-    public static void Warn(TextWriter error, string message) => error.Write($"duff: {message}\n");
 }

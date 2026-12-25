@@ -1,18 +1,18 @@
 using System.Text.RegularExpressions;
 
-namespace Snip.Ripgrep.Matcher;
+namespace Snip.DotNetRegex;
 
 /// <summary>Splits an expression into its pieces, and tells which of them match a character or an anchor.</summary>
-internal sealed class PatternAtomReader
+public sealed class PatternAtomReader
 {
     private static readonly Regex Token = new(
         """
         \G(?:
-            (?<open>\((?:\?(?:(?<flags>[imsx-]+)(?<bare>\))|(?<flags>[imsx-]*):|<?[=!]|<[^>]*>))?)
+            (?<open>\((?:\?(?:(?<flags>[imsx-]+)(?<bare>\))|(?<flags>[imsx-]*):|<?[=!]|<[^>]*>|>|(?=\()))?)
           | (?<close>\))
           | (?<operator>[*+?|]|\{[0-9]+(?:,[0-9]*)?\})
           | (?<anchor>[$^]|\\[Az])
-          | (?<atom>\[\^?\]?(?:\\.|-\[(?:\\.|[^\]\\])*\]|[^\]\\])*\]|\\[pP]\{[^}]*\}|\\u[0-9A-Fa-f]{4}|\\U[0-9A-F]{8}|\\.|.)
+          | (?<atom>\[\^?\]?(?:\\.|-\[(?:\\.|[^\]\\])*\]|[^\]\\])*\]|\\[pP]\{[^}]*\}|\\k<[^>]*>|\\c.|\\[0-9]+|\\u[0-9A-Fa-f]{4}|\\U[0-9A-F]{8}|\\.|.)
         )
         """,
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture | RegexOptions.Singleline | RegexOptions.IgnorePatternWhitespace);
@@ -25,7 +25,7 @@ internal sealed class PatternAtomReader
     private PatternAtomReader(RegexOptions options) => flags = options;
 
     /// <summary>Reads an expression.</summary>
-    /// <param name="expression">A valid .NET expression, as <see cref="RustRegex.RustRegexTranslator"/> writes them.</param>
+    /// <param name="expression">A valid .NET expression.</param>
     /// <param name="isDotAll">Whether <c>.</c> matches a line feed at its start.</param>
     /// <returns>Its atoms and anchors, each once.</returns>
     public static IReadOnlyCollection<PatternAtom> Read(string expression, bool isDotAll) =>
