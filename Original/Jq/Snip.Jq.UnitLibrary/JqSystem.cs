@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Runtime.InteropServices;
+using Snip.Cancellation;
 using Snip.Jq.Evaluator.Engine;
+using Snip.UserSettings;
 
 namespace Snip.Jq;
 
@@ -37,14 +39,15 @@ internal sealed record JqSystem(
     public string? Home => ReadVariable("HOME") ?? (Windows ? WindowsProfileHome() : null);
 
     /// <summary>The process's own environment, disk, platform and clock.</summary>
+    /// <param name="calls">The run's calls, which its cancellation stops.</param>
     /// <returns>The system.</returns>
-    public static JqSystem ForThisProcess()
+    public static JqSystem ForOneRun(CancellableCalls calls)
     {
         bool windows = OperatingSystem.IsWindows();
         return new JqSystem(
-            Environment.GetEnvironmentVariable,
+            UserSettingsGate.ReadVariable,
             ReadProcessEnvironment,
-            new JqDiskFiles(windows),
+            new JqDiskFiles(windows, calls),
             windows,
             RuntimeInformation.RuntimeIdentifier,
             Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory),

@@ -27,6 +27,12 @@ internal sealed class SimulatedPattern
         this.limit = limit;
     }
 
+    /// <summary>Reads an expression.</summary>
+    /// <param name="expression">A valid .NET expression, whose groups have the numbers in which they open, and no larger than ripgrep takes.</param>
+    /// <param name="options">Its options.</param>
+    /// <param name="limit">The longest one search may take.</param>
+    public static SimulatedPattern Read(string expression, RegexOptions options, TimeSpan limit) => new(new SimulatedExpressionReader(expression, options), limit);
+
     /// <summary>Reads an expression; null when it repeats nothing that can match no text, which .NET matches as ripgrep does.</summary>
     /// <param name="expression">A valid .NET expression, whose groups have the numbers in which they open, and no larger than ripgrep takes.</param>
     /// <param name="options">Its options.</param>

@@ -46,6 +46,18 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
         return binding is not null || (Outer is not null && Outer.TryResolveColumn(column, out binding));
     }
 
+    /// <summary>The position of the table's column that a name reads, the rowid's as <see cref="SqlTable.RowIdPlace"/>, or null for a name that is not the row's.</summary>
+    internal int? PlaceOf(SqlColumnExpression column)
+    {
+        if (!Qualifies(column))
+        {
+            return null;
+        }
+
+        int index = table.FindColumn(column.Name);
+        return index >= 0 ? index : HasRowId(column.Name) ? table.RowIdPlace : null;
+    }
+
     /// <inheritdoc/>
     public SqlValue BindParameter(SqlParameterExpression parameter)
     {
@@ -75,8 +87,10 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
             return new SqlColumnBinding(row is null ? SqlValue.Null : table.ValueIn(row, index), schema.Affinity, schema.Collation) { IsOfTriggerRow = !AnswersToBareNames };
         }
 
-        return ReadsRowId && !table.IsViewRows && table.IsRowIdName(name) ? BindRowId() : null;
+        return HasRowId(name) ? BindRowId() : null;
     }
+
+    private bool HasRowId(string name) => ReadsRowId && !table.IsViewRows && table.IsRowIdName(name);
 
     private SqlColumnBinding BindRowId() =>
         new(row is null ? SqlValue.Null : SqlValue.FromInteger(rowId), SqlAffinity.Integer, SqlCollations.Binary) { IsOfTriggerRow = !AnswersToBareNames };

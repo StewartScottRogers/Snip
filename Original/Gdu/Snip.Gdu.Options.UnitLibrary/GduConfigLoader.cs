@@ -1,3 +1,5 @@
+using Snip.UserSettings;
+
 namespace Snip.Gdu.Options;
 
 /// <summary>
@@ -5,6 +7,7 @@ namespace Snip.Gdu.Options;
 /// (<c>--config-file</c>, else <c>~/.config/gdu/gdu.yaml</c> when it exists, else
 /// <c>~/.gdu.yaml</c>) into the options, and collects what gdu tells about them on stderr and in its log.
 /// A file that does not parse changes nothing; unknown keys are applied around and warned of.
+/// Where the user's settings are ignored, only the file of <c>--config-file</c> is read (ADR-0440).
 /// </summary>
 internal sealed class GduConfigLoader(IGduConfigFileSystem files)
 {
@@ -15,7 +18,7 @@ internal sealed class GduConfigLoader(IGduConfigFileSystem files)
     public GduConfigLoad Load(IReadOnlyList<string> arguments)
     {
         GduOptions baseline = new();
-        if (files.SystemConfigPath is string systemPath)
+        if (!UserSettingsGate.IsIgnoring && files.SystemConfigPath is string systemPath)
         {
             baseline = LoadFile(systemPath, baseline, explicitPath: false, out _);
         }
@@ -53,6 +56,11 @@ internal sealed class GduConfigLoader(IGduConfigFileSystem files)
 
     private string? DefaultConfigFile()
     {
+        if (UserSettingsGate.IsIgnoring)
+        {
+            return null;
+        }
+
         string path = GduCommandLine.FindDefaultConfigFile(files, out string? error);
         if (error is null)
         {

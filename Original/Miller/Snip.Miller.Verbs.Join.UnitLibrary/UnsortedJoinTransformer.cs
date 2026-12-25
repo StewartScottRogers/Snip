@@ -73,10 +73,10 @@ internal sealed class UnsortedJoinTransformer(JoinOptions options, IJoinLeftReco
 
         this.ingested = true;
         long number = 0;
-        foreach (MillerMap read in leftRecordSource.ReadLeftRecords(new JoinLeftFile(options.LeftFileName, options.LeftFileFormatFlags)))
+        foreach (JoinLeftRecord read in leftRecordSource.ReadLeftRecords(new JoinLeftFile(options.LeftFileName, options.LeftFileFormatFlags)))
         {
             number++;
-            this.AddToBucket(new LeftRecord(this.shaper.KeepLeftFields(read), number));
+            this.AddToBucket(new LeftRecord(this.shaper.KeepLeftFields(read.Record), number, read.HeaderFieldNames));
         }
     }
 

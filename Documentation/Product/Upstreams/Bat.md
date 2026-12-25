@@ -506,4 +506,4 @@ a1a7917). Measured on 2026-12-23 with bat 0.27.0 (Linux x64) in a container; the
   `--style=numbers`. Lines are numbered once the command line itself has `-n` or `-b`, or with `--decorations=always` or colour on, and at a terminal
   (measured on 2026-12-24 with the Windows x64 release, all but the terminal).
 - `--paging=always` with `--pager` in either file starts that program in every run, piped too; `--pager` alone only where bat pages.
-  In Snip's MCP server such a run is refused, exit 2 (ADR-0213).
+  Snip's MCP server reads neither file, `BAT_*` nor the cache of custom assets (ADR-0440).

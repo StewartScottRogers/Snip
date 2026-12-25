@@ -24,12 +24,14 @@ internal static class StatementScripts
         new(new SqlCatalogue(), new SqlSelectEnvironment(new FakeNoTables(), SqlFunctionRegistry.BuiltIn, StatementTime));
 
     /// <summary>A new database whose SELECTs may also group, compound and use WITH, as a session's do.</summary>
-    internal static SqlStatementExecutor NewDatabaseWithEveryStage() =>
+    /// <param name="parameters">The bound parameters, or null for none.</param>
+    internal static SqlStatementExecutor NewDatabaseWithEveryStage(IReadOnlyDictionary<string, SqlValue>? parameters = null) =>
         new(new SqlCatalogue(), new SqlSelectEnvironment(new FakeNoTables(), SqlFunctionRegistry.BuiltIn, StatementTime)
         {
             Grouping = new SqlGroupingStage(),
             Compounds = new SqlCompoundRunner(),
             CommonTables = new SqlCommonTableBinder(),
+            Parameters = parameters ?? new Dictionary<string, SqlValue>(),
         });
 
     /// <summary>Runs the script on a new database and returns its transcript.</summary>

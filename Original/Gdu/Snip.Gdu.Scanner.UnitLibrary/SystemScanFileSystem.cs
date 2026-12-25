@@ -12,8 +12,8 @@ namespace Snip.Gdu.Scanner;
 /// allocated blocks times 512, and the device, inode and link count let a file with several hard links count once.
 /// Without <c>lstat</c> (the <see cref="SystemScanFileSystem(bool)"/> constructor, or a C library or processor it
 /// does not know) disk usage off Windows is the apparent size rounded up to whole 4096-byte blocks, a directory's own
-/// disk usage is taken as 4096 bytes, and no hard link is detected. On Windows gdu itself reports disk usage equal to
-/// the apparent size and a directory's own disk usage as 0 bytes, which this matches. A directory's own apparent size is
+/// disk usage is taken as 4096 bytes, and no hard link is detected. On Windows gdu itself reports a file's disk usage as
+/// <see cref="WindowsDiskUsage"/> has it, and a directory's own as 0 bytes, which this matches. A directory's own apparent size is
 /// 0 everywhere: gdu 6.0.0 adds up only its children's apparent sizes (measured on Windows and Linux).
 /// Where <c>lstat</c> is known, directories and links are read there by their bytes too (ADR-0297): .NET turns a name that is not
 /// UTF-8 into one that is not there, and then the whole directory was lost.
@@ -22,6 +22,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
 {
     private readonly IUnixFileStatusReader? _statusReader;
     private readonly UnixScanFiles? _unixFiles;
+    private readonly Func<string, long?> _findSizeOnDisk;
 
     /// <summary>The block size disk usage is rounded up to on Linux and macOS.</summary>
     public const long UnixBlockSize = 4096;
@@ -54,10 +55,13 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     /// <param name="windows">Whether sizes and errors follow gdu on Windows or on Linux and macOS.</param>
     /// <param name="statusReader">Reads each entry's <c>lstat</c>, or <see langword="null"/> to approximate without it.</param>
     /// <param name="directoryReader">Reads directories and links by their bytes, or <see langword="null"/> to read them through <c>System.IO</c>.</param>
-    internal SystemScanFileSystem(bool windows, IUnixFileStatusReader? statusReader, IUnixDirectoryReader? directoryReader = null)
+    /// <param name="findSizeOnDisk">Finds the bytes a compressed or sparse file occupies on Windows, or <see langword="null"/> to ask Windows.</param>
+    internal SystemScanFileSystem(
+        bool windows, IUnixFileStatusReader? statusReader, IUnixDirectoryReader? directoryReader = null, Func<string, long?>? findSizeOnDisk = null)
     {
         IsWindows = windows;
         _statusReader = statusReader;
+        _findSizeOnDisk = findSizeOnDisk ?? SizeOnDisk.Find;
         _unixFiles = statusReader is not null && directoryReader is not null ? new UnixScanFiles(directoryReader, statusReader) : null;
     }
 
@@ -166,7 +170,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
 
     /// <summary>The bytes a file of this apparent size occupies, as gdu reports it on each platform.</summary>
     /// <param name="apparentSize">The apparent size.</param>
-    /// <param name="windows">Whether gdu runs on Windows (usage equals the apparent size) or Linux and macOS.</param>
+    /// <param name="windows">Whether gdu runs on Windows (usage equals the apparent size, but see <see cref="WindowsDiskUsage"/>) or Linux and macOS.</param>
     /// <returns>The disk usage.</returns>
     public static long DiskUsageOf(long apparentSize, bool windows) =>
         windows ? apparentSize : (apparentSize + UnixBlockSize - 1) / UnixBlockSize * UnixBlockSize;
@@ -195,7 +199,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
             };
         }
 
-        return new ScanEntry(info.Name, fullPath, kind, apparentSize, ApproximateDiskUsageOf(kind, apparentSize), info.LastWriteTimeUtc);
+        return new ScanEntry(info.Name, fullPath, kind, apparentSize, DiskUsageWithoutStatus(info, kind, apparentSize, fullPath), info.LastWriteTimeUtc);
     }
 
     private static ScanEntryKind KindOf(FileSystemInfo info, string? linkTarget) =>
@@ -203,8 +207,12 @@ public sealed class SystemScanFileSystem : IScanFileSystem
         : info is DirectoryInfo ? ScanEntryKind.Directory
         : ScanEntryKind.RegularFile;
 
-    private long ApproximateDiskUsageOf(ScanEntryKind kind, long apparentSize) =>
-        kind == ScanEntryKind.Directory && !IsWindows ? UnixBlockSize : DiskUsageOf(apparentSize, IsWindows);
+    private long DiskUsageWithoutStatus(FileSystemInfo info, ScanEntryKind kind, long apparentSize, string fullPath) => kind switch
+    {
+        ScanEntryKind.RegularFile when IsWindows => WindowsDiskUsage.Of(info.Attributes, apparentSize, fullPath, _findSizeOnDisk),
+        ScanEntryKind.Directory when !IsWindows => UnixBlockSize,
+        _ => DiskUsageOf(apparentSize, IsWindows),
+    };
 
     /// <summary>The apparent size gdu reports for an entry's own record.</summary>
     /// <param name="info">The entry.</param>

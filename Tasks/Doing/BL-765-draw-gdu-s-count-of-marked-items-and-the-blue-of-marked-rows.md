@@ -38,3 +38,4 @@ Left out of BL-539 (ADR-0316) because BL-543 was changing `ListingView` at the t
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 3885e99e aebefbdb 975bd423 96de3cbe.

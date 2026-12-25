@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Gdu.Options.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

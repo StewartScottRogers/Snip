@@ -1,4 +1,5 @@
 using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Execution.Select;
 using Snip.Csvkit.Sql.Storage;
 
 namespace Snip.Csvkit.Sql.Execution.Statements;
@@ -33,6 +34,12 @@ internal sealed class SqlUniqueIndex(
 
     /// <summary>What <c>UNIQUE constraint failed: label</c> names it by.</summary>
     internal string Label { get; } = label;
+
+    /// <summary>
+    /// The key's terms when each is a column that is stored and every row without a NULL among them has a key, so that a WHERE can find
+    /// rows by it; null for a partial index and one with an expression or a VIRTUAL column.
+    /// </summary>
+    internal IReadOnlyList<SqlRowKeyTerm>? Terms { get; init; }
 
     /// <summary>The columns a key depends on.</summary>
     internal IReadOnlySet<int> ColumnsRead => columnsRead();
@@ -73,6 +80,14 @@ internal sealed class SqlUniqueIndex(
         }
 
         return null;
+    }
+
+    /// <summary>The rowids of every row with this key, which has no NULL; only a database file can hold more than one.</summary>
+    /// <exception cref="SqlException">The key of a row cannot be computed.</exception>
+    internal IEnumerable<long> FindAll(SqlValue[] key)
+    {
+        ComputeMissingKeys();
+        return rowIdsByKey.TryGetValue(key, out SortedSet<long>? rowIds) ? rowIds : [];
     }
 
     /// <summary>Holds later rows to the key of a row it does not have, without computing the key yet.</summary>

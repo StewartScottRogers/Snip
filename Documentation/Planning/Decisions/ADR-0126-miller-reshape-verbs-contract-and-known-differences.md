@@ -24,7 +24,7 @@ library (ADR-0075) as it stands, and two corners of mlr crash.
   (`-S`, `-A`, `-O`), passed in through `VerbConstructionOptions.InferType`.
 - **Header.** `unsparsify --from-header` and `--only-header` read the reader's header from a new
   `RecordContext.HeaderFieldNames` in `Snip.Miller.Records`, as Go reads
-  `context.HeaderFieldNames`; the readers fill it when they are wired.
+  `context.HeaderFieldNames`; the readers with a header line give it (`IHeaderRecordReader`, BL-845), and it holds on after them to the end of the stream.
 - **Strings.** A value a verb makes from text (`nest` pieces, `reshape` keys, `unsparsify` and
   `fill-empty -S` fillers, `sec2gmt` timestamps) is a string, never inferred, as mlr's
   `mlrval.FromString` is (measured: `--ojson` quotes `"1"`). A map or array value is used as

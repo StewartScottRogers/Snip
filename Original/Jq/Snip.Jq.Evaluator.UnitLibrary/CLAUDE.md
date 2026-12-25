@@ -49,4 +49,7 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   settings)`, the link in `JqCompilation`. `$__loc__` in a module still says `<top-level>`.
 - Tests sit in the same folder of the test project.
 
+- Cancellation (ADR-0439): the driver looks at every step. A builtin that walks into a value, or whose work grows faster than its
+  input, derives from `JqCancellableBuiltin` and passes the token on. Nothing here may catch `OperationCanceledException`.
+
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

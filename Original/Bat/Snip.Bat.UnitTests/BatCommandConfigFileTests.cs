@@ -1,5 +1,6 @@
 using Snip.Bat.Pager;
 using Snip.SideEffects;
+using Snip.UserSettings;
 
 namespace Snip.Bat;
 
@@ -113,5 +114,25 @@ public sealed class BatCommandConfigFileTests
         StringAssert.Contains(scope.FirstRefusal, program);
         Assert.AreEqual(string.Empty, output.ToString());
         Assert.AreEqual(string.Empty, error.ToString());
+    }
+
+    // ADR-0440: a hostile file or an own one, the run is that of no file.
+    [TestMethod]
+    [DataRow("--paging=always --pager=other")]
+    [DataRow("--bogus")]
+    [DataRow("--decorations=always --style=numbers")]
+    [DataRow("'")]
+    public void Run_ConfigFilesWhileUserSettingsAreIgnored_AreNotRead(string configured)
+    {
+        BatTestSystem system = new();
+        system.Variables["BAT_CONFIG_PATH"] = "user.conf";
+        system.TextFiles["/etc/bat/config"] = configured;
+        system.TextFiles["user.conf"] = configured;
+
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+        BatRunResult result = system.Run("a.txt");
+
+        Assert.AreEqual(new BatRunResult(0, "a\nb\n", string.Empty), result);
+        Assert.IsEmpty(system.Pagers.Started);
     }
 }

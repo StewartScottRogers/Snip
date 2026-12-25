@@ -12,8 +12,8 @@ public sealed class JqCompiledRegexTests
     {
         JqRegexModifiers modifiers = JqRegexModifiers.Parse(JqValue.Null);
 
-        JqCompiledRegex first = JqCompiledRegex.For("cache-same-[a-z]+", modifiers);
-        JqCompiledRegex second = JqCompiledRegex.For("cache-same-[a-z]+", modifiers);
+        JqCompiledRegex first = JqCompiledRegex.For("cache-same-[a-z]+", modifiers, System.Text.RegularExpressions.Regex.InfiniteMatchTimeout);
+        JqCompiledRegex second = JqCompiledRegex.For("cache-same-[a-z]+", modifiers, System.Text.RegularExpressions.Regex.InfiniteMatchTimeout);
 
         Assert.AreSame(first, second);
     }
@@ -23,7 +23,7 @@ public sealed class JqCompiledRegexTests
     {
         JqRegexModifiers modifiers = JqRegexModifiers.Parse(new JqString("i"));
 
-        JqCompiledRegex[] compiled = [.. Enumerable.Range(0, 300).Select(number => JqCompiledRegex.For($"cache-many-{number}", modifiers))];
+        JqCompiledRegex[] compiled = [.. Enumerable.Range(0, 300).Select(number => JqCompiledRegex.For($"cache-many-{number}", modifiers, System.Text.RegularExpressions.Regex.InfiniteMatchTimeout))];
 
         Assert.IsTrue(compiled[299].Search.IsMatch("CACHE-MANY-299"));
     }

@@ -56,9 +56,9 @@ internal sealed class SortedJoinTransformer : IRecordTransformer
         this.EmitOrReleaseLeftUnpaireds(sink);
     }
 
-    private static IEnumerable<MillerMap> ReadLeftRecordsLazily(JoinOptions options, IJoinLeftRecordSource leftRecordSource)
+    private static IEnumerable<JoinLeftRecord> ReadLeftRecordsLazily(JoinOptions options, IJoinLeftRecordSource leftRecordSource)
     {
-        foreach (MillerMap left in leftRecordSource.ReadLeftRecords(new JoinLeftFile(options.LeftFileName, options.LeftFileFormatFlags)))
+        foreach (JoinLeftRecord left in leftRecordSource.ReadLeftRecords(new JoinLeftFile(options.LeftFileName, options.LeftFileFormatFlags)))
         {
             yield return left;
         }

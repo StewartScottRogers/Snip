@@ -9,6 +9,7 @@ using Snip.Bat.UserFiles;
 using Snip.Bat.Wildcards;
 using Snip.ProgramStart;
 using Snip.StandardStreams;
+using Snip.UserSettings;
 
 namespace Snip.Bat;
 
@@ -72,8 +73,8 @@ internal sealed record BatSystem(
     /// <summary>Gets the config file bat reads for every user.</summary>
     public string SystemConfigFile => Windows ? @"C:\ProgramData\bat\config" : "/etc/bat/config";
 
-    /// <summary>Gets the two config files options come from.</summary>
-    public BatConfigFiles ConfigFiles => new(SystemConfigFile, DefaultConfigDirectory, ReadConfigText, ResolvePath);
+    /// <summary>Gets the two config files options come from, which read as absent where the user's settings are ignored (ADR-0440).</summary>
+    public BatConfigFiles ConfigFiles => new(SystemConfigFile, DefaultConfigDirectory, UserSettingsGate.IsIgnoring ? _ => null : ReadConfigText, ResolvePath);
 
     /// <summary>Reads a whole file as Rust's <c>fs::read_to_string</c> does: a byte order mark stays in the text, and text that is not UTF-8 is an error.</summary>
     /// <param name="path">The file's path.</param>
@@ -95,7 +96,7 @@ internal sealed record BatSystem(
     public static BatSystem ForThisProcess()
     {
         bool windows = OperatingSystem.IsWindows();
-        Func<string, string?> readVariable = Environment.GetEnvironmentVariable;
+        Func<string, string?> readVariable = UserSettingsGate.ReadVariable;
         return new BatSystem(
             readVariable,
             ReadUtf8TextOrNull,

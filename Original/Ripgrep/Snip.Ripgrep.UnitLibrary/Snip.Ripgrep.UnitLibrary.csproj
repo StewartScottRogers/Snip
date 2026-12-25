@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Snip.Ripgrep.Matcher.UnitLibrary\Snip.Ripgrep.Matcher.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Ripgrep.Searcher.UnitLibrary\Snip.Ripgrep.Searcher.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Ripgrep.Printer.UnitLibrary\Snip.Ripgrep.Printer.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

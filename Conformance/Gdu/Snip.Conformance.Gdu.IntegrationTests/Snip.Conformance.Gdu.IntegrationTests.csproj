@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Scanner.UnitTests\Archives\CompressedTars.cs" Link="CompressedTars.cs" />
+    <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Scanner.UnitTests\Windows\NtfsFile.cs" Link="NtfsFile.cs" />
   </ItemGroup>
 
   <ItemGroup>

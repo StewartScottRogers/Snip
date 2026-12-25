@@ -21,7 +21,7 @@ internal static class JqValueDescription
 
     private static string Truncate(JqValue value)
     {
-        byte[] dump = Encoding.UTF8.GetBytes(JqValueDumper.Dump(value, Compact));
+        byte[] dump = Encoding.UTF8.GetBytes(JqValueDumper.Dump(value, Compact, enough: BufferBytes));
         if (dump.Length < BufferBytes)
         {
             return Encoding.UTF8.GetString(dump);

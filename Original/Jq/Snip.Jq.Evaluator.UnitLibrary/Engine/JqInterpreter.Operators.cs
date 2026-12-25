@@ -9,19 +9,19 @@ namespace Snip.Jq.Evaluator.Engine;
 /// </summary>
 internal sealed partial class JqInterpreter
 {
-    private static readonly Dictionary<JqBinaryOperator, Func<JqValue, JqValue, JqValue>> Operations = new()
+    private static readonly Dictionary<JqBinaryOperator, Func<JqValue, JqValue, CancellationToken, JqValue>> Operations = new()
     {
         [JqBinaryOperator.Add] = JqArithmetic.Add,
         [JqBinaryOperator.Subtract] = JqArithmetic.Subtract,
         [JqBinaryOperator.Multiply] = JqArithmetic.Multiply,
         [JqBinaryOperator.Divide] = JqArithmetic.Divide,
         [JqBinaryOperator.Modulo] = JqArithmetic.Modulo,
-        [JqBinaryOperator.Equal] = (left, right) => Boolean(JqValueOrder.Compare(left, right) == 0),
-        [JqBinaryOperator.NotEqual] = (left, right) => Boolean(JqValueOrder.Compare(left, right) != 0),
-        [JqBinaryOperator.Less] = (left, right) => Boolean(JqValueOrder.Compare(left, right) < 0),
-        [JqBinaryOperator.Greater] = (left, right) => Boolean(JqValueOrder.Compare(left, right) > 0),
-        [JqBinaryOperator.LessOrEqual] = (left, right) => Boolean(JqValueOrder.Compare(left, right) <= 0),
-        [JqBinaryOperator.GreaterOrEqual] = (left, right) => Boolean(JqValueOrder.Compare(left, right) >= 0),
+        [JqBinaryOperator.Equal] = (left, right, cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) == 0),
+        [JqBinaryOperator.NotEqual] = (left, right, cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) != 0),
+        [JqBinaryOperator.Less] = (left, right, cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) < 0),
+        [JqBinaryOperator.Greater] = (left, right, cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) > 0),
+        [JqBinaryOperator.LessOrEqual] = (left, right, cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) <= 0),
+        [JqBinaryOperator.GreaterOrEqual] = (left, right, cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) >= 0),
     };
 
     private static JqValue Boolean(bool value) => value ? JqValue.True : JqValue.False;
@@ -33,7 +33,7 @@ internal sealed partial class JqInterpreter
         JqBinaryOperator.Alternative => EvaluateAlternative(node, input, scope),
         _ => new JqMappedOutputs<JqValue[], JqValue>(
             new JqCombinationOutputs([Generator(node.Left, input, scope), Generator(node.Right, input, scope)]),
-            operands => Operations[node.Operator](operands[0], operands[1])),
+            operands => Operations[node.Operator](operands[0], operands[1], Cancellation)),
     };
 
     private JqFlatMap<JqValue, JqValue> EvaluateAndOr(JqBinary node, JqValue input, JqScope scope, bool shortCircuitOn)

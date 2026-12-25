@@ -8,6 +8,8 @@ namespace Snip.Ripgrep.Selecting;
 /// <param name="isWindows">Whether paths are Windows'.</param>
 internal sealed class IgnoreFileNames(IgnoreOptions options, bool isWindows)
 {
+    private static readonly string[] DevicePrefixes = [@"\\?\", @"\\.\"];
+
     private static readonly string ExcludeFile = Path.Join("info", "exclude");
 
     // The files read from each directory without being named on the command line.
@@ -52,15 +54,29 @@ internal sealed class IgnoreFileNames(IgnoreOptions options, bool isWindows)
         return WithGitsSlash(path);
     }
 
-    // The path as Rust's "canonicalize" gives it, with Windows' long-path prefix.
-    private string Canonical(string path)
+    /// <summary>
+    /// The path in the one form Rust's <c>canonicalize</c> has for it on Windows, with the long-path prefix and a capital drive letter;
+    /// elsewhere the path itself. The letter case of the names, and links among them, stay as they are.
+    /// </summary>
+    /// <param name="path">A full path, which may have such a prefix already.</param>
+    public string Canonical(string path)
     {
         if (!isWindows)
         {
             return path;
         }
 
-        return path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
+        string bare = path;
+        if (DevicePrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal)))
+        {
+            bare = path[4..];
+        }
+        else if (path.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            bare = @"UNC\" + path[2..];
+        }
+
+        return @"\\?\" + char.ToUpperInvariant(bare[0]) + bare[1..];
     }
 
     private static bool IsWithin(string path, string directory) =>

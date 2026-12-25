@@ -26,4 +26,12 @@ public interface IJqBuiltin
     /// <returns>The output.</returns>
     /// <exception cref="Engine.JqError">The builtin raises a jq error.</exception>
     JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments);
+
+    /// <summary>Computes the output in a run that may be cancelled. Only a builtin that may take long looks at it (<see cref="JqCancellableBuiltin"/>).</summary>
+    /// <param name="input">The input.</param>
+    /// <param name="arguments">The argument values.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
+    /// <returns>The output.</returns>
+    /// <exception cref="OperationCanceledException">The run was cancelled.</exception>
+    JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation) => Invoke(input, arguments);
 }

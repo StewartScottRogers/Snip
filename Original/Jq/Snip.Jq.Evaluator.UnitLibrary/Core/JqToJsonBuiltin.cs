@@ -7,14 +7,14 @@ namespace Snip.Jq.Evaluator.Core;
 /// <summary>
 /// jq's <c>tojson</c>: the input as compact JSON text.
 /// </summary>
-internal sealed class JqToJsonBuiltin : IJqBuiltin
+internal sealed class JqToJsonBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "tojson";
+    public override string Name => "tojson";
 
     /// <inheritdoc/>
-    public int Arity => 0;
+    public override int Arity => 0;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments) => new JqString(JqValueText.ToJson(input));
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation) => new JqString(JqValueText.ToJson(input, cancellation));
 }

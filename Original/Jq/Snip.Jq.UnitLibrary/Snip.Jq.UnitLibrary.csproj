@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Cancellation\Snip.Cancellation.UnitLibrary\Snip.Cancellation.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Jq.Options.UnitLibrary\Snip.Jq.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Jq.Lexer.UnitLibrary\Snip.Jq.Lexer.UnitLibrary.csproj" />
@@ -15,6 +16,7 @@
     <ProjectReference Include="..\Snip.Jq.Builtins.Math.UnitLibrary\Snip.Jq.Builtins.Math.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Jq.Builtins.Paths.UnitLibrary\Snip.Jq.Builtins.Paths.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Jq.Builtins.Dates.UnitLibrary\Snip.Jq.Builtins.Dates.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

@@ -19,6 +19,7 @@ internal static class JqHtmlFormat
 
     /// <summary>Formats a value as HTML text.</summary>
     /// <param name="input">The value.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>The escaped text.</returns>
-    public static JqValue Format(JqValue input) => new JqString(JqStringEscaping.Escape(JqTypeErrorText.ToText(input), Escapes));
+    public static JqValue Format(JqValue input, CancellationToken cancellation) => new JqString(JqStringEscaping.Escape(JqTypeErrorText.ToText(input, cancellation), Escapes, cancellation));
 }

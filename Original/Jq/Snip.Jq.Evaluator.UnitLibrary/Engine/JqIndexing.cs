@@ -8,26 +8,26 @@ namespace Snip.Jq.Evaluator.Engine;
 /// </summary>
 internal static class JqIndexing
 {
-    private static readonly Dictionary<(JqValueKind Target, JqValueKind Key), Func<JqValue, JqValue, JqValue>> Indexers = new()
+    private static readonly Dictionary<(JqValueKind Target, JqValueKind Key), Func<JqValue, JqValue, CancellationToken, JqValue>> Indexers = new()
     {
-        [(JqValueKind.Object, JqValueKind.String)] = (target, key) => ((JqObject)target).TryGetValue(((JqString)key).Value, out JqValue? member) ? member : JqValue.Null,
-        [(JqValueKind.Array, JqValueKind.Number)] = (target, key) => Element((JqArray)target, ((JqNumber)key).Value),
-        [(JqValueKind.Array, JqValueKind.Array)] = (target, key) => Positions((JqArray)target, (JqArray)key),
+        [(JqValueKind.Object, JqValueKind.String)] = (target, key, _) => ((JqObject)target).TryGetValue(((JqString)key).Value, out JqValue? member) ? member : JqValue.Null,
+        [(JqValueKind.Array, JqValueKind.Number)] = (target, key, _) => Element((JqArray)target, ((JqNumber)key).Value),
+        [(JqValueKind.Array, JqValueKind.Array)] = (target, key, cancellation) => Positions((JqArray)target, (JqArray)key, cancellation),
         [(JqValueKind.Array, JqValueKind.Object)] = SliceByObject,
         [(JqValueKind.String, JqValueKind.Object)] = SliceByObject,
-        [(JqValueKind.Null, JqValueKind.String)] = (_, _) => JqValue.Null,
-        [(JqValueKind.Null, JqValueKind.Number)] = (_, _) => JqValue.Null,
-        [(JqValueKind.Null, JqValueKind.Object)] = (_, _) => JqValue.Null,
+        [(JqValueKind.Null, JqValueKind.String)] = (_, _, _) => JqValue.Null,
+        [(JqValueKind.Null, JqValueKind.Number)] = (_, _, _) => JqValue.Null,
+        [(JqValueKind.Null, JqValueKind.Object)] = (_, _, _) => JqValue.Null,
     };
 
     /// <summary>
     /// Indexes a value by a key: an object by a string, an array by a number, by a sub-array (its positions) or by a
     /// <c>{"start", "end"}</c> object (a slice), a string by such an object, and null by a string, number or object.
     /// </summary>
-    public static JqValue Index(JqValue target, JqValue key)
+    public static JqValue Index(JqValue target, JqValue key, CancellationToken cancellation = default)
     {
-        return Indexers.TryGetValue((target.Kind, key.Kind), out Func<JqValue, JqValue, JqValue>? indexer)
-            ? indexer(target, key)
+        return Indexers.TryGetValue((target.Kind, key.Kind), out Func<JqValue, JqValue, CancellationToken, JqValue>? indexer)
+            ? indexer(target, key, cancellation)
             : throw new JqError($"Cannot index {JqValueText.KindName(target)} with {JqValueText.Describe(key)}");
     }
 
@@ -61,15 +61,21 @@ internal static class JqIndexing
         return index >= 0 && index < array.Elements.Count ? array.Elements[index] : JqValue.Null;
     }
 
-    private static JqArray Positions(JqArray haystack, JqArray needle)
+    private static JqArray Positions(JqArray haystack, JqArray needle, CancellationToken cancellation)
     {
         IReadOnlyList<JqValue> items = haystack.Elements;
         IReadOnlyList<JqValue> pattern = needle.Elements;
         IEnumerable<int> starts = pattern.Count == 0
             ? []
             : Enumerable.Range(0, Math.Max(0, items.Count - pattern.Count + 1))
-                .Where(start => pattern.Select((item, offset) => JqValueOrder.AreEqual(items[start + offset], item)).All(match => match));
+                .Where(start => IsAt(items, start, pattern, cancellation));
         return new JqArray(starts.Select(start => (JqValue)new JqNumber(start)));
+    }
+
+    private static bool IsAt(IReadOnlyList<JqValue> items, int start, IReadOnlyList<JqValue> pattern, CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        return pattern.Select((item, offset) => JqValueOrder.AreEqual(items[start + offset], item, cancellation)).All(match => match);
     }
 
     private static JqValue SliceSequence(JqValue target, JqValue from, JqValue to)
@@ -82,7 +88,7 @@ internal static class JqIndexing
         return target is JqArray array ? SliceArray(array, from, to) : SliceString(((JqString)target).Value, from, to);
     }
 
-    private static JqValue SliceByObject(JqValue target, JqValue key)
+    private static JqValue SliceByObject(JqValue target, JqValue key, CancellationToken cancellation)
     {
         JqObject bounds = (JqObject)key;
         return bounds.TryGetValue("start", out JqValue? from) && bounds.TryGetValue("end", out JqValue? to)

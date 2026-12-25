@@ -344,6 +344,7 @@ as one line.
 | [0414](ADR-0414-snip-disk-shows-gdu-s-progress-line-at-a-terminal.md) | snip disk shows gdu's progress line at a terminal | Accepted | 2026-12-24 |
 | [0412](ADR-0412-jq-generators-await-their-sources-so-recursion-of-any-shape-runs-on-the-heap.md) | jq's generators await their sources, so recursion of any shape runs on the heap | Accepted | 2026-12-24 |
 | [0417](ADR-0417-the-snip-and-snip-mcp-executables-stop-ignoring-sigchld-when-they-are-started-with-it-ignored.md) | The snip and snip-mcp executables stop ignoring SIGCHLD when they are started with it ignored | Accepted | 2026-12-24 |
+| [0437](ADR-0437-snip-csvkit-sql-finds-rows-by-key-only-where-a-scan-would-give-the-same.md) | Snip.Csvkit.Sql finds rows by key only where a scan would give the same | Accepted | 2026-12-25 |
 | [0436](ADR-0436-an-update-of-snip-csvkit-sql-computes-each-row-at-its-turn.md) | An UPDATE of Snip.Csvkit.Sql computes each row at its turn | Accepted | 2026-12-24 |
 | [0429](ADR-0429-snip-csvkit-sql-runs-triggers.md) | Snip.Csvkit.Sql runs triggers | Accepted | 2026-12-24 |
 | [0425](ADR-0425-snip-fuzzy-f-no-sort-prints-what-each-read-completes.md) | snip fuzzy -f --no-sort prints the matches each read completes, and stops its command when nobody reads them | Accepted | 2026-12-24 |
@@ -351,6 +352,9 @@ as one line.
 | [0423](ADR-0423-snip-disk-and-snip-list-read-a-path-argument-by-its-bytes-on-linux-and-macos.md) | snip disk and snip list read a path argument by its bytes on Linux and macOS | Accepted | 2026-12-24 |
 | [0426](ADR-0426-snip-view-copies-the-bytes-of-its-input-to-an-output-that-has-bytes.md) | snip view copies the bytes of its input to an output that has bytes, and gives text to one that has none | Accepted | 2026-12-24 |
 | [0432](ADR-0432-snip-view-reads-standard-input-as-it-arrives-and-stops-waiting-when-it-is-cancelled.md) | snip view reads standard input as it arrives, as bat does, and stops waiting for it when the run is cancelled | Accepted | 2026-12-24 |
+| [0435](ADR-0435-snip-writes-word-classes-with-the-characters-rust-counts.md) | snip search and snip find write word classes with the characters that Rust's regex crate counts, search only for text that has them | Accepted | 2026-12-24 |
 | [0431](ADR-0431-snip-search-puts-one-surrogate-in-the-place-of-a-character-past-u-ffff.md) | snip search puts one surrogate in the place of a character past U+FFFF, in the text and the expression | Accepted | 2026-12-24 |
 | [0428](ADR-0428-snip-data-stops-where-a-map-or-array-with-an-absent-value-needs-a-text.md) | snip data stops where a map or array with an absent value needs a text | Accepted | 2026-12-24 |
 | [0433](ADR-0433-snip-view-expands-wildcards-on-windows-as-bat-does-but-never-into-an-option.md) | snip view expands wildcards on Windows as bat does, but never into an option | Accepted | 2026-12-24 |
+| [0439](ADR-0439-snip-json-looks-at-its-cancellation-at-every-step-and-inside-each-long-operation.md) | snip json looks at its cancellation at every step and inside each long operation | Accepted | 2026-12-25 |
+| [0440](ADR-0440-an-mcp-call-reads-no-configuration-file-or-option-variable-of-the-upstreams.md) | An MCP call reads no configuration file or option variable of the upstreams | Accepted | 2026-12-25 |

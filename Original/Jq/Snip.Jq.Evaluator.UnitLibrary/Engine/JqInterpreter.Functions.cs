@@ -63,7 +63,7 @@ internal sealed partial class JqInterpreter
         catalogue.TryFind(call.Name, arity, out IJqBuiltin? builtin);
         return new JqMappedOutputs<JqValue[], JqValue>(
             new JqCombinationOutputs([.. call.Arguments.Select(argument => Generator(argument, input, scope))]),
-            arguments => builtin!.Invoke(input, arguments));
+            arguments => builtin!.Invoke(input, arguments, Cancellation));
     }
 
     /// <summary>

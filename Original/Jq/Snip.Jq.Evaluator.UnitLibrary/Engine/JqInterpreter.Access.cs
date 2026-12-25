@@ -39,7 +39,7 @@ internal sealed partial class JqInterpreter
     {
         return new JqFlatMap<JqValue, JqValue>(
             Generate(node.Key, input, scope),
-            key => Reach(node.Optional, Generate(node.Target, input, scope), target => JqIndexing.Index(target, key)));
+            key => Reach(node.Optional, Generate(node.Target, input, scope), target => JqIndexing.Index(target, key, Cancellation)));
     }
 
     private JqFlatMap<JqValue[], JqValue> EvaluateSlice(JqSlice node, JqValue input, JqScope scope)

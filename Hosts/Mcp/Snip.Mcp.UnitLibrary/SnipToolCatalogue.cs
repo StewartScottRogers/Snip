@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using Snip.Command.Abstractions;
+using Snip.UserSettings;
 
 namespace Snip.Mcp;
 
-/// <summary>Offers each Snip command as one MCP tool named <c>snip_&lt;command&gt;</c>.</summary>
+/// <summary>Offers each Snip command as one MCP tool named <c>snip_&lt;command&gt;</c>, whose calls ignore the user's settings of the upstream tools (ADR-0440).</summary>
 public sealed class SnipToolCatalogue
 {
     /// <summary>The most UTF-16 characters one call returns, standard output and standard error together (ADR-0348).</summary>
@@ -78,7 +79,7 @@ public sealed class SnipToolCatalogue
     {
         string upstream = command.Upstream.Name;
         string status = command.IsPorted
-            ? $"Takes {upstream}'s own command-line options and returns its exit code, standard output and standard error."
+            ? $"Takes {upstream}'s own command-line options and returns its exit code, standard output and standard error. Reads none of {upstream}'s configuration files or option variables: pass every option in the call."
             : $"Not yet ported from {upstream}: every call fails.";
         return new SnipTool(ToolName(command), $"{command.Summary}. {status}", SnipToolArguments.InputSchema);
     }
@@ -91,6 +92,7 @@ public sealed class SnipToolCatalogue
         using LimitedStringWriter output = new(limit);
         using LimitedStringWriter error = new(limit);
         int exitCode = SnipExitCodes.UsageError;
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
         try
         {
             exitCode = command.Run(new SnipInvocation(arguments.CommandLine, input, output, error, stop.Token));

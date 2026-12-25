@@ -30,6 +30,9 @@ text `InvalidTextRewriter` makes a second expression. The number of characters i
 `Supplementary/` makes a character past U+FFFF match as one: in such text, and in an expression of its own, one surrogate stands for each (ADR-0431). It reads
 the expression before every other rewriter, so what those write must keep these surrogates. `RustExpressions` holds the expression for each kind of text.
 
+.NET's `\w` and `\b` leave out some word characters. Text that holds one (`OtherWordCharacters`) has an expression of its own, by `WordRewriter`, in which `\b` is a
+look-around, so that `CompiledPattern` simulates it when backtracking takes too long (ADR-0435). All other text keeps .NET's `\w` and speed.
+
 `Simulation/` finds the matches of a default-engine expression that repeats what can match no text, such as `(?:a|)+`, which .NET matches
 otherwise than rg or fails on (ADR-0385). It reads the expression .NET would compile, through `PatternAtomReader`, so a new construct
 in the expressions must be read there too.

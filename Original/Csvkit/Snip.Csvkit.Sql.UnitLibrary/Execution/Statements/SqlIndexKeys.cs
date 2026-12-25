@@ -1,5 +1,6 @@
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Expressions;
+using Snip.Csvkit.Sql.Execution.Select;
 using Snip.Csvkit.Sql.Storage;
 
 namespace Snip.Csvkit.Sql.Execution.Statements;
@@ -24,6 +25,11 @@ internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, 
     /// What a row's key depends on, as <see cref="SqlColumnsRead"/> gives it for the terms and the WHERE.
     /// </summary>
     internal IReadOnlySet<int> ColumnsRead => columnsRead ??= SqlColumnsRead.By(table, [Where, .. Parts.Select(part => part.Expression)]);
+
+    /// <summary>The terms as <see cref="SqlUniqueIndex.Terms"/> gives them, or null when rows cannot be found by the key.</summary>
+    internal IReadOnlyList<SqlRowKeyTerm>? RowKeyTerms => Where is null && Parts.All(part => part.ColumnIndex is int column && !table.Columns[column].IsVirtual)
+        ? [.. Parts.Select(part => new SqlRowKeyTerm(part.ColumnIndex!.Value, part.Collation))]
+        : null;
 
     /// <summary>A row's key, or null when the index leaves the row out.</summary>
     internal SqlValue[]? KeyOf(long rowId, SqlValue[] row)

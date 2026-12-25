@@ -6,6 +6,7 @@ using Snip.Bat.Syntax.Selection.Mapping;
 using Snip.Bat.Themes.Engine;
 using Snip.Bat.Themes.Selection;
 using Snip.SideEffects;
+using Snip.UserSettings;
 
 namespace Snip.Bat;
 
@@ -43,32 +44,14 @@ internal sealed class BatAssets
     public IReadOnlyList<string> ThemeNames => themes.Names;
 
     /// <summary>Loads a run's assets, as bat's <c>assets_from_cache_or_binary</c>: first, with syntaxes or themes in the config directory
-    /// and no cache yet, it builds the cache. Where no file may be written (ADR-0213) it does not, and the built-in ones are used.</summary>
+    /// and no cache yet, it builds the cache. Where no file may be written (ADR-0213) it does not, and the built-in ones are used, as they are where the user's settings are ignored (ADR-0440).</summary>
     /// <param name="system">The environment.</param>
     /// <param name="usesCustomAssets">Whether the user's own are used: not with <c>--no-custom-assets</c>.</param>
     /// <param name="error">Standard error, for the build's progress and warnings.</param>
     /// <returns>The assets.</returns>
     /// <exception cref="BatErrorException">Another version of Snip wrote the cache.</exception>
-    public static BatAssets Load(BatSystem system, bool usesCustomAssets, TextWriter error)
-    {
-        if (!usesCustomAssets)
-        {
-            return BuiltIn;
-        }
-
-        CustomAssetsFile cache = new(system.UserFiles, system.CacheDirectory);
-        if (!cache.IsPresent)
-        {
-            if (SideEffectGate.IsRefusing || !CustomAssetsBuilder.HasSources(system.UserFiles, system.ConfigDirectory))
-            {
-                return BuiltIn;
-            }
-
-            BuildCache(system, error);
-        }
-
-        return cache.Read(error) is CustomAssets custom ? With(custom) : BuiltIn;
-    }
+    public static BatAssets Load(BatSystem system, bool usesCustomAssets, TextWriter error) =>
+        usesCustomAssets && !UserSettingsGate.IsIgnoring ? LoadWithCustom(system, error) : BuiltIn;
 
     /// <summary>bat's builtin mapping rules, where one that names a syntax Snip does not bundle, and the user has not added, maps to no
     /// syntax: a file it matches is then printed as Plain Text rather than refused for an unknown syntax.</summary>
@@ -95,6 +78,22 @@ internal sealed class BatAssets
         {
             throw new BatErrorException(unreadable.Message);
         }
+    }
+
+    private static BatAssets LoadWithCustom(BatSystem system, TextWriter error)
+    {
+        CustomAssetsFile cache = new(system.UserFiles, system.CacheDirectory);
+        if (!cache.IsPresent)
+        {
+            if (SideEffectGate.IsRefusing || !CustomAssetsBuilder.HasSources(system.UserFiles, system.ConfigDirectory))
+            {
+                return BuiltIn;
+            }
+
+            BuildCache(system, error);
+        }
+
+        return cache.Read(error) is CustomAssets custom ? With(custom) : BuiltIn;
     }
 
     private static BatAssets With(CustomAssets custom) => new(

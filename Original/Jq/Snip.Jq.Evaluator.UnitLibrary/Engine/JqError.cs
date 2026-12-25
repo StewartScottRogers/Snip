@@ -21,8 +21,8 @@ public sealed class JqError : Exception
     /// </summary>
     /// <param name="value">The value raised.</param>
     public JqError(JqValue value)
-        : base(DescribeValue(value))
     {
+        ArgumentNullException.ThrowIfNull(value);
         Value = value;
     }
 
@@ -37,9 +37,11 @@ public sealed class JqError : Exception
     /// </summary>
     public bool IsString => Value is JqString;
 
-    private static string DescribeValue(JqValue value)
-    {
-        ArgumentNullException.ThrowIfNull(value);
-        return value is JqString text ? text.Value : JqValueText.ToJson(value);
-    }
+    /// <summary>Gets the value as jq reports it: a string as it is, any other as JSON. It is made when it is asked for, since most errors are caught, and a value may be long.</summary>
+    public override string Message => Describe(CancellationToken.None);
+
+    /// <summary>Gives <see cref="Message"/>, unless the run is cancelled first.</summary>
+    /// <param name="cancellation">The cancellation of the run.</param>
+    /// <returns>The message.</returns>
+    public string Describe(CancellationToken cancellation) => JqValueText.ToText(Value, cancellation);
 }

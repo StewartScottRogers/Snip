@@ -211,7 +211,8 @@ libraries under `Original/Fzf/`, each with a `.UnitTests` twin and tested withou
   finder exits with its code, where fzf on Linux and macOS replaces its own process (ADR-0177).
 - `--history` writes its file, and a `{f}` placeholder writes a temporary file.
 - The console and the .NET API allow these. Through the MCP server none is allowed (ADR-0213): no
-  call writes a file, starts a program or opens a terminal. The tool's description says that
+  call writes a file, starts a program or opens a terminal, and `FZF_DEFAULT_OPTS`, `FZF_DEFAULT_OPTS_FILE`
+  and `FZF_DEFAULT_COMMAND` are not read (ADR-0440). The tool's description says that
   `--history` and bindings that run a command are refused. A run that reaches a command, or has to
   write a history file, exits 2 and says so on standard error.
 

@@ -14,10 +14,16 @@ internal sealed class ContextSink : IRecordSink
     /// <summary>Gets the contexts so far.</summary>
     public List<string> Contexts { get; } = [];
 
+    /// <summary>Gets the header each context gives, its names joined with commas, or an empty text for none.</summary>
+    public List<string> Headers { get; } = [];
+
     /// <inheritdoc/>
     public void Emit(MillerMap record) => this.Emit(record, this.Current);
 
     /// <inheritdoc/>
-    public void Emit(MillerMap record, RecordContext context) =>
+    public void Emit(MillerMap record, RecordContext context)
+    {
         this.Contexts.Add($"{context.RecordNumber}:{context.FileRecordNumber}:{context.FileName}:{context.FileNumber}");
+        this.Headers.Add(string.Join(',', context.HeaderFieldNames ?? []));
+    }
 }

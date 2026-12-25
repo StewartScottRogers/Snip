@@ -60,17 +60,17 @@ public static class JqCoreBuiltins
         ];
     }
 
-    private static JqValue Equal(JqValue left, JqValue right) => Boolean(JqValueOrder.Compare(left, right) == 0);
+    private static JqValue Equal(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) == 0);
 
-    private static JqValue NotEqual(JqValue left, JqValue right) => Boolean(JqValueOrder.Compare(left, right) != 0);
+    private static JqValue NotEqual(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) != 0);
 
-    private static JqValue Less(JqValue left, JqValue right) => Boolean(JqValueOrder.Compare(left, right) < 0);
+    private static JqValue Less(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) < 0);
 
-    private static JqValue LessOrEqual(JqValue left, JqValue right) => Boolean(JqValueOrder.Compare(left, right) <= 0);
+    private static JqValue LessOrEqual(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) <= 0);
 
-    private static JqValue Greater(JqValue left, JqValue right) => Boolean(JqValueOrder.Compare(left, right) > 0);
+    private static JqValue Greater(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) > 0);
 
-    private static JqValue GreaterOrEqual(JqValue left, JqValue right) => Boolean(JqValueOrder.Compare(left, right) >= 0);
+    private static JqValue GreaterOrEqual(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) >= 0);
 
     private static JqValue Boolean(bool value) => value ? JqValue.True : JqValue.False;
 }

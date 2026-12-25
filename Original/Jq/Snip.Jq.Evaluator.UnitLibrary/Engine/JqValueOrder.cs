@@ -18,16 +18,16 @@ internal static class JqValueOrder
     /// Compares two values in jq's order.
     /// </summary>
     /// <returns>Negative, zero or positive as <paramref name="left"/> sorts before, with or after <paramref name="right"/>.</returns>
-    public static int Compare(JqValue left, JqValue right)
+    public static int Compare(JqValue left, JqValue right, CancellationToken cancellation = default)
     {
         int rank = Rank(left).CompareTo(Rank(right));
-        return rank != 0 ? rank : CompareSameKind(left, right);
+        return rank != 0 ? rank : CompareSameKind(left, right, cancellation);
     }
 
     /// <summary>
     /// Gets whether two values are equal in jq's order.
     /// </summary>
-    public static bool AreEqual(JqValue left, JqValue right) => Compare(left, right) == 0;
+    public static bool AreEqual(JqValue left, JqValue right, CancellationToken cancellation = default) => Compare(left, right, cancellation) == 0;
 
     private static int Rank(JqValue value) => value switch
     {
@@ -42,12 +42,12 @@ internal static class JqValueOrder
         },
     };
 
-    private static int CompareSameKind(JqValue left, JqValue right) => left switch
+    private static int CompareSameKind(JqValue left, JqValue right, CancellationToken cancellation) => left switch
     {
         JqNumber a => CompareNumbers(a.Value, ((JqNumber)right).Value),
         JqString a => CompareStrings(a.Value, ((JqString)right).Value),
-        JqArray a => CompareLists(a.Elements, ((JqArray)right).Elements),
-        JqObject a => CompareObjects(a, (JqObject)right),
+        JqArray a => CompareLists(a.Elements, ((JqArray)right).Elements, cancellation),
+        JqObject a => CompareObjects(a, (JqObject)right, cancellation),
         _ => 0,
     };
 
@@ -67,11 +67,12 @@ internal static class JqValueOrder
         return Encoding.UTF8.GetBytes(left).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(right));
     }
 
-    private static int CompareLists(IReadOnlyList<JqValue> left, IReadOnlyList<JqValue> right)
+    private static int CompareLists(IReadOnlyList<JqValue> left, IReadOnlyList<JqValue> right, CancellationToken cancellation)
     {
         for (int index = 0; index < left.Count && index < right.Count; index++)
         {
-            int order = Compare(left[index], right[index]);
+            cancellation.ThrowIfCancellationRequested();
+            int order = Compare(left[index], right[index], cancellation);
             if (order != 0)
             {
                 return order;
@@ -81,17 +82,17 @@ internal static class JqValueOrder
         return left.Count.CompareTo(right.Count);
     }
 
-    private static int CompareObjects(JqObject left, JqObject right)
+    private static int CompareObjects(JqObject left, JqObject right, CancellationToken cancellation)
     {
         JqValue[] leftKeys = SortedKeys(left);
         JqValue[] rightKeys = SortedKeys(right);
-        int order = CompareLists(leftKeys, rightKeys);
+        int order = CompareLists(leftKeys, rightKeys, cancellation);
         if (order != 0)
         {
             return order;
         }
 
-        return CompareLists(ValuesInKeyOrder(left, leftKeys), ValuesInKeyOrder(right, leftKeys));
+        return CompareLists(ValuesInKeyOrder(left, leftKeys), ValuesInKeyOrder(right, leftKeys), cancellation);
     }
 
     private static JqValue[] SortedKeys(JqObject value)

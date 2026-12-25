@@ -26,17 +26,19 @@ internal static class JqTypeErrorText
 
     /// <summary>Gets a value's compact JSON text, as <c>tojson</c> gives it.</summary>
     /// <param name="value">The value.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>Its compact JSON.</returns>
-    public static string ToJson(JqValue value) => JqValueDumper.Dump(value, Compact);
+    public static string ToJson(JqValue value, CancellationToken cancellation = default) => JqValueDumper.Dump(value, Compact, cancellation);
 
     /// <summary>Gets a string's own text or any other value's compact JSON, as <c>tostring</c> gives it.</summary>
     /// <param name="value">The value.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns>Its text.</returns>
-    public static string ToText(JqValue value) => value is JqString text ? text.Value : ToJson(value);
+    public static string ToText(JqValue value, CancellationToken cancellation = default) => value is JqString text ? text.Value : ToJson(value, cancellation);
 
     private static string Truncate(JqValue value)
     {
-        byte[] dump = Encoding.UTF8.GetBytes(ToJson(value));
+        byte[] dump = Encoding.UTF8.GetBytes(JqValueDumper.Dump(value, Compact, enough: BufferBytes));
         if (dump.Length < BufferBytes)
         {
             return Encoding.UTF8.GetString(dump);

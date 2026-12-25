@@ -1,3 +1,5 @@
+using Snip.UserSettings;
+
 namespace Snip.Gdu.Options;
 
 [TestClass]
@@ -266,5 +268,33 @@ public sealed class GduConfigLoaderTests
         Assert.AreEqual(expected, path.Replace('\\', '/'));
         Assert.IsNull(error);
         Assert.ThrowsExactly<ArgumentNullException>(() => GduCommandLine.FindDefaultConfigFile(null!, out _));
+    }
+
+    [TestMethod]
+    [DataRow("no-prefix: true\n")]
+    [DataRow("no-prefix: [\n")]
+    public void Load_UserSettingsAreIgnored_ReadsOnlyTheFileTheArgumentsName(string text)
+    {
+        FakeConfigFileSystem files = new() { SystemConfigPath = "/etc/gdu.yaml" };
+        files.Files["/etc/gdu.yaml"] = text;
+        files.Files[Path.Join("home", ".gdu.yaml")] = text;
+        files.Files["named.yaml"] = "top: 3\n";
+
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+        (GduOptions unnamed, IReadOnlyList<string> messages) = Load(files);
+        (GduOptions named, _) = Load(files, "--config-file", "named.yaml");
+
+        Assert.IsFalse(unnamed.NoPrefix);
+        Assert.IsEmpty(messages);
+        Assert.IsFalse(named.NoPrefix);
+        Assert.AreEqual(3, named.Top);
+    }
+
+    [TestMethod]
+    public void Load_NoHomeDirectoryWhileUserSettingsAreIgnored_IsNoError()
+    {
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+
+        Assert.IsEmpty(Load(new FakeConfigFileSystem { Home = null }).Messages);
     }
 }

@@ -19,16 +19,19 @@ public static class JqValueDumper
     /// <summary>Dumps <paramref name="value"/> as JSON text, with no line feed after it.</summary>
     /// <param name="value">The value.</param>
     /// <param name="options">How to dump it.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
+    /// <param name="enough">A length after which the rest is left out, for a caller that shows only the beginning.</param>
     /// <returns>The JSON text.</returns>
-    public static string Dump(JqValue value, JqDumpOptions options)
+    public static string Dump(JqValue value, JqDumpOptions options, CancellationToken cancellation = default, int enough = int.MaxValue)
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(options);
         StringBuilder output = new();
         Stack<Piece> pending = new();
         pending.Push(new Piece(value, 0, null));
-        while (pending.TryPop(out Piece? piece))
+        while (output.Length < enough && pending.TryPop(out Piece? piece))
         {
+            cancellation.ThrowIfCancellationRequested();
             if (piece.Text is not null)
             {
                 output.Append(piece.Text);

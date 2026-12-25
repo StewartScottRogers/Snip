@@ -38,6 +38,30 @@ public sealed class SystemProcessRunnerStreamedOutputTests
 
     [TestMethod]
     [TestCategory("Integration")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task RunAsync_CancelledAfterTheCommandEndedAndBeforeItsReaderReturned_ThrowsInsteadOfReturningTheResult(bool newProcessGroup)
+    {
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        FzfProcessRequest request = RequestFor("exit 3", "exit 3", newProcessGroup) with
+        {
+            StandardOutputReader = async (output, token) =>
+            {
+                await output.CopyToAsync(Stream.Null, token);
+
+                // The output ends just before the process does. The test passes too when the process is still there.
+                await Task.Delay(300, token);
+                await cancellation.CancelAsync();
+            },
+        };
+
+        Task run = new SystemProcessRunner().RunAsync(request, cancellation.Token);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => run.WaitAsync(Timeout, CancellationToken.None));
+    }
+
+    [TestMethod]
+    [TestCategory("Integration")]
     public async Task RunAsync_ReaderReturnsAtOnce_DropsTheRestAndReturnsTheExitCode()
     {
         FzfProcessRequest request = RequestFor("(for /l %i in (1,1,20000) do @echo 0123456789)& exit 3", "i=0; while [ $i -lt 20000 ]; do echo 0123456789; i=$((i+1)); done; exit 3", newProcessGroup: true) with

@@ -23,6 +23,13 @@ internal static class RustWordBoundaries
         ['>'] = WordEnd,
     };
 
+    /// <summary>Writes an assertion with the word characters of the regex crate (<see cref="RustWordCharacters"/>).</summary>
+    /// <param name="assertion">What <see cref="ReadEdge"/> or <see cref="ReadSpecial"/> gave.</param>
+    public static string Extend(string assertion) => assertion
+        .Replace(WordStart, "(?<!\\w)(?=\\w)", StringComparison.Ordinal)
+        .Replace(WordEnd, "(?<=\\w)(?!\\w)", StringComparison.Ordinal)
+        .Replace("\\w", RustWordCharacters.Word, StringComparison.Ordinal);
+
     /// <summary>
     /// Reads the <c>\&lt;</c> or <c>\&gt;</c> at <paramref name="index"/>, moving <paramref name="index"/> past it.
     /// </summary>

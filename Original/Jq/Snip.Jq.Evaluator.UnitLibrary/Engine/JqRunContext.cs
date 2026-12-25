@@ -26,6 +26,9 @@ public sealed record JqRunContext
     /// </summary>
     public int GeneratorLimit { get; init; } = DefaultGeneratorLimit;
 
+    /// <summary>Gets the cancellation of the run. A cancelled run raises <see cref="OperationCanceledException"/>, which no jq program can catch.</summary>
+    public CancellationToken Cancellation { get; init; }
+
     private sealed class JqNoInputs : IJqInputSource
     {
         public bool TryReadNext([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JqValue? value)

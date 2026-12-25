@@ -91,7 +91,7 @@ internal static class SideEffectCatalogue
     [
         "CreateFileW", "DeviceIoControl", "open", "SystemNative_Open", // by their arguments, below
         "FindClose", "FindFirstFileW", "GetConsoleMode", "GetConsoleScreenBufferInfo", "GetFileInformationByHandle", "GetFileInformationByHandleEx",
-        "GetFinalPathNameByHandleW", "GetFullPathNameW",
+        "GetCompressedFileSizeW", "GetFinalPathNameByHandleW", "GetFullPathNameW",
         "GetCommandLineW", "GetFileType", "GetStdHandle", "MapVirtualKeyW", "ReadConsoleInputW", "SetConsoleMode", "VkKeyScanW", "WaitForSingleObject", "WriteConsoleW",
         "SystemNative_CloseDir", "SystemNative_FStat", "SystemNative_GetCwd", "SystemNative_GetWindowSize", "SystemNative_LStat", "SystemNative_OpenDir",
         "SystemNative_ReadDir", "SystemNative_ReadLink", "SystemNative_Stat",

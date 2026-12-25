@@ -6,14 +6,14 @@ namespace Snip.Jq.Evaluator.Core;
 /// <summary>
 /// jq's <c>_unique_by_impl(keys)</c>, behind builtin.jq's <c>unique_by</c>: the first value of each key, in key order.
 /// </summary>
-internal sealed class JqUniqueByImplBuiltin : IJqBuiltin
+internal sealed class JqUniqueByImplBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "_unique_by_impl";
+    public override string Name => "_unique_by_impl";
 
     /// <inheritdoc/>
-    public int Arity => 1;
+    public override int Arity => 1;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments) => JqSorting.Unique(input, arguments[0]);
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation) => JqSorting.Unique(input, arguments[0], cancellation);
 }

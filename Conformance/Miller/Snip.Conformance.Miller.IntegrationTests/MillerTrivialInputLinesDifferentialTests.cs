@@ -4,7 +4,8 @@ namespace Snip.Conformance.Miller;
 
 /// <summary>
 /// Compares what <c>skip-trivial-records</c> does to the reading of CSV and TSV with the pinned mlr 6.24.0: which lines are passed over,
-/// which stay the length mismatch error, the row that error names, and the record numbers.
+/// which stay the length mismatch error, the row that error names, and the record numbers. Also compares TSV's byte order mark, and its empty
+/// lines under an implicit header.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -18,6 +19,11 @@ public sealed class MillerTrivialInputLinesDifferentialTests
         .AddFile("bad.csv", "a,b\n\n1,2\n,,\n3,4,5\n6,7\n")
         .AddFile("blank.tsv", "a\tb\n1\t2\n\n\t\t\n3\t4\n")
         .AddFile("comments.csv", "#x\na,b\n1,2\n#,,\n\n#y\n3,4\n");
+
+    private static readonly FixtureTreeBuilder TsvFiles = new FixtureTreeBuilder()
+        .AddFile("mark.tsv", ByteOrderMark + "a\tb\n1\t2\n")
+        .AddFile("plain.tsv", "a\tb\n5\t6\n")
+        .AddFile("blocks.tsv", "a\tb\n\nx\ty\tz\n1\t2\t3\n\n");
 
     private static readonly string[] Verb = ["skip-trivial-records", "then", "put", "$n=NR.\":\".FNR.\":\".FILENAME"];
 
@@ -68,6 +74,62 @@ public sealed class MillerTrivialInputLinesDifferentialTests
     {
         Assert.AreEqual(expectedExitCode, await this.ExitCodeAsync(input, ["--itsv", "--ojson", .. Verb]));
         Assert.AreEqual(expectedExitCode, await this.ExitCodeAsync(input, ["--itsv", "--ojson", "cat", "then", .. Verb]));
+    }
+
+    [TestMethod]
+    [Timeout(120_000)]
+    [DataRow(ByteOrderMark + "a\tb\n1\t2\n")]
+    [DataRow(ByteOrderMark + "a\tb\r\n1\t2\r\n")]
+    [DataRow(ByteOrderMark + ByteOrderMark + "a\tb\n1\t2\n")]
+    [DataRow(ByteOrderMark)]
+    [DataRow(ByteOrderMark + "\n")]
+    [DataRow(ByteOrderMark + "\na\tb\n1\t2\n")]
+    [DataRow(ByteOrderMark + "\r\n1\t2\r\n")]
+    [DataRow(ByteOrderMark + "#c\na\tb\n1\t2\n")]
+    [DataRow("#c\n" + ByteOrderMark + "a\tb\n1\t2\n")]
+    [DataRow("\n" + ByteOrderMark + "a\tb\n1\t2\n")]
+    [DataRow("a\tb\n" + ByteOrderMark + "1\t2\n")]
+    [DataRow("a\tb\n\nx\ty\tz\n")]
+    [DataRow("a\tb\r\n\r\nx\ty\tz\r\n")]
+    [DataRow("\n\na\tb\n\n\nx\ty\tz\n1\t2\t3\n\n")]
+    [DataRow("a\tb\n\nx\ty\n1\t2\t3\n")]
+    [DataRow("a\tb\n \nx\ty\tz\n")]
+    [DataRow("a\tb\n#c\n1\t2\n\n#c\nx\n")]
+    public async Task Read_TsvMarkOrEmptyLine_MatchesMlr(string input)
+    {
+        foreach (string[] flags in new string[][] { [], ["--ragged"], ["--pass-comments"], ["--skip-comments"] })
+        {
+            await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", .. flags, "cat"]);
+            await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", "--implicit-csv-header", .. flags, "cut", "-f", "1", "then", "unsparsify", "--from-header"]);
+        }
+
+        await this.ExitCodeAsync(input, ["--itsv", "--ojsonl", "--implicit-csv-header", "count", "then", "unsparsify", "--from-header"]);
+    }
+
+    /// <summary>Bytes that only start like a mark, or are another encoding's, are data.</summary>
+    [TestMethod]
+    [DataRow(new byte[] { 0xEF, 0xBB })]
+    [DataRow(new byte[] { 0xEF, 0xBB, (byte)'a', (byte)'\n', (byte)'1', (byte)'\n' })]
+    [DataRow(new byte[] { 0xEF, 0xBB, 0xBE, (byte)'a', (byte)'\n', (byte)'1', (byte)'\n' })]
+    [DataRow(new byte[] { 0xFF, 0xFE, (byte)'a', (byte)'\n', (byte)'1', (byte)'\n' })]
+    public async Task Read_TsvStartingLikeAMark_MatchesMlr(byte[] input)
+    {
+        await MillerComparer.AssertMatchesOnFilesAsync(this.TestContext, TsvFiles, input, "--itsv", "--ojsonl", "cat");
+        await MillerComparer.AssertMatchesOnFilesAsync(this.TestContext, TsvFiles, input, "--itsv", "--ojsonl", "--implicit-csv-header", "cat");
+    }
+
+    [TestMethod]
+    [Timeout(120_000)]
+    [DataRow("cat", "plain.tsv", "mark.tsv", "blocks.tsv", "mark.tsv")]
+    [DataRow("--implicit-csv-header", "--records-per-batch", "1", "put", "$n=NR.\":\".FNR.\":\".FILENAME", "mark.tsv", "blocks.tsv")]
+    [DataRow("--prepipe", "cat", "cat", "mark.tsv")]
+    [DataRow("join", "--np", "--ul", "-j", "a", "-f", "mark.tsv", "plain.tsv")]
+    [DataRow("join", "-s", "--np", "--ul", "-j", "a", "-f", "mark.tsv", "plain.tsv")]
+    [DataRow("join", "--np", "--ul", "-j", "1", "-f", "blocks.tsv", "then", "cut", "-f", "1", "then", "unsparsify", "--from-header", "mark.tsv")]
+    public async Task Run_TsvFilesWithMarkOrEmptyLine_MatchMlr(params string[] arguments)
+    {
+        await MillerComparer.AssertMatchesOnFilesAsync(this.TestContext, TsvFiles, [], ["--itsv", "--ojsonl", .. arguments]);
+        await MillerComparer.AssertMatchesOnFilesAsync(this.TestContext, TsvFiles, [], ["--itsv", "--ojsonl", "--implicit-csv-header", .. arguments]);
     }
 
     [TestMethod]

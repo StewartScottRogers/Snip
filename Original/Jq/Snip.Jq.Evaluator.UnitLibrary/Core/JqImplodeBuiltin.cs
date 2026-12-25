@@ -9,20 +9,20 @@ namespace Snip.Jq.Evaluator.Core;
 /// jq's <c>implode</c>: an array of code points as a string. Each number is truncated; one outside Unicode's range or
 /// a surrogate becomes U+FFFD; anything but a number is an error.
 /// </summary>
-internal sealed class JqImplodeBuiltin : IJqBuiltin
+internal sealed class JqImplodeBuiltin : JqCancellableBuiltin
 {
     private const int LastCodePoint = 0x10FFFF;
     private const int FirstSurrogate = 0xD800;
     private const int LastSurrogate = 0xDFFF;
 
     /// <inheritdoc/>
-    public string Name => "implode";
+    public override string Name => "implode";
 
     /// <inheritdoc/>
-    public int Arity => 0;
+    public override int Arity => 0;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments)
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation)
     {
         if (input is not JqArray array)
         {
@@ -32,6 +32,7 @@ internal sealed class JqImplodeBuiltin : IJqBuiltin
         StringBuilder text = new();
         foreach (JqValue element in array.Elements)
         {
+            cancellation.ThrowIfCancellationRequested();
             text.Append(char.ConvertFromUtf32(CodePoint(element)));
         }
 

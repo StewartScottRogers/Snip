@@ -239,6 +239,29 @@ public sealed class SnipMcpServerTests
         Assert.AreEqual(0, await server.EndInputAsync());
     }
 
+    // ADR-0353, ADR-0439: as many calls as the server runs at once, none of which ends by itself. A call more is refused until one of them gives its place back.
+    [TestMethod]
+    [TestCategory("Integration")]
+    [Timeout(120_000, CooperativeCancellation = true)]
+    public async Task SnipMcp_EveryPlaceTakenByAnEndlessJqProgram_CancellingThemGivesTheirPlacesBack()
+    {
+        string[] programs = ["def f: f; f", "try last(repeat(1)) catch 1", "last(repeat(1)) // 1", """\"a\" * 60 + \"b\" | test(\"^(a+)+$\")"""];
+        using McpServerProcess server = McpServerProcess.Start(TestContext.CancellationToken);
+
+        await server.SendAsync(string.Join('\n', Enumerable.Range(100, 16).Select(id => McpServerProcess.CreateJsonCall(id, $$$"""{"arguments":["-n","{{{programs[id % programs.Length]}}}"]}"""))));
+        JsonElement refused = await server.RequestAsync(McpServerProcess.CreateJsonCall(1, Small));
+        await server.SendAsync(string.Join('\n', Enumerable.Range(100, 16).Select(id => $$$"""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":{{{id}}}}}""")));
+        JsonElement answer = refused;
+        for (int id = 2; answer.GetProperty("isError").GetBoolean(); id++)
+        {
+            answer = await server.RequestAsync(McpServerProcess.CreateJsonCall(id, Small));
+        }
+
+        Assert.IsTrue(refused.GetProperty("isError").GetBoolean());
+        AssertIsTwo(answer);
+        Assert.AreEqual(0, await server.EndInputAsync());
+    }
+
     private static string? StandardErrorOf(JsonElement result) => result.GetProperty("structuredContent").GetProperty("standardError").GetString();
 
     private static void AssertIsTwo(JsonElement result)

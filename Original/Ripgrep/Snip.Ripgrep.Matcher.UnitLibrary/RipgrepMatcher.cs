@@ -156,7 +156,7 @@ public sealed class RipgrepMatcher
         PatternLimits limits;
         try
         {
-            translated = RustRegexTranslator.Translate(joined);
+            translated = RustRegexTranslator.TranslateKeepingWordClasses(joined);
             limits = new PatternLimits(joined, options, IgnoresCase(options));
             if (limits.TooDeep is Range span)
             {

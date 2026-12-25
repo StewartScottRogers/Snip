@@ -10,6 +10,7 @@ using Snip.Miller.Options;
 using Snip.Miller.Records;
 using Snip.Miller.VerbWiring;
 using Snip.StandardStreams;
+using Snip.UserSettings;
 
 namespace Snip.Miller;
 
@@ -31,7 +32,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     private readonly MillerOutput output = new(invocation.Output, invocation.Error, rewritten?.Output, invocation.Cancellation);
 
     /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
-    private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(system.Environment.Get("MLR_NO_SHELL"));
+    private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get)("MLR_NO_SHELL"));
 
     /// <summary>What each verb of the chain says of type inference (<see cref="MillerVerbAnswer.TypeInference"/>), in chain order.</summary>
     private readonly List<MillerTypeInference> verbTypeInferences = [];
@@ -46,7 +47,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     /// <returns>The exit code.</returns>
     public int Run()
     {
-        MillerOptionSeams seams = new(system.Environment.Get, system.Files.ReadText, this.ScanVerb);
+        MillerOptionSeams seams = new(UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get), system.Files.ReadText, this.ScanVerb);
         MillerCommandLine commandLine = MillerCommandLineParser.Parse(invocation.Arguments, seams);
         if (this.commandsAreDisabled || commandLine.Options.NoShell)
         {

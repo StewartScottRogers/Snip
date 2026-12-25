@@ -65,7 +65,7 @@ internal sealed class SqlFromCompiler(SqlSelectExecutor executor, ISqlEvaluation
             RowIdIndex = rowIds is null ? contents.RowIdColumn : contents.Columns.Count,
             VirtualColumns = contents.VirtualColumns,
         };
-        return Leaf(source, new SqlScanPlan(offset, contents.Rows, rowIds));
+        return Leaf(source, new SqlScanPlan(offset, contents.Rows, rowIds) { KeyedRows = contents.KeyedRows });
     }
 
     // An INTEGER PRIMARY KEY is read in its own place.

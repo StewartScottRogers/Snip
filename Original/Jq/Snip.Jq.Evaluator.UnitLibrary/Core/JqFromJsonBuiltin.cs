@@ -10,23 +10,23 @@ namespace Snip.Jq.Evaluator.Core;
 /// jq's <c>fromjson</c> (<c>jv_parse_sized</c>): a string read as exactly one JSON value; a parse error, no value
 /// or a second value is an error ending <c>(while parsing '...')</c> with the text up to its first NUL.
 /// </summary>
-internal sealed class JqFromJsonBuiltin : IJqBuiltin
+internal sealed class JqFromJsonBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "fromjson";
+    public override string Name => "fromjson";
 
     /// <inheritdoc/>
-    public int Arity => 0;
+    public override int Arity => 0;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments)
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation)
     {
         if (input is not JqString text)
         {
             throw JqTypeErrors.For(input, "only strings can be parsed");
         }
 
-        JqJsonParser parser = new(JqParserOptions.None);
+        JqJsonParser parser = new(JqParserOptions.None, cancellation);
         parser.SetBuffer(Encoding.UTF8.GetBytes(text.Value), isPartial: false);
         JqReadResult first = parser.Next();
         string? error = first.Value is null ? first.ErrorMessage ?? "Expected JSON value" : SecondValueError(parser.Next());

@@ -21,4 +21,4 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   joined by commas for the unsorted join's key, UTF-8 byte order for `-s`. Every expectation in
   the tests is measured from the pinned mlr 6.24.0.
 - An unpaired left record is emitted with its place in the left file, `FILENUM` always 2 (`LeftRecord`, ADR-0240). Held
-  left records keep only their number; the context is made as they come out.
+  left records keep only their number and their shared header; the context is made as they come out.

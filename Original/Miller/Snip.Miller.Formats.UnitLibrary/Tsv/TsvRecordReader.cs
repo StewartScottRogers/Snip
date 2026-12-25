@@ -1,15 +1,17 @@
 using System.Globalization;
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Csv;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Tsv;
 
-/// <summary>Reads TSV as mlr 6.24.0 does: the first line names the fields (taken as written, without decoding escapes), each later line is a record whose fields have their backslash escapes decoded; a data line must have as many fields as the header unless ragged input is allowed; an empty line has no fields.</summary>
-public sealed class TsvRecordReader : IRecordReader
+/// <summary>Reads TSV as mlr 6.24.0 does: the first line names the fields (taken as written, without decoding escapes), each later line is a record whose fields have their backslash escapes decoded; a data line must have as many fields as the header unless ragged input is allowed; an empty line has no fields, and under an implicit header the line after it starts a new one. A byte order mark that starts the input is dropped.</summary>
+public sealed class TsvRecordReader : IHeaderRecordReader
 {
     private readonly ReaderSettings settings;
     private readonly TsvInputOptions tsvOptions;
     private readonly bool passesOverTrivialLines;
+    private readonly HeaderFieldNames headerFieldNames;
 
     /// <summary>Initializes a new instance of the <see cref="TsvRecordReader"/> class.</summary>
     /// <param name="options">The main reader options; TSV accepts no field separator but a tab, no field separator regular expression, and no record separator but a line feed or a carriage return and line feed.</param>
@@ -22,10 +24,14 @@ public sealed class TsvRecordReader : IRecordReader
         RefuseAlteredSeparators(options);
         this.settings = ReaderSettings.Resolve(options, TsvFormat.Separators);
         this.tsvOptions = tsvOptions;
+        this.headerFieldNames = new HeaderFieldNames(this.settings);
 
         // mlr never passes over a line under an implicit header.
         this.passesOverTrivialLines = tsvOptions is { SkipTrivialLines: true, AllowRaggedInput: false, ImplicitHeader: false };
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? HeaderFieldNames => this.headerFieldNames.Current;
 
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput) =>
@@ -84,18 +90,30 @@ public sealed class TsvRecordReader : IRecordReader
     }
 
     /// <summary>Takes one line: counts it, takes the header from it, or gives its record; <see langword="null"/> for a comment, a skipped empty line, the header line or a line passed over.</summary>
-    private MillerMap? ParseLine(string line, ReadPosition position, TextWriter commentOutput)
+    private MillerMap? ParseLine(string text, ReadPosition position, TextWriter commentOutput)
     {
         position.LineNumber++;
-        if (!this.IsDataLine(line, commentOutput))
+        string line = position.LineNumber == 1 ? CsvFormat.WithoutByteOrderMark(text) : text;
+        if (this.tsvOptions.ImplicitHeader && line.Length == 0)
         {
+            position.Header = null;
             return null;
         }
 
-        List<string> fields = this.SplitFields(line);
-        bool isHeaderLine = position.Header is null && !this.tsvOptions.ImplicitHeader;
-        position.Header ??= this.tsvOptions.ImplicitHeader ? PositionalNames(fields.Count) : fields;
-        return isHeaderLine ? null : this.ReadDataLine(position.Header, fields, position);
+        return this.IsComment(line, commentOutput) ? null : this.TakeFields(this.SplitFields(line), position);
+    }
+
+    /// <summary>Takes the fields of a header or data line: gives the record, or <see langword="null"/> when they are the header or are passed over.</summary>
+    private MillerMap? TakeFields(List<string> fields, ReadPosition position)
+    {
+        if (position.Header is null)
+        {
+            position.Header = this.tsvOptions.ImplicitHeader ? PositionalNames(fields.Count) : fields;
+            this.headerFieldNames.Take(position.Header);
+            return this.tsvOptions.ImplicitHeader ? this.ReadDataLine(position.Header, fields, position) : null;
+        }
+
+        return this.ReadDataLine(position.Header, fields, position);
     }
 
     /// <summary>Gives a data line's record, or <see langword="null"/> for a line of empty fields that is passed over rather than failing for its length. It still counts as a line.</summary>
@@ -104,12 +122,12 @@ public sealed class TsvRecordReader : IRecordReader
             ? null
             : this.BuildRecord(header, fields, position.FileName, position.LineNumber);
 
-    /// <summary>Tells whether a line is a header or data line: a comment line is passed or skipped, and an empty line is skipped under an implicit header.</summary>
-    private bool IsDataLine(string line, TextWriter commentOutput)
+    /// <summary>Tells whether a line is a comment, writing it to the comment output when comments pass.</summary>
+    private bool IsComment(string line, TextWriter commentOutput)
     {
         if (this.settings.Comments == CommentHandling.None || !line.StartsWith(this.settings.CommentPrefix, StringComparison.Ordinal))
         {
-            return !(this.tsvOptions.ImplicitHeader && line.Length == 0);
+            return false;
         }
 
         if (this.settings.Comments == CommentHandling.Pass)
@@ -118,7 +136,7 @@ public sealed class TsvRecordReader : IRecordReader
             commentOutput.Write('\n');
         }
 
-        return false;
+        return true;
     }
 
     private List<string> SplitFields(string line) => line.Length == 0 ? [] : this.settings.Fields.Split(line);
@@ -144,14 +162,14 @@ public sealed class TsvRecordReader : IRecordReader
         return record;
     }
 
-    /// <summary>Where one read has got to: the input's name, the header once read, and the number of the last line taken.</summary>
+    /// <summary>Where one read has got to: the input's name, the header of the lines now read, and the number of the last line taken.</summary>
     /// <param name="fileName">The input's name.</param>
     private sealed class ReadPosition(string fileName)
     {
         /// <summary>Gets the input's name.</summary>
         public string FileName { get; } = fileName;
 
-        /// <summary>Gets or sets the header's field names, once read.</summary>
+        /// <summary>Gets or sets the header's field names, or <see langword="null"/> before the first header and, when it is implicit, after an empty line.</summary>
         public List<string>? Header { get; set; }
 
         /// <summary>Gets or sets the number of the last line taken, from 1, comment lines included.</summary>

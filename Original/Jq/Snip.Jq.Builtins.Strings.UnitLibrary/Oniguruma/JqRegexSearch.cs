@@ -13,7 +13,8 @@ namespace Snip.Jq.Builtins.Strings.Oniguruma;
 /// <param name="regex">The compiled pattern.</param>
 /// <param name="text">The string searched.</param>
 /// <param name="modifiers">The modifiers.</param>
-internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexModifiers modifiers)
+/// <param name="cancellation">The cancellation of the run.</param>
+internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexModifiers modifiers, CancellationToken cancellation)
 {
     private int index;
     private int inside;
@@ -73,7 +74,7 @@ internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexM
 
     private JqRegexHit? First()
     {
-        Match match = regex.Search.Match(text, index);
+        Match match = Ask(pattern => pattern.Search.Match(text, index));
         return match.Success ? new JqRegexHit(match.Index, match.Length, match.Groups, false) : null;
     }
 
@@ -81,7 +82,7 @@ internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexM
     {
         for (int start = index; start <= text.Length; start += Step(start))
         {
-            Match match = regex.AnchoredNotEmpty.Match(text, start);
+            Match match = MatchNotEmpty(start);
             if (match.Success)
             {
                 return new JqRegexHit(match.Index, match.Length, match.Groups, false);
@@ -97,7 +98,7 @@ internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexM
         for (int start = index; start <= text.Length; start += Step(start))
         {
             int shortest = best is null ? (modifiers.NotEmpty ? 1 : 0) : best.Length + 1;
-            best = regex.Anchored.IsMatch(text, start) ? LongestAt(start, shortest) ?? best : best;
+            best = IsMatchAt(start) ? LongestAt(start, shortest) ?? best : best;
         }
 
         return best;
@@ -107,7 +108,7 @@ internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexM
     {
         for (int end = text.Length; end - start >= shortest; end -= PreviousLength(end))
         {
-            Match match = regex.EndingBefore(text.Length - end).Match(text, start);
+            Match match = MatchBetween(start, end);
             if (match.Success)
             {
                 return new JqRegexHit(start, end - start, match.Groups, false);
@@ -124,7 +125,7 @@ internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexM
         for (; inside < bytes.Length; inside++)
         {
             string probe = text[..(index + units)] + string.Concat(bytes[inside..].Select(octet => (char)octet)) + text[(index + units)..];
-            Match match = regex.Anchored.Match(probe, index + units);
+            Match match = MatchAt(probe, index + units);
             if (match.Success && match.Length == 0)
             {
                 return new JqRegexHit(index + units, 0, match.Groups, true);
@@ -133,6 +134,16 @@ internal sealed class JqRegexSearch(JqCompiledRegex regex, string text, JqRegexM
 
         return null;
     }
+
+    private Match MatchNotEmpty(int start) => Ask(pattern => pattern.AnchoredNotEmpty.Match(text, start));
+
+    private bool IsMatchAt(int start) => Ask(pattern => pattern.Anchored.IsMatch(text, start));
+
+    private Match MatchBetween(int start, int end) => Ask(pattern => pattern.EndingBefore(text.Length - end).Match(text, start));
+
+    private Match MatchAt(string probe, int start) => Ask(pattern => pattern.Anchored.Match(probe, start));
+
+    private T Ask<T>(Func<JqCompiledRegex, T> question) => JqRegexPatience.Ask(regex, question, cancellation);
 
     private int Step(int start) => start < text.Length ? CharacterLength(start) : 1;
 

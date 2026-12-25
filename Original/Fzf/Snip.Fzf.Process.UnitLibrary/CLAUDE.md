@@ -33,6 +33,8 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
   every child on Windows, is a `ProcessTreeChild`.
 - `StandardOutputReader` may return or fail before the command ends: what the command prints after that is dropped, and only cancelling
   ends the command.
+- A call cancelled before it returns always throws `OperationCanceledException`, in every output mode and also when the command had
+  already ended or its reader failed (BL-961). `SystemProcessRunner.CollectOrKillAsync` takes a fake `FzfStartedChild` in the unit tests.
 - `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner`, `TerminalStreams`,
   `ProcessGroupChild`, `ProcessTreeChild`, `UnixProcessSpawner` and `LibcProcessCalls` are excluded from coverage;
   `Snip.Fzf.Process.IntegrationTests` runs all but `TerminalStreams` on Linux and macOS, and streamed output on Windows too.

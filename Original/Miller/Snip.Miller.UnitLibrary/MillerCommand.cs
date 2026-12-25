@@ -3,6 +3,7 @@ using Snip.Command.Abstractions;
 using Snip.Miller.Records;
 using Snip.Miller.VerbWiring;
 using Snip.StandardStreams;
+using Snip.UserSettings;
 
 namespace Snip.Miller;
 
@@ -114,7 +115,7 @@ public sealed class MillerCommand : ISnipCommand
         using MillerFloatOutputFormat floatFormat = MillerFloatOutputFormat.StartRun();
         using MillerErrorReasons errorReasons = MillerErrorReasons.StartRun();
         using MillerRunColours runColours = MillerRunColours.StartRun();
-        MillerOutputColours outputColours = new(system.Environment.Get, system.IsProcessOutput(invocation.Output));
+        MillerOutputColours outputColours = new(UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get), system.IsProcessOutput(invocation.Output));
         try
         {
             if (ArgumentsAreExpanded(system, given.Output))

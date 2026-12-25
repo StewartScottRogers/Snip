@@ -49,7 +49,7 @@ internal sealed class HaystackWalk(
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
-        if (entry.Depth > 0 && IsSkipped(entry.Path, entry.Name, entry.IsDirectory, entry.Attributes.HasFlag(FileAttributes.Hidden)))
+        if (entry.Depth > 0 && IsSkipped(entry.Path, entry.Name, entry.Depth, entry.IsDirectory, entry.Attributes.HasFlag(FileAttributes.Hidden)))
         {
             return WalkAction.SkipContents;
         }
@@ -76,7 +76,7 @@ internal sealed class HaystackWalk(
         {
             messages.ReportError($"File system loop found: {Shown(problem.Path)} points to an ancestor {Shown(problem.LoopAncestorPath!)}");
         }
-        else if (problem.Kind != WalkProblemKind.LinkNotFollowed || problem.Depth == 0 || !IsSkippedLink(problem.Path))
+        else if (problem.Kind != WalkProblemKind.LinkNotFollowed || problem.Depth == 0 || !IsSkippedLink(problem))
         {
             Report(Shown(problem.Path), problem.Exception!);
         }
@@ -133,23 +133,24 @@ internal sealed class HaystackWalk(
 
     private string Shown(string path) => settings.Paths.IsImplicit ? SearchPaths.WorkingDirectoryPath + path : path;
 
-    private bool IsSkippedLink(string path) => IsSkipped(path, Path.GetFileName(path), isDirectory: false, hasHiddenAttribute: false);
+    private bool IsSkippedLink(WalkProblem link) =>
+        IsSkipped(link.Path, Path.GetFileName(link.Path), link.Depth, isDirectory: false, hasHiddenAttribute: false);
 
-    private bool IsSkipped(string path, string name, bool isDirectory, bool hasHiddenAttribute)
+    private bool IsSkipped(string path, string name, int depth, bool isDirectory, bool hasHiddenAttribute)
     {
-        IgnoreDirectory parent = ignoreRules.ParentOf(path, name);
+        IgnoreDirectory parent = ignoreRules.ParentOf(path, name, depth);
         if (log is not null)
         {
-            LogDecision(log, parent, path, name, isDirectory, hasHiddenAttribute);
+            LogDecision(log, parent, path, name, depth, isDirectory, hasHiddenAttribute);
         }
 
         return rules.IsSkipped(parent, path, name, isDirectory, hasHiddenAttribute);
     }
 
     // Apart from IsSkipped, so that an entry costs nothing more when there is no log.
-    private void LogDecision(RipgrepLog decisions, IgnoreDirectory parent, string path, string name, bool isDirectory, bool hasHiddenAttribute)
+    private void LogDecision(RipgrepLog decisions, IgnoreDirectory parent, string path, string name, int depth, bool isDirectory, bool hasHiddenAttribute)
     {
-        EntryDecision? decision = rules.Explain(parent, rule => ignoreRules.NameFile(rule, path, name), path, name, isDirectory, hasHiddenAttribute);
+        EntryDecision? decision = rules.Explain(parent, rule => ignoreRules.NameFile(rule, path, name, depth), path, name, isDirectory, hasHiddenAttribute);
         if (decision is not null)
         {
             decisions.Write(decision.IsSkipped ? LogSource.Skipped : LogSource.Kept, $"{(decision.IsSkipped ? "ignoring" : "whitelisting")} {Shown(path)}: {decision}");

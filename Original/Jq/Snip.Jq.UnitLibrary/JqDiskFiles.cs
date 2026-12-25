@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Jq.Evaluator.Modules;
 using Snip.Jq.Json.Reading;
 using Snip.Jq.Options;
@@ -10,7 +11,8 @@ namespace Snip.Jq;
 /// elsewhere the bytes as they are, and a path resolves only when it exists, as <c>realpath</c> does.
 /// </summary>
 /// <param name="windows">Whether this is Windows.</param>
-internal sealed class JqDiskFiles(bool windows) : IJqFiles
+/// <param name="calls">The run's calls; opening and reading a file may wait.</param>
+internal sealed class JqDiskFiles(bool windows, CancellableCalls calls) : IJqFiles
 {
     private const string NoSuchFile = "No such file or directory";
 
@@ -42,6 +44,20 @@ internal sealed class JqDiskFiles(bool windows) : IJqFiles
     internal static string Reason(Exception exception) =>
         exception is FileNotFoundException or DirectoryNotFoundException or ArgumentException ? NoSuchFile : "Permission denied";
 
+    private byte[] ReadAllBytes(string path)
+    {
+        if (!calls.Cancellation.CanBeCanceled)
+        {
+            return File.ReadAllBytes(path);
+        }
+
+        // The path may name a pipe, whose other end can keep both the opening and a read waiting.
+        using Stream stream = calls.Own(calls.Call(() => File.OpenRead(path)));
+        using MemoryStream bytes = new();
+        stream.CopyTo(bytes);
+        return bytes.ToArray();
+    }
+
     private JqModuleFileContent ReadFile(string path, string directoryReason)
     {
         if (Directory.Exists(path))
@@ -51,7 +67,7 @@ internal sealed class JqDiskFiles(bool windows) : IJqFiles
 
         try
         {
-            byte[] bytes = File.ReadAllBytes(path);
+            byte[] bytes = ReadAllBytes(path);
             return JqModuleFileContent.FromBytes(windows ? JqTextModeInput.Translate(bytes) : bytes);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)

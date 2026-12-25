@@ -1,5 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Fzf.Options;
+using Snip.UserSettings;
 
 namespace Snip.Fzf;
 
@@ -20,7 +21,7 @@ public sealed class FzfCommand : ISnipCommand
 
     /// <summary>Creates the command over the process's environment, terminal and the real disk.</summary>
     public FzfCommand()
-        : this(Environment.GetEnvironmentVariable, FzfDiskDefaultOptionsFile.Read, FzfFinderSystem.ForThisMachine())
+        : this(UserSettingsGate.ReadVariable, FzfDiskDefaultOptionsFile.Read, FzfFinderSystem.ForThisMachine())
     {
     }
 

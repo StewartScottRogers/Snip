@@ -31,14 +31,15 @@ internal sealed class JqInputs : IJqInputSource
     /// <param name="system">The disk files are read from, and the platform.</param>
     /// <param name="binary">Whether <c>-b</c> was given, so standard input is not read in text mode on Windows.</param>
     /// <param name="writeError">Writes a message to standard error.</param>
-    public JqInputs(IReadOnlyList<string> files, JqInputOptions options, TextReader standardInput, JqSystem system, bool binary, Action<string> writeError)
+    /// <param name="cancellation">Stops the reading.</param>
+    public JqInputs(IReadOnlyList<string> files, JqInputOptions options, TextReader standardInput, JqSystem system, bool binary, Action<string> writeError, CancellationToken cancellation = default)
     {
         this.files = files.Count == 0 ? [StandardInputName] : files;
         this.standardInput = standardInput;
         this.system = system;
         this.writeError = writeError;
         standardInputInTextMode = system.Windows && !binary;
-        reader = new JqInputReader(Chunks(), options);
+        reader = new JqInputReader(Chunks(), options, cancellation);
     }
 
     /// <summary>Gets the name of the file being read (<c>"&lt;stdin&gt;"</c> for standard input), or <c>null</c> before the first.</summary>

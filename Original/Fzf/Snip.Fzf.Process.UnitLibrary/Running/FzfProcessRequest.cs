@@ -25,6 +25,7 @@ public sealed record FzfProcessRequest(FzfCommandLine CommandLine)
     /// <summary>
     /// Reads the child's standard output as it arrives when <see cref="StandardOutput"/> is
     /// <see cref="FzfOutputMode.Stream"/>; the run waits for it to return before the child's exit is reported.
+    /// It must end when its token is cancelled: a cancelled run can wait for it, and can also end before it has returned.
     /// </summary>
     public Func<Stream, CancellationToken, Task>? StandardOutputReader { get; init; }
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Records;
 
@@ -8,11 +9,12 @@ namespace Snip.Miller.Formats.Csv;
 /// line ends a block, and the next line starts a new one with its own header (a schema change); a data line must
 /// have as many fields as its header unless ragged input is allowed.
 /// </summary>
-public sealed class CsvLiteRecordReader : IRecordReader
+public sealed class CsvLiteRecordReader : IHeaderRecordReader
 {
     private readonly ReaderSettings settings;
     private readonly CsvReaderOptions csvOptions;
     private readonly CsvRecordBuilder builder;
+    private readonly HeaderFieldNames headerFieldNames;
 
     /// <summary>Initializes a new instance of the <see cref="CsvLiteRecordReader"/> class.</summary>
     /// <param name="options">The reader options.</param>
@@ -24,7 +26,11 @@ public sealed class CsvLiteRecordReader : IRecordReader
         this.settings = ReaderSettings.Resolve(options, CsvFormat.Separators);
         this.csvOptions = csvOptions;
         this.builder = new CsvRecordBuilder(this.settings, csvOptions.AllowRaggedInput, fillShortWithEmpty: true, "line");
+        this.headerFieldNames = new HeaderFieldNames(this.settings);
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? HeaderFieldNames => this.headerFieldNames.Current;
 
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput) => this.ReadRecords(input, commentOutput, CsvFormat.StandardInputName);
@@ -98,12 +104,23 @@ public sealed class CsvLiteRecordReader : IRecordReader
         {
             if (this.header is null && !reader.csvOptions.ImplicitHeader)
             {
-                this.header = values;
+                this.StartBlock(values);
                 return null;
             }
 
-            this.header ??= CsvRecordBuilder.PositionalHeader(values.Count);
+            if (this.header is null)
+            {
+                this.StartBlock(CsvRecordBuilder.PositionalHeader(values.Count));
+            }
+
             return reader.builder.Build(this.header, values, fileName, this.lineNumber);
+        }
+
+        [MemberNotNull(nameof(header))]
+        private void StartBlock(List<string> names)
+        {
+            this.header = names;
+            reader.headerFieldNames.Take(names);
         }
     }
 }

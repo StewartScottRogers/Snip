@@ -18,8 +18,7 @@ internal static class SqlDeleteRun
         context = context.With(delete.With);
         new SqlReferenceCheck(context.Select.Environment.Functions).Check(delete.Where, new SqlTableRowScope(context, table, delete.Alias, 0, null), false);
         SqlChangedRows changed = SqlChangedRows.Plan(context, table, delete.Returning);
-        SqlTableRow[] doomed = [.. table.RowIds.Where(rowId => delete.Where is null
-            || context.Evaluator.IsTrue(delete.Where, new SqlTableRowScope(context, table, delete.Alias, rowId, table.FindRow(rowId))) == true)
+        SqlTableRow[] doomed = [.. SqlMatchingRows.Find(context, table, delete.Alias, delete.Where)
             .Select(rowId => new SqlTableRow(rowId, table.FindRow(rowId)!))];
         target.Triggers.RequireRunnableFor(doomed.Length);
         foreach (SqlTableRow row in doomed)

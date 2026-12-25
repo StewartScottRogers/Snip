@@ -172,7 +172,7 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         using IEnumerator<MillerMap> records = this.InBatchOrder(reader, MillerRecordReaders.Read(reader, input, comments, context.FileName), batchSize).GetEnumerator();
         while (this.TryRead(records))
         {
-            context = context with { RecordNumber = context.RecordNumber + 1, FileRecordNumber = context.FileRecordNumber + 1 };
+            context = context with { RecordNumber = context.RecordNumber + 1, FileRecordNumber = context.FileRecordNumber + 1, HeaderFieldNames = HeaderReadLast(reader, context) };
             chain.Send(records.Current, context);
             if (context.RecordNumber % batchSize == 0)
             {
@@ -191,8 +191,13 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
             }
         }
 
-        return context;
+        // A header line without records counts at the end of the stream; an empty input leaves the header before it.
+        return context with { HeaderFieldNames = HeaderReadLast(reader, context) };
     }
+
+    /// <summary>Gives the last header line the reader has read, or while it has read none, the header the context already has.</summary>
+    private static IReadOnlyList<string>? HeaderReadLast(IRecordReader reader, RecordContext context) =>
+        (reader as IHeaderRecordReader)?.HeaderFieldNames ?? context.HeaderFieldNames;
 
     /// <summary>Tells, after a whole batch, whether the rest of the input is left unread.</summary>
     private static bool IsReadNoFurther(IRecordReader reader, MillerChain chain) =>

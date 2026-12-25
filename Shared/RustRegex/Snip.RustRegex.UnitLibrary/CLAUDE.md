@@ -11,6 +11,9 @@ its own error wording (fd's `FdRegexErrorText` in `Snip.Fd.UnitLibrary`, ripgrep
 .NET reads a character past U+FFFF as two. `Translate` writes a class that names one as choices of surrogate pairs (`SurrogatePairs`), which `snip find` matches with;
 `TranslateKeepingCharactersWhole` writes it as `\U0001F600`, for `snip search` to put something else in its place (ADR-0431).
 
+.NET's `\w` leaves out 392 of the crate's word characters. `Translate` writes them in (`RustWordCharacters`); `TranslateKeepingWordClasses`, for `snip search`,
+leaves `\w` as it is, and `Snip.Ripgrep.Matcher` writes it for the text that needs it (ADR-0435).
+
 `Structure/` reads a pattern without building a regular expression, and gives its parts simplified as the regex crate does (`RustPattern`).
 `RustCompiledSize` works out from them how many bytes the crate would take (ADR-0352). Its numbers were measured with rg 16.0.0; the crate's
 source was not read, and its licence is not recorded, so do not read it. Time and memory must grow no faster than the pattern's length,

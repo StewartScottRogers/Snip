@@ -8,16 +8,16 @@ namespace Snip.Jq.Evaluator.Core;
 /// jq's <c>bsearch(target)</c>: in an array taken to be sorted, the index of the target, or <c>-1 - i</c> where i is
 /// the index it would be inserted at.
 /// </summary>
-internal sealed class JqBsearchBuiltin : IJqBuiltin
+internal sealed class JqBsearchBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "bsearch";
+    public override string Name => "bsearch";
 
     /// <inheritdoc/>
-    public int Arity => 1;
+    public override int Arity => 1;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments)
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation)
     {
         if (input is not JqArray array)
         {
@@ -29,7 +29,7 @@ internal sealed class JqBsearchBuiltin : IJqBuiltin
         while (start < end)
         {
             int middle = start + ((end - start) / 2);
-            int order = JqValueOrder.Compare(arguments[0], array.Elements[middle]);
+            int order = JqValueOrder.Compare(arguments[0], array.Elements[middle], cancellation);
             if (order == 0)
             {
                 return new JqNumber(middle);

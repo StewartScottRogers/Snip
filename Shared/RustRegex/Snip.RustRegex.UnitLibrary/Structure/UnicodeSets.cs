@@ -59,6 +59,10 @@ public static class UnicodeSets
             : CharacterSet.Of(CategoryNames.Zip(Categories.Value).Where(category => category.First.StartsWith(key.Name, StringComparison.Ordinal)).SelectMany(category => category.Second.Ranges)));
     }
 
+    /// <summary>The short names of the categories that a name such as <c>L</c> takes in.</summary>
+    /// <param name="name">The start of their names.</param>
+    internal static IEnumerable<string> CategoriesIn(string name) => CategoryNames.Where(category => category.StartsWith(name, StringComparison.Ordinal));
+
     /// <summary>A set with the other case of each of its letters.</summary>
     /// <param name="set">The set.</param>
     /// <param name="isUnicode">Whether letters other than ASCII's have a case.</param>

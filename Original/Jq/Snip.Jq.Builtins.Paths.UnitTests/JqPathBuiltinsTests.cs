@@ -1,5 +1,6 @@
 using Snip.Jq.Evaluator.Catalogue;
 using Snip.Jq.Evaluator.Engine;
+using Snip.Jq.Json.Values;
 
 namespace Snip.Jq.Builtins.Paths.UnitTests;
 
@@ -9,6 +10,19 @@ namespace Snip.Jq.Builtins.Paths.UnitTests;
 [TestClass]
 public sealed class JqPathBuiltinsTests
 {
+    [TestMethod]
+    [DataRow("delpaths", 1)]
+    [DataRow("setpath", 2)]
+    public void Invoke_WhenCancelled_Stops(string name, int arity)
+    {
+        JqBuiltinCatalogue catalogue = new();
+        JqPathBuiltins.Register(catalogue);
+        JqArray value = new([new JqArray([new JqArray([JqValue.Null])]), new JqArray([new JqArray([JqValue.Null])])]);
+        Assert.IsTrue(catalogue.TryFind(name, arity, out IJqBuiltin? builtin));
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => builtin!.Invoke(value, [.. Enumerable.Repeat(value, arity)], new CancellationToken(canceled: true)));
+    }
+
     [TestMethod]
     public void Register_NullCatalogue_Throws()
     {

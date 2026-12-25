@@ -53,7 +53,7 @@ internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
     /// <summary>Runs <c>getpath(p)</c> outside path mode: the value at each path p gives.</summary>
     public JqMappedOutputs<JqValue, JqValue> EvaluateGetPath(JqNode path, JqValue input, JqScope scope)
     {
-        return new JqMappedOutputs<JqValue, JqValue>(interpreter.Generate(path, input, scope), keys => JqPathEditing.GetPath(input, keys));
+        return new JqMappedOutputs<JqValue, JqValue>(interpreter.Generate(path, input, scope), keys => JqPathEditing.GetPath(input, keys, interpreter.Cancellation));
     }
 
 
@@ -103,7 +103,7 @@ internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
     {
         return new JqMappedOutputs<JqValue, JqTrackedValue>(interpreter.Generate(path, input.Value, scope), keys =>
         {
-            JqValue found = JqPathEditing.GetPath(input.Value, keys);
+            JqValue found = JqPathEditing.GetPath(input.Value, keys, interpreter.Cancellation);
             return input.IsIntact ? input.StepAll(((Json.Values.JqArray)keys).Elements, found) : input.WithValue(found);
         });
     }

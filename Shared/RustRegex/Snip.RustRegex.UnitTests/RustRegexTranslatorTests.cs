@@ -190,6 +190,35 @@ public sealed class RustRegexTranslatorTests
         Assert.AreEqual(expected, string.Join(' ', names.Where(name => MatchesAfterTranslation($"^{pattern}$", name))));
     }
 
+    // Measured with the pinned fd 10.5.2 on Windows, on files with these names (BL-936).
+    [TestMethod]
+    [DataRow("^\\w$", "a \u0903 \u2160")]
+    [DataRow("^[\\w]$", "a \u0903 \u2160")]
+    [DataRow("^[^\\W]$", "a \u0903 \u2160")]
+    [DataRow("^\\W$", "-")]
+    [DataRow("^[\\W]$", "-")]
+    [DataRow("^\\w+$", "a \u0903 \u2160 a\u0903 \u24B6a")]
+    [DataRow("\\b{start}a", "a a\u0903")]
+    [DataRow("\\<a", "a a\u0903")]
+    [DataRow("a\\b{end}", "a \u24B6a")]
+    [DataRow("a\\b{end-half}", "a \u24B6a")]
+    [DataRow("\\b{start-half}a", "a a\u0903")]
+    public void Translate_WordCharactersThatDotNetHasNot_AreWordCharacters(string pattern, string expected)
+    {
+        string[] names = ["-", "a", "\u0903", "\u2160", "a\u0903", "\u24B6a"];
+
+        Assert.AreEqual(expected, string.Join(' ', names.Where(name => MatchesAfterTranslation(pattern, name))));
+    }
+
+    [TestMethod]
+    [DataRow("\\w\\W[\\w\\W]")]
+    [DataRow("(?<!\\w)(?!\\w)", "\\b{start-half}\\b{end-half}")]
+    public void TranslateKeepingWordClasses_WordClasses_StayDotNets(string expected, string? pattern = null)
+    {
+        Assert.AreEqual(expected, RustRegexTranslator.TranslateKeepingWordClasses(pattern ?? expected).ToString());
+        Assert.AreEqual(expected, RustRegexTranslator.TranslateKeepingCharactersWhole(pattern ?? expected).ToString());
+    }
+
     [TestMethod]
     [DataRow("[\\x{100}-\\x{FFFF}]", "[\\u0100-\\uD7FF\\uE000-\\uFFFF]")]
     [DataRow("[\\x{1F600}]", "(?:[\\uD83D][\\uDE00])")]

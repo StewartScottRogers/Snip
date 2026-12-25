@@ -16,6 +16,9 @@ public sealed record SqlTableContents(IReadOnlyList<SqlTableColumn> Columns, IRe
     /// </summary>
     internal IEnumerable<long>? RowIds { get; init; }
 
+    /// <summary>What finds the rows by key, or null for what has no key (a subquery, a view, a common table expression, a schema table).</summary>
+    internal ISqlKeyedRows? KeyedRows { get; init; }
+
     /// <summary>What gives a VIRTUAL generated column's value in a row that has null in its place; null when no row does.</summary>
     internal SqlVirtualColumnReader? VirtualColumns { get; init; }
 }

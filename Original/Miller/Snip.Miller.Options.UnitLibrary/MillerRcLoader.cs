@@ -1,3 +1,5 @@
+using Snip.UserSettings;
+
 namespace Snip.Miller.Options;
 
 /// <summary>
@@ -8,6 +10,7 @@ namespace Snip.Miller.Options;
 /// starts a comment; a <c>[name]</c> line starts a section that only <c>--profile name</c> reads.
 /// A flag that asks for information, such as <c>list-color-names</c>, stops the run there as
 /// it would on the command line (measured: mlr prints the colour names and exits 0).
+/// None is read where the user's settings are ignored (ADR-0440).
 /// </summary>
 internal sealed class MillerRcLoader(MillerOptions options, string profileName, MillerOptionSeams seams)
 {
@@ -28,17 +31,24 @@ internal sealed class MillerRcLoader(MillerOptions options, string profileName, 
     /// </summary>
     public MillerFlagResult? Load()
     {
+        if (UserSettingsGate.IsIgnoring)
+        {
+            return RefuseProfile(".mlrrc files are not read here");
+        }
+
         string? mlrrc = Environment("MLRRC");
         if (mlrrc == "__none__")
         {
-            return profileName == ""
-                ? null
-                : MillerFlagResult.Error($"mlr: --profile \"{profileName}\" was specified, but .mlrrc processing is disabled since the MLRRC environment variable is set to \"__none__\"");
+            return RefuseProfile(".mlrrc processing is disabled since the MLRRC environment variable is set to \"__none__\"");
         }
 
         (bool loaded, MillerFlagResult? stop) = mlrrc is null ? (false, null) : TryLoad(mlrrc);
         return (loaded ? stop : LoadDefaultPaths()) ?? CheckProfileFound();
     }
+
+    /// <summary>The error of a <c>--profile</c> where no file is read, or <see langword="null"/> without one.</summary>
+    private MillerFlagResult? RefuseProfile(string reason) =>
+        profileName == "" ? null : MillerFlagResult.Error($"mlr: --profile \"{profileName}\" was specified, but {reason}");
 
     private MillerFlagResult? LoadDefaultPaths()
     {

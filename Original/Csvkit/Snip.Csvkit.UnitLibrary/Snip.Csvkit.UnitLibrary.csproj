@@ -22,6 +22,7 @@
     <ProjectReference Include="..\Snip.Csvkit.Sql2csv.UnitLibrary\Snip.Csvkit.Sql2csv.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Csvkit.Csvpy.UnitLibrary\Snip.Csvkit.Csvpy.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Csvkit.Sqlite.UnitLibrary\Snip.Csvkit.Sqlite.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

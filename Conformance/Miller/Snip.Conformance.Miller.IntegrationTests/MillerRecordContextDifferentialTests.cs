@@ -2,7 +2,8 @@ namespace Snip.Conformance.Miller;
 
 /// <summary>
 /// Compares <c>NR</c>, <c>FNR</c>, <c>FILENAME</c> and <c>FILENUM</c> as the verb after another one sees them with the pinned mlr 6.24.0, over two
-/// input files: a record that a verb held keeps the context it was read with (ADR-0240).
+/// input files: a record that a verb held keeps the context it was read with (ADR-0240). The header of its file is part of that, which
+/// <c>unsparsify --from-header</c> and <c>--only-header</c> show.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -17,6 +18,22 @@ public sealed class MillerRecordContextDifferentialTests
         .AddFile("two.dkvp", "k=a,x=5,y=3\nz=7\nk=b,x=1,y=4\nk=a,x=2,y=2\n")
         .AddFile("short.dkvp", "k=a,x=1\nk=b,x=1\nk=b,x=2\n")
         .AddFile("left.dkvp", "k=a,l=1\nk=c,l=2\nl=4\nk=d,l=3\n");
+
+    private static readonly FixtureTreeBuilder HeaderFiles = new FixtureTreeBuilder()
+        .AddFile("one.csv", "a,b\n3,2\n1,4\n")
+        .AddFile("two.csv", "c,d,a\n5,6,7\n")
+        .AddFile("names.csv", "e,f\n")
+        .AddFile("empty.csv", string.Empty)
+        .AddFile("list", "one.csv\ntwo.csv\n")
+        .AddFile("repeated.csv", "a,a,b,,b\n1,2,3,4,5\n")
+        .AddFile("ragged.csv", "a,b,c\n1\n4,5,6,7\n")
+        .AddFile("blocks.csv", "a,b\n1,2\n\nc,d\n3,4\n\ne,f\n")
+        .AddFile("one.tsv", "a\tb\\tz\n1\t2\n")
+        .AddFile("one.txt", "a   b\n1   2\n\nc   d\n3   4\n")
+        .AddFile("barred.txt", "+---+---+\n| a | b |\n+---+---+\n| 1 | 2 |\n+---+---+\n")
+        .AddFile("box.txt", "┌───┬───┐\n│ a │ b │\n├───┼───┤\n│ 1 │ 2 │\n└───┴───┘\n")
+        .AddFile("one.md", "| a | b |\n| --- | --- |\n| 1 | 2 |\n")
+        .AddFile("one.dkvp", "a=1,b=2\n");
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -111,6 +128,81 @@ public sealed class MillerRecordContextDifferentialTests
     [DataRow("join", "--np", "--ul", "-f", "left.dkvp", "-j", "k")]
     public Task Run_NoInput_SeesMlrsContext(params string[] verb) =>
         this.AssertMatchesAsync(["-n", .. verb, "then", "put", PutContext, "then", "put", PrintContextAtEnd]);
+
+    [TestMethod]
+    [Timeout(120_000)]
+    [DataRow("one.csv", "--icsv")]
+    [DataRow("one.csv", "--icsv", "--implicit-csv-header")]
+    [DataRow("one.csv", "--icsv", "--records-per-batch", "1")]
+    [DataRow("repeated.csv", "--icsv")]
+    [DataRow("repeated.csv", "--icsv", "--no-dedupe-field-names")]
+    [DataRow("ragged.csv", "--icsv", "--ragged")]
+    [DataRow("ragged.csv", "--icsv", "--allow-ragged-csv-input", "--implicit-csv-header")]
+    [DataRow("ragged.csv", "--icsvlite", "--ragged")]
+    [DataRow("blocks.csv", "--icsvlite")]
+    [DataRow("blocks.csv", "--icsvlite", "--implicit-csv-header")]
+    [DataRow("one.tsv", "--itsv")]
+    [DataRow("one.tsv", "--itsv", "--implicit-csv-header")]
+    [DataRow("one.txt", "--ipprint")]
+    [DataRow("one.txt", "--ipprint", "--fixed", "left-align")]
+    [DataRow("barred.txt", "--ipprint", "--barred-input")]
+    [DataRow("box.txt", "--ibox")]
+    [DataRow("one.md", "--imd")]
+    [DataRow("one.dkvp", "--idkvp")]
+    public Task Run_HeaderOfEachFormat_MatchesMlr(string file, params string[] flags) =>
+        this.AssertHeadersMatchAsync([.. flags, "--ojsonl"], ["cut", "-f", "a,1,c"], file);
+
+    [TestMethod]
+    [Timeout(120_000)]
+    [DataRow("cat")]
+    [DataRow("tac")]
+    [DataRow("sort", "-nr", "a")]
+    [DataRow("sort", "-nr", "a", "then", "tac")]
+    [DataRow("rename", "a,q")]
+    [DataRow("count")]
+    [DataRow("count", "-g", "a")]
+    [DataRow("count-distinct", "-f", "a")]
+    [DataRow("count-similar", "-g", "a")]
+    [DataRow("nest", "--ivar", ";", "-f", "b")]
+    [DataRow("nest", "--explode", "--values", "--across-records", "--nested-fs", ";", "-f", "b")]
+    [DataRow("reshape", "-i", "a,b", "-o", "k,v")]
+    [DataRow("reshape", "-s", "a,b")]
+    [DataRow("fraction", "-f", "a")]
+    [DataRow("step", "-a", "shift_lead", "-f", "a")]
+    [DataRow("top", "-f", "a")]
+    [DataRow("uniq", "-a", "-n")]
+    [DataRow("put", "-q", "emit {\"z\":NR};end{emit {\"y\":1}}")]
+    [DataRow("head", "-n", "1", "then", "put", "end{emit {\"y\":1}}")]
+    [DataRow("seqgen", "--start", "1", "--stop", "2")]
+    [DataRow("join", "--np", "--ul", "-j", "a", "-f", "one.csv")]
+    [DataRow("join", "-s", "--np", "--ul", "-j", "a", "-f", "one.csv")]
+    [DataRow("join", "--ul", "--ur", "-j", "a", "-f", "repeated.csv")]
+    [DataRow("join", "-s", "--ul", "--ur", "-j", "a", "-f", "repeated.csv")]
+    [DataRow("join", "--np", "--ul", "-i", "csvlite", "-j", "z", "-f", "blocks.csv")]
+    [DataRow("join", "-s", "--np", "--ul", "-i", "csvlite", "-j", "z", "-f", "blocks.csv")]
+    [DataRow("join", "--np", "--ul", "-i", "dkvp", "-j", "z", "-f", "one.dkvp")]
+    [DataRow("join", "-s", "--np", "--ul", "-i", "dkvp", "-j", "z", "-f", "one.dkvp")]
+    public async Task Run_HeadersAfterVerb_MatchMlr(params string[] verb)
+    {
+        await this.AssertHeadersMatchAsync(["--icsv", "--ojsonl"], verb, "one.csv", "two.csv");
+        await this.AssertHeadersMatchAsync(["--icsv", "--ojsonl"], verb, "two.csv", "names.csv", "empty.csv");
+    }
+
+    [TestMethod]
+    [Timeout(120_000)]
+    [DataRow("--icsv", "--files", "list")]
+    [DataRow("--icsv", "--mfrom", "two.csv", "one.csv", "--")]
+    [DataRow("-n", "--icsv")]
+    public Task Run_HeadersOfFilesNamedByFlags_MatchMlr(params string[] flags) =>
+        this.AssertHeadersMatchAsync([.. flags, "--ojsonl"], ["put", "unset $b;end{emit {\"y\":1}}"]);
+
+    private async Task AssertHeadersMatchAsync(string[] flags, string[] verbs, params string[] files)
+    {
+        foreach (string flag in new[] { "--from-header", "--only-header" })
+        {
+            await MillerComparer.AssertMatchesWithWrittenFilesAsync(this.TestContext, HeaderFiles, new ChildProcessRunner(), [.. flags, .. verbs, "then", "unsparsify", flag, .. files]);
+        }
+    }
 
     private Task<ProcessResult> AssertMatchesAsync(params string[] arguments) =>
         MillerComparer.AssertMatchesWithWrittenFilesAsync(this.TestContext, Files, new ChildProcessRunner(), arguments);

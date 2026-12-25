@@ -21,19 +21,20 @@ public static class JqResultWriter
     /// <param name="result">The result.</param>
     /// <param name="options">How to write it.</param>
     /// <param name="text">The text to write, or empty when the result cannot be written.</param>
+    /// <param name="cancellation">The cancellation of the run.</param>
     /// <returns><see langword="false"/> when the result is a string containing NUL under <c>--raw-output0</c>, which jq writes nothing for and reports as <see cref="NulWithRawOutput0Message"/>.</returns>
-    public static bool TryFormat(JqValue result, JqOutputOptions options, out string text)
+    public static bool TryFormat(JqValue result, JqOutputOptions options, out string text, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(options);
-        string? body = result is JqString raw && options.RawOutput ? RawText(raw, options) : DumpedText(result, options);
+        string? body = result is JqString raw && options.RawOutput ? RawText(raw, options) : DumpedText(result, options, cancellation);
         text = body is null ? string.Empty : body + Terminator(options);
         return body is not null;
     }
 
-    private static string DumpedText(JqValue result, JqOutputOptions options)
+    private static string DumpedText(JqValue result, JqOutputOptions options, CancellationToken cancellation)
     {
-        return (options.Seq ? RecordSeparator.ToString() : string.Empty) + JqValueDumper.Dump(result, options.Dump);
+        return (options.Seq ? RecordSeparator.ToString() : string.Empty) + JqValueDumper.Dump(result, options.Dump, cancellation);
     }
 
     private static string Terminator(JqOutputOptions options)

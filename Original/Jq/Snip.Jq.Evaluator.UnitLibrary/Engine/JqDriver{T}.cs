@@ -42,10 +42,11 @@ internal sealed class JqDriver<T> : JqDriver
     /// <summary>Gets a generator's outputs as a lazy sequence, for the code that starts an evaluation.</summary>
     /// <param name="root">The generator.</param>
     /// <param name="generatorLimit">The most generators alive at once.</param>
-    public static IEnumerable<T> Outputs(JqGenerator<T> root, int generatorLimit)
+    /// <param name="cancellation">Stops the evaluation at its next step.</param>
+    public static IEnumerable<T> Outputs(JqGenerator<T> root, int generatorLimit, CancellationToken cancellation = default)
     {
         JqDriver<T> driver = new(root);
-        JqDriverStack stack = new(generatorLimit);
+        JqDriverStack stack = new(generatorLimit, cancellation);
         while (true)
         {
             if (!driver.HasResult)
@@ -91,6 +92,7 @@ internal sealed class JqDriver<T> : JqDriver
     {
         while (top is not null)
         {
+            stack.ThrowIfCancelled();
             JqStep<T> step = top.Next();
             switch (step.Kind)
             {

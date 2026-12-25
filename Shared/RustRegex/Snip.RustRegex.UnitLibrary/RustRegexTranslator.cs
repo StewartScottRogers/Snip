@@ -17,7 +17,7 @@ public sealed class RustRegexTranslator
     private const string RepetitionOperators = "*+?{";
 
     private readonly string pattern;
-    private readonly bool keepsWhole;
+    private readonly TranslationForm form;
     private readonly TranslationBuffer output = new();
     private readonly Stack<int> groups = new();
     private readonly Dictionary<string, int> names = new(StringComparer.Ordinal);
@@ -28,33 +28,46 @@ public sealed class RustRegexTranslator
     private bool hasDeepGroup;
     private Range? deepClass;
 
-    private RustRegexTranslator(string pattern, bool keepsWhole)
+    private RustRegexTranslator(string pattern, TranslationForm form)
     {
         this.pattern = pattern;
-        this.keepsWhole = keepsWhole;
+        this.form = form;
     }
 
-    /// <summary>Translates <paramref name="pattern"/>.</summary>
+    /// <summary>
+    /// Translates <paramref name="pattern"/>. <c>\w</c> and <c>\W</c> become classes with the word characters of the regex crate; <c>\b</c> and <c>\B</c> stay
+    /// .NET's, which leave some out, since only a look-around could tell them, and .NET's linear engine has none.
+    /// </summary>
     /// <returns>
     /// The .NET expression, with where each of its characters came from. Its groups and repetitions can lie in one another deeper than the regex
     /// crate allows: ask <see cref="RustPattern.FindNestingRefusal"/> before compiling it.
     /// </returns>
     /// <exception cref="RegexSyntaxException">The regex crate refuses the pattern.</exception>
     /// <exception cref="NotSupportedException">The pattern uses a class construct not yet translated.</exception>
-    public static TranslationBuffer Translate(string pattern) => Translate(pattern, keepsWhole: false);
+    public static TranslationBuffer Translate(string pattern) => Translate(pattern, default);
 
     /// <summary>
-    /// Translates <paramref name="pattern"/>, but writes each character past U+FFFF as one <c>\U0001F600</c>, also in classes. .NET does not know that
+    /// Translates <paramref name="pattern"/>, but keeps .NET's own <c>\w</c> and <c>\W</c>: for a caller that writes them otherwise where a text needs it
+    /// (<see cref="RustWordCharacters"/>).
+    /// </summary>
+    /// <param name="pattern">The pattern.</param>
+    /// <returns>What <see cref="Translate(string)"/> gives, but for those.</returns>
+    /// <exception cref="RegexSyntaxException">The regex crate refuses the pattern.</exception>
+    /// <exception cref="NotSupportedException">The pattern uses a class construct not yet translated.</exception>
+    public static TranslationBuffer TranslateKeepingWordClasses(string pattern) => Translate(pattern, new TranslationForm(KeepsWordClasses: true));
+
+    /// <summary>
+    /// Translates <paramref name="pattern"/> as <see cref="TranslateKeepingWordClasses"/> does, but writes each character past U+FFFF as one <c>\U0001F600</c>, also in classes. .NET does not know that
     /// escape: it is for a caller that puts a character of its own in its place.
     /// </summary>
     /// <param name="pattern">A pattern that <see cref="Translate(string)"/> takes.</param>
     /// <exception cref="RegexSyntaxException">The regex crate refuses the pattern.</exception>
     /// <exception cref="NotSupportedException">The pattern uses a class construct not yet translated.</exception>
-    public static TranslationBuffer TranslateKeepingCharactersWhole(string pattern) => Translate(pattern, keepsWhole: true);
+    public static TranslationBuffer TranslateKeepingCharactersWhole(string pattern) => Translate(pattern, new TranslationForm(KeepsWordClasses: true, KeepsWhole: true));
 
-    private static TranslationBuffer Translate(string pattern, bool keepsWhole)
+    private static TranslationBuffer Translate(string pattern, TranslationForm form)
     {
-        RustRegexTranslator translator = new(pattern, keepsWhole);
+        RustRegexTranslator translator = new(pattern, form);
         while (translator.index < pattern.Length)
         {
             translator.TranslateNext();
@@ -149,14 +162,14 @@ public sealed class RustRegexTranslator
     private bool WriteCodePoint(int codePoint, int start)
     {
         bool isSupplementary = codePoint > char.MaxValue;
-        output.Append(isSupplementary && keepsWhole ? RustEscapes.FormatWhole(codePoint) : RustEscapes.Format(codePoint), start);
-        return isSupplementary && !keepsWhole;
+        output.Append(isSupplementary && form.KeepsWhole ? RustEscapes.FormatWhole(codePoint) : RustEscapes.Format(codePoint), start);
+        return isSupplementary && !form.KeepsWhole;
     }
 
     private void TranslateClass()
     {
         int open = index;
-        index = RustClassTranslator.Translate(pattern, open, keepsWhole, output, out bool isTooDeep);
+        index = RustClassTranslator.Translate(pattern, open, form, output, out bool isTooDeep);
         if (isTooDeep)
         {
             deepClass ??= open..(open + 1);
@@ -325,7 +338,7 @@ public sealed class RustRegexTranslator
             return;
         }
 
-        output.Append(assertion, start);
+        output.Append(form.KeepsWordClasses ? assertion : RustWordBoundaries.Extend(assertion), start);
     }
 
     private void TranslatePlainEscape(char letter)
@@ -335,7 +348,15 @@ public sealed class RustRegexTranslator
             throw RustEscapes.Refusal(pattern, index);
         }
 
-        output.AppendSource(pattern, index, 2);
+        if (form.WritesWord(letter))
+        {
+            output.Append(RustWordCharacters.Extend(pattern.Substring(index, 2)), index);
+        }
+        else
+        {
+            output.AppendSource(pattern, index, 2);
+        }
+
         index += 2;
     }
 

@@ -5,7 +5,7 @@ using Snip.Miller.Records;
 namespace Snip.Miller.Formats.FixedWidth;
 
 /// <summary>Reads PPRINT input as columns of fixed width (<c>--fixed</c>, <c>--fw</c>), so that names and values may hold spaces: blocks of a header line and data lines, parted by empty lines. Lines of only <c>-</c>, <c>=</c>, <c>─</c> and spaces are skipped, and <c>-</c> is a value like any other.</summary>
-public sealed class FixedWidthRecordReader : IRecordReader
+public sealed class FixedWidthRecordReader : IHeaderRecordReader
 {
     private readonly TableRowReader rows;
 
@@ -32,6 +32,9 @@ public sealed class FixedWidthRecordReader : IRecordReader
             BlockEnded: columns.Forget);
         this.rows = new TableRowReader(settings, table, format);
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? HeaderFieldNames => this.rows.HeaderFieldNames;
 
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput) => this.rows.ReadRecords(input, commentOutput);

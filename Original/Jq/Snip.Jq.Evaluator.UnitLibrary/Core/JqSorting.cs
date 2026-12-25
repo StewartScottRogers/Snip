@@ -13,17 +13,17 @@ internal static class JqSorting
     private const string NotBothArrays = "cannot be sorted, as they are not both arrays";
 
     /// <summary>Gets the values ordered by their keys, ties kept in input order.</summary>
-    public static JqArray Sort(JqValue values, JqValue keys) => new(SortedPairs(values, keys).Select(pair => pair.Value));
+    public static JqArray Sort(JqValue values, JqValue keys, CancellationToken cancellation) => new(SortedPairs(values, keys, cancellation).Select(pair => pair.Value));
 
     /// <summary>Gets the values in groups of equal keys, the groups in key order.</summary>
-    public static JqArray Group(JqValue values, JqValue keys)
+    public static JqArray Group(JqValue values, JqValue keys, CancellationToken cancellation)
     {
         List<JqValue> groups = [];
         List<JqValue>? group = null;
         JqValue? groupKey = null;
-        foreach ((JqValue value, JqValue key) in SortedPairs(values, keys))
+        foreach ((JqValue value, JqValue key) in SortedPairs(values, keys, cancellation))
         {
-            if (groupKey is null || !JqValueOrder.AreEqual(groupKey, key))
+            if (groupKey is null || !JqValueOrder.AreEqual(groupKey, key, cancellation))
             {
                 AddGroup(groups, group);
                 group = [];
@@ -38,13 +38,13 @@ internal static class JqSorting
     }
 
     /// <summary>Gets the first value of each run of equal keys, in key order.</summary>
-    public static JqArray Unique(JqValue values, JqValue keys)
+    public static JqArray Unique(JqValue values, JqValue keys, CancellationToken cancellation)
     {
         List<JqValue> kept = [];
         JqValue? keptKey = null;
-        foreach ((JqValue value, JqValue key) in SortedPairs(values, keys))
+        foreach ((JqValue value, JqValue key) in SortedPairs(values, keys, cancellation))
         {
-            if (keptKey is null || !JqValueOrder.AreEqual(keptKey, key))
+            if (keptKey is null || !JqValueOrder.AreEqual(keptKey, key, cancellation))
             {
                 kept.Add(value);
                 keptKey = key;
@@ -58,7 +58,7 @@ internal static class JqSorting
     /// Gets the value with the least key (the first of equals) or the greatest key (the last of equals); <c>null</c>
     /// for no values.
     /// </summary>
-    public static JqValue Extreme(JqValue values, JqValue keys, bool least)
+    public static JqValue Extreme(JqValue values, JqValue keys, bool least, CancellationToken cancellation)
     {
         if (values is not JqArray valueArray || keys is not JqArray keyArray)
         {
@@ -70,15 +70,16 @@ internal static class JqSorting
             throw JqTypeErrors.For(values, keys, "have wrong length");
         }
 
-        return valueArray.Elements.Count == 0 ? JqValue.Null : valueArray.Elements[ExtremeIndex(keyArray, least)];
+        return valueArray.Elements.Count == 0 ? JqValue.Null : valueArray.Elements[ExtremeIndex(keyArray, least, cancellation)];
     }
 
-    private static int ExtremeIndex(JqArray keys, bool least)
+    private static int ExtremeIndex(JqArray keys, bool least, CancellationToken cancellation)
     {
         int best = 0;
         for (int index = 1; index < keys.Elements.Count; index++)
         {
-            bool before = JqValueOrder.Compare(keys.Elements[index], keys.Elements[best]) < 0;
+            cancellation.ThrowIfCancellationRequested();
+            bool before = JqValueOrder.Compare(keys.Elements[index], keys.Elements[best], cancellation) < 0;
             best = before == least ? index : best;
         }
 
@@ -93,7 +94,7 @@ internal static class JqSorting
         }
     }
 
-    private static (JqValue Value, JqValue Key)[] SortedPairs(JqValue values, JqValue keys)
+    private static (JqValue Value, JqValue Key)[] SortedPairs(JqValue values, JqValue keys, CancellationToken cancellation)
     {
         if (values is not JqArray valueArray || keys is not JqArray keyArray || valueArray.Elements.Count != keyArray.Elements.Count)
         {
@@ -101,11 +102,11 @@ internal static class JqSorting
         }
 
         (JqValue Value, JqValue Key)[] pairs = [.. valueArray.Elements.Zip(keyArray.Elements)];
-        MergeSort(pairs, new (JqValue, JqValue)[pairs.Length], 0, pairs.Length);
+        MergeSort(pairs, new (JqValue, JqValue)[pairs.Length], 0, pairs.Length, cancellation);
         return pairs;
     }
 
-    private static void MergeSort((JqValue Value, JqValue Key)[] pairs, (JqValue Value, JqValue Key)[] scratch, int start, int end)
+    private static void MergeSort((JqValue Value, JqValue Key)[] pairs, (JqValue Value, JqValue Key)[] scratch, int start, int end, CancellationToken cancellation)
     {
         if (end - start < 2)
         {
@@ -113,18 +114,19 @@ internal static class JqSorting
         }
 
         int middle = start + ((end - start) / 2);
-        MergeSort(pairs, scratch, start, middle);
-        MergeSort(pairs, scratch, middle, end);
-        Merge(pairs, scratch, start, middle, end);
+        MergeSort(pairs, scratch, start, middle, cancellation);
+        MergeSort(pairs, scratch, middle, end, cancellation);
+        Merge(pairs, scratch, start, middle, end, cancellation);
     }
 
-    private static void Merge((JqValue Value, JqValue Key)[] pairs, (JqValue Value, JqValue Key)[] scratch, int start, int middle, int end)
+    private static void Merge((JqValue Value, JqValue Key)[] pairs, (JqValue Value, JqValue Key)[] scratch, int start, int middle, int end, CancellationToken cancellation)
     {
         int left = start;
         int right = middle;
         for (int target = start; target < end; target++)
         {
-            bool takeLeft = right == end || (left < middle && JqValueOrder.Compare(pairs[left].Key, pairs[right].Key) <= 0);
+            cancellation.ThrowIfCancellationRequested();
+            bool takeLeft = right == end || (left < middle && JqValueOrder.Compare(pairs[left].Key, pairs[right].Key, cancellation) <= 0);
             scratch[target] = takeLeft ? pairs[left++] : pairs[right++];
         }
 

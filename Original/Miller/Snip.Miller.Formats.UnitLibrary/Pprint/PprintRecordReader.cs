@@ -4,7 +4,7 @@ using Snip.Miller.Records;
 namespace Snip.Miller.Formats.Pprint;
 
 /// <summary>Reads PPRINT: blocks of a header line and data lines split at runs of spaces, where <c>-</c> is an empty value; or, with barred input, the cells between the bars of a bordered table.</summary>
-public sealed class PprintRecordReader : IRecordReader
+public sealed class PprintRecordReader : IHeaderRecordReader
 {
     private readonly TableRowReader rows;
 
@@ -21,6 +21,9 @@ public sealed class PprintRecordReader : IRecordReader
             : new TableRowFormat("CSV", settings.Fields.Split, EmptyValueText: "-", DropsByteOrderMark: true);
         this.rows = new TableRowReader(settings, table, format);
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? HeaderFieldNames => this.rows.HeaderFieldNames;
 
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput) => this.rows.ReadRecords(input, commentOutput);

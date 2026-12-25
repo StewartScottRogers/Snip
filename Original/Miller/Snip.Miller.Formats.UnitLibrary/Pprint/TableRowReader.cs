@@ -12,6 +12,7 @@ internal sealed class TableRowReader
     private readonly ReaderSettings settings;
     private readonly TableReaderOptions table;
     private readonly TableRowFormat format;
+    private readonly HeaderFieldNames headerFieldNames;
 
     /// <summary>Initializes a new instance of the <see cref="TableRowReader"/> class.</summary>
     /// <param name="settings">The resolved reader settings.</param>
@@ -23,7 +24,11 @@ internal sealed class TableRowReader
         this.settings = settings;
         this.table = table;
         this.format = format;
+        this.headerFieldNames = new HeaderFieldNames(settings);
     }
+
+    /// <summary>Gets the field names of the last header read so far (<see cref="IHeaderRecordReader.HeaderFieldNames"/>).</summary>
+    public IReadOnlyList<string>? HeaderFieldNames => this.headerFieldNames.Current;
 
     /// <summary>Reads the records of one input, lazily.</summary>
     /// <param name="input">The input text.</param>
@@ -100,7 +105,9 @@ internal sealed class TableRowReader
     {
         if (header is null)
         {
-            return this.table.ImplicitHeader ? PositionalNames(fields.Count) : fields;
+            List<string> names = this.table.ImplicitHeader ? PositionalNames(fields.Count) : fields;
+            this.headerFieldNames.Take(names);
+            return names;
         }
 
         if (!this.table.AllowRaggedInput && header.Count != fields.Count)

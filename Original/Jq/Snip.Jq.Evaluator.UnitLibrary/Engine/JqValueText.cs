@@ -10,15 +10,18 @@ internal static class JqValueText
 {
     private static readonly JqDumpOptions Compact = new() { Pretty = false };
 
+    /// <summary>Gets the beginning of a value's compact JSON, for a message that shows no more of it.</summary>
+    public static string Beginning(JqValue value, int length) => JqValueDumper.Dump(value, Compact, enough: length);
+
     /// <summary>
     /// Gets the compact JSON text of a value, as <c>tojson</c> gives it.
     /// </summary>
-    public static string ToJson(JqValue value) => JqValueDumper.Dump(value, Compact);
+    public static string ToJson(JqValue value, CancellationToken cancellation = default) => JqValueDumper.Dump(value, Compact, cancellation);
 
     /// <summary>
     /// Gets a string's own text or any other value's compact JSON, as <c>tostring</c> and interpolation give it.
     /// </summary>
-    public static string ToText(JqValue value) => value is JqString text ? text.Value : ToJson(value);
+    public static string ToText(JqValue value, CancellationToken cancellation = default) => value is JqString text ? text.Value : ToJson(value, cancellation);
 
     /// <summary>
     /// Gets the name jq gives a value's kind: <c>null</c>, <c>boolean</c>, <c>number</c>, <c>string</c>, <c>array</c>

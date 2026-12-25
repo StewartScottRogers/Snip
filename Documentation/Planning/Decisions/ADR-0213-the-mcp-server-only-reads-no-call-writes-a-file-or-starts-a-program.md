@@ -1,6 +1,6 @@
 # ADR-0213 — The MCP server only reads: no call writes a file or starts a program
 
-- **Status:** Accepted; amended by ADR-0353 (the server starts its own program once more for each call, and no other)
+- **Status:** Accepted; amended by ADR-0353 (the server starts its own program once more for each call, and no other) and ADR-0440 (a call reads no configuration file or option variable of the upstreams)
 - **Date:** 2026-12-22
 - **Decided by:** Claude under Stewart's delegation (BL-501)
 

@@ -11,12 +11,12 @@ namespace Snip.Miller.Verbs.Join;
 /// </summary>
 internal sealed class JoinBucketKeeper
 {
-    private readonly IEnumerable<MillerMap> leftRecords;
+    private readonly IEnumerable<JoinLeftRecord> leftRecords;
     private readonly IReadOnlyList<string> leftJoinFieldNames;
     private readonly bool ignoreEmptyJoinFields;
     private readonly Func<MillerMap, MillerMap> keepLeftFields;
     private readonly List<LeftRecord> leftUnpaireds = [];
-    private IEnumerator<MillerMap>? reader;
+    private IEnumerator<JoinLeftRecord>? reader;
     private bool readerDone;
     private LeftRecord? peek;
     private long recordsRead;
@@ -27,7 +27,7 @@ internal sealed class JoinBucketKeeper
     /// <param name="leftJoinFieldNames">The left join-field names.</param>
     /// <param name="ignoreEmptyJoinFields">Whether a record with an empty join field never pairs.</param>
     /// <param name="keepLeftFields">Applies <c>--lk</c> to each left record as it is read.</param>
-    internal JoinBucketKeeper(IEnumerable<MillerMap> leftRecords, IReadOnlyList<string> leftJoinFieldNames, bool ignoreEmptyJoinFields, Func<MillerMap, MillerMap> keepLeftFields)
+    internal JoinBucketKeeper(IEnumerable<JoinLeftRecord> leftRecords, IReadOnlyList<string> leftJoinFieldNames, bool ignoreEmptyJoinFields, Func<MillerMap, MillerMap> keepLeftFields)
     {
         this.leftRecords = leftRecords;
         this.leftJoinFieldNames = leftJoinFieldNames;
@@ -181,7 +181,8 @@ internal sealed class JoinBucketKeeper
         if (this.reader.MoveNext())
         {
             this.recordsRead++;
-            return new LeftRecord(this.keepLeftFields(this.reader.Current), this.recordsRead);
+            JoinLeftRecord read = this.reader.Current;
+            return new LeftRecord(this.keepLeftFields(read.Record), this.recordsRead, read.HeaderFieldNames);
         }
 
         this.readerDone = true;

@@ -52,7 +52,7 @@ internal static class JqPathPatterns
         return new JqFlatMap<JqValue, JqTrackedBinding>(
             interpreter.Generate(entry.Key, value.Value, scope),
             key => new JqFlatMap<JqTrackedBinding, JqTrackedBinding>(
-                BindMember(interpreter, entry, JqPathEvaluator.Access(value, key), scope),
+                BindMember(interpreter, entry, JqPathEvaluator.Access(value, key, interpreter.Cancellation), scope),
                 bound => BindMembers(interpreter, entries, index + 1, bound.Tracked.WithValue(value.Value), bound.Scope)));
     }
 

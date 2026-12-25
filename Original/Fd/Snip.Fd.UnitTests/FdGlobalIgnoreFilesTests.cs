@@ -1,5 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Ignore;
+using Snip.UserSettings;
 using Snip.Walk;
 
 namespace Snip.Fd;
@@ -152,6 +153,21 @@ public sealed class FdGlobalIgnoreFilesTests
         Assert.AreEqual(EverythingButA, Find("repo"));
         Assert.AreEqual("b c", Find("plain"));
         Assert.AreEqual(Everything, Find("repo", "-I"));
+    }
+
+    [TestMethod]
+    [DataRow("a\n")]
+    [DataRow("a{\n")]
+    public void Run_UserSettingsAreIgnored_AppliesGitsExcludesFileButNotFdsOwn(string ignored)
+    {
+        Write(FdIgnoreFile, ignored);
+
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+        Assert.AreEqual((0, "a b c", string.Empty), Run("plain"));
+
+        ConfigureExcludes("~/ex");
+        Write("home/ex", "a\n");
+        Assert.AreEqual(EverythingButA, Find("repo"));
     }
 
     [TestMethod]

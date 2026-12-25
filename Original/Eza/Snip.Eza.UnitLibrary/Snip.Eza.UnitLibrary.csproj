@@ -14,6 +14,7 @@
     <ProjectReference Include="..\Snip.Eza.Tree.UnitLibrary\Snip.Eza.Tree.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Eza.Git.UnitLibrary\Snip.Eza.Git.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Eza.Render.UnitLibrary\Snip.Eza.Render.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

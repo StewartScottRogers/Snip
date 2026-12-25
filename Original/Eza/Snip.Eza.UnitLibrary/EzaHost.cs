@@ -3,6 +3,7 @@ using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
 using Snip.Eza.Tree;
 using Snip.UnixPaths;
+using Snip.UserSettings;
 
 namespace Snip.Eza;
 
@@ -38,7 +39,7 @@ internal sealed record EzaHost(
 
     /// <summary>Gets the host of the running process: its environment, console, clock and file system.</summary>
     public static EzaHost Process { get; } = new(
-        Environment.GetEnvironmentVariable,
+        UserSettingsGate.ReadVariable,
         EzaConsole.InputIsTerminal,
         EzaConsole.OutputIsTerminal,
         EzaConsole.TerminalWidth,

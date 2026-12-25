@@ -89,7 +89,7 @@ internal static class JqPatterns
         return new JqFlatMap<JqValue, JqScope>(
             interpreter.Generate(entry.Key, value, scope),
             key => new JqFlatMap<JqScope, JqScope>(
-                BindMember(interpreter, entry, JqIndexing.Index(value, key), scope),
+                BindMember(interpreter, entry, JqIndexing.Index(value, key, interpreter.Cancellation), scope),
                 bound => BindMembers(interpreter, entries, index + 1, value, bound)));
     }
 

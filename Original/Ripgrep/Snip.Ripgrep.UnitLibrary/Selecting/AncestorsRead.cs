@@ -5,20 +5,24 @@ namespace Snip.Ripgrep.Selecting;
 /// one thread it holds those above the last path that is a directory; on several it can hold those of every path.
 /// </summary>
 /// <param name="isSerial">Whether the walk goes through one path at a time.</param>
-internal sealed class AncestorsRead(bool isSerial)
+/// <param name="names">Gives the forms of one path, such as <c>q:\a</c>, <c>\\?\Q:\a</c> and <c>Q:\a</c>, one name.</param>
+internal sealed class AncestorsRead(bool isSerial, IgnoreFileNames names)
 {
     private readonly Lock entering = new();
     private HashSet<string> held = new(StringComparer.Ordinal);
 
-    /// <summary>Comes to a path that is a directory, and returns the directories whose files, and the files that, are not read again.</summary>
+    /// <summary>
+    /// Comes to a path that is a directory, and returns the directories whose files, and the files that, are not read again, each as
+    /// <see cref="IgnoreFileNames.Canonical"/> names it.
+    /// </summary>
     /// <param name="fullPath">The directory's full path.</param>
     /// <param name="files">Files read for the directories above it that do not lie in one of them.</param>
     public IReadOnlySet<string> Enter(string fullPath, IEnumerable<string> files)
     {
-        HashSet<string> above = new(files, StringComparer.Ordinal);
+        HashSet<string> above = new(files.Select(names.Canonical), StringComparer.Ordinal);
         for (string? directory = Path.GetDirectoryName(fullPath); directory is not null; directory = Path.GetDirectoryName(directory))
         {
-            above.Add(Path.TrimEndingDirectorySeparator(directory));
+            above.Add(names.Canonical(Path.TrimEndingDirectorySeparator(directory)));
         }
 
         lock (entering)

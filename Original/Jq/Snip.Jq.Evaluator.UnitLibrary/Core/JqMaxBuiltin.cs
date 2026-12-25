@@ -6,14 +6,14 @@ namespace Snip.Jq.Evaluator.Core;
 /// <summary>
 /// jq's <c>max</c>: an array's greatest value, the last of equals; <c>null</c> for an empty array.
 /// </summary>
-internal sealed class JqMaxBuiltin : IJqBuiltin
+internal sealed class JqMaxBuiltin : JqCancellableBuiltin
 {
     /// <inheritdoc/>
-    public string Name => "max";
+    public override string Name => "max";
 
     /// <inheritdoc/>
-    public int Arity => 0;
+    public override int Arity => 0;
 
     /// <inheritdoc/>
-    public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments) => JqSorting.Extreme(input, input, least: false);
+    public override JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments, CancellationToken cancellation) => JqSorting.Extreme(input, input, least: false, cancellation);
 }

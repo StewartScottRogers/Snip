@@ -33,7 +33,7 @@ choice, which takes .NET's stack for each character of a long line, and a few do
 
 - Each such character matches once, with `-i`, `-w`, `--crlf`, `-U` and beside bytes that are not UTF-8 too. 11,000 random patterns gave rg 16.0.0's
   matches on a file of such characters.
-- `\w`, `\d` and `\p{...}` now know the letters and digits past U+FFFF. `\b` and `\B` do not: .NET has no way to tell it, but by a
-  look-around, which the linear engine refuses.
+- `\w`, `\d` and `\p{...}` now know the letters and digits past U+FFFF. `\b` and `\B` did not until ADR-0435: .NET has no way to tell it, but by
+  a look-around, which the linear engine refuses.
 - In `snip find` `.`, a negated property and a negated class that names no such character still take one for two.
 - `-P` keeps its own way (ADR-0034), and patterns of bytes (`--no-unicode`, `(?-u)`) are searched as before.
