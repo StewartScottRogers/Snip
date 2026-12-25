@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Original/Duff/Snip.Duff.UnitLibrary, Original/Duff/Snip.Duff.UnitTests, Conformance/Duff/Snip.Conformance.Duff.IntegrationTests, Documentation/Product/Upstreams/Duff.md]
 requirement: none
 created: 2026-12-25
-completed:
+completed: 2026-12-25
 ---
 # BL-964 — Never take one file for another whose name is not UTF-8 in snip duplicates
 
@@ -39,8 +39,10 @@ says so, or it is compared but never printed as a name that could be another fil
 - `touches` was widened for ADR-0447 and the line in `KnownDifferences.txt`; no other task in Doing names either but as a shared list.
 - The other commands were measured on Linux. `snip find`, `snip search`, and `snip data`, `disk`, `view`, `json` and `csv` for arguments and working folders act on the wrong file: BL-968, BL-969, BL-967.
 - Found the same as upstream, so no task: `snip fuzzy` with `execute`, `execute-silent` and `{}` takes the U+FFFD file, as fzf 0.76.0 does; `d` and `e` of `snip disk` on an imported report (`-f`), which holds U+FFFD, act on that file, as in gdu 6.0.0. On a scan `snip disk` refuses. `snip list` tells the files apart.
+- Not checked: `snip csv` other than `csvcut`; the `split` verb of `snip data`; `snip list` with `-T`, `-R` or `--git`; options of `snip view`, `snip search` and `snip find` that name another file or folder (`-f`, `--ignore-file`, `--base-directory`); `snip disk` deleting or emptying a folder of a valid name that holds both files; a preview in `snip fuzzy`; `snip json` with `-f` or `-L`; and all of it on macOS.
 
 ## Log
 
 - 2026-12-25: Created.
 - 2026-12-25: Backlog -> Doing. Criteria at claim: a9e7b690 5c259cd4 dcc94b96 12d4ef19 45a3a303.
+- 2026-12-25: Doing -> Done. snip duplicates leaves out, with a warning, a file whose name is or could be another file's (ADR-0447). 55 of 55 duff tests pass on Linux; quality gates and fast tests pass. Other commands: BL-967, BL-968, BL-969.
