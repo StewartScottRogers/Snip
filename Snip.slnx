@@ -334,6 +334,10 @@
     <Project Path="Shared/Decompression/Snip.Decompression.UnitLibrary/Snip.Decompression.UnitLibrary.csproj" />
     <Project Path="Shared/Decompression/Snip.Decompression.UnitTests/Snip.Decompression.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/DotNetRegex/">
+    <Project Path="Shared/DotNetRegex/Snip.DotNetRegex.UnitLibrary/Snip.DotNetRegex.UnitLibrary.csproj" />
+    <Project Path="Shared/DotNetRegex/Snip.DotNetRegex.UnitTests/Snip.DotNetRegex.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Globset/">
     <Project Path="Shared/Globset/Snip.Globset.UnitLibrary/Snip.Globset.UnitLibrary.csproj" />
     <Project Path="Shared/Globset/Snip.Globset.UnitTests/Snip.Globset.UnitTests.csproj" />

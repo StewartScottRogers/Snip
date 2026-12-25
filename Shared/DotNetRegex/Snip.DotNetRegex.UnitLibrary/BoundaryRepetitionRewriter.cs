@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
 
-namespace Snip.Ripgrep.Matcher;
+namespace Snip.DotNetRegex;
 
 /// <summary>
 /// Rewrites an expression for .NET's engine that backtracks, which in .NET 10 does not give back a character of some repetitions before a boundary and
 /// so finds nothing with <c>[^a-z]+\b-</c> in <c>12-</c> (ADR-0441). That happens to a negated class of nothing but word characters before <c>\b</c>, and to
 /// <c>\W</c>, <c>\D</c> and a single character outside words before <c>\B</c>. Written as all characters without some, they match the same and are not taken for these.
 /// </summary>
-internal static class BoundaryRepetitionRewriter
+public static class BoundaryRepetitionRewriter
 {
     /// <summary>A negated class of characters and ranges, none of them an ASCII character outside words.</summary>
     private static readonly Regex NotWordCharacters = new(

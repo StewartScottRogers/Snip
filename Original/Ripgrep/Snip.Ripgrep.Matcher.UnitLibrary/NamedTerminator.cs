@@ -1,3 +1,4 @@
+using Snip.DotNetRegex;
 using Snip.RustRegex.Structure;
 
 namespace Snip.Ripgrep.Matcher;

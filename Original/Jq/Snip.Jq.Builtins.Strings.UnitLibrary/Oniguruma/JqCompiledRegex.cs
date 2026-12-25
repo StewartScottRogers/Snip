@@ -1,13 +1,15 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Snip.DotNetRegex;
 
 namespace Snip.Jq.Builtins.Strings.Oniguruma;
 
 /// <summary>
 /// A translated pattern compiled for .NET, with the anchored forms the search needs for jq's <c>n</c> and <c>l</c>
 /// modifiers and for the positions inside a character that Oniguruma searches from. The last few hundred compiled
-/// patterns are kept, as a jq program usually tests one pattern against every input.
+/// patterns are kept, as a jq program usually tests one pattern against every input. What .NET would not match
+/// rightly is written another way (ADR-0441), once .NET has parsed the pattern and any mistake in it is reported.
 /// </summary>
 internal sealed class JqCompiledRegex
 {
@@ -23,11 +25,12 @@ internal sealed class JqCompiledRegex
     private JqCompiledRegex(JqOnigurumaPattern translation, RegexOptions options, TimeSpan limit)
     {
         this.translation = translation;
-        pattern = translation.Pattern;
         Limit = limit;
         this.options = options;
         GroupNames = translation.GroupNames;
-        Search = Compile(pattern, options, limit);
+        Regex written = Compile(translation.Pattern, options, limit);
+        pattern = BoundaryRepetitionRewriter.Rewrite(translation.Pattern, options);
+        Search = pattern == translation.Pattern ? written : new Regex(pattern, options, limit);
         anchored = new(() => new Regex($@"\G(?:{pattern})", options, limit));
         anchoredNotEmpty = new(() => new Regex($@"\G(?:{pattern})(?!\G)", options, limit));
     }

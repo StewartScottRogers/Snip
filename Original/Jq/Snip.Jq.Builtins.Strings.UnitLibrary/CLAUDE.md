@@ -19,6 +19,7 @@ Part of the jq port behind `snip json`.
 - Tests run whole programs through `StringsProgramRunner` (core + string builtins); every expected
   answer was measured with the pinned jq-1.8.2 binary.
 
+- `JqCompiledRegex` writes `[^a-z]+` before `\b`, and the like, another way for .NET (`Snip.DotNetRegex`, ADR-0441).
 - Ask a `JqCompiledRegex` only through `JqRegexPatience`, which can stop a slow match (ADR-0439).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

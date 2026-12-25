@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\DotNetRegex\Snip.DotNetRegex.UnitLibrary\Snip.DotNetRegex.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\RustRegex\Snip.RustRegex.UnitLibrary\Snip.RustRegex.UnitLibrary.csproj" />
   </ItemGroup>
 

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.DotNetRegex;
 using Snip.Globset;
 using Snip.RustRegex;
 using Snip.RustRegex.Structure;
@@ -266,7 +267,7 @@ public sealed class NamePattern
     /// <summary>
     /// Compiles on the non-backtracking engine, which like the regex crate runs in linear time; a count
     /// too large for its automaton, such as <c>a{99999}</c>, which the regex crate accepts, falls back to the
-    /// backtracking engine (ADR-0031).
+    /// backtracking engine (ADR-0031), and so does one with a look-around, such as <c>\b{start}</c>. That engine needs some repetitions written another way (ADR-0441).
     /// </summary>
     private static Regex Compile(string expression, RegexOptions options)
     {
@@ -276,7 +277,7 @@ public sealed class NamePattern
         }
         catch (NotSupportedException)
         {
-            return new Regex(expression, options);
+            return new Regex(BoundaryRepetitionRewriter.Rewrite(expression, options), options);
         }
     }
 }
