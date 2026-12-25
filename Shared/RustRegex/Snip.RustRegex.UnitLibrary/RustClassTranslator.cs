@@ -40,32 +40,56 @@ internal sealed class RustClassTranslator
     };
 
     private readonly string pattern;
+    private readonly bool keepsWhole;
     private int index;
     private bool isTooDeep;
+    private bool hasSupplementary;
 
-    private RustClassTranslator(string pattern, int open)
+    private RustClassTranslator(string pattern, int open, bool keepsWhole)
     {
         this.pattern = pattern;
+        this.keepsWhole = keepsWhole;
         index = open;
     }
 
     /// <summary>Translates the class opening at <paramref name="open"/> into <paramref name="output"/>.</summary>
     /// <param name="pattern">The pattern.</param>
     /// <param name="open">Where the class opens.</param>
+    /// <param name="keepsWhole">Whether a character past U+FFFF is written as <c>\U0001F600</c>, which .NET does not know, and not as a surrogate pair.</param>
     /// <param name="output">What the class is written to, unless it is too deep.</param>
     /// <param name="isTooDeep">Whether classes lie in one another deeper than the regex crate allows. Their syntax was read all the same.</param>
     /// <returns>The index just past the class.</returns>
-    public static int Translate(string pattern, int open, TranslationBuffer output, out bool isTooDeep)
+    public static int Translate(string pattern, int open, bool keepsWhole, TranslationBuffer output, out bool isTooDeep)
     {
-        RustClassTranslator translator = new(pattern, open);
+        RustClassTranslator translator = new(pattern, open, keepsWhole);
         OpenClass read = translator.ReadClass();
         isTooDeep = translator.isTooDeep;
         if (!isTooDeep)
         {
-            Write(read.IsNegated, read.Parts, output, open);
+            translator.Write(read, output);
         }
 
         return translator.index;
+    }
+
+    private void Write(OpenClass read, TranslationBuffer output)
+    {
+        if (!hasSupplementary || keepsWhole)
+        {
+            Write(read.IsNegated, read.Parts, output, read.Start, string.Empty);
+            return;
+        }
+
+        // Its pairs of surrogates cannot stand in a .NET class: each is a choice beside it, and no surrogate may match alone.
+        string pairs = SurrogatePairs.Write(new RustClassReader(pattern).ReadSet(read.Start));
+        output.Append("(?:" + pairs, read.Start);
+        if (read.IsNegated || read.Parts.Members.Length + read.Parts.Complements.Count > 0)
+        {
+            output.Append(pairs.Length > 0 ? "|" : string.Empty, read.Start);
+            Write(read.IsNegated, read.Parts, output, read.Start, SurrogatePairs.All);
+        }
+
+        output.Append(")", read.Start);
     }
 
     /// <summary>Reads a class and those in it. The open ones are on a stack of their own, so that no depth fills the call stack.</summary>
@@ -173,7 +197,22 @@ internal sealed class RustClassTranslator
             throw RegexSyntaxException.At("invalid character class range, the start must be <= the end", start, index - start);
         }
 
-        parts.Members.Append(RustEscapes.Format(low.CodePoint) + "-" + RustEscapes.Format(high.CodePoint), start);
+        AddCharacters(parts, low.CodePoint, high.CodePoint, start);
+    }
+
+    private void AddCharacters(ClassParts parts, int first, int last, int start)
+    {
+        foreach ((int from, int to) in SurrogatePairs.WithoutThem(first, last))
+        {
+            parts.Members.Append(RustEscapes.Format(from) + (to > from ? "-" + RustEscapes.Format(to) : string.Empty), start);
+        }
+
+        if (last > char.MaxValue)
+        {
+            hasSupplementary = true;
+            string whole = RustEscapes.FormatWhole(Math.Max(first, char.MaxValue + 1)) + (last > first ? "-" + RustEscapes.FormatWhole(last) : string.Empty);
+            parts.Members.Append(keepsWhole ? whole : string.Empty, start);
+        }
     }
 
     private bool IsRangeDash() =>
@@ -264,7 +303,7 @@ internal sealed class RustClassTranslator
             return;
         }
 
-        parts.Members.Append(RustEscapes.Format(member.CodePoint), start);
+        AddCharacters(parts, member.CodePoint, member.CodePoint, start);
     }
 
     private void AddNested(ClassParts parts, OpenClass nested)
@@ -317,17 +356,23 @@ internal sealed class RustClassTranslator
             ? pattern.IndexOf(":]", open + 2, Math.Min(LongestAsciiClassEnd, pattern.Length - open - 2), StringComparison.Ordinal)
             : -1;
 
-    private static void Write(bool negated, ClassParts parts, TranslationBuffer output, int open)
+    /// <summary>Writes a class for .NET.</summary>
+    /// <param name="negated">Whether it is negated.</param>
+    /// <param name="parts">What is in it.</param>
+    /// <param name="output">What it is written to.</param>
+    /// <param name="open">Where it opens in the pattern.</param>
+    /// <param name="leftOut">Members that must not match whatever the class holds.</param>
+    private static void Write(bool negated, ClassParts parts, TranslationBuffer output, int open, string leftOut)
     {
         if (negated)
         {
-            WriteNegated(parts, output, open);
+            WriteNegated(parts, output, open, leftOut);
             return;
         }
 
         if (parts.Complements.Count == 0)
         {
-            WriteClass("[", parts.Members, output, open);
+            WriteMembers(parts, output, open, leftOut);
             return;
         }
 
@@ -335,25 +380,32 @@ internal sealed class RustClassTranslator
         string separator = string.Empty;
         if (parts.Members.Length > 0)
         {
-            WriteClass("[", parts.Members, output, open);
+            WriteMembers(parts, output, open, leftOut);
             separator = "|";
         }
 
         foreach (TranslationBuffer complement in parts.Complements)
         {
             output.Append(separator, open);
-            WriteClass("[^", complement, output, open);
+            WriteClass("[^" + leftOut, complement, output, open);
             separator = "|";
         }
 
         output.Append(")", open);
     }
 
-    private static void WriteNegated(ClassParts parts, TranslationBuffer output, int open)
+    private static void WriteMembers(ClassParts parts, TranslationBuffer output, int open, string leftOut)
+    {
+        output.Append("[", open);
+        output.Append(parts.Members);
+        output.Append(leftOut.Length > 0 ? $"-[{leftOut}]]" : "]", open);
+    }
+
+    private static void WriteNegated(ClassParts parts, TranslationBuffer output, int open, string leftOut)
     {
         if (parts.Complements.Count == 0)
         {
-            WriteClass("[^", parts.Members, output, open);
+            WriteClass("[^" + leftOut, parts.Members, output, open);
             return;
         }
 
@@ -365,9 +417,9 @@ internal sealed class RustClassTranslator
         // Not (members or not C) is C without the members.
         output.Append("[", open);
         output.Append(parts.Complements[0]);
-        if (parts.Members.Length > 0)
+        if (parts.Members.Length + leftOut.Length > 0)
         {
-            WriteClass("-[", parts.Members, output, open);
+            WriteClass("-[" + leftOut, parts.Members, output, open);
         }
 
         output.Append("]", open);

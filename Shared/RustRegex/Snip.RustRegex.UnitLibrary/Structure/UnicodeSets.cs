@@ -5,7 +5,7 @@ using System.Text;
 namespace Snip.RustRegex.Structure;
 
 /// <summary>The sets behind <c>\w</c>, <c>\d</c>, <c>\s</c> and <c>\p{...}</c>, from .NET's Unicode tables, and simple case folding.</summary>
-internal static class UnicodeSets
+public static class UnicodeSets
 {
     /// <summary>The most code points a set may hold to have its case partners looked up. They hardly change the size of a larger one.</summary>
     private const int MostToFold = 1000;
@@ -116,7 +116,7 @@ internal static class UnicodeSets
             Add(ranges[(int)CharUnicodeInfo.GetUnicodeCategory(codePoint)], codePoint);
         }
 
-        ranges[(int)UnicodeCategory.OtherNotAssigned].AddRange([(EndOfScannedPlanes, FirstTag - 1), (LastTag + 1, 0xEFFFF)]);
+        ranges[(int)UnicodeCategory.OtherNotAssigned].AddRange([(EndOfScannedPlanes, FirstTag - 1), (LastTag + 1, 0xEFFFF), (0xFFFFE, 0xFFFFF), (0x10FFFE, 0x10FFFF)]);
         ranges[(int)UnicodeCategory.PrivateUse].AddRange([(0xF0000, 0xFFFFD), (0x100000, 0x10FFFD)]);
         return [.. ranges.Select(found => CharacterSet.Of(found))];
     }

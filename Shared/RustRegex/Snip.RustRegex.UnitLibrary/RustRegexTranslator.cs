@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Snip.RustRegex.Structure;
 
 namespace Snip.RustRegex;
@@ -16,16 +17,22 @@ public sealed class RustRegexTranslator
     private const string RepetitionOperators = "*+?{";
 
     private readonly string pattern;
+    private readonly bool keepsWhole;
     private readonly TranslationBuffer output = new();
     private readonly Stack<int> groups = new();
     private readonly Dictionary<string, int> names = new(StringComparer.Ordinal);
     private int index;
     private int atomStart = -1;
     private int repeats;
+    private bool isPair;
     private bool hasDeepGroup;
     private Range? deepClass;
 
-    private RustRegexTranslator(string pattern) => this.pattern = pattern;
+    private RustRegexTranslator(string pattern, bool keepsWhole)
+    {
+        this.pattern = pattern;
+        this.keepsWhole = keepsWhole;
+    }
 
     /// <summary>Translates <paramref name="pattern"/>.</summary>
     /// <returns>
@@ -34,9 +41,20 @@ public sealed class RustRegexTranslator
     /// </returns>
     /// <exception cref="RegexSyntaxException">The regex crate refuses the pattern.</exception>
     /// <exception cref="NotSupportedException">The pattern uses a class construct not yet translated.</exception>
-    public static TranslationBuffer Translate(string pattern)
+    public static TranslationBuffer Translate(string pattern) => Translate(pattern, keepsWhole: false);
+
+    /// <summary>
+    /// Translates <paramref name="pattern"/>, but writes each character past U+FFFF as one <c>\U0001F600</c>, also in classes. .NET does not know that
+    /// escape: it is for a caller that puts a character of its own in its place.
+    /// </summary>
+    /// <param name="pattern">A pattern that <see cref="Translate(string)"/> takes.</param>
+    /// <exception cref="RegexSyntaxException">The regex crate refuses the pattern.</exception>
+    /// <exception cref="NotSupportedException">The pattern uses a class construct not yet translated.</exception>
+    public static TranslationBuffer TranslateKeepingCharactersWhole(string pattern) => Translate(pattern, keepsWhole: true);
+
+    private static TranslationBuffer Translate(string pattern, bool keepsWhole)
     {
-        RustRegexTranslator translator = new(pattern);
+        RustRegexTranslator translator = new(pattern, keepsWhole);
         while (translator.index < pattern.Length)
         {
             translator.TranslateNext();
@@ -88,31 +106,57 @@ public sealed class RustRegexTranslator
     {
         atomStart = start;
         repeats = 0;
+        isPair = false;
     }
 
     private void TranslateAtom()
     {
         int start = output.Length;
+        bool wasPair = false;
         switch (pattern[index])
         {
             case '\\':
-                TranslateEscape();
+                wasPair = TranslateEscape();
                 break;
             case '[':
                 TranslateClass();
                 break;
             default:
-                output.AppendSource(pattern, index++, 1);
+                wasPair = TranslateCharacter();
                 break;
         }
 
         EndAtom(start);
+        isPair = wasPair;
+    }
+
+    /// <summary>Copies the character at the index.</summary>
+    /// <returns>Whether it was written as a surrogate pair.</returns>
+    private bool TranslateCharacter()
+    {
+        if (!Rune.TryGetRuneAt(pattern, index, out Rune character) || character.IsBmp)
+        {
+            output.AppendSource(pattern, index++, 1);
+            return false;
+        }
+
+        index += 2;
+        return WriteCodePoint(character.Value, index - 2);
+    }
+
+    /// <summary>Writes the character that stands at <paramref name="start"/> by its code.</summary>
+    /// <returns>Whether it was written as a surrogate pair.</returns>
+    private bool WriteCodePoint(int codePoint, int start)
+    {
+        bool isSupplementary = codePoint > char.MaxValue;
+        output.Append(isSupplementary && keepsWhole ? RustEscapes.FormatWhole(codePoint) : RustEscapes.Format(codePoint), start);
+        return isSupplementary && !keepsWhole;
     }
 
     private void TranslateClass()
     {
         int open = index;
-        index = RustClassTranslator.Translate(pattern, open, output, out bool isTooDeep);
+        index = RustClassTranslator.Translate(pattern, open, keepsWhole, output, out bool isTooDeep);
         if (isTooDeep)
         {
             deepClass ??= open..(open + 1);
@@ -134,6 +178,7 @@ public sealed class RustRegexTranslator
             output.Append(")", index - 1);
         }
 
+        GroupPair();
         int end = output.Length;
         TranslateOperator();
         if (repeats >= RustPattern.NestingLimit)
@@ -143,6 +188,17 @@ public sealed class RustRegexTranslator
         }
 
         repeats++;
+    }
+
+    /// <summary>Puts a group around a surrogate pair that is to be repeated, of which .NET would repeat only the second half.</summary>
+    private void GroupPair()
+    {
+        if (isPair)
+        {
+            output.Insert(atomStart, "(?:");
+            output.Append(")", index - 1);
+            isPair = false;
+        }
     }
 
     private void TranslateOperator()
@@ -228,7 +284,9 @@ public sealed class RustRegexTranslator
         }
     }
 
-    private void TranslateEscape()
+    /// <summary>Translates the escape at the index.</summary>
+    /// <returns>Whether it was written as a surrogate pair.</returns>
+    private bool TranslateEscape()
     {
         if (index + 1 == pattern.Length)
         {
@@ -239,9 +297,10 @@ public sealed class RustRegexTranslator
         if (RustEscapes.CodePointLetters.Contains(letter, StringComparison.Ordinal))
         {
             int start = index;
-            output.Append(RustEscapes.Format(RustEscapes.ReadCodePoint(pattern, ref index)), start);
+            return WriteCodePoint(RustEscapes.ReadCodePoint(pattern, ref index), start);
         }
-        else if (RustEscapes.PropertyLetters.Contains(letter, StringComparison.Ordinal))
+
+        if (RustEscapes.PropertyLetters.Contains(letter, StringComparison.Ordinal))
         {
             output.Append(RustEscapes.ReadProperty(pattern, ref index));
         }
@@ -249,6 +308,8 @@ public sealed class RustRegexTranslator
         {
             TranslateLetterEscape(letter);
         }
+
+        return false;
     }
 
     /// <summary>A word boundary .NET lacks, written as a look-around, or another one-letter escape.</summary>
