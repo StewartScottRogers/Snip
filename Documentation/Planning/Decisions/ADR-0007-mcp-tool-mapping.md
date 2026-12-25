@@ -1,6 +1,6 @@
 # ADR-0007 — How a Snip command becomes an MCP tool
 
-- **Status:** Accepted; amended by ADR-0348 (a call stopped because it wrote too much is an MCP error) and ADR-0353 (so is one that needed too much memory or failed)
+- **Status:** Accepted; amended by ADR-0348 (a call stopped because it wrote too much is an MCP error) and ADR-0353 (so is one that needed too much memory or failed) and ADR-0440 (a call reads none of the user's settings)
 - **Date:** 2026-12-16
 - **Decided by:** Claude under Stewart's delegation
 

@@ -1,6 +1,6 @@
 # ADR-0002 — Each subcommand takes its upstream's exact options and output
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0440 (a call through the MCP server takes options from its arguments alone)
 - **Date:** 2026-12-16
 - **Decided by:** Claude under Stewart's delegation (recommended and approved at setup)
 

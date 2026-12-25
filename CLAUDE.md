@@ -72,6 +72,8 @@ and a lane blocks to ask.
 - **Ask `SideEffectGate` first (ADR-0213).** Port code that creates, changes or deletes a file, starts a program or
   opens the terminal asks `SideEffectGate` (`Shared/SideEffects`) just before it does, and has a unit test that a
   refused call leaves nothing behind. The MCP server only reads, and nothing else checks this.
+- **Read settings through `UserSettingsGate` (ADR-0440).** Port code reads a variable that sets an option through `UserSettingsGate`
+  (`Shared/UserSettings`), and asks it before it looks for a configuration file: an MCP call takes options from its arguments alone.
 - **Nothing is described as working before it does.** A command not yet ported answers through
   `NotYetPorted.Report` (exit 2, a message on stderr).
 - **Vertical slice first (ADR-0005).** `snip find` works end to end through Console, Api and Mcp,
