@@ -82,6 +82,7 @@ public sealed partial class GduOutputFileDifferentialTests
     [DataRow("OLD.json")]
     [DataRow("READONLY")]
     [DataRow("a?b")]
+    [DataRow(" ")]
     [DataRow(@"\")]
     public Task Target_OnWindows_IsWrittenOrRefusedAsByGdu(string target) => AssertMatchesAsync(target, isPipeRead: false);
 

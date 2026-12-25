@@ -18,6 +18,7 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
 {
     private const string LoadFailure = "reading stored analysis: ";
     private const string OtherVersion = LoadFailure + "the database was written by another version of gdu, scan again to replace it";
+    private const string CannotOpen = "creating sqlite analyzer: unable to open database file (14)";
 
     private readonly DatabaseFileWriter _writer = new(path, windows, files);
 
@@ -50,6 +51,11 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
     /// <summary>As the public overload, looking through <paramref name="disk"/>.</summary>
     internal static string? MissingError(string path, bool windows, IScanFileSystem disk)
     {
+        if (UnusablePath.ReasonFor(path, windows) is string reason)
+        {
+            return "reading the database: " + GoErrorText.StatFailure(path, reason, windows);
+        }
+
         string fullPath = Path.GetFullPath(path);
         if (RegularFileCheck.IsNulDevice(path, disk.IsWindows) || ScanRoots.EntryThroughLink(fullPath, disk) is not null)
         {
@@ -67,7 +73,9 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
     /// </summary>
     /// <param name="replace">Whether this run scans into the database.</param>
     /// <returns>The error that stops the run, or <see langword="null"/>.</returns>
-    public string? Prepare(bool replace)
+    public string? Prepare(bool replace) => UnusablePath.ReasonFor(path, windows) is null ? PrepareFile(replace) : CannotOpen;
+
+    private string? PrepareFile(bool replace)
     {
         if (_writer.Check.FindRefusal() is string refusal)
         {
@@ -177,7 +185,7 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
             return "creating sqlite analyzer: failed to create parent directory for SQLite database: " + DirectoryFailure(failure);
         }
 
-        return _writer.Write(null, []) is null ? null : "creating sqlite analyzer: unable to open database file (14)";
+        return _writer.Write(null, []) is null ? null : CannotOpen;
     }
 
     /// <summary>Removes the previous database.</summary>

@@ -17,6 +17,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - A pipe, socket or device given as a root is a directory that cannot be read (`ScanRoots.FollowedEntry`, from `lstat`; nothing opens it), and `-o` refuses it; a listed one stays a file. `EntryThroughLink` tells what is really there.
 - A root link is followed and keeps its own path (`ScanRoots.FollowedEntry`); under `-L` a broken link is left out and reported (`BrokenLink`, ADR-0214). Links are resolved by `FinalLinkTargetPath`, never .NET's `ResolveLinkTarget`; `EvaluatedLinkPath` is Go's `EvalSymlinks` for a path as given (`-o`).
 - Error texts carry Go's wording (`GoErrorText`); each platform's text has its own test.
+- A path that holds a NUL, or on Windows is only spaces, is no file's (`UnusablePath`): .NET throws for it, and the C library would take what is before the NUL for
+  the path. Ask `UnusablePath.ReasonFor` before a path given by the user reaches either; `SystemScanFileSystem` finds nothing there.
 - `GetFullPath` follows Go's `filepath.Abs`: off Windows `Unix/UnixWorkingDirectory` keeps the name `PWD` has for the working directory, as
   `os.Getwd` does, and a path that cannot be made absolute raises `AbsolutePathException` with gdu's error text.
 - On Windows a path keeps its 8.3 short names (ADR-0389): make it absolute with `GetFullPath`, never .NET's `Path.GetFullPath`, and never take an

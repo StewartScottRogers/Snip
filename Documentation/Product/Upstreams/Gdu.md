@@ -143,6 +143,7 @@ once there is an export is printed twice, the second time without `Error: scanni
 | a directory | `opening output file: open d: is a directory`, twice | 1 |
 | a file that is read-only, or on Windows held open without sharing | `Error: opening output file: open x.json: permission denied`, before the scan | 1 |
 | nothing, in a directory that is missing | `Error: opening output file: open no/.x.json.N.tmp: no such file or directory`, before the scan | 1 |
+| nothing, and the name is only spaces, on Windows | `Error: scanning dir: writing output file: rename .\. .N.tmp  : The system cannot find the path specified.`, once | 1 |
 | a file, and the disk is full | `write ./.x.json.N.tmp: no space left on device`, twice; the file stays, unless it was written in place | 1 |
 | a file that may not be replaced (another user's in a sticky directory, or on Windows held open) | `Error: scanning dir: writing output file: rename ./.x.json.N.tmp x.json: operation not permitted`, once | 1 |
 
@@ -257,6 +258,10 @@ gdu exits 0 on success and 1 on every error, which it prints on stderr as one li
 | `-np --db t t` | `Error: refusing to use t as the database: it is not a regular file` | 1 |
 | `-np --db p t` (Linux; `p` is a named pipe, a socket, or a link to one, to a device, to a file or to nothing) | `Error: refusing to use p as the database: it is not a regular file`; `p` stays as it is (ADR-0366). So with `-n`, `-f` and the terminal UI, and with `-r`, but for a link to nothing: `Error: reading the database: stat p: no such file or directory` | 1 |
 | `-np --db NUL t`, also with `-r` (Windows) | `Error: refusing to use NUL as the database: it is not a regular file` | 1 |
+| `-np --db ' ' t`, also with `-f` (Windows; one or more spaces, measured on 2026-12-24) | `Error: creating sqlite analyzer: unable to open database file (14)` | 1 |
+| the same with `-r` | `Error: reading the database: GetFileAttributesEx  : The system cannot find the path specified.` | 1 |
+| `-np -f ' '` (Windows) | `Error: opening input file: open  : The system cannot find the path specified.`; `-X`, `-G`: `Error: open  : ...`; `-l`: `Error: opening log file: open  : ...` | 1 |
+| `-np -i ' ' t` | the listing of `t` | 0 |
 | `--db` naming a database with a table `foo` | `Error: refusing to use other.sqlite as the database: it holds the table "foo", which gdu does not create` | 1 |
 | `--db` naming a truncated database | `Error: refusing to use tr.sqlite as the database: database disk image is malformed (11)` | 1 |
 | `-np --db t/c/x.yaml/z.sqlite t` | `Error: creating sqlite analyzer: failed to create parent directory for SQLite database: mkdir t\c\x.yaml: The system cannot find the path specified.` (OS error text) | 1 |

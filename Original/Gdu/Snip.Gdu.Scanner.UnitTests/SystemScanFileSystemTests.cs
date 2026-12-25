@@ -64,6 +64,22 @@ public sealed class SystemScanFileSystemTests
         Assert.IsNull(disk.GetEntry(Path.Join(_directory, "nosuch")));
     }
 
+    // The C library would read each as the path before the NUL, which is there.
+    [TestMethod]
+    [DataRow("file\0x")]
+    [DataRow("folder\0")]
+    [DataRow("link\0x")]
+    public void PathThatHoldsNul_LeadsNowhere(string name)
+    {
+        SystemScanFileSystem disk = new();
+        string path = Path.Join(_directory, name);
+
+        Assert.IsNull(disk.GetEntry(path));
+        Assert.IsNull(disk.ReadLinkText(path));
+        Assert.IsNull(disk.GetLinkTarget(path));
+        Assert.IsNull(EvaluatedLinkPath.Evaluate(path, disk));
+    }
+
     [TestMethod]
     public void GetLinkTarget_LiveAndBrokenLinks_GivesTheTargetOrNothing()
     {

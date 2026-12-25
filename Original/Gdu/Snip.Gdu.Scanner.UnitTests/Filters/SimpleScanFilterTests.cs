@@ -54,6 +54,18 @@ public sealed class FileTypeFilterTests
 [TestClass]
 public sealed class IgnoredDirectoryPathsFilterTests
 {
+    // gdu goes on without the absolute spelling of such a path.
+    [TestMethod]
+    [DataRow(" ")]
+    [DataRow("a\0b")]
+    public void IncludesDirectory_IgnoredPathWithoutAnAbsoluteForm_IsMatchedOnlyAsGiven(string path)
+    {
+        IgnoredDirectoryPathsFilter filter = new([path], new SystemScanFileSystem(windows: true));
+
+        Assert.IsFalse(filter.IncludesDirectory(Entries.Directory("d", path)));
+        Assert.IsTrue(filter.IncludesDirectory(Entries.Directory("d", "/d")));
+    }
+
     [TestMethod]
     public void IncludesDirectory_DefaultPathsOffWindows_LeavesOutBothSpellings()
     {

@@ -49,6 +49,8 @@ public sealed class GduTruncatedFileTests
     [TestMethod]
     [DataRow(true, "", "open : The system cannot find the file specified.")]
     [DataRow(false, "", "open : no such file or directory")]
+    [DataRow(true, "\0", "open DIR/\0: invalid argument")]
+    [DataRow(false, "\0", "open DIR/\0: invalid argument")]
     [DataRow(true, "no/x", "open DIR/no/x: The system cannot find the path specified.")]
     [DataRow(false, "no/x", "open DIR/no/x: no such file or directory")]
     [DataRow(true, ".", "open DIR/.: is a directory")]
