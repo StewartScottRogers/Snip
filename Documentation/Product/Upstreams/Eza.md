@@ -71,6 +71,11 @@ paths (`.`) on the command line.
 A name keeps a CR before the newline. A name that holds NUL is reported without an error number and the others are listed, exit 2.
 Input that is not UTF-8 crashes eza; `snip list` lists nothing and ends with exit code 2 (ADR-0388).
 
+### Paths that are not UTF-8 (Linux)
+
+Such a FILE argument, and any name below it, is listed with one U+FFFD for each character cut short: `b` + `FF` + `.txt` is `b\uFFFD.txt`. A
+missing one is `"no\xFF": No such file or directory (os error 2)`, exit 2. `--absolute` and `--hyperlink` print the plain name (ADR-0423).
+
 ### Options
 
 eza's options, grouped here by what they do (`-?`/`--help` and `-v`/`--version` exit 0):

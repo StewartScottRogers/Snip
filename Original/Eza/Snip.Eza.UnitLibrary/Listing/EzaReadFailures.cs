@@ -24,19 +24,20 @@ internal sealed class EzaReadFailures(TextWriter error, bool windows)
     /// <param name="failure">Why it could not be read.</param>
     public void Report(string path, int depth, Exception failure)
     {
+        string shown = EzaPathText.Shown(path, windows);
         if (failure is not UnauthorizedAccessException)
         {
-            error.Write($"{path}: {EzaFileError.Describe(failure, windows)}\n");
+            error.Write($"{shown}: {EzaFileError.Describe(failure, windows)}\n");
             return;
         }
 
-        error.Write($"Permission denied: {path} - code: 13\n");
+        error.Write($"Permission denied: {shown} - code: 13\n");
         if (denied.Count == 0 || denied.Peek().Depth != depth)
         {
             denied.Push((depth, []));
         }
 
-        denied.Peek().Paths.Add(path);
+        denied.Peek().Paths.Add(shown);
     }
 
     /// <summary>Writes the closing blocks of the directories below a depth, the deepest first.</summary>

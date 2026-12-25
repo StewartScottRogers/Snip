@@ -2,6 +2,7 @@ using Snip.Command.Abstractions;
 using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
 using Snip.Eza.Tree;
+using Snip.UnixPaths;
 
 namespace Snip.Eza;
 
@@ -32,6 +33,9 @@ internal sealed record EzaHost(
     Func<Func<string, EntryKind, EntryMetadata>, IEzaDirectorySource> Directories,
     bool Windows)
 {
+    /// <summary>Gets what reads a run's arguments again with each byte that is not UTF-8 kept, or gives them back as they are (ADR-0423).</summary>
+    public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = ProcessArguments.WithBytesKept;
+
     /// <summary>Gets the host of the running process: its environment, console, clock and file system.</summary>
     public static EzaHost Process { get; } = new(
         Environment.GetEnvironmentVariable,

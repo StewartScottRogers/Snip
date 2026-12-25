@@ -1,5 +1,6 @@
 using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Listing;
 
@@ -36,7 +37,7 @@ internal sealed class EzaMountPoints(IMountPointReader reader, ILinkTargetMetada
             return null;
         }
 
-        string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        string full = Path.TrimEndingDirectorySeparator(PathFiles.FullPath(path));
         string? identity = kind == EntryKind.Symlink ? TargetIdentity(full) : EntryIdentity(full);
         return identity is null ? null : mountsByPath.Value.GetValueOrDefault(identity);
     }

@@ -38,4 +38,4 @@ The other names of the run are listed in every row but the last.
 
 - The system words "name too long" itself: the pinned Linux eza carries musl's text, and Snip prints glibc's on a glibc system.
 - On Linux and macOS an argument that is not UTF-8 is still reported as missing, because .NET cannot pass its bytes on. That is filed
-  as a task.
+  as a task. ADR-0423 changed this.

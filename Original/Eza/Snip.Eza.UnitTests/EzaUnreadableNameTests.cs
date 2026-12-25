@@ -28,13 +28,38 @@ public sealed class EzaUnreadableNameTests
         string good = fixture.PathOf("a.txt");
         string bad = good + "\0" + fixture.PathOf("big.bin") + "\0";
         (_, string listed, _) = fixture.Run([.. options, good]);
-        string expectedError = $"{EzaPathText.Quote(bad)}: {new NulInPathException(OperatingSystem.IsWindows()).Message}\n";
+        string expectedError = $"{EzaPathText.Quote(bad, OperatingSystem.IsWindows())}: {new NulInPathException(OperatingSystem.IsWindows()).Message}\n";
 
         (int exitCode, string output, string error) = fixture.RunWithInput($"{bad}\n{good}\n", options);
         (int exitCodeOfArguments, string outputOfArguments, string errorOfArguments) = fixture.Run([.. options, bad, good]);
 
         Assert.AreEqual((2, listed, expectedError), (exitCode, output, error));
         Assert.AreEqual((2, listed, expectedError), (exitCodeOfArguments, outputOfArguments, errorOfArguments));
+    }
+
+    [TestMethod]
+    public void Run_FileThatIsNotUtf8_IsLookedForByItsBytesAndNotAsTheFileBesideIt()
+    {
+        using EzaFixture fixture = new() { Windows = false, KeepArgumentBytes = arguments => [.. arguments.Select(argument => argument.Replace("f\uFFFD", "f\uDCFF", StringComparison.Ordinal))] };
+        File.WriteAllText(fixture.PathOf("f\uFFFD"), string.Empty);
+        (_, string listed, _) = fixture.Run("-1", fixture.PathOf("a.txt"));
+
+        (int exitCode, string output, string error) = fixture.Run("-1", fixture.PathOf("f\uFFFD"), fixture.PathOf("a.txt"));
+
+        Assert.AreEqual((2, listed), (exitCode, output));
+        StringAssert.Contains(error, "f\\xFF\": ", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void Run_ArgumentsByTheirBytesThatDoNotParse_KeepsTheFilesDotNetGave()
+    {
+        using EzaFixture fixture = new();
+        (int ExitCode, string Output, string Error) listed = fixture.Run("-1", fixture.PathOf("a.txt"));
+
+        fixture.KeepArgumentBytes = _ => ["--nosuch"];
+
+        Assert.AreEqual(0, listed.ExitCode);
+        Assert.AreEqual(listed, fixture.Run("-1", fixture.PathOf("a.txt")));
     }
 
     [TestMethod]

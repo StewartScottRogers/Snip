@@ -7,6 +7,7 @@ using Snip.Eza.Render.Rendering;
 using Snip.Eza.Settings;
 using Snip.Eza.Sorting;
 using Snip.Eza.Tree;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Listing;
 
@@ -96,8 +97,8 @@ internal sealed class EzaListingWriter
         }
 
         (string parent, string fileName) = EzaPathText.Split(path, host.Windows);
-        EzaEntry entry = new(fileName, metadata) { LinksToDirectory = metadata.Kind == EntryKind.Symlink && SystemLinkTargetMetadataReader.LeadsToDirectory(path) };
-        return new EzaArgument(path, parent, entry);
+        EzaEntry entry = new(EzaPathText.Shown(fileName, host.Windows), metadata) { NameInDirectory = fileName, LinksToDirectory = metadata.Kind == EntryKind.Symlink && SystemLinkTargetMetadataReader.LeadsToDirectory(path) };
+        return new EzaArgument(path, EzaPathText.Shown(parent, host.Windows), entry);
     }
 
     private void WriteArguments(IReadOnlyList<EzaArgument> arguments)
@@ -154,7 +155,7 @@ internal sealed class EzaListingWriter
     private EzaRow BranchRow(TreeLine line)
     {
         ListedEntry listed = Listed(line.Entry, line.Path);
-        return new EzaRow(listed with { Name = listed.Name with { Branches = line.Branches } });
+        return RowOf(listed with { Name = listed.Name with { Branches = line.Branches } }, line.Path);
     }
 
     private void WriteListings(IReadOnlyList<EzaArgument> arguments)
@@ -197,7 +198,7 @@ internal sealed class EzaListingWriter
     {
         if (headed)
         {
-            output.Write((afterOutput ? "\n" : string.Empty) + NameQuoting.Apply(directoryPath, settings.Render.Names.Quote) + ":\n");
+            output.Write((afterOutput ? "\n" : string.Empty) + NameQuoting.Apply(EzaPathText.Shown(directoryPath, host.Windows), settings.Render.Names.Quote) + ":\n");
         }
     }
 
@@ -219,7 +220,7 @@ internal sealed class EzaListingWriter
 
     private List<EzaRow> SectionRows(RecursionSection section)
     {
-        List<EzaRow> rows = [.. section.Entries.Select(entry => Row(entry, Path.Join(section.DirectoryPath, entry.Name)))];
+        List<EzaRow> rows = [.. section.Entries.Select(entry => Row(entry, Path.Join(section.DirectoryPath, entry.NameInDirectory)))];
         if (!filter.ListsDotAndDotDot)
         {
             return rows;
@@ -237,18 +238,20 @@ internal sealed class EzaListingWriter
         }
 
         long total = settings.CodeColumns == CodeMode.Lines ? 0 : code.TotalCode(countedPaths);
-        return [.. rows.Select(row => row with { Entry = WithCode(row.Entry, total) })];
+        return [.. rows.Select(row => row with { Entry = WithCode(row, total) })];
     }
 
-    private ListedEntry WithCode(ListedEntry entry, long total)
+    private ListedEntry WithCode(EzaRow row, long total)
     {
-        CodeCells cells = code.Cells(entry.Name.AbsolutePath, total);
-        return entry with { Language = cells.Language, CodeLines = cells.Lines, CodePercent = cells.Percent };
+        CodeCells cells = code.Cells(row.FullPath, total);
+        return row.Entry with { Language = cells.Language, CodeLines = cells.Lines, CodePercent = cells.Percent };
     }
 
     private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, entryReader.ReadListed(path, EntryKind.Directory)), path);
 
-    private EzaRow Row(EzaEntry entry, string path) => details.AddTo(new EzaRow(Listed(entry, path)), path);
+    private EzaRow Row(EzaEntry entry, string path) => details.AddTo(RowOf(Listed(entry, path), path), path);
+
+    private static EzaRow RowOf(ListedEntry entry, string path) => new(entry) { FullPath = PathFiles.FullPath(path) };
 
     private ListedEntry Listed(EzaEntry entry, string path) => git.WithCells(listedEntries.Create(entry, path), entry, path);
 
@@ -258,7 +261,7 @@ internal sealed class EzaListingWriter
     {
         ListedEntry listed = Listed(argument.Entry, argument.Path);
         string parent = settings.Render.Names.Absolute == AbsoluteMode.Off ? QuotedParent(argument.Parent) : string.Empty;
-        return new EzaRow(listed with { Name = listed.Name with { Parent = parent } });
+        return RowOf(listed with { Name = listed.Name with { Parent = parent } }, argument.Path);
     }
 
     // Measured: the parent is quoted apart from the name ('sp ace'\'y z.txt'), whole even around a Nix store hash, and so is a

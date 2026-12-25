@@ -37,6 +37,8 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
   coverage.
 - What stands before a name (a tree's branches, a FILE's parent) and a link's target are part of `EntryName`, so
   `Snip.Eza.Render` paints the whole cell; `Listing/EzaListedEntries` fills in the target and the resolved path (ADR-0237).
+- Off Windows a path is bytes (ADR-0423): open files through `Snip.UnixPaths`, join paths with `EzaEntry.NameInDirectory`, and print through
+  `EzaPathText.Shown`. The git library reads through .NET, so `EzaGitRepositories` never gives it a directory that is not UTF-8.
 - Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte, but for the texts of ADR-0275; `--code` and `--loc` count
   through `Snip.Eza.Code`. The git columns and `--git-ignore` read only the
   repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203, ADR-0326). What is still approximate or unported is filed as BL-291.

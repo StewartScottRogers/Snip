@@ -23,6 +23,17 @@ public sealed class EzaTreeWalkerTests
     }
 
     [TestMethod]
+    public void TreeAndRecursion_NameThatIsNotUtf8_IsEnteredByItsBytes()
+    {
+        FakeDirectorySource source = new FakeDirectorySource()
+            .WithDirectory("r", Directory("d\uFFFD") with { NameInDirectory = "d\uDCFF" })
+            .WithDirectory(P("r", "d\uDCFF"), File("in"));
+
+        Assert.AreEqual("r\n└── d\uFFFD\n    └── in", Walks.Tree(source, Walks.Options()));
+        Assert.AreEqual(P("r", "d\uDCFF"), new EzaRecursionWalker(source, Walks.Options()).Walk("r").Last().DirectoryPath);
+    }
+
+    [TestMethod]
     public void Tree_WithLevelOne_ShowsTheArgumentsEntriesOnly()
     {
         Assert.AreEqual("r\n├── a.txt\n├── b\n├── f\n└── z.txt", Walks.Tree(Plain, Walks.Options(level: 1)));

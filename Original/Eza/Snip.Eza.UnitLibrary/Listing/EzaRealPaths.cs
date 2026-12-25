@@ -1,4 +1,5 @@
 using Snip.Eza.Metadata.Reading;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Listing;
 
@@ -64,7 +65,7 @@ internal sealed class EzaRealPaths(bool windows)
 
     private string FullPath(string path)
     {
-        string full = windows ? Path.GetFullPath(path) : Path.Combine(Environment.CurrentDirectory, path);
+        string full = windows ? Path.GetFullPath(path) : Path.Combine(PathFiles.WorkingDirectory(), path);
         return Path.TrimEndingDirectorySeparator(full);
     }
 

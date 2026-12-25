@@ -1,5 +1,6 @@
 using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Listing;
 
@@ -18,7 +19,7 @@ internal sealed class EzaDirectoryTotals(IEntryMetadataReader metadata)
     /// <param name="directory">The directory's own metadata.</param>
     /// <param name="path">Its path.</param>
     /// <returns>The metadata with the totals, or unchanged when the directory cannot be read.</returns>
-    public EntryMetadata AddTo(EntryMetadata directory, string path) => TotalsOf(Path.GetFullPath(path)) is { } totals
+    public EntryMetadata AddTo(EntryMetadata directory, string path) => TotalsOf(PathFiles.FullPath(path)) is { } totals
         ? directory with { HoldsTotals = true, Length = totals.Bytes, AllocatedBytes = totals.Blocks }
         : directory;
 
@@ -39,7 +40,7 @@ internal sealed class EzaDirectoryTotals(IEntryMetadataReader metadata)
         string[] paths;
         try
         {
-            paths = Directory.GetFileSystemEntries(directoryPath);
+            paths = PathFiles.EntriesOf(directoryPath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

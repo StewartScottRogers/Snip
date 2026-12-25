@@ -39,6 +39,19 @@ public sealed class CodeTreeWalkerTests
         Assert.AreEqual("C", Languages(fixture, fixture.PathOf("skip.c"), windows));
     }
 
+    // .NET would read the ignore files of the directory named with U+FFFD. On Windows such a name is text, and .NET reads the right ones.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(true, "Python")]
+    [DataRow(false, "C Python")]
+    public void Walk_DirectoryThatIsNotUtf8OffWindows_IsCountedWithoutIgnoreFiles(bool windows, string expected)
+    {
+        using CodeFixture fixture = new CodeFixture().Repository()
+            .File(".gitignore", "skip.c\n").File("d\uDCFF/a.py").File("d\uDCFF/skip.c");
+
+        Assert.AreEqual(expected, Languages(fixture, fixture.PathOf("d\uDCFF"), windows));
+    }
+
     [TestMethod]
     public void Walk_Links_AreNotFollowed()
     {

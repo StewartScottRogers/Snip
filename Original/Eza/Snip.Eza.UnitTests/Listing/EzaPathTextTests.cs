@@ -1,3 +1,5 @@
+using Snip.Eza.Metadata;
+
 namespace Snip.Eza.Listing;
 
 [TestClass]
@@ -75,6 +77,15 @@ public sealed class EzaPathTextTests
     }
 
     [TestMethod]
+    public void ShownAndQuote_ByteThatIsNotUtf8_IsReadAsOneOffWindowsOnly()
+    {
+        const string Name = "b\uDCFF";
+
+        Assert.AreEqual((Name, RustDebugText.Quote(Name)), (EzaPathText.Shown(Name, windows: true), EzaPathText.Quote(Name, windows: true)));
+        Assert.AreEqual(("b\uFFFD", "\"b\\xFF\""), (EzaPathText.Shown(Name, windows: false), EzaPathText.Quote(Name, windows: false)));
+    }
+
+    [TestMethod]
     [DataRow("nosuch", "\"nosuch\"")]
     [DataRow("a.txt\r", "\"a.txt\\r\"")]
     [DataRow("C:\\x", "\"C:\\\\x\"")]
@@ -82,6 +93,7 @@ public sealed class EzaPathTextTests
     [DataRow("it's\u0001", "\"it's\\u{1}\"")]
     public void Quote_EscapesAsRustsDebugDoes(string path, string expected)
     {
-        Assert.AreEqual(expected, EzaPathText.Quote(path));
+        Assert.AreEqual(expected, EzaPathText.Quote(path, windows: true));
+        Assert.AreEqual(expected, EzaPathText.Quote(path, windows: false));
     }
 }

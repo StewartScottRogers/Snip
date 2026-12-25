@@ -20,7 +20,7 @@ internal static class EzaFileError
     /// <param name="windows">Whether the error numbers are Windows' (from the exception's HRESULT) or Unix's <c>errno</c>.</param>
     /// <returns>The line.</returns>
     public static string Line(string path, Exception exception, bool windows) =>
-        $"{EzaPathText.Quote(path)}: {Describe(exception, windows)}\n";
+        $"{EzaPathText.Quote(path, windows)}: {Describe(exception, windows)}\n";
 
     /// <summary>Returns the operating system's message and its error number: <c>Permission denied (os error 13)</c>.</summary>
     /// <param name="exception">Why a file or directory could not be read.</param>

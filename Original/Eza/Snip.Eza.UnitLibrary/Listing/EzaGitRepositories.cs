@@ -3,6 +3,7 @@ using Snip.Eza.Git.Files;
 using Snip.Eza.Git.Objects;
 using Snip.Eza.Git.Repos;
 using Snip.Eza.Git.Status;
+using Snip.UnixPaths;
 
 namespace Snip.Eza.Listing;
 
@@ -35,7 +36,7 @@ internal sealed class EzaGitRepositories(Func<string, string?> readEnvironmentVa
     public void Add(string path)
     {
         EzaRealPath real = realPaths.Of(path);
-        if (IndexOf(path, real) >= 0 || (real.IsBroken && !windows))
+        if (IndexOf(path, real) >= 0 || LeadsToNoRepository(real))
         {
             return;
         }
@@ -65,12 +66,13 @@ internal sealed class EzaGitRepositories(Func<string, string?> readEnvironmentVa
 
         EzaRealPath real = realPaths.Of(path);
         int index = IndexOf(path, real);
-        if (index < 0 || repositories[index].Status is not { } status)
+        real = real with { Path = WithReadableName(real.Path) };
+        if (IsOutOfReach(real.Path) || index < 0 || repositories[index].Status is not { } status)
         {
             return GitStatus.Unmodified;
         }
 
-        return real.IsBroken ? StatusOfBroken(path, status) : StatusOfFound(real, isDirectory, repositories[index].Top, status);
+        return real.IsBroken ? StatusOfBroken(WithReadableName(path), status) : StatusOfFound(real, isDirectory, repositories[index].Top, status);
     }
 
     /// <summary>Returns whether <c>--git-ignore</c> leaves an entry out.</summary>
@@ -82,7 +84,7 @@ internal sealed class EzaGitRepositories(Func<string, string?> readEnvironmentVa
     /// <summary>Returns whether a FILE argument gives the run the <c>--git-repos</c> column.</summary>
     /// <param name="path">The argument.</param>
     /// <returns><see langword="true"/> when it is a repository or holds one.</returns>
-    public bool ShowRepositoriesFor(string path) => EzaGitRepositoryDiscovery.IsOrHoldsRepository(path, userFiles.WithoutExcludes);
+    public bool ShowRepositoriesFor(string path) => !IsOutOfReach(PathFiles.FullPath(path)) && EzaGitRepositoryDiscovery.IsOrHoldsRepository(path, userFiles.WithoutExcludes);
 
     /// <summary>Returns the <c>--git-repos</c> summary of a directory.</summary>
     /// <param name="directory">The directory's path.</param>
@@ -90,7 +92,7 @@ internal sealed class EzaGitRepositories(Func<string, string?> readEnvironmentVa
     /// <returns>The summary; that of no repository when the repository cannot be read.</returns>
     public GitRepositorySummary SummaryOf(string directory, bool readsState)
     {
-        if (GitRepositorySummaryReader.Locate(directory) is not { } location)
+        if (IsOutOfReach(PathFiles.FullPath(directory)) || GitRepositorySummaryReader.Locate(directory) is not { } location)
         {
             return GitRepositorySummary.NotRepository;
         }
@@ -98,6 +100,18 @@ internal sealed class EzaGitRepositories(Func<string, string?> readEnvironmentVa
         return readsState
             ? GitRepositorySummaryReader.Read(location, userFiles.For(location))
             : GitRepositorySummaryReader.ReadBranchAlone(location, userFiles.WithoutExcludes);
+    }
+
+    private bool LeadsToNoRepository(EzaRealPath argument) => (argument.IsBroken && !windows) || IsOutOfReach(argument.Path);
+
+    // The git library reads files through .NET, which would reach the repository of the directory named with U+FFFD.
+    private bool IsOutOfReach(string path) => !windows && PathBytes.HasByteOutsideUtf8(path);
+
+    // The library also knows such a file by U+FFFD, so its own name is given that way.
+    private string WithReadableName(string path)
+    {
+        int name = path.LastIndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) + 1;
+        return IsOutOfReach(path[..name]) ? path : path[..name] + EzaPathText.Shown(path[name..], windows);
     }
 
     // What the git library throws for an index, object, HEAD or ref that is missing or malformed.
