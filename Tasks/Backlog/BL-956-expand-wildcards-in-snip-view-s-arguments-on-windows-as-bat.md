@@ -1,5 +1,5 @@
 ---
-id: BL-954
+id: BL-956
 title: Expand wildcards in snip view's arguments on Windows as bat does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-954 — Expand wildcards in snip view's arguments on Windows as bat does
+# BL-956 — Expand wildcards in snip view's arguments on Windows as bat does
 
 ## Goal
 

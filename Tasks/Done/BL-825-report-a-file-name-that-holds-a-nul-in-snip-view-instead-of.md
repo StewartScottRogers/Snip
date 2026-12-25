@@ -29,7 +29,7 @@ Found by BL-647. A config file with a line that holds only a NUL gives a file of
 ## Notes
 
 - `touches` was widened: the same crash was in `--file-name` (`BatPrinterFactory`), an empty FILE or `--file-name=` is refused by the option parser, a pager argument with a NUL was cut short, and a `.git` file can name a path with a NUL.
-- Checked with 282 command lines against bat on Windows: 26 ended in an unhandled exception before, none after. What still differs is in `KnownDifferences.txt`, or is BL-954 (wildcards).
+- Checked with 282 command lines against bat on Windows: 26 ended in an unhandled exception before, none after. What still differs is in `KnownDifferences.txt`, or is BL-956 (wildcards).
 - FILE sizes and Git changes are read only after the file was read, so such a name does not reach them; both answer nothing for one all the same.
 - Fixed on the spot: `--terminal-width=4<NUL>` was taken for 4, and Git changes were not found for a repository at the root of a drive.
 
