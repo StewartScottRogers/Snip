@@ -1,0 +1,41 @@
+---
+id: BL-966
+title: Never search another file for one whose name is not UTF-8 in snip search
+priority: High
+assignee: Claude
+pipeline: port
+depends-on: []
+touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests, Shared/Walk, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Documentation/Product/Upstreams/Ripgrep.md]
+requirement: none
+created: 2026-12-25
+completed:
+---
+# BL-966 — Never search another file for one whose name is not UTF-8 in snip search
+
+## Goal
+
+On Linux and macOS `snip search` never searches, runs `--pre` on or names another file than the one it found.
+
+## Context
+
+Measured on Linux in BL-964, against rg 16.0.0, with `bad` + `FF` holding `1111` beside `bad` + U+FFFD holding `22222222`:
+
+- `snip search -l 1111 d` finds nothing, and `snip search . d` prints the lines of the second file twice; rg finds each file's own. The same goes for a folder of such a name.
+- `snip search --files-without-match 1111 d` names the second file twice, so a script that deletes what it prints acts for the wrong reason.
+- `snip search . d/bad<FF>`, and any search inside a working folder of such a name, reads the file or folder beside it. `--pre cat` is run on it too.
+
+ADR-0447 has the rule `snip duplicates` keeps: a name that could be another file's is left out with a warning. `Shared/UnixPaths` reads names, arguments and the working directory by
+their bytes (ADR-0297, ADR-0423). `Snip.Walk` lists folders for `snip find`, `snip search` and `snip fuzzy`: if it must change, file that as its own task first, as the board asks.
+
+## Acceptance criteria
+
+- [ ] Differential tests on Linux pin the cases above against rg: every line and name printed is of the file that holds it, or the file is left out and a message says why.
+- [ ] A test on Linux pins a root and a working folder that are not UTF-8: nothing beside them is read, and `--pre` is not run on it.
+- [ ] A line in `KnownDifferences.txt` says what is still not as rg does, if anything.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+
+## Notes
+
+## Log
+
+- 2026-12-25: Created.

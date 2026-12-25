@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Duff/Snip.Duff.UnitLibrary, Original/Duff/Snip.Duff.UnitTests, Conformance/Duff/Snip.Conformance.Duff.IntegrationTests, Documentation/Product/Upstreams/Duff.md]
+touches: [Documentation/Planning/Decisions, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Original/Duff/Snip.Duff.UnitLibrary, Original/Duff/Snip.Duff.UnitTests, Conformance/Duff/Snip.Conformance.Duff.IntegrationTests, Documentation/Product/Upstreams/Duff.md]
 requirement: none
 created: 2026-12-25
 completed:
@@ -27,13 +27,18 @@ says so, or it is compared but never printed as a name that could be another fil
 
 ## Acceptance criteria
 
-- [ ] A test on Linux pins the directory above: no duplicate is reported by `-r`, `-re`, `-rt` and `-r0`, nor when the names come as arguments or on standard input.
-- [ ] A test pins the same with the two files holding the same text, and with a third copy named `ok`: `-re` never prints a name that belongs to another file than the one it means.
-- [ ] A folder whose name is not UTF-8 beside one named with U+FFFD is covered in the same way.
-- [ ] The page `Documentation/Product/Upstreams/Duff.md` says what happens to such a file until BL-963 is done.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] A test on Linux pins the directory above: no duplicate is reported by `-r`, `-re`, `-rt` and `-r0`, nor when the names come as arguments or on standard input.
+- [x] A test pins the same with the two files holding the same text, and with a third copy named `ok`: `-re` never prints a name that belongs to another file than the one it means.
+- [x] A folder whose name is not UTF-8 beside one named with U+FFFD is covered in the same way.
+- [x] The page `Documentation/Product/Upstreams/Duff.md` says what happens to such a file until BL-963 is done.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
+
+- Decided in ADR-0447: a file whose name is not valid Unicode is left out with a warning, and so is a given path that holds U+FFFD. `NamesOutsideUtf8Tests` runs it on Linux.
+- `touches` was widened for ADR-0447 and the line in `KnownDifferences.txt`; no other task in Doing names either but as a shared list.
+- The other commands were measured on Linux. `snip find`, `snip search`, and `snip data`, `disk`, `view`, `json` and `csv` for arguments and working folders act on the wrong file: BL-968, BL-966, BL-967.
+- Found the same as upstream, so no task: `snip fuzzy` with `execute`, `execute-silent` and `{}` takes the U+FFFD file, as fzf 0.76.0 does; `d` and `e` of `snip disk` on an imported report (`-f`), which holds U+FFFD, act on that file, as in gdu 6.0.0. On a scan `snip disk` refuses. `snip list` tells the files apart.
 
 ## Log
 
