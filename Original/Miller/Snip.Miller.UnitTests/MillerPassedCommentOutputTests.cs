@@ -118,12 +118,12 @@ public sealed class MillerPassedCommentOutputTests
         MillerOutput output = new(written, error);
         using MillerPassedCommentOutput comments = new(output, new MillerChain([], new NoRecords()));
 
-        comments.Write(new string('#', MillerOutput.LargestHeldLength));
+        comments.Write(new string('#', MillerHeldText.LargestHeldLength));
         comments.Write((string?)null);
         comments.Write('\n');
 
-        Assert.AreEqual(MillerOutput.LargestHeldLength, written.GetStringBuilder().Length);
-        Assert.AreEqual("\n", output.Held.ToString());
+        Assert.AreEqual(MillerHeldText.LargestHeldLength, written.GetStringBuilder().Length);
+        Assert.AreEqual(1, output.Held.Length);
         Assert.AreEqual("utf-8", comments.Encoding.WebName);
     }
 

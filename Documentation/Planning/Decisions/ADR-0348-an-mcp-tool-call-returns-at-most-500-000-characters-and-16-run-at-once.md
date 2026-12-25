@@ -38,7 +38,7 @@ characters to a file, and that a server can raise that to 500,000 at most. Of an
 - Measured on Windows (Release build), highest working set: the 82 MB call 1.8 GB before, 67 MB after, and 0.7 s instead of 12 to 17 s.
   Calls within the limit are as fast as before.
 - 16 calls at once took 436 MB when each returned 499,000 quotation marks, and 882 MB when each was a `snip data` run that passed the
-  limit: Miller holds up to 16 million characters before it writes any (BL-819).
+  limit: Miller holds up to 16 million characters before it writes any (BL-819; ADR-0446 has since cut that memory).
 - This bounds what is written, not what a command holds to compute it: `tac` in Miller, or an array in jq (BL-818).
 - A command that neither writes nor looks at its cancellation token cannot be stopped, and 16 of them leave no room for others (BL-719
   for `snip data`, BL-820 for `snip json`; both do now, ADR-0381 and ADR-0439).

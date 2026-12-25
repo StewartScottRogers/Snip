@@ -41,12 +41,12 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         try
         {
             chain.End(this.SendInputs(chain, new MillerEarlyStop(options, chain)));
-            writer.EndOfStream(output.Held);
+            this.EndWriter(writer);
             return this.Stop(this.readError is null ? string.Empty : this.readError + "\n", this.readError is null ? 0 : 1, keepOutput: true);
         }
         catch (MillerDslException exception) when (exception.WritesEarlierOutput)
         {
-            writer.EndOfStream(output.Held);
+            this.EndWriter(writer);
             return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: true);
         }
         catch (MillerDslException exception)
@@ -87,7 +87,7 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         try
         {
             chain.EndAfterFailedVerb();
-            writer.EndOfStream(output.Held);
+            this.EndWriter(writer);
         }
         catch (MillerStopException exception) when (exception.IsDataError)
         {
@@ -99,6 +99,13 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         }
 
         return first;
+    }
+
+    /// <summary>Lets the writer end the output. The verbs have ended, and no writer fails in a way that loses the output here, so nothing is held any longer.</summary>
+    private void EndWriter(IRecordWriter writer)
+    {
+        output.Held.StopHolding();
+        writer.EndOfStream(output.Held);
     }
 
     private int Stop(string standardError, int exitCode, bool keepOutput)

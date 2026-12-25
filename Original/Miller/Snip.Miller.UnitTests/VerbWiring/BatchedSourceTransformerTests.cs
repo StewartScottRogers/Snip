@@ -19,7 +19,7 @@ public sealed class BatchedSourceTransformerTests
         transformer.TransformRecord(new MillerMap(), Context, new HeldSink(output));
         transformer.EndOfStream(Context, new HeldSink(output));
 
-        Assert.AreEqual((1000, 1), (standardOutput.ToString().Length, output.Held.ToString().Length));
+        Assert.AreEqual((1000, 1), (standardOutput.ToString().Length, output.Held.Length));
     }
 
     /// <summary>A source that looks at the cancellation itself finds the run's, and not the one that never comes.</summary>

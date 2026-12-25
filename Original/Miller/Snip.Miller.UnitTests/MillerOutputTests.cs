@@ -27,18 +27,16 @@ public sealed class MillerOutputTests
     }
 
     [TestMethod]
-    public void WriteStandardOutput_HeldTextReachesTheLimit_IsWrittenBeforeTheBatchEnds()
+    public void WriteStandardOutput_AfterTheHeldOutputHasEnded_IsDropped()
     {
         using StringWriter output = new();
-        using StringWriter error = new();
-        MillerOutput millerOutput = new(output, error);
+        MillerOutput millerOutput = new(output, TextWriter.Null);
 
-        millerOutput.WriteStandardOutput(new string('x', MillerOutput.LargestHeldLength - 1));
-        int lengthBelowTheLimit = output.GetStringBuilder().Length;
-        millerOutput.WriteStandardOutput("y");
+        millerOutput.WriteStandardOutput("before\n");
+        millerOutput.EndHeld();
+        millerOutput.WriteStandardOutput("after\n");
+        millerOutput.WriteHeld();
 
-        Assert.AreEqual(0, lengthBelowTheLimit);
-        Assert.AreEqual(MillerOutput.LargestHeldLength, output.GetStringBuilder().Length);
-        Assert.AreEqual(0, millerOutput.Held.GetStringBuilder().Length);
+        Assert.AreEqual("before\n", output.ToString());
     }
 }

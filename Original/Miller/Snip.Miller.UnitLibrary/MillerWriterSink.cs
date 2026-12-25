@@ -66,8 +66,6 @@ internal sealed class MillerWriterSink : IRecordSink
             this.output.EndHeld();
             throw new MillerStopException(exception.Message + "\n", exception) { IsDataError = true };
         }
-
-        this.output.WriteHeldWhenLarge();
     }
 
     /// <summary>Flattens or unflattens a record as the output format needs it.</summary>
