@@ -53,6 +53,28 @@ public sealed class DiskBatFilesTests
         Assert.AreEqual(new BatFileContents(null, "'n^[[31mx^G': No such file or directory (os error 2)"), files.Read("n\u001b[31mx\u0007"));
     }
 
+    // Measured with bat 0.27.0 on Windows and on Linux x64.
+    [TestMethod]
+    [DataRow(true, "a\0b", "'a^@b': strings passed to WinAPI cannot contain NULs")]
+    [DataRow(false, "a\0b", "'a^@b': file name contained an unexpected NUL byte")]
+    public void Read_NameWithANul_GivesRustsError(bool windows, string name, string expected)
+    {
+        DiskBatFiles files = new(windows);
+
+        Assert.AreEqual(new BatFileContents(null, expected), files.Read(name));
+        Assert.IsNull(files.Size(name));
+        Assert.IsFalse(files.Exists(name));
+    }
+
+    // .NET refuses such a name on Windows only, where a file cannot have it.
+    [TestMethod]
+    public void Read_NameOfBlanksThatDotNetRefuses_GivesWindowsError()
+    {
+        DiskBatFiles files = new(true, _ => throw new ArgumentException("The path is empty."));
+
+        Assert.AreEqual(new BatFileContents(null, "' ': The filename, directory name, or volume label syntax is incorrect. (os error 123)"), files.Read(" "));
+    }
+
     [TestMethod]
     public void ReadAndSize_File_GiveItsBytesAndLength()
     {
@@ -72,6 +94,7 @@ public sealed class DiskBatFilesTests
             Assert.IsFalse(files.Exists(Path.Combine(directory, "missing.txt")));
             Assert.AreEqual(4L, files.Size(path));
             Assert.IsNull(files.Size(Path.Combine(directory, "missing.txt")));
+            Assert.IsNull(files.Size(directory));
         }
         finally
         {

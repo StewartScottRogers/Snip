@@ -42,6 +42,26 @@ public sealed class DirectoryWalkerTests
         Assert.IsTrue(visitor.Entries.Single(entry => entry.Name == "a").IsDirectory);
     }
 
+    // Z: is the drive's current folder and Z:\ its root; the drive here is the one the tests run on.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("Z:", @"Z:s\a\g")]
+    [DataRow(@"Z:\", @"Z:\w\s\a\g")]
+    [DataRow("Z:.", @"Z:.\s\a\g")]
+    [DataRow("Z:..", @"Z:..\w\s\a\g")]
+    [DataRow("Z:s", @"Z:s\a\g")]
+    public async Task WalkAsync_RootOnADrive_ShowsPathsThatNameTheFileWalked(string root, string expected)
+    {
+        string fullPath = Path.GetFullPath("/w/s/a/g");
+        string drive = fullPath[..1];
+
+        RecordingVisitor visitor = await WalkAsync(Tree().Directory("/"), Ordered, [root.Replace("Z", drive, StringComparison.Ordinal)]);
+
+        WalkEntry entry = visitor.Entries.Single(entry => entry.Name == "g");
+        Assert.AreEqual(expected.Replace("Z", drive, StringComparison.Ordinal), entry.Path);
+        Assert.AreEqual(fullPath, entry.FullPath);
+    }
+
     [TestMethod]
     [DataRow(0, 0, "s")]
     [DataRow(0, 1, "s s/a s/f")]

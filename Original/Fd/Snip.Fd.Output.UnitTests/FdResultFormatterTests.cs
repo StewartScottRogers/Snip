@@ -162,6 +162,13 @@ public sealed class FdResultFormatterTests
     }
 
     [TestMethod]
+    public void FormatResult_ColouredNameBelowABareDrive_PaintsTheDriveAsParent()
+    {
+        Assert.AreEqual(Paint("38;5;81", "Z:") + "noext\n", Coloured(Windows(), FdColourTable.FdDefault, "Z:noext"));
+        Assert.AreEqual(Paint("38;5;81", "Z:sub\\") + "noext\n", Coloured(Windows(), FdColourTable.FdDefault, "Z:sub\\noext"));
+    }
+
+    [TestMethod]
     public void FormatResult_FdDefaultColoursExecutable_TakesEx()
     {
         FdOutputSettings unix = new('/', null, false, true, null);

@@ -23,17 +23,21 @@ public sealed class GduCommandLineResult
     public string? Error { get; }
 
     /// <summary>Why config files were ignored, each <c>path: reason</c>, as gdu logs them.</summary>
-    public IReadOnlyList<string> ConfigErrors => config.Errors;
+    public IReadOnlyList<string> ConfigErrors => [.. config.Errors.Select(lines => string.Join('\n', lines))];
 
     /// <summary>What was ignored in the config files that were applied (<c>x.yaml: ignoring unknown settings: ...</c>), as gdu logs it.</summary>
     public IReadOnlyList<string> ConfigWarnings => config.Warnings;
 
     /// <summary>
-    /// The whole stderr lines gdu prints about its config files once the command line parsed
+    /// The stderr lines, one item each, that gdu prints about its config files once the command line parsed
     /// (<c>gdu: ignoring the config file: ...</c>, <c>gdu: x.yaml: ignoring unknown settings: ...</c>).
+    /// A line feed within an item belongs to a path or setting it quotes.
     /// </summary>
     public IReadOnlyList<string> ConfigMessages =>
-        [.. ConfigErrors.Select(error => $"gdu: ignoring the config file: {error}"), .. ConfigWarnings.Select(warning => $"gdu: {warning}")];
+        [
+            .. config.Errors.SelectMany<IReadOnlyList<string>, string>(lines => [$"gdu: ignoring the config file: {lines[0]}", .. lines.Skip(1)]),
+            .. ConfigWarnings.Select(warning => $"gdu: {warning}"),
+        ];
 
     /// <summary>
     /// The whole config file <c>--write-config</c> writes: the settings of the user's own file, and what the command line

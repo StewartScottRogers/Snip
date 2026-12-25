@@ -145,7 +145,7 @@ public sealed class DatabaseConnection
     /// The difference is found by comparing the tables, indexes, views, triggers and rows themselves with those the file was opened with,
     /// value by value, never from which statements ran: see <see cref="SessionContents"/>. A table dropped and made again as
     /// it was is a difference only when the file holds triggers or statistics of it, which the DROP removes.
-    /// A statement that writes to a table with a trigger has already failed when it ran, so it changes nothing here.
+    /// What a statement's triggers changed is among them; one with a trigger that cannot run has already failed.
     /// </remarks>
     /// <exception cref="SqlException">The file cannot be saved, and is as it was; the message says why.</exception>
     public void Close()

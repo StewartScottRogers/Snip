@@ -47,7 +47,10 @@ internal sealed class SqlChangedRows
         return rows;
     }
 
-    /// <summary>Counts a changed row and computes its RETURNING columns; does nothing for null, a row that was skipped.</summary>
+    /// <summary>
+    /// Counts a changed row and computes its RETURNING columns; does nothing for null, a row that was skipped. A view's row is not
+    /// counted (observed).
+    /// </summary>
     internal void Add(SqlTableRow? row)
     {
         if (row is null)
@@ -55,7 +58,7 @@ internal sealed class SqlChangedRows
             return;
         }
 
-        count++;
+        count += table.IsViewRows ? 0 : 1;
         if (projection is not null)
         {
             returned.Add(projection.Evaluate(FrameOf(row.RowId, [.. row.Values], false)));

@@ -31,3 +31,4 @@ Found in BL-903. `FdOptionCatalogue` names the options, but `snip find` refuses 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 79a2011f 8bf5493a 8374a2f7.

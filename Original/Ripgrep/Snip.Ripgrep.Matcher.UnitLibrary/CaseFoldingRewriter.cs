@@ -20,10 +20,6 @@ internal sealed class CaseFoldingRewriter
 
     private static readonly Regex FoldsSomewhere = new(@"\(\?[msx]*i", RegexOptions.CultureInvariant);
 
-    /// <summary>A class, with the one it leaves out when there is one, as <see cref="RustRegex.RustRegexTranslator"/> writes them: brackets in it are escaped.</summary>
-    private static readonly Regex Class = new(
-        @"^\[(?<sign>\^?)(?<body>(?:\\.|[^\\\[\]])*?)(?:-\[(?<left>(?:\\.|[^\\\[\]])*)\])?\]$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
-
     /// <summary>A negated property, or another escape, which is read so that its second character is not taken for the start of one.</summary>
     private static readonly Regex Escape = new(@"\\(?:P\{(?<name>[^}]*)\}|.)", RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
@@ -77,7 +73,7 @@ internal sealed class CaseFoldingRewriter
     {
         if (!written.TryGetValue(atom, out string? folded))
         {
-            folded = atom[0] == '[' ? FoldClass(Class.Match(atom)) : FoldOutsideClass(atom);
+            folded = atom[0] == '[' ? FoldClass(ClassSubtraction.Written.Match(atom)) : FoldOutsideClass(atom);
             written.Add(atom, folded);
         }
 

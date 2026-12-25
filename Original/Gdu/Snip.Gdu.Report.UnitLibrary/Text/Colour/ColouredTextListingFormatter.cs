@@ -33,8 +33,8 @@ public static class ColouredTextListingFormatter
         return listing.Kind switch
         {
             ListingKind.DirectoryChildren => ChildLine(entry, size, listing.IsUnderVirtualTop, options, colours),
-            ListingKind.Total => size.PadLeft(PathSizeWidth) + " " + entry.DisplayPath + "\n",
-            _ => size.PadLeft(PathSizeWidth) + " " + DirectoryInBlue(entry.Item, entry.DisplayPath, colours) + "\n",
+            ListingKind.Total => size.PadLeft(PathSizeWidth) + " " + options.Shown(entry.DisplayPath) + "\n",
+            _ => size.PadLeft(PathSizeWidth) + " " + DirectoryInBlue(entry.Item, options.Shown(entry.DisplayPath), colours) + "\n",
         };
     }
 
@@ -47,9 +47,9 @@ public static class ColouredTextListingFormatter
             line.Append(ColouredSizeText.FormatItemCount(DisplayedItemCount(entry.Item), colours).PadLeft(ItemCountWidth)).Append(' ');
         }
 
-        string name = entry.Item is DiskDirectory && !isUnderVirtualTop ? "/" + entry.DisplayPath : entry.DisplayPath;
+        string name = (entry.Item is DiskDirectory && !isUnderVirtualTop ? "/" : string.Empty) + options.Shown(entry.DisplayPath);
         string painted = DirectoryInBlue(entry.Item, name, colours);
-        return line.Append(SymlinkTargetText.Format(entry.Item, painted, options.ShowSymlinkTarget, colours.Cyan)).Append('\n').ToString();
+        return line.Append(SymlinkTargetText.Format(entry.Item, painted, options, colours.Cyan)).Append('\n').ToString();
     }
 
     private static string DirectoryInBlue(DiskItem item, string name, BoldColourText colours) => item is DiskDirectory ? colours.Blue(name) : name;

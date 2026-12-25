@@ -17,7 +17,7 @@ public sealed class SnipToolCatalogueFindSizeTests
         {
             File.WriteAllBytes(Path.Join(directory, "small"), new byte[999]);
             File.WriteAllBytes(Path.Join(directory, "large"), new byte[1000]);
-            JsonElement call = JsonElement.Parse($$"""{"arguments":{{JsonSerializer.Serialize(new[] { "-S", "+1k", ".", directory })}}}""");
+            JsonElement call = JsonElement.Parse($$"""{"arguments":{{JsonSerializer.Serialize(new[] { "-S", "+1k", "--path-separator", Path.DirectorySeparatorChar.ToString(), ".", directory })}}}""");
 
             SnipToolResult? result = new SnipToolCatalogue(CommandCatalogue.AllWithoutSideEffects).CallTool("snip_find", call, TestContext.CancellationToken);
 

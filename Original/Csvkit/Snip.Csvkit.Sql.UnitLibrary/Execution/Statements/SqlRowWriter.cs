@@ -186,21 +186,7 @@ internal sealed class SqlRowWriter
         return Resolve(resolution, $"UNIQUE constraint failed: {constraint.LabelIn(table)}");
     }
 
-    // IGNORE skips the row; anything else is the constraint's error, after FAIL marks the changes kept or ROLLBACK
-    // undoes the open transaction (ABORT's undo is the executor's, as for every other error).
-    private bool Resolve(SqlConflictResolution resolution, string message)
-    {
-        if (resolution == SqlConflictResolution.Ignore)
-        {
-            return false;
-        }
-
-        context.Outcome.KeepsChangesOnError = resolution == SqlConflictResolution.Fail;
-        if (resolution == SqlConflictResolution.Rollback && context.Catalogue.Transaction.IsActive)
-        {
-            context.Catalogue.Transaction.RollbackOpenTransaction();
-        }
-
-        throw new SqlException(message, PythonSqliteErrorClass.IntegrityError);
-    }
+    // IGNORE skips the row; anything else is the constraint's error.
+    private bool Resolve(SqlConflictResolution resolution, string message) =>
+        resolution == SqlConflictResolution.Ignore ? false : throw context.ErrorOf(resolution, message);
 }

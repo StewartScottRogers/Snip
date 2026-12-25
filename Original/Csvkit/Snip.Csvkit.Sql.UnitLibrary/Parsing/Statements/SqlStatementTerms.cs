@@ -54,6 +54,17 @@ internal static class SqlStatementTerms
         return new SqlQualifiedName(first, TakeName(cursor));
     }
 
+    /// <summary>Takes the name of the table an INSERT, UPDATE or DELETE writes to, which in a trigger has no schema.</summary>
+    /// <param name="cursor">The cursor.</param>
+    /// <returns>The name.</returns>
+    internal static SqlQualifiedName TakeWrittenTable(SqlTokenCursor cursor)
+    {
+        SqlQualifiedName table = TakeQualifiedName(cursor);
+        return cursor.IsInTrigger && table.Schema is not null
+            ? throw new SqlException("qualified table names are not allowed on INSERT, UPDATE, and DELETE statements within triggers")
+            : table;
+    }
+
     /// <summary>Takes an optional <c>AS name</c>.</summary>
     /// <param name="cursor">The cursor.</param>
     /// <returns>The alias, or null.</returns>

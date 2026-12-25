@@ -42,11 +42,7 @@ public sealed class FdResultFormatter(FdOutputSettings settings, FdColourTable? 
 
     private string FormatColouredPath(string path, bool isDirectory, string? nameStyle, string? directoryStyle)
     {
-        int nameStart = path.Length;
-        while (nameStart > 0 && !FdPathText.IsSeparator(path[nameStart - 1], settings.NativeSeparator))
-        {
-            nameStart--;
-        }
+        int nameStart = FdPathText.NameStart(path, settings.NativeSeparator);
 
         string name = Shown(path[nameStart..]);
         string parent = Shown(FdPathText.ReplaceSeparator(path[..nameStart], settings.NativeSeparator, settings.PathSeparator));

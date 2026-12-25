@@ -65,4 +65,34 @@ public sealed class FdFormatTemplateTests
 
         Assert.AreEqual("\\src/main.rs", rendered);
     }
+
+    [TestMethod]
+    [DataRow("+", ".+sub+b.rs|.+sub|sub+b|b.rs|b")]
+    [DataRow("", ".subb.rs|.sub|subb|b.rs|b")]
+    [DataRow(null, "./sub\\b.rs|./sub|sub\\b|b.rs|b")]
+    public void Render_PathSeparator_ReplacesEverySeparatorInEachPlaceholder(string? separator, string expected)
+    {
+        FdFormatTemplate parsed = FdFormatTemplate.Parse("{}|{//}|{.}|{/}|{/.}");
+
+        Assert.AreEqual(expected, parsed.Render("./sub\\b.rs", '\\', separator));
+    }
+
+    [TestMethod]
+    public void Render_NameThatHoldsPlaceholders_PrintsItAsItIs()
+    {
+        FdFormatTemplate parsed = FdFormatTemplate.Parse("{}{/}");
+
+        Assert.AreEqual("d/{}{{{.}.txt{}{{{.}.txt", parsed.Render("d/{}{{{.}.txt", '/', null));
+    }
+
+    [TestMethod]
+    [Timeout(30_000, CooperativeCancellation = false)]
+    public void Parse_MillionsOfOpenBracesBeforeOneThatCloses_EndsInTimeThatGrowsWithTheLength()
+    {
+        string template = string.Concat(Enumerable.Repeat("{ ", 2_000_000)) + "}";
+
+        FdFormatTemplate parsed = FdFormatTemplate.Parse(template);
+
+        Assert.AreEqual(template, parsed.Render("a", '/', null));
+    }
 }

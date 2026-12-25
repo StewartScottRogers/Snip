@@ -20,9 +20,9 @@ public sealed class RipgrepMatcher
     private static readonly Regex ByteFlag = new(@"\(\?[a-zA-Z]*-[a-zA-Z]*u", RegexOptions.CultureInvariant);
 
     // Null when there are no patterns.
-    private readonly Func<SearchedText, CompiledPattern>? patternFor;
+    private readonly Func<SearchedText, TextPattern>? patternFor;
 
-    private RipgrepMatcher(Func<SearchedText, CompiledPattern>? patternFor, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
+    private RipgrepMatcher(Func<SearchedText, TextPattern>? patternFor, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
     {
         this.patternFor = patternFor;
         InvertsMatch = invertsMatch;
@@ -85,7 +85,7 @@ public sealed class RipgrepMatcher
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternSearchException">A search took too long, or .NET failed.</exception>
     public IEnumerable<CapturedMatch> FindCapturesFrom(SearchedText text, int start) =>
-        patternFor?.Invoke(text) is CompiledPattern used ? FindEach(used, text.Characters, start) : [];
+        patternFor?.Invoke(text).FindEach(text.Characters, start) ?? [];
 
     /// <summary>The leftmost match at or after <paramref name="start"/>, found as if the text began there; null when there is none.</summary>
     /// <param name="text">The text.</param>
@@ -107,16 +107,15 @@ public sealed class RipgrepMatcher
         string wrapped = Wrap(CaptureGroups.NumberInOpeningOrder(TranslateRust(joined, options)), options);
         IReadOnlyCollection<PatternAtom> atoms = PatternAtomReader.Read(wrapped, dotAll);
         LineTerminator anchored = AnchoredTerminator(options);
-        string ending = new LineTerminatorRewriter(anchored, dotAll, options.Multiline).Rewrite(wrapped);
-        (string rewritten, RegexOptions regexOptions) = FoldCase(
-            options.NoUnicode ? AsciiRewriter.Rewrite(ending) : ending, RegexOptionsFor(options, anchored, dotAll), options);
-        CompiledPattern compiled = new(rewritten, regexOptions, options);
-
-        // For text with bytes that are not UTF-8, which few files hold.
-        Lazy<CompiledPattern> compiledForInvalid = new(() =>
-            MatchesBytes(options) ? compiled : new CompiledPattern(InvalidTextRewriter.Rewrite(rewritten, dotAll), regexOptions, options));
+        RustExpressions expressions = new(
+            wrapped,
+            () => Wrap(CaptureGroups.NumberInOpeningOrder(RustRegexTranslator.TranslateKeepingCharactersWhole(joined).ToString()), options),
+            RegexOptionsFor(options, anchored, dotAll),
+            new LineTerminatorRewriter(anchored, dotAll, options.Multiline),
+            MatchesBytes(options),
+            options);
         return new RipgrepMatcher(
-            text => text.HasInvalidBytes ? compiledForInvalid.Value : compiled,
+            expressions.For,
             options.InvertMatch,
             options.Multiline && NamedTerminator.MayMatch(atoms, options.LineTerminator),
             atoms.Any(atom => atom.IsWholeTextAnchor))
@@ -129,40 +128,6 @@ public sealed class RipgrepMatcher
 
     private static bool MatchesBytes(MatcherOptions options) =>
         options.NoUnicode || (!options.FixedStrings && options.Patterns.Any(ByteFlag.IsMatch));
-
-    /// <summary>Writes all forms of each letter into an expression that ignores case. One that matches bytes keeps .NET's own folding.</summary>
-    private static (string Expression, RegexOptions Options) FoldCase(string expression, RegexOptions regexOptions, MatcherOptions options) => MatchesBytes(options)
-        ? (expression, regexOptions)
-        : (CaseFoldingRewriter.Rewrite(expression, regexOptions), regexOptions & ~RegexOptions.IgnoreCase);
-
-    private static IEnumerable<CapturedMatch> FindEach(CompiledPattern pattern, string text, int start)
-    {
-        for (CapturedMatch? match = pattern.FindInContext(text, start); match is not null; match = FindAfter(pattern, text, match.Span))
-        {
-            yield return match;
-        }
-    }
-
-    /// <summary>
-    /// The next match, which is never an empty one where <paramref name="previous"/> ended, so that every search moves on. After an empty match
-    /// ripgrep searches from the next character on, which <c>\G</c> shows.
-    /// </summary>
-    private static CapturedMatch? FindAfter(CompiledPattern pattern, string text, MatchSpan previous)
-    {
-        int end = previous.Index + previous.Length;
-        if (previous.Length > 0)
-        {
-            CapturedMatch? match = pattern.FindInContext(text, end);
-            if (match is null || match.Span.Index + match.Span.Length > end)
-            {
-                return match;
-            }
-        }
-
-        return end < text.Length ? pattern.FindInContext(text, end + LengthOfCharacter(text, end)) : null;
-    }
-
-    private static int LengthOfCharacter(string text, int index) => char.IsSurrogatePair(text, index) ? 2 : 1;
 
     /// <summary>
     /// What <c>^</c> and <c>$</c> take for the end of a line. ripgrep tells its engine only line by line that a NUL ends one.

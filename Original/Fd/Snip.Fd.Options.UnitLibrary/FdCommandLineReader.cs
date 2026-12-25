@@ -33,24 +33,19 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
 
         CheckWhatStandsBefore();
-        ValidateExecOptions();
+        ValidateTogether();
         return _options;
     }
 
     /// <summary>
-    /// Refuses what clap checks once every argument is read: <c>--exec</c> with <c>--exec-batch</c>, naming
-    /// the one given first, and <c>--batch-size</c> with neither (fd accepts it beside <c>--exec</c>).
+    /// Refuses what clap checks once every argument is read: two arguments fd refuses together, and
+    /// <c>--batch-size</c> with neither <c>--exec</c> nor <c>--exec-batch</c> (fd accepts it beside <c>--exec</c>).
     /// </summary>
-    private void ValidateExecOptions()
+    private void ValidateTogether()
     {
-        int exec = _used.PositionOf(FdOptionCatalogue.ExecUsage);
-        int batch = _used.PositionOf(FdOptionCatalogue.ExecBatchUsage);
-        if (exec >= 0 && batch >= 0)
-        {
-            throw ExecConflict(execFirst: exec < batch);
-        }
-
-        if (exec < 0 && batch < 0 && _used.PositionOf(FdOptionCatalogue.BatchSizeUsage) >= 0)
+        bool lacksExecBatch = IsGiven(FdOptionCatalogue.BatchSizeUsage) && !IsGiven(FdOptionCatalogue.ExecBatchUsage);
+        RefuseConflict(lacksExecBatch);
+        if (lacksExecBatch && !IsGiven(FdOptionCatalogue.ExecUsage))
         {
             throw FdUsageErrors.RequiredMissing(
                 FdOptionCatalogue.ExecBatchUsage,
@@ -58,13 +53,25 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
     }
 
-    private FdCommandLineException ExecConflict(bool execFirst)
+    private void RefuseConflict(bool lacksExecBatch)
     {
-        (string first, string other) = execFirst
-            ? (FdOptionCatalogue.ExecUsage, FdOptionCatalogue.ExecBatchUsage)
-            : (FdOptionCatalogue.ExecBatchUsage, FdOptionCatalogue.ExecUsage);
-        return FdUsageErrors.ArgumentConflict(first, other, _used.UsageLineWithout(programName, other));
+        if (FirstConflict() is var (first, other))
+        {
+            // clap's usage line starts with an option another requires, even when that is not what it reports.
+            string? required = lacksExecBatch ? FdOptionCatalogue.ExecBatchUsage : null;
+            throw FdUsageErrors.ArgumentConflict(first, other, _used.UsageLineWithout(programName, other, required));
+        }
     }
+
+    private bool IsGiven(string usageToken) => _used.PositionOf(usageToken) >= 0;
+
+    /// <summary>The conflict clap reports: of the arguments given that conflict with another, the one given first, and that other.</summary>
+    private (string First, string Other)? FirstConflict() => FdOptionCatalogue.Conflicts
+        .Where(pair => IsGiven(pair.One) && IsGiven(pair.Another))
+        .Select(pair => _used.PositionOf(pair.One) < _used.PositionOf(pair.Another) ? pair : (One: pair.Another, Another: pair.One))
+        .OrderBy(pair => _used.PositionOf(pair.One))
+        .Cast<(string, string)?>()
+        .FirstOrDefault();
 
     private static bool LooksLikeOption(string argument) => argument.Length > 1 && argument[0] == '-';
 
@@ -99,7 +106,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
 
         _options = _options with { SearchPaths = [.. _options.SearchPaths, argument] };
-        _used.PathsGiven = true;
+        _used.Use(FdUsedArguments.PathsToken, movesOnRepeat: false);
         _emptyPathGiven |= argument.Length == 0;
     }
 
@@ -190,12 +197,15 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
     }
 
-    private IReadOnlyList<string> TakeValues(FdOptionSpec spec) => spec.Kind switch
+    private IReadOnlyList<string> TakeValues(FdOptionSpec spec)
     {
-        FdOptionKind.Flag => [],
-        FdOptionKind.Command => TakeCommand(spec),
-        _ => [TakeValue(spec)],
-    };
+        if (spec.Kind is FdOptionKind.Flag or FdOptionKind.OptionalAttachedValue)
+        {
+            return [];
+        }
+
+        return spec.Kind == FdOptionKind.Command ? TakeCommand(spec) : [TakeValue(spec)];
+    }
 
     private string TakeValue(FdOptionSpec spec) =>
         _index < arguments.Count && (spec.TakesValueStartingWithDash || !LooksLikeOption(arguments[_index]))

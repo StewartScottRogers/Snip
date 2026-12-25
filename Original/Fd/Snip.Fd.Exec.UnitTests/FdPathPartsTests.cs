@@ -27,7 +27,10 @@ public sealed class FdPathPartsTests
     [DataRow("C:", "C:")]
     [DataRow("ab", "ab")]
     [DataRow("1:", "1:")]
-    [DataRow("C:x", "C:x")]
+    [DataRow("C:x", "x")]
+    [DataRow("C:s\\x", "x")]
+    [DataRow("C:..", "C:..")]
+    [DataRow("C:\\", "C:\\")]
     public void Basename_WindowsPath_ReturnsLastComponentOrWholePathForADrive(string path, string expected)
     {
         string basename = Windows.Basename(path);
@@ -55,7 +58,11 @@ public sealed class FdPathPartsTests
     [DataRow("C:\\a", "C:\\")]
     [DataRow("C:", "C:")]
     [DataRow("C:\\", "C:\\")]
-    public void Parent_WindowsPath_KeepsTheDriveRoot(string path, string expected)
+    [DataRow("C:x", "C:")]
+    [DataRow("C:s\\x", "C:s")]
+    [DataRow("x", ".")]
+    [DataRow("\\\\localhost\\z$\\Repos", "\\\\localhost\\z$\\")]
+    public void Parent_WindowsPath_KeepsTheRootOfADriveOrAShare(string path, string expected)
     {
         string parent = Windows.Parent(path);
 
@@ -93,6 +100,8 @@ public sealed class FdPathPartsTests
     [TestMethod]
     [DataRow("./docs\\readme.md", "docs\\readme")]
     [DataRow("./docs/../docs/readme.md", "docs/../docs\\readme")]
+    [DataRow("C:a.txt", "C:a")]
+    [DataRow("C:s\\a.txt", "C:s\\a")]
     [DataRow("./a.tar.gz", "a.tar")]
     public void WithoutExtension_WindowsPath_JoinsWithBackslash(string path, string expected)
     {

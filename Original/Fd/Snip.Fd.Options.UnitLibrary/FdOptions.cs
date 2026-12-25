@@ -120,6 +120,19 @@ public sealed record FdOptions
     /// <summary><c>-c</c>/<c>--color</c>: when to colour the results; the last value given wins. <see cref="ColorChoice.Auto"/>, fd's default, when not given.</summary>
     public ColorChoice Color { get; init; } = ColorChoice.Auto;
 
+    /// <summary><c>--format</c>: the template each result is printed through; the last value given wins. <see langword="null"/> when not given.</summary>
+    public string? Format { get; init; }
+
+    /// <summary><c>--path-separator</c>: the text printed for each path separator, unchecked; the last value given wins. <see langword="null"/> when not given.</summary>
+    public string? PathSeparator { get; init; }
+
+    /// <summary>
+    /// <c>--strip-cwd-prefix</c>: whether results lose their leading <c>./</c> when no search path is given; the last one given
+    /// wins, and without a value it is <see cref="FdWhen.Always"/>. With <see cref="FdWhen.Auto"/>, fd's default, they lose it
+    /// unless <c>-0</c>, <c>-x</c> or <c>-X</c> is given.
+    /// </summary>
+    public FdWhen StripCwdPrefix { get; init; }
+
     /// <summary>
     /// <c>-h</c>, <c>--help</c>, <c>-V</c>/<c>--version</c>: what to print instead of searching. fd reads nothing after the
     /// first of them. <see langword="null"/> when none was given.

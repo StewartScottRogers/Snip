@@ -11,6 +11,7 @@ internal sealed class BatCommandLineParser
     private BatArgumentSpec? missingValue;
     private int index;
     private int argumentsGiven;
+    private bool emptyFileGiven;
 
     private BatCommandLineParser(BatCommandDefinition definition, IReadOnlyList<string> tokens, string programName)
     {
@@ -46,7 +47,7 @@ internal sealed class BatCommandLineParser
             string token = tokens[index];
             if (token == "--")
             {
-                ResolvePending();
+                ResolvePendingOption();
                 AddFiles(tokens.Skip(index + 1));
                 return;
             }
@@ -67,7 +68,7 @@ internal sealed class BatCommandLineParser
         }
         else
         {
-            ResolvePending();
+            ResolvePendingOption();
             AddFiles([token]);
         }
     }
@@ -82,6 +83,7 @@ internal sealed class BatCommandLineParser
                 throw errors.UnknownArgument(file, null, [], false);
             }
 
+            emptyFileGiven |= file.Length == 0;
             matches.Files.Add(file);
         }
     }
@@ -151,7 +153,18 @@ internal sealed class BatCommandLineParser
 
     private static bool LooksLikeArgument(string token) => token.Length > 1 && token[0] == '-';
 
+    // clap checks the FILE arguments once an option follows them, and an option's own value once any argument does.
     private void ResolvePending()
+    {
+        if (emptyFileGiven)
+        {
+            throw errors.FileRequired();
+        }
+
+        ResolvePendingOption();
+    }
+
+    private void ResolvePendingOption()
     {
         if (missingValue is not null)
         {
@@ -174,7 +187,12 @@ internal sealed class BatCommandLineParser
 
     private void CheckValue(BatArgumentSpec spec, string value)
     {
-        if (spec.PossibleValues.Count > 0 && !spec.PossibleValues.Contains(value))
+        if (value.Length == 0 && spec.RefusesEmptyValue)
+        {
+            throw errors.ValueRequired(spec);
+        }
+
+        if (!spec.IsPossible(value))
         {
             throw errors.InvalidValue(spec, value, null);
         }

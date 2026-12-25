@@ -39,6 +39,11 @@ internal sealed class SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnviron
     internal static void RequireCompiles(SqlCatalogue catalogue, SqlSelectEnvironment environment, SqlView view) =>
         new SqlTablesAndViews(catalogue, environment with { ChecksNamesOnly = true }).Run(view);
 
+    /// <summary>A view's columns, found as <see cref="RequireCompiles"/> does, with no rows.</summary>
+    /// <exception cref="SqlException">The view does not compile.</exception>
+    internal static SqlTableContents CompiledColumnsOf(SqlCatalogue catalogue, SqlSelectEnvironment environment, SqlView view) =>
+        new SqlTablesAndViews(catalogue, environment with { ChecksNamesOnly = true }).ContentsOf(view);
+
     /// <summary>Runs a view's SELECT.</summary>
     /// <exception cref="SqlException">
     /// The view reads itself or cannot be expanded (<see cref="SqlViewExpansion"/>), or its SELECT fails:
@@ -88,7 +93,7 @@ internal sealed class SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnviron
         string? schema = view.Schema == SqlCatalogue.TempSchema ? null : view.Schema;
         return new SqlSelectExecutor(environment with
         {
-            Tables = schema is null ? this : new TablesOfOneSchema(this, schema),
+            Tables = schema is null ? this : new SqlTablesOfOneSchema(this, schema),
             UnqualifiedSchema = schema,
             Parameters = new Dictionary<string, SqlValue>(),
         });
@@ -108,12 +113,5 @@ internal sealed class SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnviron
 
         string[] names = SqlColumnNames.MakeUnique(view.Columns.Count > 0 ? view.Columns : selected.Select(column => column.ViewName));
         return [.. selected.Select((column, index) => new SqlTableColumn(names[index], column.Affinity, column.FindCollation() ?? SqlCollations.Binary))];
-    }
-
-    /// <summary>The tables and views as a view in <paramref name="schema"/> names them.</summary>
-    private sealed class TablesOfOneSchema(SqlTablesAndViews tables, string schema) : ITableSource
-    {
-        public bool TryFindTable(SqlQualifiedName name, [NotNullWhen(true)] out SqlTableContents? table) =>
-            tables.TryFindTable(name.Schema is null ? name with { Schema = schema } : name, out table);
     }
 }

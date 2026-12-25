@@ -151,7 +151,7 @@ public sealed class SqlSession(TimeProvider clock)
 
     private int InsertRowsOnDeepStack(SqlQualifiedName table, IReadOnlyList<string> columns, IEnumerable<IReadOnlyList<SqlValue>> rows, SqlConflictResolution? orConflict)
     {
-        NewStatementContext().RequireTable(table);
+        SqlWriteTarget.Of(NewStatementContext(), table, SqlTriggerEvent.Insert, [], orConflict);
         BeginUnlessInTransaction();
         string[] parameters = [.. Enumerable.Range(1, columns.Count).Select(number => string.Create(CultureInfo.InvariantCulture, $"?{number}"))];
         SqlInsertStatement insert = InsertOf(table, columns, parameters, orConflict);

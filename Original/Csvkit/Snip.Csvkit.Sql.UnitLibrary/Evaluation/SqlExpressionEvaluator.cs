@@ -43,6 +43,7 @@ public sealed class SqlExpressionEvaluator
             [typeof(SqlInTableExpression)] = (node, scope) => membership.EvaluateTable((SqlInTableExpression)node, scope),
             [typeof(SqlPatternExpression)] = (node, scope) => pattern.Evaluate((SqlPatternExpression)node, scope),
             [typeof(SqlRowValueExpression)] = (_, _) => throw new SqlException("row value misused"),
+            [typeof(SqlRaiseExpression)] = (node, scope) => throw Raised((SqlRaiseExpression)node, scope),
             [typeof(SqlSubqueryExpression)] = (node, scope) => EvaluateOperand(node, scope).Value,
             [typeof(SqlExistsExpression)] = (node, scope) => SqlTruth.ToValue(scope.RunSubquery(((SqlExistsExpression)node).Select).Rows.Count > 0),
         };
@@ -95,6 +96,13 @@ public sealed class SqlExpressionEvaluator
         SqlSubqueryExpression subquery => SqlSubqueryRows.ToComparand(scope.RunSubquery(subquery.Select), expression),
         _ => SqlComparand.Scalar(EvaluateOperand(expression, scope)),
     };
+
+    // Observed: the message is any value as text, and NULL is none.
+    private SqlRaisedException Raised(SqlRaiseExpression raise, ISqlEvaluationScope scope)
+    {
+        SqlValue message = raise.Message is null ? SqlValue.Null : SqlCast.Apply(Evaluate(raise.Message, scope), SqlAffinity.Text);
+        return new SqlRaisedException(raise.Action, message.IsNull ? string.Empty : message.Text);
+    }
 
     // Unary + and COLLATE pass their operand's column collation through; anything else is a plain value.
     private SqlOperand EvaluateOtherOperand(SqlExpression expression, ISqlEvaluationScope scope) => expression switch

@@ -63,10 +63,7 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
         CollectionAssert.AreEqual(before, RowsOf(DatabaseFiles.Read(files.Files[Path])));
     }
 
-    /// <summary>
-    /// SQLite would have run the trigger, or here it might have, so what it does would be missing from the file. r is AFTER
-    /// INSERT, uo AFTER UPDATE OF b, and wd has a WHEN clause: none of that is looked at.
-    /// </summary>
+    /// <summary>The trigger's window function is outside the SQL Snip knows, so what it would do is not known: every write is refused.</summary>
     [TestMethod]
     [DataRow("INSERT INTO t VALUES (9)", "t", "r")]
     [DataRow("UPDATE t SET a = 1", "t", "r")]
@@ -75,11 +72,10 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
     [DataRow("REPLACE INTO t VALUES (1)", "t", "r")]
     [DataRow("INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET a = 5", "t", "r")]
     [DataRow("BEGIN; INSERT INTO u VALUES (5); SAVEPOINT p; INSERT INTO t VALUES (9)", "t", "r")]
-    [DataRow("UPDATE c SET a = 5", "c", "uo")]
-    [DataRow("DELETE FROM w", "w", "wd")]
-    public void Execute_WriteToATableWithATrigger_IsRefusedAndTheFileUntouched(string statements, string table, string trigger)
+    [DataRow("UPDATE c SET a = 5", "c", "far")]
+    public void Execute_WriteToATableWithATriggerSnipCannotRun_IsRefusedAndTheFileUntouched(string statements, string table, string trigger)
     {
-        MemorySqliteFileStore files = StoreWithEverything();
+        MemorySqliteFileStore files = StoreWithTriggersSnipCannotRun();
         byte[] original = files.Files[Path];
         byte[] copy = [.. original];
 
@@ -96,9 +92,9 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
 
     /// <summary>csvsql --insert goes this way.</summary>
     [TestMethod]
-    public void InsertRows_IntoATableWithATrigger_IsRefusedUnlessThereIsNoRow()
+    public void InsertRows_IntoATableWithATriggerSnipCannotRun_IsRefusedUnlessThereIsNoRow()
     {
-        MemorySqliteFileStore files = StoreWithEverything();
+        MemorySqliteFileStore files = StoreWithTriggersSnipCannotRun();
         DatabaseConnection connection = DatabaseConnection.Open("sqlite:///x.db", [], TimeProvider.System, files);
         SqlQualifiedName table = new(null, "t");
 
@@ -110,13 +106,38 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
         Assert.IsEmpty(files.Changes);
     }
 
-    /// <summary>Neither a refused write nor one undone keeps a later change to another table from being saved.</summary>
+    /// <summary>What a file's triggers do is saved with the write that fired them, whichever way it came.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Save_WriteFiredTheFilesTriggers_SavesWhatTheyDid(bool insertsRows)
+    {
+        MemorySqliteFileStore files = StoreWithEverything();
+        SqliteDatabaseFile database = Open(files);
+        database.Session.Execute("CREATE TRIGGER made INSTEAD OF INSERT ON v BEGIN INSERT INTO t VALUES (new.a); END");
+        foreach (string name in new[] { "t", "v" })
+        {
+            _ = insertsRows
+                ? database.Session.InsertRows(new SqlQualifiedName(null, name), ["a"], [[SqlValue.FromText(name)]])
+                : database.Session.Execute($"INSERT INTO {name} VALUES ('{name}')").RowsAffected;
+        }
+
+        database.Session.Commit();
+        database.Save();
+
+        SqliteDatabase saved = DatabaseFiles.Read(files.Files[Path]);
+        CollectionAssert.AreEqual(new[] { "integer:1", "text:t", "text:v" }, DatabaseFiles.Query(saved, "SELECT * FROM t"));
+        CollectionAssert.AreEqual(new[] { "integer:1", "text:é", "text:é" }, DatabaseFiles.Query(saved, "SELECT * FROM u"));
+        Assert.AreEqual("r s uo wd made", NamesOfTriggers(saved));
+    }
+
+    /// <summary>Neither a failed write, with what its triggers did, nor one undone keeps a later change to another table from being saved.</summary>
     [TestMethod]
     [DataRow("BEGIN; DROP TRIGGER r; INSERT INTO t VALUES (9); ROLLBACK")]
     [DataRow("SAVEPOINT p; DROP TRIGGER r; DELETE FROM t; ROLLBACK TO p; RELEASE p")]
-    [DataRow("BEGIN; !INSERT INTO t VALUES (9); ROLLBACK")]
-    [DataRow("SAVEPOINT p; !DELETE FROM t; ROLLBACK TO p; RELEASE p")]
-    [DataRow("!UPDATE t SET a = 9")]
+    [DataRow("BEGIN; !INSERT INTO t VALUES (9), (1); ROLLBACK")]
+    [DataRow("SAVEPOINT p; !INSERT INTO t VALUES (9), (1); ROLLBACK TO p; RELEASE p")]
+    [DataRow("!INSERT INTO t VALUES (9), (1)")]
     public void Save_WriteToTheTriggersTableUndone_SavesALaterChangeToAnotherTable(string statements)
     {
         MemorySqliteFileStore files = StoreWithEverything();
@@ -292,6 +313,20 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
         connection.Close();
         Assert.IsEmpty(files.Changes);
     }
+
+    private static MemorySqliteFileStore StoreWithTriggersSnipCannotRun() => new()
+    {
+        Files =
+        {
+            [Path] = new SqliteFileBuilder()
+                .Table("t", "CREATE TABLE t(a UNIQUE)", [1L])
+                .Table("u", "CREATE TABLE u(a)", [1L])
+                .Table("c", "CREATE TABLE c(a, b)", [1L, 1L])
+                .Schema("trigger", "r", "t", 0L, "CREATE TRIGGER r AFTER INSERT ON t BEGIN INSERT INTO u SELECT row_number() OVER (); END")
+                .Schema("trigger", "far", "c", 0L, "CREATE TRIGGER far AFTER UPDATE OF b ON c BEGIN SELECT row_number() OVER (); END")
+                .Build(),
+        },
+    };
 
     private static MemorySqliteFileStore StoreWithEverything(uint textEncoding = 1)
     {

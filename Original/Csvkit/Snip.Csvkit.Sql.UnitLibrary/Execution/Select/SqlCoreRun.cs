@@ -18,8 +18,14 @@ internal static class SqlCoreRun
     {
         SqlCorePlan plan = SqlCorePlan.Make(core, statement, executor, outer);
         SqlLimitClause limit = SqlLimitClause.Evaluate(statement.Limit, statement.Offset, plan.NoSources);
-        List<SqlOutputRow> output = [.. FramesOf(plan, RowsFor(plan, executor)).Select(frame => OutputOf(frame, plan))];
-        return new SqlSelectResult(plan.Projection.Columns, [.. limit.Apply(Ordered(plan, output)).Select(row => (IReadOnlyList<SqlValue>)row.Values)]);
+        IReadOnlyList<SqlSelectFrame> frames = FramesOf(plan, RowsFor(plan, executor));
+
+        // Observed: the columns of a row that LIMIT or OFFSET leaves out are not computed, so that a RAISE there does nothing, unless
+        // DISTINCT or ORDER BY has to compare them.
+        IEnumerable<SqlOutputRow> output = plan.KeepsEveryRowInOrder && !executor.Environment.ChecksNamesOnly
+            ? limit.Apply(frames).Select(frame => OutputOf(frame, plan))
+            : limit.Apply(Ordered(plan, [.. frames.Select(frame => OutputOf(frame, plan))]));
+        return new SqlSelectResult(plan.Projection.Columns, [.. output.Select(row => (IReadOnlyList<SqlValue>)row.Values)]);
     }
 
     private static List<SqlSelectFrame> RowsFor(SqlCorePlan plan, SqlSelectExecutor executor) =>

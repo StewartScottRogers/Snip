@@ -36,7 +36,7 @@ internal static class BatValueChecks
     /// <returns>True when the text is a 32-bit integer.</returns>
     public static bool TryParseTerminalWidth(string text, out BatTerminalWidth width)
     {
-        bool parsed = int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value);
+        bool parsed = int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value) && !text.EndsWith('\0'); // .NET passes over NULs at the end.
         width = new BatTerminalWidth(value, text.StartsWith('+') || text.StartsWith('-'));
         return parsed;
     }

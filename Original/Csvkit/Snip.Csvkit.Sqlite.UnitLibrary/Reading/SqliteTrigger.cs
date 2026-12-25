@@ -5,7 +5,7 @@ using Snip.Csvkit.Sql.Lexing;
 
 namespace Snip.Csvkit.Sqlite.Reading;
 
-/// <summary>Reads the schema rows of triggers, which the session holds but does not run (ADR-0311).</summary>
+/// <summary>Reads the schema rows of triggers, which the session holds and runs (ADR-0429).</summary>
 internal static class SqliteTrigger
 {
     // How SQLite stores every trigger, whatever was written before its name (observed).

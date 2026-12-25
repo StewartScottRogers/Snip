@@ -22,6 +22,7 @@ internal static class SqlExpressionChildren
         [typeof(SqlInSelectExpression)] = node => [((SqlInSelectExpression)node).Operand],
         [typeof(SqlInTableExpression)] = node => [((SqlInTableExpression)node).Operand],
         [typeof(SqlPatternExpression)] = node => Pattern((SqlPatternExpression)node),
+        [typeof(SqlRaiseExpression)] = node => [((SqlRaiseExpression)node).Message],
         [typeof(SqlRowValueExpression)] = node => ((SqlRowValueExpression)node).Values,
     };
 

@@ -72,19 +72,24 @@ internal sealed class SqlPrimaryParser(SqlExpressionParser parser)
     /// <summary>
     /// A parameter. <c>?NNN</c> must be between 1 and 32766, else <c>variable number must be between ?1 and ?32766</c>
     /// (observed; 32766 is SQLITE_MAX_VARIABLE_NUMBER's default, sqlite.org <c>limits.html</c> section 9). SQLite checks
-    /// it once the next token is read, so an unrecognized token after it is reported first.
+    /// it once the next token is read, so an unrecognized token after it is reported first. In a trigger any parameter is
+    /// <c>trigger cannot use variables</c> (observed).
     /// </summary>
     private SqlParameterExpression ParseParameter()
     {
         string name = Cursor.Advance().Value;
         _ = Cursor.Current;
-        bool isNumbered = name.Length > 1 && name[0] == '?';
-        if (isNumbered && !(long.TryParse(name.AsSpan(1), out long number) && number is >= 1 and <= 32766))
+        RequireNumberInRange(name);
+        return Cursor.IsInTrigger ? throw new SqlException("trigger cannot use variables") : new SqlParameterExpression(name);
+    }
+
+    private static void RequireNumberInRange(string parameter)
+    {
+        bool isNumbered = parameter.Length > 1 && parameter[0] == '?';
+        if (isNumbered && !(long.TryParse(parameter.AsSpan(1), out long number) && number is >= 1 and <= 32766))
         {
             throw new SqlException("variable number must be between ?1 and ?32766");
         }
-
-        return new SqlParameterExpression(name);
     }
 
     /// <summary><c>(SELECT ...)</c> is a scalar subquery; <c>(a)</c> is <c>a</c>; <c>(a, b, ...)</c> is a row value.</summary>

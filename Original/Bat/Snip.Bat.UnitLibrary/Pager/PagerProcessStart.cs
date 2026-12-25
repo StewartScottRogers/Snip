@@ -10,9 +10,14 @@ internal static class PagerProcessStart
     /// <param name="programPath">The program's path; .NET would look for a relative one in other directories too.</param>
     /// <param name="arguments">Its arguments.</param>
     /// <param name="files">The system it is on.</param>
-    /// <returns>What to start, or <see langword="null"/> for a batch file with an argument that cannot be passed on safely.</returns>
-    public static ProcessStartInfo? For(string programPath, IEnumerable<string> arguments, ProgramFileSystem files)
+    /// <returns>What to start, or <see langword="null"/> for a NUL, which would cut the path or an argument short, and for a batch file with an argument that cannot be passed on safely.</returns>
+    public static ProcessStartInfo? For(string programPath, IReadOnlyList<string> arguments, ProgramFileSystem files)
     {
+        if (arguments.Append(programPath).Any(text => text.Contains('\0')))
+        {
+            return null;
+        }
+
         string path = FileRustStarts(files.FullPath(programPath), files);
         if (!files.IsWindows || !RustBatchFileCommandLine.IsBatchFile(path))
         {

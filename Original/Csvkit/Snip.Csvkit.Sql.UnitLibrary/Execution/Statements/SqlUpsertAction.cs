@@ -8,7 +8,7 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <summary>
 /// The DO NOTHING or DO UPDATE of one ON CONFLICT clause (<c>lang_upsert.html</c>). DO UPDATE reads the row in the way by
 /// the table's name or alias and the row that could not be inserted as <c>excluded</c>, with its affinities, defaults and
-/// rowid; what the update itself runs into is always ABORT.
+/// rowid; what the update itself runs into is always ABORT, in the UPDATE triggers it fires too (observed).
 /// </summary>
 internal sealed class SqlUpsertAction
 {
@@ -18,6 +18,7 @@ internal sealed class SqlUpsertAction
     private readonly SqlTable table;
     private readonly string? alias;
     private readonly SqlRowAssignments? assignments;
+    private readonly SqlRowUpdater? updater;
     private readonly SqlExpression? where;
 
     /// <summary>Checks the names of a clause's SETs and WHERE.</summary>
@@ -33,6 +34,9 @@ internal sealed class SqlUpsertAction
             SqlTableRowScope names = ScopeOf(0, null, 0, null);
             assignments = SqlRowAssignments.Plan(table, updates, value => references.Check(value, names, false));
             references.Check(where, names, false);
+            string[] columns = [.. updates.SelectMany(update => update.Columns)];
+            SqlRowTriggers triggers = new(context, table, SqlTriggerEvent.Update, columns, SqlConflictResolution.Abort);
+            updater = new SqlRowUpdater(context, new SqlWriteTarget(table, triggers), SqlConflictResolution.Abort);
         }
     }
 
@@ -50,7 +54,7 @@ internal sealed class SqlUpsertAction
 
         SqlTableRowScope scope = ScopeOf(conflictingRowId, table.FindRow(conflictingRowId), rowId, row);
         return where is null || context.Evaluator.IsTrue(where, scope) == true
-            ? new SqlRowWriter(context, table, SqlConflictResolution.Abort, null).Write(assignments.ChangeOf(conflictingRowId, context.Evaluator, scope))
+            ? updater!.Update(assignments.ChangeOf(conflictingRowId, context.Evaluator, scope), null)
             : null;
     }
 

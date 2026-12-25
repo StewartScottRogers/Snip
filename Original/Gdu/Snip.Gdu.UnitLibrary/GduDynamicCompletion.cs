@@ -41,7 +41,7 @@ internal sealed class GduDynamicCompletion
     {
         if (target.Arguments.Count == 0)
         {
-            return GduExit.Failure(invocation, "requires at least 1 arg(s), only received 0");
+            return GduExit.Failure(environment, invocation, "requires at least 1 arg(s), only received 0");
         }
 
         GduCommandTarget completed = GduCommandFinder.Find([.. target.Arguments.SkipLast(1)]);
@@ -96,7 +96,7 @@ internal sealed class GduDynamicCompletion
             }
         }
 
-        invocation.Error.Write(line);
+        environment.WriteErrorLines(invocation, [$"[Debug] [Error] {message}"]);
     }
 
     private Answer Complete(string lastWord)

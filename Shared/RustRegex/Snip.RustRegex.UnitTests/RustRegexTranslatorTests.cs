@@ -160,12 +160,56 @@ public sealed class RustRegexTranslatorTests
         Assert.ThrowsExactly<NotSupportedException>(() => RustRegexTranslator.Translate(pattern));
     }
 
-    // .NET matches either half of the character by itself (BL-817).
+    // Measured with the pinned fd 10.5.2 on Windows, on files with these names (BL-817).
     [TestMethod]
-    [DataRow("\U0001F600", true)]
-    [DataRow("a", false)]
-    public void Translate_ACharacterPastTheBasicPlaneInAClass_IsWrittenAsBothItsHalves(string name, bool expected) =>
-        Assert.AreEqual(expected, MatchesAfterTranslation("[\U0001F600]", name));
+    [DataRow("[\U0001F600]", "\U0001F600")]
+    [DataRow("[\U0001F600-\U0001F602]", "\U0001F600 \U0001F601")]
+    [DataRow("[\\x{1F601}]", "\U0001F601")]
+    [DataRow("[^\U0001F600]", "\U0001F601 \U0001F603 \U00010400 a")]
+    [DataRow("[^\U0001F600-\U0001F602]", "\U0001F603 \U00010400 a")]
+    [DataRow("[a\U0001F600]", "\U0001F600 a")]
+    [DataRow("[a-\U0001F600]", "\U0001F600 \U00010400 a")]
+    [DataRow("[^a-\U0001F600]", "\U0001F601 \U0001F603")]
+    [DataRow("[\U0001F600\\W]", "\U0001F600 \U0001F601 \U0001F603")]
+    [DataRow("[\U0001F600\\w]", "\U0001F600 \U00010400 a")]
+    [DataRow("[^\U0001F600\\W]", "\U00010400 a")]
+    [DataRow("[x[^\U0001F600]]", "\U0001F601 \U0001F603 \U00010400 a")]
+    [DataRow("[[^\U0001F600]]", "\U0001F601 \U0001F603 \U00010400 a")]
+    [DataRow("[^[^\U0001F600a]]", "\U0001F600 a")]
+    [DataRow("[^[^\U0001F600\\w]a]", "\U0001F600 \U00010400")]
+    [DataRow("[\\x{10000}-\\x{10FFFF}]", "\U0001F600 \U0001F601 \U0001F603 \U00010400")]
+    [DataRow("[^\\x{10000}-\\x{10FFFF}]", "a")]
+    [DataRow("[^\\x{0}-\\x{10FFFF}]", "")]
+    [DataRow("\U0001F600+", "\U0001F600 \U0001F600\U0001F600")]
+    [DataRow("\\x{1F600}{2}", "\U0001F600\U0001F600")]
+    [DataRow("\U0001F600??\U0001F600**", "\U0001F600 \U0001F600\U0001F600")]
+    public void Translate_CharactersPastTheBasicPlane_MatchAsOneEach(string pattern, string expected)
+    {
+        string[] names = ["\U0001F600", "\U0001F601", "\U0001F603", "\U00010400", "a", "\U0001F600\U0001F600"];
+
+        Assert.AreEqual(expected, string.Join(' ', names.Where(name => MatchesAfterTranslation($"^{pattern}$", name))));
+    }
+
+    [TestMethod]
+    [DataRow("[\\x{100}-\\x{FFFF}]", "[\\u0100-\\uD7FF\\uE000-\\uFFFF]")]
+    [DataRow("[\\x{1F600}]", "(?:[\\uD83D][\\uDE00])")]
+    [DataRow("[\\x{1F600}-\\x{20000}]", "(?:[\\uD83D][\\uDE00-\\uDFFF]|[\\uD83E-\\uD83F][\\uDC00-\\uDFFF]|[\\uD840][\\uDC00])")]
+    [DataRow("[^\\x{0}-\\x{FFFF}]", "[^\\u0000-\\uD7FF\\uE000-\\uFFFF]")]
+    [DataRow("[a\\x{10000}-\\x{10FFFF}]", "(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\u0061-[\\uD800-\\uDFFF]])")]
+    public void Translate_AClassWithSurrogatesInItsReach_WritesPairsBesideIt(string pattern, string expected) =>
+        Assert.AreEqual(expected, RustRegexTranslator.Translate(pattern).ToString());
+
+    [TestMethod]
+    [DataRow("\U0001F600+", "\\U0001F600+")]
+    [DataRow("\\x{1F600}a\\x41", "\\U0001F600a\\u0041")]
+    [DataRow("[a\U0001F600-\U0001F602]", "[\\u0061\\U0001F600-\\U0001F602]")]
+    [DataRow("[^\U0001F600]", "[^\\U0001F600]")]
+    [DataRow("[a-\U0001F600]", "[\\u0061-\\uD7FF\\uE000-\\uFFFF\\U00010000-\\U0001F600]")]
+    public void TranslateKeepingCharactersWhole_CharactersPastTheBasicPlane_AreOneEscapeEach(string pattern, string expected) =>
+        Assert.AreEqual(expected, RustRegexTranslator.TranslateKeepingCharactersWhole(pattern).ToString());
+
+    [TestMethod]
+    public void Translate_HalfASurrogatePair_IsCopied() => Assert.AreEqual("\uD83Da", RustRegexTranslator.Translate("\uD83Da").ToString());
 
     [TestMethod]
     public void Translate_HalfASurrogatePairInAClass_IsTheReplacementCharacter() => Assert.IsTrue(MatchesAfterTranslation("[\uD83D]", "\uFFFD"));

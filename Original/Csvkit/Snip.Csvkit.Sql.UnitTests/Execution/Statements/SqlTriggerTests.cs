@@ -5,8 +5,8 @@ using static Snip.Csvkit.Sql.UnitTests.Execution.Statements.StatementScripts;
 namespace Snip.Csvkit.Sql.UnitTests.Execution.Statements;
 
 /// <summary>
-/// Triggers a database file brought (ADR-0311): listed, dropped (<c>lang_droptrigger.html</c>, SQLite 3.50.4), and never run,
-/// so a write to their table is refused. What DROP does was observed from the sqlite3 3.50.4 shell; the refusals are Snip's.
+/// Triggers a database file brought whose text Snip cannot read (ADR-0429): listed, dropped (<c>lang_droptrigger.html</c>, SQLite
+/// 3.50.4), and never run, so a write to their table is refused. What DROP does was observed from the sqlite3 3.50.4 shell; the refusals are Snip's.
 /// </summary>
 [TestClass]
 public sealed class SqlTriggerTests

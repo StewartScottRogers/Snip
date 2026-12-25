@@ -12,8 +12,10 @@ with the entry's relative path by the native separator (`src/sub\lib.rs` for the
 
 - a leading `./` is removed by default and kept with `-0` (and `-x`) or an explicit search path;
 - a directory ends in the active separator; `--format` adds none;
-- `--path-separator` replaces only the native separator (`/` stays), in the path and in each
-  `--format` placeholder, never in the template's literal text; with `MSYSTEM` set fd prints `/`;
+- `--path-separator` replaces only the native separator (`/` stays) in a path printed without a template. In each
+  `--format` placeholder fd joins the path's components again, so every separator is replaced, repeated ones become one
+  and an inner `.` goes (corrected on 2026-12-24, BL-784: this said that `/` stays there too). Literal text of the
+  template stays; with `MSYSTEM` set and not empty fd prints `/` on Windows;
 - `--format` reads `{}`, `{/}`, `{//}`, `{.}`, `{/.}`, `{{` and `}}`, and a placeholder whose
   closing brace starts a `}}` is literal text (`{}}` prints `{}`); `{.}` also drops a leading `./`;
 - `-a` prints paths under the current directory joined with the search path, with `.` and `..`

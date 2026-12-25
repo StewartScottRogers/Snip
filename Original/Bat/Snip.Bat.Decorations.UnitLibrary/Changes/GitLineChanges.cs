@@ -24,7 +24,7 @@ public static class GitLineChanges
         {
             return ReadFromRepository(Path.GetFullPath(filePath), files);
         }
-        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException) // The last for a NUL in a path a .git file names.
         {
             return null;
         }
@@ -99,7 +99,7 @@ public static class GitLineChanges
     }
 
     private static string RelativePath(string workTree, string fullPath) =>
-        fullPath[(Path.TrimEndingDirectorySeparator(workTree).Length + 1)..].Replace(Path.DirectorySeparatorChar, '/');
+        Path.GetRelativePath(workTree, fullPath).Replace(Path.DirectorySeparatorChar, '/');
 
     private static void MarkSection(Dictionary<int, LineChange> changes, int first, int last, LineChange change)
     {

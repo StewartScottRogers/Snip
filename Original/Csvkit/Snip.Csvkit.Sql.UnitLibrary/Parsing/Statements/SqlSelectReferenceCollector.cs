@@ -6,7 +6,8 @@ using Snip.Csvkit.Sql.Parsing.Expressions;
 namespace Snip.Csvkit.Sql.Parsing.Statements;
 
 /// <summary>
-/// Walks a view's parsed SELECT for what it reads (<see cref="SqlSelectReferences"/>) and refuses a parameter in it. How
+/// Walks a view's parsed SELECT for what it reads (<see cref="SqlSelectReferences"/>) and refuses a parameter in it, and a
+/// trigger for the tables it names. How
 /// much an expression around a subquery adds to the depth of a view read there is observed, from the longest chains of
 /// views the sqlite3 3.50.4 shell takes.
 /// </summary>
@@ -33,6 +34,48 @@ internal sealed class SqlSelectReferenceCollector
         collector.VisitSelect(select, 0, null);
         return new SqlSelectReferences(new(collector.read), new(collector.named), collector.treeDepth, nesting.LevelsOf(select));
     }
+
+    /// <summary>Every table, view and table-valued function that a SELECT or FROM clause of a trigger just parsed names.</summary>
+    /// <param name="when">The trigger's WHEN clause, or null.</param>
+    /// <param name="body">Its statements.</param>
+    /// <param name="nesting">What measured them as they were parsed.</param>
+    internal static SqlList<SqlQualifiedName> NamedIn(SqlExpression? when, IEnumerable<SqlStatement> body, SqlNestingLimits nesting)
+    {
+        SqlSelectReferenceCollector collector = new(nesting);
+        CommonTableScope none = new([], null);
+        collector.VisitRoots([when], 0, none);
+        foreach (SqlStatement statement in body)
+        {
+            collector.VisitStatement(statement, none);
+        }
+
+        return new(collector.named);
+    }
+
+    private void VisitStatement(SqlStatement statement, CommonTableScope none)
+    {
+        switch (statement)
+        {
+            case SqlInsertStatement insert:
+                VisitSelect(insert.Source!, 0, null);
+                VisitRoots(insert.Upserts.SelectMany(ExpressionsOf), 0, none);
+                break;
+            case SqlUpdateStatement update:
+                VisitSource(update.From, 0, none);
+                VisitRoots([.. update.Assignments.Select(assignment => assignment.Value), update.Where], 0, none);
+                break;
+            case SqlDeleteStatement delete:
+                VisitRoots([delete.Where], 0, none);
+                break;
+            default:
+                VisitSelect((SqlSelectStatement)statement, 0, null);
+                break;
+        }
+    }
+
+    // A target's columns are held to an index's, which holds no subquery.
+    private static IEnumerable<SqlExpression?> ExpressionsOf(SqlUpsertClause upsert) =>
+        [.. (upsert.Updates ?? []).Select(assignment => assignment.Value), upsert.UpdateWhere];
 
     private void VisitSelect(SqlSelectStatement select, int enclosing, CommonTableScope? outer)
     {

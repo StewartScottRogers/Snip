@@ -15,9 +15,11 @@ first, then the SELECT, INSERT, REPLACE, UPDATE or DELETE after it.
 
 ## Decisions
 
-- **Outside the subset (ADR-0153).** CREATE TRIGGER, CREATE VIRTUAL TABLE, a TEMP INDEX, PRAGMA, EXPLAIN,
+- **CREATE TRIGGER.** `SqlCreateTriggerParser` sets `SqlTokenCursor.IsInTrigger` for the WHEN clause and body, where the other parsers then
+  take RAISE and refuse a parameter, RETURNING, DEFAULT VALUES, an alias, a schema or INDEXED on what is written to (observed).
+- **Outside the subset (ADR-0153).** CREATE VIRTUAL TABLE, a TEMP INDEX, PRAGMA, EXPLAIN,
   ALTER, VACUUM, ANALYZE, REINDEX, ATTACH and DETACH are SQLite's syntax error at the first keyword the subset does not
-  take (`near "trigger": syntax error`), so they fail loudly rather than being skipped.
+  take (`near "virtual": syntax error`), so they fail loudly rather than being skipped.
 - **Errors left to execution.** Checks SQLite makes while it builds the schema are not the parser's: `duplicate column
   name`, `table "t" has more than one primary key`, `PRIMARY KEY missing on table t` (WITHOUT ROWID), `missing datatype`
   (STRICT), `AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY`, `default value of column [a] is not constant`,

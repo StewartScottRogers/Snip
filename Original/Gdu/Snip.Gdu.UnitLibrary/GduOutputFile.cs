@@ -53,8 +53,8 @@ internal sealed class GduOutputFile(string path, bool windows, IScanFileSystem f
 
     /// <summary>Writes <paramref name="text"/> as the file's whole content.</summary>
     /// <param name="text">The export.</param>
-    /// <returns>gdu's message when it could not be written, else null.</returns>
-    public string? Write(string text)
+    /// <returns>The lines of gdu's message when it could not be written, else null.</returns>
+    public IReadOnlyList<string>? Write(string text)
     {
         SideEffectGate.ThrowIfFileWriteRefused(path);
         try
@@ -65,7 +65,7 @@ internal sealed class GduOutputFile(string path, bool windows, IScanFileSystem f
         catch (GduOutputFileException failure)
         {
             // gdu joins the failure of the write and that of closing the file, which is the same; a renaming fails only at closing.
-            return failure.InnerException is null ? failure.Message : $"{failure.Message}\n{failure.Message}";
+            return failure.InnerException is null ? [failure.Message] : [failure.Message, failure.Message];
         }
     }
 

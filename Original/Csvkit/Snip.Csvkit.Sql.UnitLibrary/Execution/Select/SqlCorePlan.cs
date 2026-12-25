@@ -61,6 +61,9 @@ internal sealed class SqlCorePlan
     /// <summary>The DISTINCT, or null.</summary>
     internal SqlDistinctRows? Distinct { get; private set; }
 
+    /// <summary>Whether the result rows are those of the FROM clause or the groups, in their order: with neither DISTINCT nor ORDER BY.</summary>
+    internal bool KeepsEveryRowInOrder => Distinct is null && Ordering.IsEmpty;
+
     /// <summary>The grouping stage, or null when the core does not group.</summary>
     internal ISqlGroupingStage? Grouping { get; private set; }
 

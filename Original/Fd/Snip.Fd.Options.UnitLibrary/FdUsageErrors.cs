@@ -21,7 +21,7 @@ internal static class FdUsageErrors
         string possibleValues = spec.Short switch
         {
             't' => "\n" + FileTypeValueParser.PossibleValuesLine,
-            'c' => "\n" + ColorValueParser.PossibleValuesLine,
+            'c' => "\n" + WhenValueParser.PossibleValuesLine,
             _ => string.Empty,
         };
         return Plain($"a value is required for '{spec.UsageToken}' but none was supplied{possibleValues}");

@@ -67,8 +67,28 @@ public static class ListedPath
     /// <param name="isWindows">Whether the path is one of Windows.</param>
     internal static string OfRoot(string path, string workingDirectory, bool isWindows) =>
         isWindows && (path.EndsWith(' ') || path.EndsWith('.'))
-            ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Join(path, "*"), workingDirectory)[..^1])
+            ? Path.TrimEndingDirectorySeparator(FromWorkingDirectory(Path.Join(path, "*"), workingDirectory)[..^1])
+            : FromWorkingDirectory(path, workingDirectory);
+
+    /// <summary>
+    /// The full path of a path the user gave. A path relative to another drive than the working directory's, such as <c>Z:a</c>, starts
+    /// from that drive's current folder, where Windows starts it; <see cref="Path.GetFullPath(string, string)"/> would start at the drive's root.
+    /// </summary>
+    /// <param name="path">The path as it was given.</param>
+    /// <param name="workingDirectory">The full path a relative path starts from.</param>
+    /// <returns>The full path.</returns>
+    public static string FromWorkingDirectory(string path, string workingDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(workingDirectory);
+        return IsRelativeToADrive(path) && !workingDirectory.StartsWith(path[..2], StringComparison.OrdinalIgnoreCase)
+            ? Path.GetFullPath(path)
             : Path.GetFullPath(path, workingDirectory);
+    }
+
+    /// <summary>Whether the path starts from the current folder of a drive it names, as <c>Z:</c> and <c>Z:a</c> do; only on Windows.</summary>
+    /// <param name="path">The path as it was given.</param>
+    internal static bool IsRelativeToADrive(string path) => Path.GetPathRoot(path) is [_, ':'];
 
     /// <summary>Puts <c>\\?\</c> before a full Windows path that Windows has nothing left to change in.</summary>
     /// <param name="path">The full path.</param>

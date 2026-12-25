@@ -9,9 +9,9 @@ namespace Snip.Bat.Decorations.Tests.Changes;
 /// <summary>Builds Git repositories byte by byte in a <see cref="FakeGitRepositoryFiles"/>: loose objects, indexes and packs.</summary>
 internal sealed class GitFixture
 {
-    public GitFixture()
+    public GitFixture(string? root = null)
     {
-        Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "snip-fake-repository"));
+        Root = root ?? Path.GetFullPath(Path.Combine(Path.GetTempPath(), "snip-fake-repository"));
         GitDirectory = Path.Combine(Root, ".git");
         Objects = Path.Combine(GitDirectory, "objects");
         Files.Add(Path.Combine(GitDirectory, "HEAD"), Encoding.ASCII.GetBytes("ref: refs/heads/master\n"));

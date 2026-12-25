@@ -8,7 +8,8 @@ namespace Snip.Csvkit.Sql.Parsing.Statements;
 /// <summary>
 /// The optional <c>RETURNING</c> clause of INSERT, UPDATE and DELETE (sqlite.org <c>lang_returning.html</c>): one or
 /// more of <c>*</c> or <c>expr [[AS] alias]</c>, the alias a name or a 'string'. <c>table.*</c> parses and is refused
-/// with <c>RETURNING may not use "TABLE.*" wildcards</c> (observed).
+/// with <c>RETURNING may not use "TABLE.*" wildcards</c> (observed). A trigger's
+/// UPDATE and DELETE take none, which is a syntax error at RETURNING (observed).
 /// </summary>
 internal static class SqlReturningParser
 {
@@ -17,7 +18,7 @@ internal static class SqlReturningParser
     /// <returns>The result columns, or empty.</returns>
     internal static SqlList<SqlResultColumn> Parse(SqlStatementParser parser)
     {
-        if (!parser.Cursor.TryTakeKeyword("RETURNING"))
+        if (parser.Cursor.IsInTrigger || !parser.Cursor.TryTakeKeyword("RETURNING"))
         {
             return [];
         }

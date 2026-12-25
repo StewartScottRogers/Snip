@@ -8,7 +8,8 @@ namespace Snip.Csvkit.Sql.Parsing.Statements;
 /// <c>[WITH ...] INSERT [OR algorithm] INTO [schema.]table [AS alias] [(column, ...)] rows [RETURNING ...]</c>, or
 /// <c>REPLACE INTO ...</c> (sqlite.org <c>lang_insert.html</c>). The rows are <c>DEFAULT VALUES</c>, or a SELECT (a
 /// <c>VALUES</c> list being one) followed by any upsert clauses (<see cref="SqlUpsertParser"/>); <c>DEFAULT VALUES</c>
-/// takes no upsert (observed: a syntax error at its <c>ON</c>).
+/// takes no upsert (observed: a syntax error at its <c>ON</c>). In a trigger, <c>AS alias</c> and <c>DEFAULT VALUES</c> are
+/// syntax errors, and RETURNING is <c>cannot use RETURNING in a trigger</c> (observed).
 /// </summary>
 internal static class SqlInsertParser
 {
@@ -21,10 +22,10 @@ internal static class SqlInsertParser
         SqlTokenCursor cursor = parser.Cursor;
         SqlConflictResolution? orConflict = TakeVerb(cursor);
         cursor.ExpectKeyword("INTO");
-        SqlQualifiedName table = SqlStatementTerms.TakeQualifiedName(cursor);
-        string? alias = SqlStatementTerms.TakeAlias(cursor);
+        SqlQualifiedName table = SqlStatementTerms.TakeWrittenTable(cursor);
+        string? alias = cursor.IsInTrigger ? null : SqlStatementTerms.TakeAlias(cursor);
         SqlList<string> columns = cursor.IsSymbol("(") ? SqlStatementTerms.TakeNameList(cursor) : [];
-        if (cursor.TryTakeKeyword("DEFAULT"))
+        if (!cursor.IsInTrigger && cursor.TryTakeKeyword("DEFAULT"))
         {
             cursor.ExpectKeyword("VALUES");
             return new SqlInsertStatement(with, orConflict, table, alias, columns, null, [], SqlReturningParser.Parse(parser));
@@ -32,7 +33,16 @@ internal static class SqlInsertParser
 
         SqlSelectStatement source = SqlStatementTerms.ParseSelect(parser);
         SqlList<SqlUpsertClause> upserts = SqlUpsertParser.Parse(parser);
+        RequireNoReturningInTrigger(cursor);
         return new SqlInsertStatement(with, orConflict, table, alias, columns, source, upserts, SqlReturningParser.Parse(parser));
+    }
+
+    private static void RequireNoReturningInTrigger(SqlTokenCursor cursor)
+    {
+        if (cursor.IsInTrigger && cursor.IsKeyword("RETURNING"))
+        {
+            throw new SqlException("cannot use RETURNING in a trigger");
+        }
     }
 
     /// <summary><c>REPLACE</c> (the REPLACE algorithm), <c>INSERT OR algorithm</c>, or <c>INSERT</c> (none).</summary>

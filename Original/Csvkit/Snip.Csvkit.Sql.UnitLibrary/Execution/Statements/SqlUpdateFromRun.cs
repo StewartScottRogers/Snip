@@ -34,12 +34,12 @@ internal sealed class SqlUpdateFromRun
         this.table = table;
         this.update = update;
         assignments = SqlRowAssignments.Plan(table, update.Assignments, _ => { });
-        (fromRelation, joins) = new SqlFromCompiler(context.Select, null, readsRowIds: true).Compile(from);
+        (fromRelation, joins) = new SqlFromCompiler(context.Select, context.TriggerRow, readsRowIds: true).Compile(from);
         SqlReferenceCheck references = new(context.Select.Environment.Functions);
         CheckJoins(references);
         SqlSource target = new(update.Alias ?? table.Name, table.Schema, true, table.SelectColumns, fromRelation.Width)
         {
-            RowIdIndex = table.PrimaryKey is null ? table.Key.AliasColumn ?? table.Columns.Count : null,
+            RowIdIndex = table.PrimaryKey is null && !table.IsViewRows ? table.Key.AliasColumn ?? table.Columns.Count : null,
             VirtualColumns = table.VirtualColumns,
         };
         relation = new SqlRelation([.. fromRelation.Sources, target], [.. fromRelation.Visible, .. target.BoundColumns()]);
@@ -51,24 +51,25 @@ internal sealed class SqlUpdateFromRun
 
     /// <summary>
     /// The rows found, in scan order, the values to set all computed before the first is written. Another row that is by then
-    /// where one was found gets those of that one, and keeps its own in the columns not set (observed).
+    /// where one was found gets those of that one, and keeps its own in the columns not set (observed). A view's row is found once for
+    /// each joined row (observed).
     /// </summary>
     internal IReadOnlyList<SqlFoundRow> Find()
     {
         SqlExpressionEvaluator evaluator = context.Evaluator;
-        SqlFrameContext fromContext = new(context.Select, fromRelation, null);
+        SqlFrameContext fromContext = new(context.Select, fromRelation, context.TriggerRow);
         SqlValue[][] fromRows = [.. joins.Rows(fromRelation.Width, (on, row) => evaluator.IsTrue(on, new SqlSelectFrame(fromContext, row)) == true)];
         List<SqlFoundRow> found = [];
         foreach (long rowId in table.RowIds)
         {
             SqlValue[] row = table.FindRow(rowId)!;
-            SqlSelectFrame? last = fromRows
+            IEnumerable<SqlSelectFrame> matches = fromRows
                 .Select(fromRow => FrameOf([.. fromRow, .. row, SqlValue.FromInteger(rowId)], false))
-                .LastOrDefault(frame => update.Where is null || evaluator.IsTrue(update.Where, frame) == true);
-            if (last is not null)
+                .Where(frame => update.Where is null || evaluator.IsTrue(update.Where, frame) == true);
+            foreach (SqlSelectFrame match in table.IsViewRows ? matches : matches.TakeLast(1))
             {
-                SqlValue[] values = assignments.ValuesIn(evaluator, last);
-                found.Add(new SqlFoundRow(row, assignments.ChangeOf(rowId, values), moved => assignments.ChangeOf(moved, values)));
+                SqlValue[] values = assignments.ValuesIn(evaluator, match);
+                found.Add(new SqlFoundRow(rowId, row, assignments.ChangeOf(rowId, values), moved => assignments.ChangeOf(moved, values)));
             }
         }
 
@@ -80,7 +81,7 @@ internal sealed class SqlUpdateFromRun
     private void CheckJoins(SqlReferenceCheck references)
     {
         SqlStarExpansion.Expand(new SqlStarResultColumn(null), fromRelation);
-        SqlSelectFrame names = new(new SqlFrameContext(context.Select, fromRelation, null) { ResolvesOnly = true }, fromRelation.NullRow());
+        SqlSelectFrame names = new(new SqlFrameContext(context.Select, fromRelation, context.TriggerRow) { ResolvesOnly = true }, fromRelation.NullRow());
         foreach (SqlExpression on in joins.Conditions())
         {
             references.Check(on, names, false);
@@ -88,7 +89,7 @@ internal sealed class SqlUpdateFromRun
     }
 
     private SqlSelectFrame FrameOf(SqlValue[] joined, bool resolvesOnly) =>
-        new(new SqlFrameContext(context.Select, relation, null) { ResolvesOnly = resolvesOnly }, joined);
+        new(new SqlFrameContext(context.Select, relation, context.TriggerRow) { ResolvesOnly = resolvesOnly }, joined);
 
     private void RequireTargetNotIn(SqlTableSource from)
     {
@@ -101,7 +102,7 @@ internal sealed class SqlUpdateFromRun
 
     // A name the WITH clause gives a table is that table, not the target (observed).
     private bool IsTarget(SqlQualifiedName name) =>
-        context.Catalogue.FindTable(name) == table
+        context.FindTableOrView(name) is SqlTableOrView found && found.Schema == table.Schema && found.Name == table.Name
         && (name.Schema is not null || !update.With.Any(common => SqlNameComparer.Instance.Equals(common.Name, name.Name)));
 
     private static IEnumerable<SqlTableReference> TablesOf(SqlTableSource source) => source switch

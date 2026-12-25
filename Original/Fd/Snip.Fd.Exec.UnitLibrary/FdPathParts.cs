@@ -1,3 +1,5 @@
+using Snip.Fd.Output;
+
 namespace Snip.Fd.Exec;
 
 /// <summary>
@@ -7,34 +9,32 @@ namespace Snip.Fd.Exec;
 /// <param name="syntax">How paths are written on the platform.</param>
 internal sealed class FdPathParts(FdPathSyntax syntax)
 {
-    /// <summary>The last component; the whole path when it has none (a root, <c>.</c> or <c>..</c>).</summary>
+    /// <summary>The last component; the whole path when it has none (a root, a drive, <c>.</c> or <c>..</c>).</summary>
     public string Basename(string path)
     {
         int end = EndWithoutTrailingSeparators(path, path.Length);
-        int lastSeparator = LastSeparatorBefore(path, end);
-        string name = path[(lastSeparator + 1)..end];
-        return IsFileName(name) ? name : path;
+        int start = Math.Max(LastSeparatorBefore(path, end) + 1, PrefixLength(path));
+        return start < end && path[start..end] is not ("." or "..") ? path[start..end] : path;
     }
 
-    private bool IsFileName(string name) => name is not ("" or "." or "..") && !IsDrive(name);
-
-    /// <summary>The parent directory as written; <c>.</c> for a bare name; the path itself for a root.</summary>
+    /// <summary>The parent directory as written; <c>.</c> for a bare name; the drive for a name in its current folder; the path itself for a root.</summary>
     public string Parent(string path)
     {
         int end = EndWithoutTrailingSeparators(path, path.Length);
-        if (end == 0 || IsDrive(path[..end]))
+        int prefix = PrefixLength(path);
+        if (end <= prefix)
         {
             return path;
         }
 
         int lastSeparator = LastSeparatorBefore(path, end);
-        if (lastSeparator < 0)
+        if (lastSeparator < prefix)
         {
-            return ".";
+            return prefix == 0 ? "." : path[..prefix];
         }
 
-        int parentEnd = EndWithoutTrailingSeparators(path, lastSeparator);
-        return parentEnd == 0 || IsDrive(path[..parentEnd]) ? path[..(parentEnd + 1)] : path[..parentEnd];
+        string parent = path[..EndWithoutTrailingSeparators(path, lastSeparator)];
+        return parent.Length == PrefixLength(parent) ? path[..(parent.Length + 1)] : parent;
     }
 
     /// <summary>The file name without its last extension; a leading dot is not an extension.</summary>
@@ -49,7 +49,7 @@ internal sealed class FdPathParts(FdPathSyntax syntax)
     {
         string parent = Parent(path);
         string stem = Stem(Basename(path));
-        string joined = parent.Length > 0 && syntax.IsSeparator(parent[^1])
+        string joined = IsDrive(parent) || (parent.Length > 0 && syntax.IsSeparator(parent[^1]))
             ? parent + stem
             : parent + syntax.JoinSeparator + stem;
         return WithoutLeadingCurrentDirectory(joined);
@@ -88,6 +88,8 @@ internal sealed class FdPathParts(FdPathSyntax syntax)
 
         return -1;
     }
+
+    private int PrefixLength(string path) => FdPathComponents.PrefixLength(path, syntax.JoinSeparator);
 
     private bool IsDrive(string text) =>
         syntax.HasDriveLetters && text.Length == 2 && text[1] == ':' && char.IsAsciiLetter(text[0]);

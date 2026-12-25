@@ -63,6 +63,9 @@ internal sealed class SqlTable : SqlTableOrView
     /// </summary>
     internal SqlVirtualColumnReader? VirtualColumns => Generated is null ? null : Generated.Read;
 
+    /// <summary>Whether it is no table but the rows of a view that a statement writes to, which INSTEAD OF triggers act on; they have no rowid.</summary>
+    internal bool IsViewRows { get; init; }
+
     /// <summary>What the UNIQUE and PRIMARY KEY constraints' indexes, then the UNIQUE indexes, hold rows to, in the order they were made.</summary>
     internal List<SqlUniqueIndex> UniqueIndexes { get; } = [];
 
@@ -91,20 +94,6 @@ internal sealed class SqlTable : SqlTableOrView
         RowIds = PrimaryKey is null ? rowIds : null,
         VirtualColumns = VirtualColumns,
     };
-
-    /// <summary>
-    /// Holds a statement to writing no row while the table has a trigger, whatever its event, columns or WHEN clause: nothing
-    /// runs it, so what it does would be missing. Observed: a BEFORE trigger runs even for a row that OR IGNORE or ON CONFLICT
-    /// then skips, and none runs for a statement with no row. So this is called with at least one row to write, before the first.
-    /// </summary>
-    /// <exception cref="SqlException">The table has a trigger; the message, which is Snip's own, names both.</exception>
-    internal void RequireNoTrigger()
-    {
-        if (Triggers.Count > 0)
-        {
-            throw new SqlException($"cannot write to table {SqlPrintableName.Of(Name)}: Snip does not run its trigger {SqlPrintableName.Of(Triggers[0].Name)}");
-        }
-    }
 
     /// <summary>The position of the column with this name, or -1.</summary>
     internal int FindColumn(string name)

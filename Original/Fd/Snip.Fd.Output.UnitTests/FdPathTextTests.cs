@@ -30,6 +30,9 @@ public sealed class FdPathTextTests
     [DataRow("data.json", "data.json")]
     [DataRow("src/..", "src/..")]
     [DataRow("", "")]
+    [DataRow("C:x.y", "x.y")]
+    [DataRow("C:", "C:")]
+    [DataRow("C:..", "C:..")]
     public void Basename_Path_GivesLastComponentOrThePath(string path, string expected)
     {
         string name = FdPathText.Basename(path, '\\');
@@ -47,6 +50,11 @@ public sealed class FdPathTextTests
     [DataRow("/x", '/', "/")]
     [DataRow("//x", '/', "/")]
     [DataRow("C:/x", '/', "C:")]
+    [DataRow("C:x", '\\', "C:")]
+    [DataRow("C:x", '/', ".")]
+    [DataRow("C:x\\y", '\\', "C:x")]
+    [DataRow("C:..\\y", '\\', "C:..")]
+    [DataRow("\\\\localhost\\z$\\Repos", '\\', "\\\\localhost\\z$\\")]
     public void Parent_Path_GivesParentDirectory(string path, char nativeSeparator, string expected)
     {
         string parent = FdPathText.Parent(path, nativeSeparator);
@@ -63,6 +71,9 @@ public sealed class FdPathTextTests
     [DataRow("src/..", '/', "src/..")]
     [DataRow("./..", '/', "..")]
     [DataRow("./-r.txt", '\\', "-r")]
+    [DataRow("C:a.txt", '\\', "C:a")]
+    [DataRow("C:s\\a.txt", '\\', "C:s\\a")]
+    [DataRow("C:\\a.txt", '\\', "C:\\a")]
     [DataRow(".\\-\\q", '\\', "-\\q")]
     public void RemoveExtension_Path_DropsLastExtension(string path, char nativeSeparator, string expected)
     {

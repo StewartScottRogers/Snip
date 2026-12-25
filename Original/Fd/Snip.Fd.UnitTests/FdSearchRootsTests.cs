@@ -70,6 +70,16 @@ public sealed class FdSearchRootsTests
         Assert.AreEqual(expected, FdSearchRoots.AbsoluteRoot(@"C:\w", path, isWindows: true));
 
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void AbsoluteRoot_OnAnotherDriveThanTheWorkingDirectory_StartsFromThatDrivesCurrentFolder()
+    {
+        string current = Environment.CurrentDirectory;
+        string workingDirectory = current.StartsWith("C:", StringComparison.OrdinalIgnoreCase) ? @"D:\w" : @"C:\w";
+
+        Assert.AreEqual(Path.Join(current, "s"), FdSearchRoots.AbsoluteRoot(workingDirectory, current[..2] + "s", isWindows: true));
+    }
+
+    [TestMethod]
     public void Resolve_MissingDash_IsReportedAsGiven()
     {
         Assert.AreEqual("[fd error]: Search path \"-\" is not a directory.\n", MissingPathError("-"));

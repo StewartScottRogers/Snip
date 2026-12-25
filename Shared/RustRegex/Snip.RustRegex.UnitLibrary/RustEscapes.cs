@@ -99,6 +99,10 @@ public static class RustEscapes
     public static string Format(int codePoint) =>
         string.Concat(char.ConvertFromUtf32(codePoint).Select(unit => $"\\u{(int)unit:X4}"));
 
+    /// <summary>The code point as one <c>\UXXXXXXXX</c>, which .NET does not know.</summary>
+    /// <param name="codePoint">A character past U+FFFF.</param>
+    internal static string FormatWhole(int codePoint) => $"\\U{codePoint:X8}";
+
     private static int ReadBraced(string pattern, int brace, ref int index)
     {
         int end = brace + 1;

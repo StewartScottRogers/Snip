@@ -35,6 +35,12 @@ public sealed class PagerProcessStartTests
     }
 
     [TestMethod]
+    [DataRow("/usr/bin/less", "a\0b")]
+    [DataRow("/usr/bin/le\0ss", "a")]
+    public void For_NulInThePathOrAnArgument_IsNothing(string programPath, string argument) =>
+        Assert.IsNull(PagerProcessStart.For(programPath, ["-R", argument], Files(isWindows: false, "/here")));
+
+    [TestMethod]
     public void For_BatchFileWithALineBreakInAnArgument_IsNothing() =>
         Assert.IsNull(PagerProcessStart.For(@"C:\b\less.cmd", ["a\nb"], Files(isWindows: true, @"C:\here")));
 

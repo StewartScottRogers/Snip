@@ -43,7 +43,7 @@ first input's table is there, empty, and with `--overwrite` its old rows are gon
 
 - An error part-way through a query prints none of its rows, and one in a later row of an earlier query is reported (BL-500).
 - The error of a file that is no database has no `[SQL: ...]` line and comes before any CSV file is read (BL-504); csvkit finds it at the first statement.
-- A table with a trigger can be queried but not written to (ADR-0311). A database with a damaged trigger or `sqlite_stat` table, or a
+- A write runs the triggers of its table or view, and is refused when Snip cannot run one of them (ADR-0429). A database with a damaged trigger or `sqlite_stat` table, or a
   view the Sql library cannot run, can be queried but not changed.
 - `--dialect` accepts all five of csvkit's choices, but `Snip.Csvkit.Agatesql` registers only `mysql`,
   `postgresql` and `sqlite` (and the default) until BL-329 lands; `mssql` and `oracle` end in `NoSuchModuleError` (exit 1).

@@ -52,7 +52,7 @@ internal sealed class WalkSteps(
             items.Sort((left, right) => order.Compare(left.Name, right.Name));
         }
 
-        return items.ConvertAll(item => new WalkCandidate(Path.Join(directory.Entry.Path, item.Name), item, directory));
+        return items.ConvertAll(item => new WalkCandidate(ShownPath.Join(directory.Entry.Path, item.Name), item, directory));
     }
 
     /// <summary>Describes the candidate, following it when it is a link to follow; null after a problem.</summary>

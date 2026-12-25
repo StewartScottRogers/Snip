@@ -84,9 +84,12 @@ internal sealed class BatPrinterFactory(BatSettings settings, BatSystem system, 
         return printsContent && (settings.Coloured || settings.StripAnsi == StripAnsiMode.Auto);
     }
 
+    // Rust gives no full path for a name that holds a NUL, which --file-name may have; bat then goes by the name as it is.
+    private string FullPathForSyntax(string given) => given.Contains('\0') ? given : Path.GetFullPath(given, system.CurrentDirectory());
+
     private SyntaxDefinition SelectSyntax(BatInput input, byte[] firstLine)
     {
-        string? path = input.PathForSyntax is string given ? Path.GetFullPath(given, system.CurrentDirectory()) : null;
+        string? path = input.PathForSyntax is string given ? FullPathForSyntax(given) : null;
         string? firstLineText = firstLine.Length > 0 ? DecoratedBatPrinter.DecodeStrictly(firstLine) : null;
         try
         {

@@ -45,6 +45,10 @@ internal sealed class RustClassReader(string pattern)
         return classes[(text, flags)] = (RustNode.OneOf(set, !flags.IsUnicode), nested);
     }
 
+    /// <summary>The characters of the class at <paramref name="open"/>, with Unicode and with case heeded.</summary>
+    /// <param name="open">Where it opens.</param>
+    public CharacterSet ReadSet(int open) => ReadSet(ref open, default(RustSyntaxFlags) with { IsUnicode = true }, depth: 1).Set;
+
     /// <summary>Reads the escape at <paramref name="index"/>, which is no assertion, and moves past it.</summary>
     /// <param name="index">Where its backslash is.</param>
     /// <param name="flags">The flags that hold there.</param>

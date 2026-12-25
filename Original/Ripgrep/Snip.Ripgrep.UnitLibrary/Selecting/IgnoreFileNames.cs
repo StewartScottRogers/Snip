@@ -1,4 +1,5 @@
 using Snip.Ignore;
+using Snip.Walk;
 
 namespace Snip.Ripgrep.Selecting;
 
@@ -39,7 +40,7 @@ internal sealed class IgnoreFileNames(IgnoreOptions options, bool isWindows)
         {
             if (IsWithin(directory, root.FullPath))
             {
-                return Path.Join(root.ShownPath, WithGitsSlash(Path.GetRelativePath(root.FullPath, path)));
+                return ShownPath.Join(root.ShownPath, WithGitsSlash(Path.GetRelativePath(root.FullPath, path)));
             }
 
             if (IsWithin(root.FullPath, directory))

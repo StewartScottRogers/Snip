@@ -38,6 +38,8 @@ If `Snip.Walk` must change, file that as its own task first.
 
 ADR-0415 (BL-732): at a terminal `snip disk` writes a byte 80 to 9F that is not UTF-8 as `\x9b`, because a terminal that is not in UTF-8 takes it for a C1 control. `snip find` writes what fd writes there: measure it. To a pipe or a file both write the byte.
 
+Since BL-940 `ControlCharacterText` does this for the listing, `-d` and messages of `snip disk`. `GduTuiRun.WithoutControls`, for the lines printed after the terminal UI closes, does not know such bytes yet: it has to replace them too once they are written as bytes.
+
 ## Log
 
 - 2026-12-23: Created.

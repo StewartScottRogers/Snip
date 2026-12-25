@@ -12,7 +12,7 @@ internal sealed class PatternAtomReader
           | (?<close>\))
           | (?<operator>[*+?|]|\{[0-9]+(?:,[0-9]*)?\})
           | (?<anchor>[$^]|\\[Az])
-          | (?<atom>\[\^?\]?(?:\\.|-\[(?:\\.|[^\]\\])*\]|[^\]\\])*\]|\\[pP]\{[^}]*\}|\\u[0-9A-Fa-f]{4}|\\.|.)
+          | (?<atom>\[\^?\]?(?:\\.|-\[(?:\\.|[^\]\\])*\]|[^\]\\])*\]|\\[pP]\{[^}]*\}|\\u[0-9A-Fa-f]{4}|\\U[0-9A-F]{8}|\\.|.)
         )
         """,
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture | RegexOptions.Singleline | RegexOptions.IgnorePatternWhitespace);

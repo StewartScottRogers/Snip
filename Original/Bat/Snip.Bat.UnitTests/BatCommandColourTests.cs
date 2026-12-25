@@ -23,6 +23,18 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
+    public void Run_ColouredWithANulInFileName_ColoursByItsExtension()
+    {
+        BatTestSystem system = Coloured("truecolor");
+        system.Files["r.txt"] = "fn main() {}\n"u8.ToArray();
+
+        BatRunResult named = system.Run("-f", "--style=plain", "--file-name=x\0y.rs", "r.txt");
+
+        Assert.AreEqual(system.Run("-f", "--style=plain", "--language=rust", "r.txt"), named);
+        Assert.AreNotEqual(system.Run("-f", "--style=plain", "r.txt"), named);
+    }
+
+    [TestMethod]
     [DataRow("truecolor", "38;2;131;148;150", "38;2;248;248;242")]
     [DataRow(null, "38;5;246", "38;5;231")]
     public void Run_Coloured_PaintsTheGridNumbersAndHeader(string? colorTerm, string gutter, string text)

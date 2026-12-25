@@ -34,6 +34,9 @@ internal static class InvalidTextRewriter
     private static string? RewriteBoundary(string before, string text) => (before, text) switch
     {
         ("(?!" or "(?<!", "\\w") => $"[\\w{Invalid}]",
+
+        // With what stands for letters past U+FFFF.
+        ("(?!" or "(?<!", _) when text.StartsWith("[\\w", StringComparison.Ordinal) => $"{text[..^1]}{Invalid}]",
         (_, "\\B") => $"(?:(?<!{Invalid})\\B(?!{Invalid}))",
         _ => null,
     };

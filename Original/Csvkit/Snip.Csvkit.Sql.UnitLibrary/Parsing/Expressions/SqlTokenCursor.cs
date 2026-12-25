@@ -34,6 +34,9 @@ public sealed class SqlTokenCursor
     /// <summary>How deeply the text read so far nests, shared by every parser on this cursor.</summary>
     internal SqlNestingLimits Nesting { get; } = new();
 
+    /// <summary>Whether the text being read is a trigger's WHEN clause or body, where RAISE may stand and some clauses may not.</summary>
+    internal bool IsInTrigger { get; set; }
+
     /// <summary>The token <paramref name="ahead"/> places after the current one (0 is the current token).</summary>
     /// <param name="ahead">How many tokens ahead to look.</param>
     /// <returns>The token.</returns>

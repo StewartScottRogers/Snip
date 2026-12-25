@@ -8,7 +8,7 @@ namespace Snip.Gdu.Options;
 /// </summary>
 internal sealed class GduConfigLoader(IGduConfigFileSystem files)
 {
-    private readonly List<string> errors = [];
+    private readonly List<IReadOnlyList<string>> errors = [];
     private readonly List<string> warnings = [];
 
     /// <summary>Loads the config files for the command line <paramref name="arguments"/>.</summary>
@@ -59,7 +59,7 @@ internal sealed class GduConfigLoader(IGduConfigFileSystem files)
             return path;
         }
 
-        errors.Add(error);
+        errors.Add([error]);
         return null;
     }
 
@@ -71,17 +71,17 @@ internal sealed class GduConfigLoader(IGduConfigFileSystem files)
         {
             if (explicitPath || !read.NotFound)
             {
-                errors.Add($"{path}: {read.Error}");
+                errors.Add([$"{path}: {read.Error}"]);
             }
 
             return options;
         }
 
         GduConfigApplier applier = new(options);
-        string? error = applier.Apply(read.Text, out GduYamlNode? root);
+        IReadOnlyList<string>? error = applier.Apply(read.Text, out GduYamlNode? root);
         if (error is not null)
         {
-            errors.Add($"{path}: {error}");
+            errors.Add([$"{path}: {error[0]}", .. error.Skip(1)]);
             return options;
         }
 

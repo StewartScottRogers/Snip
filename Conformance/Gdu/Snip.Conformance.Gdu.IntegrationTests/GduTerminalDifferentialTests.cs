@@ -1,8 +1,10 @@
+using System.Text;
+
 namespace Snip.Conformance.Gdu;
 
 /// <summary>
 /// Compares what <c>snip disk</c> and the pinned gdu 6.0.0 write to a pseudo-terminal, byte for byte: the coloured listing and
-/// what turns its colours off (ADR-0294), and the progress line without <c>-p</c> (ADR-0414).
+/// what turns its colours off (ADR-0294), and the progress line without <c>-p</c> (ADR-0414). Only the control characters of a name differ (ADR-0415).
 /// </summary>
 /// <remarks>Linux only: the pseudo-terminal is util-linux's <c>script</c>, and macOS's program of that name takes other options.</remarks>
 [TestClass]
@@ -42,8 +44,6 @@ public sealed class GduTerminalDifferentialTests
     [DataRow("-npa --config-file no-color.yaml t")]
     [DataRow("-npa --config-file no-color.yaml --no-color=false t")]
     [DataRow("-npa --config-file style.yaml t")]
-    [DataRow("-npa names")]
-    [DataRow("-npa --depth 1 names")]
     [DataRow("-np nosuch")]
     [DataRow("-na t")]
     [DataRow("-nac t")]
@@ -75,7 +75,36 @@ public sealed class GduTerminalDifferentialTests
     [DataRow(null, null)]
     public Task Listing_ColourVariables_MatchesGdu(string? term, string? noColor) => AssertMatchesGduAsync("-npaC t", term, noColor);
 
+    /// <summary>Snip writes the control characters of a name as text where gdu writes them as they are (ADR-0415), and nothing else differs.</summary>
+    [TestMethod]
+    [DataRow("-npa names")]
+    [DataRow("-npac names")]
+    [DataRow("-npa --depth 1 names")]
+    [DataRow("-pa -t 3 names")]
+    [DataRow("-spa names/esc\u001b[31mred")]
+    [DataRow("-np names/c1\u009B31mnosuch")]
+    [DataRow("-n -f line\nbreak")]
+    public async Task Names_ControlCharacters_AreTextWhereGduWritesThemRaw(string commandLine)
+    {
+        DifferentialOutcome outcome = await RunAsync(commandLine, "xterm-256color", null);
+
+        string gdus = Encoding.UTF8.GetString(outcome.Upstream.StandardOutput.Span);
+        string expected = gdus
+            .Replace("esc\u001b[31mred", @"esc\x1b[31mred", StringComparison.Ordinal)
+            .Replace("line\nbreak", @"line\nbreak", StringComparison.Ordinal)
+            .Replace("c1\u009B31m", @"c1\u009b31m", StringComparison.Ordinal);
+        Assert.IsFalse(outcome.IsMatch);
+        Assert.AreEqual(expected, Encoding.UTF8.GetString(outcome.Snip.StandardOutput.Span));
+        Assert.AreEqual(outcome.Upstream.ExitCode, outcome.Snip.ExitCode);
+    }
+
     private async Task AssertMatchesGduAsync(string commandLine, string? term, string? noColor)
+    {
+        DifferentialOutcome outcome = await RunAsync(commandLine, term, noColor);
+        Assert.IsTrue(outcome.IsMatch, $"gdu {commandLine}{Environment.NewLine}{outcome.DifferenceReport}");
+    }
+
+    private async Task<DifferentialOutcome> RunAsync(string commandLine, string? term, string? noColor)
     {
         string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
         if (gdu is null || !File.Exists(ScriptPath))
@@ -91,9 +120,8 @@ public sealed class GduTerminalDifferentialTests
                 Environment = new Dictionary<string, string?> { ["TERM"] = term, ["NO_COLOR"] = noColor, ["BLOCK_SIZE"] = null, ["BLOCKSIZE"] = null },
             };
             UntimedProgressRunner runner = new(new PseudoTerminalRunner(new ChildProcessRunner(), ScriptPath));
-            DifferentialOutcome outcome = await new DifferentialHarness(runner, gdu, Path.Combine(AppContext.BaseDirectory, "snip"))
+            return await new DifferentialHarness(runner, gdu, Path.Combine(AppContext.BaseDirectory, "snip"))
                 .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
-            Assert.IsTrue(outcome.IsMatch, $"gdu {commandLine}{Environment.NewLine}{outcome.DifferenceReport}");
         }
         finally
         {

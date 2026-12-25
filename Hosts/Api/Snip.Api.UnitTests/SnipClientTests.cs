@@ -31,6 +31,15 @@ public sealed class SnipClientTests
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => SnipClients.CreateDefault().RunAsync(["data", "-n", "put", "end{print 1}"], cancellationToken: new CancellationToken(canceled: true)));
 
+    [TestMethod]
+    public async Task RunAsync_ViewOfANameWithANul_GivesAnErrorResult()
+    {
+        SnipResult result = await SnipClients.CreateDefault().RunAsync(["view", "--no-config", "x\0y"]);
+
+        Assert.AreEqual((1, string.Empty), (result.ExitCode, result.StandardOutput));
+        StringAssert.Contains(result.StandardError, "'x^@y': ");
+    }
+
     // BL-482: the messages of --debug come on standard error, as they do at a terminal.
     [TestMethod]
     public async Task RunAsync_SearchWithDebug_TellsWhyAFileIsSkipped()

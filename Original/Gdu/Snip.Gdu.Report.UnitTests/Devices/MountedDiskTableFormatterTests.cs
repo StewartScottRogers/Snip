@@ -59,6 +59,18 @@ public sealed class MountedDiskTableFormatterTests
             MountedDiskTableFormatter.Format([disks[0] with { Device = "/dev/ééé" }], new TextListingOptions()));
     }
 
+    [TestMethod]
+    public void Format_ControlsAsText_MeasuresTheDeviceAsItIsShown()
+    {
+        MountedDisk[] disks = [new("/dev/\u001b", "/m/\n", new DiskCapacity(1048576, 1048576)), new("/dev/zero", "/m/\t", default)];
+
+        Assert.AreEqual(
+            "   Device      Size      Used      Free Used% Mount point\n"
+            + "/dev/\\x1b   1.0 MiB       0 B   1.0 MiB    0% /m/\\n\n"
+            + "/dev/zero       0 B       0 B       0 B    0% /m/\t\n",
+            MountedDiskTableFormatter.Format(disks, new TextListingOptions { ShowControlsAsText = true }));
+    }
+
     /// <summary>1% and 3% measured with gdu, of 0.5 and 2.5; the others follow its rounding.</summary>
     [TestMethod]
     [DataRow(819200L, 815104L, "    1% ")]

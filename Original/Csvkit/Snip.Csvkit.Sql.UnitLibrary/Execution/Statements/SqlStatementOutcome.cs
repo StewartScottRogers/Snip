@@ -11,6 +11,9 @@ internal sealed class SqlStatementOutcome
     /// </summary>
     internal bool KeepsChangesOnError { get; set; }
 
+    /// <summary>The triggers that are running, each fired by a statement of the one before it.</summary>
+    internal HashSet<SqlTrigger> RunningTriggers { get; } = new(ReferenceEqualityComparer.Instance);
+
     /// <summary>The RETURNING clause's columns and rows, or null without one.</summary>
     internal SqlSelectResult? Returned { get; set; }
 }
