@@ -31,3 +31,4 @@ Reported by BL-652 and not reproduced since: under `pwsh` 7.7.1 on Windows the s
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-25: Backlog -> Doing. Criteria at claim: 81d679b6 915f4f76.
