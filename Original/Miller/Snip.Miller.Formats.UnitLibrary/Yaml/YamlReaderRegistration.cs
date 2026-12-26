@@ -7,5 +7,5 @@ namespace Snip.Miller.Formats.Yaml;
 internal static class YamlReaderRegistration
 {
     /// <summary>Gets the registration.</summary>
-    public static RecordReaderRegistration Registration { get; } = new("yaml", settings => new YamlRecordReader(settings.RecordsPerBatch));
+    public static RecordReaderRegistration Registration { get; } = new("yaml", settings => new YamlRecordReader(settings.Reader.RecordsPerBatch));
 }

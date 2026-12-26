@@ -26,6 +26,7 @@ internal sealed class MillerEarlyStop(MillerOptions options, MillerChain chain)
     private readonly Queue<long> pending = [];
 
     private int noted;
+    private long lostLines;
 
     /// <summary>Gets a value indicating whether the inputs after the one that was stopped are not read either.</summary>
     public bool EndsEveryInput { get; private set; }
@@ -36,12 +37,15 @@ internal sealed class MillerEarlyStop(MillerOptions options, MillerChain chain)
     {
         for (; this.noted < chain.VerbsIgnoringFurtherRecords; this.noted++)
         {
-            this.pending.Enqueue(recordNumber);
+            this.pending.Enqueue(recordNumber + this.lostLines);
         }
     }
 
+    /// <summary>Counts a batch of lines that ended in a row that could not be read as records read on, so that an input of nothing but such rows is stopped too.</summary>
+    public void NoteLostBatch() => this.lostLines += Math.Min(options.Reader.RecordsPerBatch, RecordsReadOn);
+
     /// <summary>
-    /// Tells, after a whole batch of an input, whether the rest of that input is left unread. Never one that holds a list of records, which mlr has read
+    /// Tells, after a whole batch of an input or one that was lost, whether the rest of that input is left unread. Never one that holds a list of records, which mlr has read
     /// whole by then, and never a file that <c>-I</c> rewrites.
     /// </summary>
     /// <param name="reader">The input's reader.</param>
@@ -52,7 +56,7 @@ internal sealed class MillerEarlyStop(MillerOptions options, MillerChain chain)
         if (options.DoInPlace
             || reader is IListReadingRecordReader { HasReadList: true }
             || !this.pending.TryPeek(out long notedAt)
-            || recordNumber - notedAt < RecordsReadOn)
+            || recordNumber + this.lostLines - notedAt < RecordsReadOn)
         {
             return false;
         }

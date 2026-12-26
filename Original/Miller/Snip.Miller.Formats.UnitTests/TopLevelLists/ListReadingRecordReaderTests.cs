@@ -36,12 +36,50 @@ public sealed class ListReadingRecordReaderTests
         CollectionAssert.AreEqual(new[] { true, true }, seen);
     }
 
-    private static IListReadingRecordReader Reader(string format) => format switch
+    [TestMethod]
+    [DataRow("json", "{\"a\":1}\n{\"a\":2}\n{\"a\":3}\n4")]
+    [DataRow("jsonl", "{\"a\":1}\n[{\"a\":2},{\"a\":3},4]")]
+    [DataRow("yaml", "a: 1\n---\na: 2\n---\na: 3\n---\n4\n")]
+    public void LostRecordCount_InputEndsInAnError_IsTheBatchInHand(string format, string text)
     {
-        "json" => new JsonRecordReader(new RecordReaderOptions(), new JsonListInput()),
-        "jsonl" => new JsonLinesRecordReader(new RecordReaderOptions()),
-        _ => new YamlRecordReader(1),
-    };
+        IListReadingRecordReader reader = Reader(format, recordsPerBatch: 2);
+        int given = 0;
+
+        Assert.ThrowsExactly<MillerFormatException>(() =>
+        {
+            foreach (MillerMap _ in Read(reader, text))
+            {
+                given++;
+            }
+        });
+
+        Assert.AreEqual((2, 1), (given, reader.LostRecordCount));
+    }
+
+    [TestMethod]
+    [DataRow("json", "{\"a\":1}\n{\"a\":2}\n{\"a\":3}\n")]
+    [DataRow("jsonl", "{\"a\":1}\n{\"a\":2}\n{\"a\":3}\n")]
+    [DataRow("yaml", "a: 1\n---\na: 2\n---\na: 3\n")]
+    public void LostRecordCount_InputWithoutAnError_IsNone(string format, string text)
+    {
+        IListReadingRecordReader reader = Reader(format, recordsPerBatch: 2);
+
+        List<int> seen = [.. Read(reader, text).Select(_ => reader.LostRecordCount)];
+
+        CollectionAssert.AreEqual(new[] { 0, 0, 0 }, seen);
+        Assert.AreEqual(0, reader.LostRecordCount);
+    }
+
+    private static IListReadingRecordReader Reader(string format, long recordsPerBatch = 1)
+    {
+        RecordReaderOptions options = new() { RecordsPerBatch = recordsPerBatch };
+        return format switch
+        {
+            "json" => new JsonRecordReader(options, new JsonListInput()),
+            "jsonl" => new JsonLinesRecordReader(options),
+            _ => new YamlRecordReader(recordsPerBatch),
+        };
+    }
 
     private static IEnumerable<MillerMap> Read(IRecordReader reader, string text)
     {

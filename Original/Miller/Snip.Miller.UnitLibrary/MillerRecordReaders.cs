@@ -17,9 +17,10 @@ internal static class MillerRecordReaders
     /// <param name="jsonList">Where the JSON reader marks a top-level array.</param>
     /// <param name="columns">The columns of fixed-width PPRINT input, from <see cref="MillerFormatSettings.Columns"/>.</param>
     /// <param name="fileName">The input's name, <c>(stdin)</c> for standard input.</param>
+    /// <param name="goesOnAfterRowError">What is told of each row that cannot be read and says whether the next batch of lines is read; without it the first such row ends the input.</param>
     /// <returns>The reader.</returns>
-    public static IRecordReader Create(MillerOptions options, JsonListInput jsonList, FixedWidthColumns? columns, string fileName) =>
-        RecordReaderCatalogue.Create(options.Reader.InputFileFormat, MillerFormatSettings.Input(options, jsonList, columns, fileName));
+    public static IRecordReader Create(MillerOptions options, JsonListInput jsonList, FixedWidthColumns? columns, string fileName, Func<MillerFormatException, bool>? goesOnAfterRowError = null) =>
+        RecordReaderCatalogue.Create(options.Reader.InputFileFormat, MillerFormatSettings.Input(options, jsonList, columns, fileName, goesOnAfterRowError));
 
     /// <summary>Reads an input's records lazily; CSV, CSV-lite and TSV errors name the input.</summary>
     /// <param name="reader">The reader.</param>

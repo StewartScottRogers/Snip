@@ -151,6 +151,21 @@ public sealed class MillerCompressedInputDifferentialTests
     [DataRow("join", "-j", "a", "-f", "file://p", "p")]
     public Task Data_FileScheme_MatchesMlr(params string[] arguments) => this.CompareAsync([], arguments);
 
+    /// <summary>The records of whole batches before the damage are given, those of the batch in hand are lost, and the next file is still read.</summary>
+    [TestMethod]
+    [DataRow("jsonrows.gz")]
+    [DataRow("jsonrows.z")]
+    [DataRow("jsonfew.gz")]
+    public async Task Data_DamagedJsonAfterRecords_MatchesMlr(string fileName)
+    {
+        foreach (string format in new[] { "--ijson", "--ijsonl" })
+        {
+            await this.CompareAsync([], format, "--ojsonl", "cat", fileName);
+            await this.CompareAsync([], format, "--ojsonl", "--records-per-batch", "1", "cat", fileName);
+            await this.CompareAsync([], format, "--ojsonl", "put", "$n=NR", fileName, "good.json");
+        }
+    }
+
     private static FixtureTreeBuilder CreateFiles()
     {
         FixtureTreeBuilder files = new FixtureTreeBuilder().AddDirectory("folder").AddFile("localhost/p", "a=host\n").AddFile("%41", "a=percent\n").AddFile("p.zst", "a=3\n");
@@ -190,7 +205,7 @@ public sealed class MillerCompressedInputDifferentialTests
 
     private static void AddHeaders(FixtureTreeBuilder files)
     {
-        // No record comes before the damage: snip would keep it where mlr drops the batch (BL-770).
+        AddDamagedJson(files);
         byte[] gzipSpace = Gzip(" \n");
         gzipSpace[^8] ^= 1;
         byte[] zlibSpace = Zlib(" \n");
@@ -208,6 +223,19 @@ public sealed class MillerCompressedInputDifferentialTests
         byte[] zlib = Zlib("{\"a\":1}\n")[2..];
         files.AddFile("dictionary.z", [0x78, 0xBB, 0, 0, 0, 5, .. zlib]).AddFile("emptydictionary.z", [0x78, 0xBB, 0, 0, 0, 1, .. zlib]);
         files.AddFile("level0.bz2", "BZh0").AddFile("nothuffman.bz2", "BZ09").AddFile("start.bz2", "BZ").AddFile("start.gz", GzipHeader(0)[..9]).AddFile("start.z", "x");
+    }
+
+    /// <summary>JSON whose checksum is wrong, after 1,408 records or after two.</summary>
+    private static void AddDamagedJson(FixtureTreeBuilder files)
+    {
+        string rows = string.Concat(Enumerable.Range(1, 1408).Select(number => $"{{\"a\":{number}}}\n"));
+        byte[] gzipRows = Gzip(rows);
+        gzipRows[^8] ^= 1;
+        byte[] zlibRows = Zlib(rows);
+        zlibRows[^1] ^= 1;
+        byte[] gzipFew = Gzip("{\"a\":1}\n{\"a\":2}\n");
+        gzipFew[^8] ^= 1;
+        files.AddFile("jsonrows.gz", gzipRows).AddFile("jsonrows.z", zlibRows).AddFile("jsonfew.gz", gzipFew).AddFile("good.json", "{\"a\":9}\n");
     }
 
     private static byte[] BytesOf(string fileName) => fileName switch

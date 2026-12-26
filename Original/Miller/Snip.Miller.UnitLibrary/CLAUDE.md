@@ -1,6 +1,6 @@
 # Snip.Miller.UnitLibrary
 
-`snip data`: the Miller port's command. Wiring only. Packed as `Snippy.Miller`.
+`snip data`: the Miller port's command. Wiring only. Package `Snippy.Miller`.
 
 At most 8,192 characters.
 
@@ -32,9 +32,9 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerHeldText` (ADR-0446).
   - `--igen` opens no input and ignores `-n`. Once `head` wants no more it stops after the batch; other inputs 10,000 records on, or not at all
     (`MillerEarlyStop`, ADR-0345).
-  - An input that fails to open or read stops only that input. The last such error is printed after the stream.
+  - An input that fails to open or read stops only that input; a row of the wrong length, its batch (ADR-0455). The last error is printed at the end.
   - `MillerInputOpener` opens every input, the main ones and join's left file: `file://` names, decompression by flag or by the end of the
-    name (`MillerInputDecompression`), and what snip refuses (network and zstd input). A new way to read an input goes there, not in a reader.
+    name (`MillerInputDecompression`), and what snip refuses (network and zstd input). New ways to read an input go there.
     It decompresses as records are read. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
     `--prepipe` and `--prepipex` replace all of that: `MillerPrepipe` builds the command, asks `SideEffectGate` and stops what still runs (ADR-0321, ADR-0451).
@@ -42,7 +42,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - Assertions, verb runtime errors, `MillerAbsentTextException` and `MillerStopException` lose the output.
   - A failure of join's left file ends the verbs after it and the writer, and keeps the output, as one of `tee` does.
   - A passed comment goes to the held output in its place among the records, through `MillerPassedCommentOutput`. For JSON it comes before the
-    records of its batch, so with `--pass-comments` a JSON batch is read whole before it is sent (ADR-0323).
+    records of its batch (ADR-0323).
   - A failure of `tee` or `split` (`MillerStopException.EndsLaterVerbs`) ends the verbs after it and the writer, and keeps the output (ADR-0255).
   - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
   - A writer error and `-x`'s data error (`MillerDataErrorCheck`, ADR-0374) keep it, once the batch ends (ADR-0428).

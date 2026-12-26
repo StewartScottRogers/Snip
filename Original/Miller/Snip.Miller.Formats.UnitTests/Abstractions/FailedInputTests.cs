@@ -50,8 +50,12 @@ public sealed class FailedInputTests
     public void ReadRecords_Csv_EndsAsAtTheEndOfTheData(string text, string expected) =>
         Assert.AreEqual(expected, Read(new CsvRecordReader(new RecordReaderOptions(), new CsvReaderOptions()), text));
 
+    /// <summary>The records of the batch in hand are lost, those of whole batches are not.</summary>
     [TestMethod]
-    public void ReadRecords_Json_FailsWithTheInput() => Assert.AreEqual("{\"a\": 1}\ngzip: invalid checksum", Read(Reader("json"), "{\"a\":1}\n"));
+    [DataRow(500, "gzip: invalid checksum")]
+    [DataRow(1, "{\"a\": 1}\ngzip: invalid checksum")]
+    public void ReadRecords_Json_FailsWithTheInput(int recordsPerBatch, string expected) =>
+        Assert.AreEqual(expected, Read(new JsonRecordReader(new RecordReaderOptions { RecordsPerBatch = recordsPerBatch }, new JsonListInput()), "{\"a\":1}\n"));
 
     [TestMethod]
     public void ReadRecords_Yaml_WordsTheFailureAsTheYamlLibraryDoes()

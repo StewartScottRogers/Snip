@@ -13,15 +13,20 @@ namespace Snip.Miller.Formats.Yaml.Input;
 /// <param name="recordsPerBatch">How many records are a batch (<c>--records-per-batch</c>).</param>
 public sealed class YamlRecordReader(long recordsPerBatch) : IListReadingRecordReader
 {
+    private readonly WholeRecordBatches batches = new(recordsPerBatch);
+
     /// <inheritdoc/>
     public bool HasReadList { get; private set; }
+
+    /// <inheritdoc/>
+    public int LostRecordCount => this.batches.HeldCount;
 
     /// <inheritdoc/>
     /// <remarks>Reads the bytes behind <paramref name="input"/> when it is a UTF-8 <see cref="StreamReader"/>, of which nothing may have been read. Passes no comments.</remarks>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput)
     {
         ArgumentNullException.ThrowIfNull(input);
-        return this.ReadBatches(input).SelectMany(batch => batch);
+        return this.batches.GiveOn(this.ReadTopLevel(input));
     }
 
     private static MillerMap RecordOf(MillerValue value) => value.Kind == MillerValueKind.Map
@@ -56,23 +61,15 @@ public sealed class YamlRecordReader(long recordsPerBatch) : IListReadingRecordR
         }
     }
 
-    private IEnumerable<List<MillerMap>> ReadBatches(TextReader input)
+    private IEnumerable<MillerMap> ReadTopLevel(TextReader input)
     {
-        List<MillerMap> batch = [];
         foreach (MillerValue document in ReadDocuments(input))
         {
             this.HasReadList |= document.Kind == MillerValueKind.Array;
             foreach (MillerValue value in document.Kind == MillerValueKind.Array ? document.ArrayValue : [document])
             {
-                batch.Add(RecordOf(value));
-                if (batch.Count >= recordsPerBatch)
-                {
-                    yield return batch;
-                    batch = [];
-                }
+                yield return RecordOf(value);
             }
         }
-
-        yield return batch;
     }
 }

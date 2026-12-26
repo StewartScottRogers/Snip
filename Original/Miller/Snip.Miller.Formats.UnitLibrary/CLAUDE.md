@@ -17,6 +17,11 @@ A format still to port has a folder with a `<Format>ReaderRegistration` and a `<
 A reader of a format with a header line is an `IHeaderRecordReader` and gives each new header to its `HeaderFieldNames`, for
 `unsparsify --from-header`. All records under one header share one list: never copy it per record.
 
+## Errors in the input (ADR-0455)
+
+mlr loses whole batches at an error. A reader of a format with a header line reads its lines through `LineBatches`, which loses the rest of the batch and goes on; the JSON and YAML
+readers give their records through `WholeRecordBatches`, which loses the batch in hand.
+
 ## YAML output
 
 `Yaml/Output` is ported from the emitter and encoder of `go.yaml.in/yaml/v3` 3.0.6, the module mlr 6.24.0 uses. Its emitter files are under the MIT licence, the rest under Apache-2.0 with a NOTICE file; each class names the file it comes from. Match mlr byte for byte, its faults included: `EveryShortText_MatchesMlr` in `MillerYamlOutputDifferentialTests` compares every short text of several character sets, so run it after any change to a quoting rule.

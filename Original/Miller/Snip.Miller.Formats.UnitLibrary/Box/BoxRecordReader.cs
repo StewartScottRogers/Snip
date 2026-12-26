@@ -17,7 +17,7 @@ public sealed class BoxRecordReader : IHeaderRecordReader
     {
         ReaderSettings settings = ReaderSettings.Resolve(options, PprintFormat.Separators);
         TableRowFormat format = new("box", TableRowSplitter.SplitBoxRow, EmptyValueText: null, DropsByteOrderMark: false);
-        this.rows = new TableRowReader(settings, table, format);
+        this.rows = new TableRowReader(options, settings, table, format);
     }
 
     /// <inheritdoc/>

@@ -9,18 +9,21 @@ internal sealed class TableRowReader
 {
     private const char ByteOrderMark = '\uFEFF';
 
+    private readonly RecordReaderOptions options;
     private readonly ReaderSettings settings;
     private readonly TableReaderOptions table;
     private readonly TableRowFormat format;
     private readonly HeaderFieldNames headerFieldNames;
 
     /// <summary>Initializes a new instance of the <see cref="TableRowReader"/> class.</summary>
-    /// <param name="settings">The resolved reader settings.</param>
+    /// <param name="options">The reader options.</param>
+    /// <param name="settings">The settings resolved from them.</param>
     /// <param name="table">The header options.</param>
     /// <param name="format">How the format splits a line into fields.</param>
-    public TableRowReader(ReaderSettings settings, TableReaderOptions table, TableRowFormat format)
+    public TableRowReader(RecordReaderOptions options, ReaderSettings settings, TableReaderOptions table, TableRowFormat format)
     {
         ArgumentNullException.ThrowIfNull(table);
+        this.options = options;
         this.settings = settings;
         this.table = table;
         this.format = format;
@@ -34,28 +37,19 @@ internal sealed class TableRowReader
     /// <param name="input">The input text.</param>
     /// <param name="commentOutput">Where passed comment lines go.</param>
     /// <returns>The records.</returns>
-    /// <exception cref="MillerFormatException">The record separator is empty, or a data line's field count differs from its header's without ragged input allowed.</exception>
+    /// <exception cref="MillerFormatException">The record separator is empty, or a data line's field count differs from its header's without ragged input allowed, and reading does not go on after that.</exception>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(commentOutput);
-        return this.ReadLines(RecordTextSplitter.Split(input, this.settings.RecordSeparator), commentOutput);
-    }
-
-    private IEnumerable<MillerMap> ReadLines(IEnumerable<string> lines, TextWriter commentOutput)
-    {
         BlockHeader header = new();
         int lineNumber = 0;
-        foreach (string text in lines)
+        return new LineBatches(this.options).ReadRecords(RecordTextSplitter.Split(input, this.settings.RecordSeparator), text =>
         {
             lineNumber++;
             string line = this.DropByteOrderMark(text, lineNumber);
-            MillerMap? record = this.IsComment(line, commentOutput) ? null : this.ParseLine(line, lineNumber, header);
-            if (record is not null)
-            {
-                yield return record;
-            }
-        }
+            return this.IsComment(line, commentOutput) ? null : this.ParseLine(line, lineNumber, header);
+        });
     }
 
     /// <summary>Reads one line that is not a comment: an empty line ends the block, a border or separator line is skipped, and the block's first line is its header unless the header is implicit.</summary>
