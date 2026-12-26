@@ -51,3 +51,4 @@ Not measured: whether verbs with `end` blocks see the lost JSON records, `NR` af
 - 2026-12-23: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: cc7be59d 872aef71 80e559f9 822190c4 7fe5eac8.
 - 2026-12-26: Doing -> Backlog. Stopped just after the claim because the session restarts. No work was done.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: cc7be59d 872aef71 80e559f9 822190c4 7fe5eac8.
