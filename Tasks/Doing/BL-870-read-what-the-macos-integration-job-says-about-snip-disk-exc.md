@@ -53,3 +53,4 @@ BL-346, BL-437, BL-444, BL-507, BL-530 and BL-599 were each one small correction
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 89e4dafc db944ce7 fc0373d5 056a9c42 22882159 793ea950 d1042f81 8b09a750 42b24d12.
