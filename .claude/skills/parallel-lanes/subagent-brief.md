@@ -66,6 +66,10 @@ did not run, tasks you filed, and anything a person must decide. Say plainly wha
 - No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (Stewart, 2026-12-24). List the exact items first
   and check each, then delete only those by full literal path, also in a script, a trap or a container with a host folder mounted.
   Never give `rm` or `Remove-Item -Recurse` a variable, a wildcard, a command substitution or `..`. Files may stay in your test folder.
+- Write every shell command so that Claude Code can read it with certainty: it asks Stewart about one it cannot, even when nothing is
+  deleted (Stewart, 2026-12-26). Use short, plain commands, and send independent ones side by side in one step. Use no nested `$( )`,
+  no subshell and no loop over variables: look a value up first, then write it out in full. What needs loops or logic goes in a script
+  file in your test folder, run by its full path. The rules for deleting hold inside scripts too. Drop no test or check for this.
 - Before deleting anything you did not create, look at what it holds. If it holds anything your task does not mention,
   leave it and say so in your report.
 - Keep your task file true as you work: when scope, `touches`, findings or state change, update it then, with the board

@@ -157,6 +157,13 @@ No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (
 removed, so that Claude can check that each is safe to remove. Then delete only those, each written as a full literal path. Never give
 `rm`, or `Remove-Item -Recurse`, a variable, a wildcard, a command substitution, `..` or the root of a checkout or shared folder.
 
+## Shell commands
+Write every shell command so that Claude Code can read it with certainty: it asks Stewart about one it cannot, even when nothing is
+deleted (Stewart, 2026-12-26). Use short, plain commands, and send independent ones side by side in one step. Use no nested `$( )`, no
+subshell and no loop over variables: look a value up first, then write it out in full. What needs loops or logic goes in a script file
+in the task's test folder or the session's scratchpad, run by its full path. The rules for deleting hold inside scripts too, and no
+test or check is dropped for this.
+
 ## Messages from the other repositories
 This repository exchanges messages with its book, Snippy, over GitHub, whichever computer each is on.
 `Messages/README.md` has the rules and the commands.

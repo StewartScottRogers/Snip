@@ -215,6 +215,14 @@ First list the exact items to be removed and check that each is safe to remove. 
 those, each written as a full literal path. Never give `rm`, or `Remove-Item -Recurse`, a variable, a
 wildcard, a command substitution, `..` or the root of a checkout or shared folder.
 
+## Shell commands
+Write every shell command so that Claude Code can read it with certainty: it asks Stewart about one it
+cannot, even when nothing is deleted (Stewart, 2026-12-26). Use short, plain commands, and send
+independent ones side by side in one step. Use no nested `$( )`, no subshell and no loop over
+variables: look a value up first, then write it out in full. What needs loops or logic goes in a script
+file in the task's test folder, or a temporary folder when it has none, run by its full path. The rules
+for deleting hold inside scripts too, and no test or check is dropped for this.
+
 ## Audit and gap paths: stop
 `Audit/`, `Gap/`, `.claude/agents/audit-*`, `.claude/agents/gap-*` and the guard files
 (`.claude/hooks/guard-audit-paths.ps1`, `.claude/settings.json`,
