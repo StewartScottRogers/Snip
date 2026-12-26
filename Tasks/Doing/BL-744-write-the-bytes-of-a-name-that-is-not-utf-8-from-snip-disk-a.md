@@ -45,3 +45,4 @@ Since BL-940 `ControlCharacterText` does this for the listing, `-d` and messages
 - 2026-12-23: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: c5d83d9d 5a14146b 71acf67e 45a3a303 471f81fd.
 - 2026-12-26: Doing -> Backlog. Stopped just after the claim because the session restarts. No work was done.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: c5d83d9d 5a14146b 71acf67e 45a3a303 471f81fd.
