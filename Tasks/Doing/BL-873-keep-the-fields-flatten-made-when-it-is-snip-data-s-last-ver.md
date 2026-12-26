@@ -37,3 +37,4 @@ Found by BL-688. With input that is not JSON and output that is, records are unf
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 11f09a56 f75a01be 45a3a303.
