@@ -21,6 +21,17 @@ public sealed class MillerFunctionRegistrarsTests
     }
 
     [TestMethod]
+    public void CreateRegistry_ImplementsEveryOneOfMillersFunctions()
+    {
+        MillerFunctionRegistry registry = MillerFunctionRegistrars.CreateRegistry();
+
+        string[] missing = [.. MillerFunctionNameTable.All.Select(row => row.Name).Where(name => !registry.ImplementedNames.Contains(name))];
+
+        Assert.AreEqual(string.Empty, string.Join(' ', missing));
+        Assert.HasCount(MillerFunctionNameTable.All.Count, registry.ImplementedNames);
+    }
+
+    [TestMethod]
     public void Registrars_NullRegistry_Throw()
     {
         foreach (Action<MillerFunctionRegistry> register in MillerFunctionRegistrars.All)
