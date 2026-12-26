@@ -40,3 +40,4 @@ The second reading of a named pipe whose one writer has gone waits for ever. ADR
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: e4c51649 79e4849a 58ece5a5.
