@@ -32,5 +32,6 @@ fixed-width input a reader of its own (`record_reader_pprint.go`, `fixed_width_s
   Snip's values are text, so each part reads as U+FFFD.
 - `--implicit-csv-header` over box input with a line that has no `│` panics in mlr; Snip skips
   the line, as ADR-0114 decided for barred PPRINT and Markdown.
-- `snip data` does not reach these readers and writers until the format catalogues and the
-  option mapping name them, which is a task of its own.
+- `snip data` reaches these readers and writers through the format catalogues, `RecordReaderCatalogue` and
+  `RecordWriterCatalogue` (BL-519). `join`'s left file takes the main `--fixed` or `--fw` as well as `join`'s own, with
+  columns of its own (measured).

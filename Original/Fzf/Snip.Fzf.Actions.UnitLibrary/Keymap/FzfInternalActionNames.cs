@@ -16,7 +16,10 @@ public static class FzfInternalActionNames
     /// <summary><c>shift-tab</c>'s default: as <see cref="MultiToggleDown"/>, moving up.</summary>
     public const string MultiToggleUp = "multi-toggle-up";
 
-    /// <summary><c>left-click</c>'s default: moves the cursor to the clicked item (fzf's <c>actClick</c>).</summary>
+    /// <summary>
+    /// <c>left-click</c>'s default (fzf's <c>actClick</c>). It does nothing: the mouse handler moves the cursor to the clicked item
+    /// before it runs any click binding.
+    /// </summary>
     public const string Click = "click";
 
     /// <summary><c>ctrl-z</c>'s default off Windows: suspends fzf with <c>SIGTSTP</c> (fzf's <c>actSigStop</c>).</summary>

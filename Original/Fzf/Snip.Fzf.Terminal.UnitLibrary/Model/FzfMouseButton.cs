@@ -9,7 +9,7 @@ public enum FzfMouseButton
     /// <summary>The left button (<c>left-click</c>, <c>double-click</c>).</summary>
     Left,
 
-    /// <summary>The middle button, which fzf ignores.</summary>
+    /// <summary>The middle button. A press on an item runs the <c>right-click</c> binding, as in fzf 0.76.0 (measured).</summary>
     Middle,
 
     /// <summary>The right button (<c>right-click</c>).</summary>

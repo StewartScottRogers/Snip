@@ -70,7 +70,7 @@ public static class CsvpyTool
 
     /// <summary>
     /// The exception as Python names it: agate's <c>FieldSizeLimitError</c> (<c>agate/exceptions.py</c>) for
-    /// <see cref="AgateFieldSizeLimitException"/>, whose .NET name the handler would otherwise print.
+    /// <see cref="AgateFieldSizeLimitException"/>. <see cref="CsvkitExceptionHandler"/> would give it the same name.
     /// </summary>
     internal static Exception AsPythonException(Exception error) =>
         error is AgateFieldSizeLimitException ? new PythonException("agate.exceptions.FieldSizeLimitError", error.Message) : error;

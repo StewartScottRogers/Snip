@@ -16,12 +16,10 @@ were built before anything used them together. Behaviour was measured on the pin
   `-g`, then ignore files, then types, then hidden.
 - Each file's output is built whole and written at once, as ripgrep's threads do. (With one thread it no longer is: ADR-0317.) `ResultWriter`
   writes the separators between files, the binary file message and the `--stats` totals.
-- An option whose part does not exist yet is refused: `snip search: X is not yet ported from ripgrep.`, exit 2. These are
-  `-U`, `--null-data`, `--regex-size-limit`, `-r` with a group other than `$0`, `--debug`, `--trace`, `--color=always`
-  and `ansi`, `--colors`, `--hyperlink-format` and `--hostname-bin`. `--dfa-size-limit` is accepted, because it never
-  changes a result.
-- `--help`, `--version` and `--generate` print the pinned Windows binary's own text. That text names options Snip
-  refuses; `snip --ai-help` says which. Elsewhere the same text ends its lines with a line feed.
+- An option whose part did not exist yet was refused with exit 2. None is refused any more: `RipgrepUnportedOptions`, which held
+  them, is gone (amended below, 2026-12-26). `--dfa-size-limit` is accepted, because it never changes a result.
+- `--help`, `--version` and `--generate` print the pinned Windows binary's own text. Elsewhere the same
+  text ends its lines with a line feed.
 - Whether standard input is a file or pipe, and which file standard output is, are asked of the operating system, as
   ripgrep does: a search without a path reads piped input, and never searches its own output file. For the .NET API and
   the MCP server, input that is not empty counts as piped.
@@ -48,3 +46,9 @@ does, and the bytes `--stats` counts as printed leave the escape sequences out.
 
 On one thread a line is printed when it is found, held back only as rg holds it (ADR-0317). `--line-buffered` and `--block-buffered`
 have their effect.
+
+## Amendment, 2026-12-26: no option is refused as not ported (BL-870)
+
+The Decision listed the options refused at first. Besides those the first two amendments name, `-r` with any capture group is ported
+since BL-486, `--debug` and `--trace` since ADR-0322, and `--regex-size-limit` since ADR-0352, which deleted
+`RipgrepUnportedOptions` with its last entry.
