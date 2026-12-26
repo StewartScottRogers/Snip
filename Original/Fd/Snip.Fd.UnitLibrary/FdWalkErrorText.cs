@@ -24,9 +24,10 @@ internal static class FdWalkErrorText
     /// <returns>The line.</returns>
     public static string Line(WalkProblem problem, bool windows)
     {
+        string path = FdShownPath.Of(problem.Path, windows);
         string text = problem.Kind == WalkProblemKind.LinkLoop
-            ? $"File system loop found: {problem.Path} points to an ancestor {problem.LoopAncestorPath}"
-            : $"{problem.Path}: {SystemText(problem.Exception!, windows)}";
+            ? $"File system loop found: {path} points to an ancestor {FdShownPath.Of(problem.LoopAncestorPath!, windows)}"
+            : $"{path}: {SystemText(problem.Exception!, windows)}";
         return ErrorLine(text);
     }
 

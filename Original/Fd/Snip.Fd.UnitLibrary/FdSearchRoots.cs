@@ -34,13 +34,13 @@ internal static class FdSearchRoots
         List<string> roots = [];
         foreach (string path in given)
         {
-            if (Directory.Exists(Path.Combine(workingDirectory, path)))
+            if (FdPathFiles.IsDirectory(Path.Combine(workingDirectory, path)))
             {
                 roots.Add(Shown(path, options, workingDirectory));
             }
             else
             {
-                error.Write($"[fd error]: Search path {RustDebugQuoted(path)} is not a directory.\n");
+                error.Write($"[fd error]: Search path {RustDebugQuoted(FdShownPath.Of(path, OperatingSystem.IsWindows()))} is not a directory.\n");
             }
         }
 

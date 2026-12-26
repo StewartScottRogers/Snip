@@ -1,5 +1,3 @@
-using Snip.Walk;
-
 namespace Snip.Fd;
 
 /// <summary>Reads the length fd compares with <c>-S</c>.</summary>
@@ -15,7 +13,7 @@ internal static class FdFileLength
     {
         try
         {
-            return RegularFileCheck.LeadsToRegularFile(path) ? new FileInfo(ListedPath.OfEntry(path)).Length : null;
+            return RegularFileCheck.LeadsToRegularFile(path) ? FdPathFiles.LengthOfEntry(path) : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

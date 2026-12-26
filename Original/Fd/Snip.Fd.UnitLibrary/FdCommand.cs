@@ -1,10 +1,9 @@
 using Snip.Command.Abstractions;
 using Snip.Fd.Help;
 using Snip.Fd.Options;
-using Snip.Ignore;
 using Snip.StandardStreams;
+using Snip.UnixPaths;
 using Snip.UserSettings;
-using Snip.Walk;
 
 namespace Snip.Fd;
 
@@ -13,13 +12,17 @@ namespace Snip.Fd;
 /// </summary>
 public sealed class FdCommand : ISnipCommand
 {
+    private const int UsageErrorExitCode = 2;
+    private const string InvalidUtf8Error =
+        "error: invalid UTF-8 was detected in one or more arguments\n\nUsage: fd [OPTIONS] [pattern] [path]...\n\nFor more information, try '--help'.\n";
+
     private readonly FdSearch search;
     private readonly Func<string> currentDirectory;
     private readonly FdInformationTexts informationTexts;
 
     /// <summary>Creates the command over the real disk and the process's working directory.</summary>
     public FdCommand()
-        : this(new FdSearch(new DiskWalkFileSystem(listsAsRust: true), new DiskIgnoreFileSystem(), FdGlobalIgnoreFiles.ForCurrentUser, FdEntryInspector.ForCurrentPlatform, TimeProvider.System), () => Environment.CurrentDirectory)
+        : this(new FdSearch(FdPathFiles.WalkedDisk, FdPathFiles.IgnoreFiles, FdGlobalIgnoreFiles.ForCurrentUser, FdEntryInspector.ForCurrentPlatform, TimeProvider.System), PathFiles.WorkingDirectory)
     {
     }
 
@@ -44,6 +47,9 @@ public sealed class FdCommand : ISnipCommand
         this.currentDirectory = currentDirectory;
         this.informationTexts = informationTexts;
     }
+
+    /// <summary>Reads a run's arguments again with each byte that is not UTF-8 kept, or gives them back as they are (ADR-0423).</summary>
+    internal Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = ProcessArguments.WithBytesKept;
 
     /// <inheritdoc/>
     public string Name => "find";
@@ -77,7 +83,13 @@ public sealed class FdCommand : ISnipCommand
             return parsed.ExitCode;
         }
 
-        if (parsed.Options.Information is FdInformation information)
+        if (WithSearchPathsByTheirBytes(parsed.Options, invocation.Arguments) is not FdOptions options)
+        {
+            invocation.Error.Write(InvalidUtf8Error);
+            return UsageErrorExitCode;
+        }
+
+        if (options.Information is FdInformation information)
         {
             return PrintInformation(information, invocation.Output);
         }
@@ -85,13 +97,28 @@ public sealed class FdCommand : ISnipCommand
         try
         {
             // ISnipCommand.Run is synchronous; the walk runs on its own thread (ADR-0024), so waiting here cannot deadlock.
-            return search.RunAsync(parsed.Options, currentDirectory(), invocation).GetAwaiter().GetResult();
+            return search.RunAsync(options, currentDirectory(), invocation).GetAwaiter().GetResult();
         }
         catch (OutputReaderGoneException)
         {
             return FdSearch.ErrorExitCode; // fd says nothing, on every platform (measured).
         }
     }
+
+    // The search paths are opened by their bytes. As in fd, a byte that is not UTF-8 in any other argument gives null: .NET would read it as
+    // U+FFFD, so a pattern would find another file, whose name really holds that character (ADR-0454).
+    private FdOptions? WithSearchPathsByTheirBytes(FdOptions options, IReadOnlyList<string> arguments)
+    {
+        IReadOnlyList<string> byBytes = KeepArgumentBytes(arguments);
+        if (ReferenceEquals(byBytes, arguments) || FdCommandLineParser.Parse(byBytes, ProgramName).Options is not FdOptions parsed)
+        {
+            return options;
+        }
+
+        return CountWithBytes(byBytes) > CountWithBytes(parsed.SearchPaths) ? null : options with { SearchPaths = parsed.SearchPaths };
+    }
+
+    private static int CountWithBytes(IReadOnlyList<string> texts) => texts.Count(PathBytes.HasByteOutsideUtf8);
 
     private int PrintInformation(FdInformation information, TextWriter output)
     {

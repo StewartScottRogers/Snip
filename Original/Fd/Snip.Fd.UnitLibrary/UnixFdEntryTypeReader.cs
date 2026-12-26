@@ -38,7 +38,7 @@ internal sealed class UnixFdEntryTypeReader : IFdEntryTypeReader
     public bool IsExecutable(string path, bool mayLeadToDirectory)
     {
         (int directory, int flags) = OperatingSystem.IsMacOS() ? (MacCurrentDirectory, MacEffectiveUser) : (LinuxCurrentDirectory, LinuxEffectiveUser);
-        return CheckAccess(directory, path, MayExecute, flags) == 0;
+        return CheckAccess(directory, PathBytes.NullTerminated(path), MayExecute, flags) == 0;
     }
 
     private EntryKind KindInFolder(string path)
@@ -57,7 +57,7 @@ internal sealed class UnixFdEntryTypeReader : IFdEntryTypeReader
                 // No type is told as 0; then, as for a regular file, the name is left out.
                 if (entry.Type != 0 && KindOf(UnixFdFileStatusReader.KindOf(entry.Type << FileTypeShift)) is var kind and not EntryKind.File)
                 {
-                    kinds.TryAdd(PathBytes.ReplacementTextOf(entry.Name), kind);
+                    kinds.TryAdd(entry.Name, kind);
                 }
             }
         }
@@ -82,5 +82,5 @@ internal sealed class UnixFdEntryTypeReader : IFdEntryTypeReader
     };
 
     [DllImport("libc", EntryPoint = "faccessat")]
-    private static extern int CheckAccess(int directory, [MarshalAs(UnmanagedType.LPUTF8Str)] string path, int mode, int flags);
+    private static extern int CheckAccess(int directory, byte[] path, int mode, int flags);
 }

@@ -17,12 +17,8 @@ internal sealed class FdWalkedEntryForColour(WalkEntry entry, IFdFileStatusReade
     public static IFdFileStatusReader StatusReaderForCurrentPlatform { get; } = SelectStatusReader();
 
     /// <inheritdoc/>
-    /// <remarks>
-    /// .NET shows a name that is not valid UTF-8 with U+FFFD in it, and finds no file by that name; on Windows such a
-    /// name holds half of a surrogate pair.
-    /// </remarks>
-    public string? Name =>
-        (status.Value is null && entry.Name.Contains('\uFFFD', StringComparison.Ordinal)) || !IsWellFormed(entry.Name) ? null : entry.Name;
+    /// <remarks>A name that is not valid UTF-8 holds half of a surrogate pair: for a byte (<see cref="UnixFdWalkFileSystem"/>), or on Windows of its own.</remarks>
+    public string? Name => IsWellFormed(entry.Name) ? entry.Name : null;
 
     /// <inheritdoc/>
     public FdFileKind Kind =>

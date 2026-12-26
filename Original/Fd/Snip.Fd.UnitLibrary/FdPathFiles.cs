@@ -1,0 +1,85 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
+using Snip.Ignore;
+using Snip.UnixPaths;
+using Snip.Walk;
+
+namespace Snip.Fd;
+
+/// <summary>
+/// What <c>snip find</c> asks the disk about one path. Off Windows a path that holds bytes which are not UTF-8 is asked about by its bytes,
+/// because .NET's own functions would answer for the file named with U+FFFD beside it (ADR-0454).
+/// </summary>
+[ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+internal static class FdPathFiles
+{
+    // The longest path the system resolves; realpath writes no more.
+    private const int LongestUnixPath = 4096;
+
+    // What File.GetLastWriteTimeUtc gives for a path that leads to nothing.
+    private static readonly DateTime TimeOfNoFile = DateTime.FromFileTimeUtc(0);
+
+    /// <summary>Gets the disk to walk.</summary>
+    public static IWalkFileSystem WalkedDisk { get; } =
+        OperatingSystem.IsWindows() ? new DiskWalkFileSystem(listsAsRust: true) : new UnixFdWalkFileSystem(new DiskWalkFileSystem(listsAsRust: true));
+
+    /// <summary>Gets the disk to read ignore files from.</summary>
+    public static IIgnoreFileSystem IgnoreFiles { get; } =
+        OperatingSystem.IsWindows() ? new DiskIgnoreFileSystem() : new UnixFdIgnoreFileSystem(new DiskIgnoreFileSystem());
+
+    /// <summary>Tells whether a path leads to a directory.</summary>
+    /// <param name="path">The path.</param>
+    public static bool IsDirectory(string path) =>
+        IsReadByBytes(path) ? UnixFdPathStatus.OfTarget(path)?.Kind == Output.FdFileKind.Directory : Directory.Exists(path);
+
+    /// <summary>Tells whether a link is at a full path.</summary>
+    /// <param name="path">The path.</param>
+    public static bool IsLink(string path) =>
+        IsReadByBytes(path) ? UnixFiles.ReadLinkText(path) is not null : new FileInfo(path).LinkTarget is not null;
+
+    /// <summary>What a link leads to once every link is followed, whose own name may be any bytes, or the path itself when it is no link or cannot be followed.</summary>
+    /// <param name="path">The link's full path.</param>
+    /// <returns>A full path.</returns>
+    /// <exception cref="IOException">The link cannot be followed.</exception>
+    /// <exception cref="UnauthorizedAccessException">The user may not follow it.</exception>
+    public static string FinalTarget(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return File.ResolveLinkTarget(ListedPath.OfPlainPath(path), returnFinalTarget: true)?.FullName ?? path;
+        }
+
+        return UnixFiles.ReadLinkText(path) is null ? path : RealUnixPath(path) ?? path;
+    }
+
+    /// <summary>Gives the length of a file, or of the path a link holds.</summary>
+    /// <param name="path">The entry's full path.</param>
+    /// <exception cref="IOException">It cannot be read.</exception>
+    public static long LengthOfEntry(string path) =>
+        IsReadByBytes(path) ? UnixFdPathStatus.OfEntryOrThrow(path).Length : new FileInfo(ListedPath.OfEntry(path)).Length;
+
+    /// <summary>Gives when an entry was last modified, in UTC, or 1601 when nothing is there, as .NET does.</summary>
+    /// <param name="path">The entry's path, as <see cref="ListedPath.OfEntry(string)"/> writes it.</param>
+    public static DateTime LastWriteTimeOfEntry(string path) =>
+        IsReadByBytes(path) ? UnixFdPathStatus.OfEntry(path)?.LastWriteTime ?? TimeOfNoFile : File.GetLastWriteTimeUtc(path);
+
+    /// <summary>Tells whether a directory holds nothing.</summary>
+    /// <param name="path">The directory's full path.</param>
+    /// <exception cref="IOException">It cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The user may not read it.</exception>
+    public static bool IsEmptyDirectory(string path) => PathFiles.IsEmptyDirectory(ListedPath.OfFolder(path));
+
+    /// <summary>Gives the one path without links that a path of Linux or macOS leads to.</summary>
+    /// <param name="path">The path, as <see cref="PathBytes"/> reads it.</param>
+    /// <returns>The real path, read by <see cref="PathBytes"/>, or <see langword="null"/> when the system gives none.</returns>
+    internal static string? RealUnixPath(string path)
+    {
+        byte[] real = new byte[LongestUnixPath];
+        return ResolvePath(PathBytes.NullTerminated(path), real) == 0 ? null : PathBytes.TextOf(real.AsSpan(0, Array.IndexOf(real, (byte)0)));
+    }
+
+    private static bool IsReadByBytes(string path) => !OperatingSystem.IsWindows() && PathBytes.HasByteOutsideUtf8(path);
+
+    [DllImport("libc", EntryPoint = "realpath")]
+    private static extern nint ResolvePath(byte[] path, [Out] byte[] resolved);
+}

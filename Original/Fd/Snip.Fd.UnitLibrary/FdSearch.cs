@@ -9,6 +9,7 @@ using Snip.Globset;
 using Snip.Ignore;
 using Snip.Output;
 using Snip.RustRegex;
+using Snip.StandardStreams;
 using Snip.UserSettings;
 using Snip.Walk;
 
@@ -188,16 +189,27 @@ internal sealed class FdSearch(
     {
         FdColourTable? colours = settings.Format is null ? ChooseColours(color) : null;
         FdResultFormatter formatter = new(settings, colours);
+        bool writesBytes = WritesBytes(settings, colours is not null);
 
         // Only a coloured result has anything more read about it.
-        return new(
-            filter,
-            searchInspector,
-            reads,
-            minimumDepth,
-            (entry, read) => output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory, colours?.StyleFor(new FdWalkedEntryForColour(read, statusReader, walkFileSystem)))),
-            reportProblem);
+        return new(filter, searchInspector, reads, minimumDepth, Print, reportProblem);
+
+        void Print(WalkEntry entry, WalkEntry read)
+        {
+            string path = writesBytes ? entry.Path : FdShownPath.Of(entry.Path, OperatingSystem.IsWindows());
+            string? style = colours?.StyleFor(new FdWalkedEntryForColour(read, statusReader, walkFileSystem));
+            PathBytesOutput.Write(output, formatter.FormatResult(path, entry.IsDirectory, style));
+        }
     }
+
+    /// <summary>
+    /// Whether fd writes a path's own bytes, those that are not UTF-8 too: only where it is not a terminal, without colour, and, unless a
+    /// <c>--format</c> says what to print, without another path separator. Otherwise it writes U+FFFD for them (measured, ADR-0454).
+    /// </summary>
+    /// <param name="settings">How results are printed.</param>
+    /// <param name="isColoured">Whether they are coloured.</param>
+    internal static bool WritesBytes(FdOutputSettings settings, bool isColoured) =>
+        !settings.EscapesInvisibleCharacters && !isColoured && (settings.PathSeparator is null || settings.Format is not null);
 
     /// <summary>
     /// The colours results are printed in: fd's table from <c>LS_COLORS</c>, or its defaults when that is
