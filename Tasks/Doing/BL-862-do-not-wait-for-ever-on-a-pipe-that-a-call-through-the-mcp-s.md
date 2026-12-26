@@ -35,3 +35,4 @@ still answered beside them, but each one that waits keeps a place among the call
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 46eedb54 e11263a0 64b504d8 58ece5a5.
