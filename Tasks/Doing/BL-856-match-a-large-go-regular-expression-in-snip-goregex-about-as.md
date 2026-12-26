@@ -31,3 +31,4 @@ Found by BL-671. An `-X` file of 1,000 lines `(a*)*(a|a)*(a+)+b`, over 300 direc
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 9b1f126e 06466881 96de3cbe.
