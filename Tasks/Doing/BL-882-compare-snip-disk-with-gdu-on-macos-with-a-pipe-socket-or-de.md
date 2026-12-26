@@ -30,3 +30,4 @@ BL-869 brought gdu to that job and let every gdu comparison that can run on macO
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 20dfdb34 b044da8c.
