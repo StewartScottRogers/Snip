@@ -367,3 +367,4 @@ as one line.
 | [0450](ADR-0450-the-snip-executable-makes-a-windows-console-act-on-escapes-at-the-first-one-written.md) | The snip executable makes a Windows console act on escapes at the first one written | Accepted | 2026-12-25 |
 | [0453](ADR-0453-snip-data-gives-a-command-its-streams-on-windows-without-making-them-inheritable-in-its-own-process.md) | snip data gives a command its streams on Windows without making them inheritable in its own process | Accepted | 2026-12-25 |
 | [0460](ADR-0460-gdu-analysis-selects-and-orders-the-listing-as-entries-before-formatting.md) | gdu's analysis selects and orders the listing as entries before formatting | Accepted | 2026-12-26 |
+| [0463](ADR-0463-one-concurrency-group-for-each-platform-s-integration-job.md) | One concurrency group for each platform's Integration job | Accepted | 2026-12-26 |

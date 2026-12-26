@@ -27,7 +27,7 @@ Windows and regenerated on the same schedule as the video above.*
 *The tests marked `TestCategory("Integration")` touch the real disk, the OS or a pinned upstream
 binary. They run in CI on Windows, Linux and macOS in their own
 [Integration tests](.github/workflows/integration.yml) workflow, beside the fast tests' CI. The
-badge shows each platform's passed-out-of-run count for the latest finished run on `work/dark-factory`.*
+badge shows each platform's passed-out-of-run count from the newest run on `work/dark-factory` that has published it.*
 
 ### [▦ Live task board](https://stewartscottrogers.github.io/Snip/board/)
 
