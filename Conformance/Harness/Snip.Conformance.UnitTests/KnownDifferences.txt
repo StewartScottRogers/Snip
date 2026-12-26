@@ -38,7 +38,7 @@ data: an error that quotes text shows a character Unicode added after 15.0, such
 data: half a surrogate pair on a Windows command line is one U+FFFD, where mlr has one for each of its three bytes (ADR-0420)
 data: at a terminal, --pass-terminal-escapes given as a verb's own flag (put --pass-terminal-escapes) does not turn the replacement of control characters off, where mlr turns it off for the whole run (BL-736)
 data: in a Git Bash window without ConPTY (MSYS=disable_pcon, or an old Git) snip takes its output for a pipe and writes control characters in the data as they are, where mlr writes them as text (BL-734)
-disk: on Linux and macOS a listing, and standard error, show U+FFFD for each byte of a name that is not UTF-8 where gdu writes the byte (ADR-0297, BL-744), and such a byte in -I or in a file option such as -o, -f, --db or -X is read as U+FFFD (ADR-0423)
+disk: on Linux and macOS a byte that is not UTF-8 in -I or in a file option such as -o, -f, --db or -X is read as U+FFFD (ADR-0423)
 disk: in the terminal UI the help marks each key snip has not ported yet with (not ported), and such a key only says so in the header (ADR-0196, BL-537, BL-539 to BL-545)
 disk: in the terminal UI there is no box while an export is read (BL-549), the question before quitting leaves out gdu's Shift+E line (BL-545), and a termination signal ends the process by the signal where gdu exits 0 (ADR-0196, BL-550)
 disk: in the terminal UI a path or message too long for its line may be broken in another place than gdu breaks it (BL-574)
@@ -242,3 +242,4 @@ json: a repetition of a group in which one alternative is only an anchor or a lo
 json: at a terminal, output is coloured only with -C, and no program means ., where jq colours by itself and prints its usage (BL-728)
 find: on Windows, Ctrl+C ends the process with 0xC000013A, as it does the other commands, where fd exits 130 (BL-728)
 find, search, view, json, data, disk: a Windows console window that shows escape sequences as text is left so by a run that writes no colour, and a program such a run starts finds it so, where the upstream turns them on all the same (ADR-0450)
+find: on Linux and macOS a pattern, -g and -e match a name that is not UTF-8 as if each character cut short were U+FFFD, where fd matches its bytes: -e rs finds p, FF, .rs and -g "bad?" does not find bad, FF (ADR-0454)

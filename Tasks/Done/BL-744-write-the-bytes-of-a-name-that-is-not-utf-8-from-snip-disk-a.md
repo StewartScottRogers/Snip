@@ -5,10 +5,10 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: [BL-731]
-touches: [Shared/StandardStreams, Original/Gdu/Snip.Gdu.UnitLibrary/GduLogFile.cs, Original/Gdu/Snip.Gdu.Options.UnitLibrary/GoQuote.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduNameDifferentialTests.cs, Original/Fd/Snip.Fd.Output.UnitLibrary, Original/Fd/Snip.Fd.Output.UnitTests, Original/Fd/Snip.Fd.UnitLibrary, Original/Fd/Snip.Fd.UnitTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Shared/StandardStreams, Original/Gdu/Snip.Gdu.UnitLibrary/GduLogFile.cs, Original/Gdu/Snip.Gdu.Options.UnitLibrary/GoQuote.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduNameDifferentialTests.cs, Original/Fd/Snip.Fd.Output.UnitLibrary, Original/Fd/Snip.Fd.Output.UnitTests, Original/Fd/Snip.Fd.UnitLibrary, Original/Fd/Snip.Fd.UnitTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Original/Gdu/Snip.Gdu.UnitLibrary, Original/Gdu/Snip.Gdu.UnitTests, Original/Gdu/Snip.Gdu.Options.UnitTests, Conformance/Fd/Snip.Conformance.Fd.IntegrationTests/FdNameBytesDifferentialTests.cs, Shared/UnixPaths/Snip.UnixPaths.UnitLibrary/CLAUDE.md, Documentation/Planning/Decisions/ADR-0454-snip-disk-and-snip-find-write-the-bytes-of-a-name-that-is-not-utf-8.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Upstreams/Fd.md, Documentation/Product/Upstreams/Gdu.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-26
 ---
 # BL-744 — Write the bytes of a name that is not UTF-8 from snip disk and snip find as gdu and fd do
 
@@ -28,11 +28,11 @@ If `Snip.Walk` must change, file that as its own task first.
 
 ## Acceptance criteria
 
-- [ ] The listing cases of `GduNameDifferentialTests` pass on Linux when they compare the bytes as they are.
-- [ ] A unit test pins the bytes of a log line that names such a file, as measured from gdu.
-- [ ] The line about these bytes in `KnownDifferences.txt` is gone or says only what is left.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
-- [ ] Unit tests, run on Linux, pin the three cases of `snip find` to fd 10.5.2's bytes.
+- [x] The listing cases of `GduNameDifferentialTests` pass on Linux when they compare the bytes as they are.
+- [x] A unit test pins the bytes of a log line that names such a file, as measured from gdu.
+- [x] The line about these bytes in `KnownDifferences.txt` is gone or says only what is left.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] Unit tests, run on Linux, pin the three cases of `snip find` to fd 10.5.2's bytes.
 
 ## Notes
 
@@ -40,9 +40,14 @@ ADR-0415 (BL-732): at a terminal `snip disk` writes a byte 80 to 9F that is not 
 
 Since BL-940 `ControlCharacterText` does this for the listing, `-d` and messages of `snip disk`. `GduTuiRun.WithoutControls`, for the lines printed after the terminal UI closes, does not know such bytes yet: it has to replace them too once they are written as bytes.
 
+`touches` widened on 2026-12-26: gdu's listing, messages and closing lines are written by `GduDiskRun`, `GduEnvironment` and `GduTuiRun`, and the tests, the ADR and the documents belong to the change. No other task in Doing names these files; BL-870 names the whole Decisions folder, where this task only adds its own file and an index line.
+
+What was decided is in ADR-0454. Two small things were fixed on the way: `snip find` refuses a pattern that is not UTF-8, as fd does, and `snip disk --log-file` no longer logs a file without an extension that `-T` leaves out. `snip find -x` still hands a program U+FFFD (BL-968).
+
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: c5d83d9d 5a14146b 71acf67e 45a3a303 471f81fd.
 - 2026-12-26: Doing -> Backlog. Stopped just after the claim because the session restarts. No work was done.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: c5d83d9d 5a14146b 71acf67e 45a3a303 471f81fd.
+- 2026-12-26: Doing -> Done. snip disk and snip find write the bytes of a name that is not UTF-8 (ADR-0454); unit and differential tests pass on Linux, quality gates pass.

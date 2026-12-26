@@ -370,3 +370,4 @@ as one line.
 | [0463](ADR-0463-one-concurrency-group-for-each-platform-s-integration-job.md) | One concurrency group for each platform's Integration job | Accepted | 2026-12-26 |
 | [0459](ADR-0459-an-mcp-call-that-only-waits-is-ended-after-30-seconds.md) | An MCP call that only waits is ended after 30 seconds | Accepted | 2026-12-26 |
 | [0455](ADR-0455-snip-data-loses-whole-batches-at-an-error-in-its-input.md) | snip data loses whole batches at an error in its input, and reads on, as mlr does | Accepted | 2026-12-26 |
+| [0454](ADR-0454-snip-disk-and-snip-find-write-the-bytes-of-a-name-that-is-not-utf-8.md) | snip disk and snip find write the bytes of a name that is not UTF-8 | Accepted | 2026-12-26 |
