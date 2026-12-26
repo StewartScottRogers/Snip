@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-804]
-touches: [.github/integration/Install-PinnedUpstreams.ps1, .github/workflows/integration.yml]
+touches: [.github/integration/Install-PinnedUpstreams.ps1, .github/workflows/integration.yml, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/JqDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0015-download-pinned-upstream-binaries.md, Documentation/Planning/Decisions/ADR-0211-jq-date-builtins-answer-as-each-platform-s-own-jq-build.md]
 requirement: none
 created: 2026-12-23
 completed:
@@ -31,6 +31,10 @@ BL-595 measured jq's macOS date answers on a runner and corrected snip, and the 
 
 - 2026-12-24: BL-869 moved the downloads to `.github/integration/Install-PinnedUpstreams.ps1`, which macOS runs too. jq there is one more line under `'Darwin arm64'`: `jq = '<SHA-256>  jq-macos-arm64'`. Then say so in the workflow's comments and in ADR-0015's table.
 - 2026-12-24: GitHub is short of macOS machines, and jobs wait for hours or are given up. Criterion 1 needs a run that really started there.
+- 2026-12-26: `touches` widened to the differential tests, for criterion 2, and to the two ADRs. BL-870 names the whole decisions folder; the coordinating session lets both change it.
+- 2026-12-26: The recorded SHA-256 equals GitHub's digest of the asset, the release's own `sha256sum.txt` and the hash of the downloaded file.
+- 2026-12-26: Run in a Linux container that names itself `Darwin arm64`, the install script put jq in its folder with that hash. With a wrong one it refused jq before copying it, making it executable or running it, and exited 1. The step has `continue-on-error`, so the job then goes on without jq (ADR-0015).
+- 2026-12-26: `DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS` holds the `mktime` corners in real zones. New York's clocks skipped an hour on 1960-04-24, not on 1960-03-13 as in the unit test's made-up zone. When it has passed on a Mac, `JqUnmeasuredAppleMktimeTests`, its mention in the Dates library's `CLAUDE.md` and "Not measured" in ADR-0211 need changing: the answers are then measured.
 
 ## Log
 
