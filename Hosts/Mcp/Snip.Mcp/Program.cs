@@ -26,6 +26,6 @@ public static class Program
         CallMemoryBudget budget = new(FreeMemory.Measure, McpServer.MaximumCallsInProgress);
         ReadyCallWorkers workers = new(CallWorkerProcess.Start);
         workers.Prepare();
-        return SnipMcpHost.RunAsync(input, output, System.Console.Error, new CallWorkerRunner(budget, workers), CancellationToken.None);
+        return SnipMcpHost.RunAsync(input, output, System.Console.Error, new CallWorkerRunner(budget, workers, TimeProvider.System), CancellationToken.None);
     }
 }

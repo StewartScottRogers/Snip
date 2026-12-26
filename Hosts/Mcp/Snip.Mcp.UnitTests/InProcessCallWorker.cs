@@ -22,6 +22,11 @@ internal sealed class InProcessCallWorker : ICallWorker
 
     public bool IsDisposed { get; private set; }
 
+    /// <summary>Gets what tells the processor time each time it is asked for: that of this process, in which the program runs, unless a test says otherwise.</summary>
+    public Func<TimeSpan> MeasureProcessorTime { get; init; } = () => Environment.CpuUsage.TotalTime;
+
+    public TimeSpan ProcessorTime => MeasureProcessorTime();
+
     public Action OnEnd { get; init; } = () => { };
 
     public Stream Input => _input;

@@ -58,5 +58,5 @@ public sealed class SnipMcpToolTests
     }
 
     private static CallWorkerRunner CreateRunner(SnipToolCatalogue catalogue) =>
-        new(new CallMemoryBudget(() => CallMemoryBudget.MaximumShare, calls: 1), new ReadyCallWorkers(() => InProcessCallWorker.Serving(catalogue)));
+        new(new CallMemoryBudget(() => CallMemoryBudget.MaximumShare, calls: 1), new ReadyCallWorkers(() => InProcessCallWorker.Serving(catalogue)), TimeProvider.System);
 }

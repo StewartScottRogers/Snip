@@ -1,6 +1,6 @@
 # ADR-0348 — An MCP tool call returns at most 500,000 characters, and 16 run at once
 
-- **Status:** Accepted; amended by ADR-0353 (what a call may hold is bounded too, and a cancelled call is ended)
+- **Status:** Accepted; amended by ADR-0353 (what a call may hold is bounded too, and a cancelled call is ended) and ADR-0459 (a call that only waits is ended)
 - **Date:** 2026-12-23
 - **Decided by:** Claude under Stewart's delegation (BL-810)
 

@@ -6,13 +6,14 @@ namespace Snip.Mcp;
 
 /// <summary>
 /// Runs each tool call in a worker process of its own, so that a call that runs out of memory or of stack ends its worker and
-/// nothing else, and no call sees what another left behind (ADR-0353).
+/// nothing else, and no call sees what another left behind (ADR-0353). A call that only waits is ended too (ADR-0459).
 /// </summary>
 /// <param name="budget">Shares out the memory of the calls in progress.</param>
 /// <param name="workers">Gives each call its worker process.</param>
-public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers workers)
+/// <param name="clock">Tells how long a call has waited.</param>
+public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers workers, TimeProvider clock)
 {
-    /// <summary>Runs a call to its end, or ends it when it is cancelled.</summary>
+    /// <summary>Runs a call to its end, or ends it when it is cancelled or its command has waited too long for something outside its process.</summary>
     /// <param name="toolName">A tool of the catalogue the worker serves.</param>
     /// <param name="arguments">The call's arguments object.</param>
     /// <param name="cancellationToken">Ends the worker, whatever its command is doing.</param>
@@ -50,10 +51,27 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
         }
     }
 
-    // On a thread of its own. Reading a process's output blocks a thread on Windows, and calls that take long would leave the
-    // server's thread pool none to answer pings, cancellations and other calls with.
-    private static Task<CallWorkerAnswer> AskAsync(ICallWorker worker, CallWorkerRequest request, CancellationToken cancellationToken) =>
-        Task.Factory.StartNew(() => Ask(worker, request), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).WaitAsync(cancellationToken);
+    private async Task<CallWorkerAnswer> AskAsync(ICallWorker worker, CallWorkerRequest request, CancellationToken cancellationToken)
+    {
+        // On a thread of its own. Reading a process's output blocks a thread on Windows, and calls that take long would leave the
+        // server's thread pool none to answer pings, cancellations and other calls with. The thread ends when the worker does.
+        Task<CallWorkerAnswer> asking = Task.Factory.StartNew(() => Ask(worker, request), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        CallWait wait = new();
+        while (true)
+        {
+            try
+            {
+                return await asking.WaitAsync(CallWait.SamplePeriod, clock, cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                if (wait.HasLastedTooLong(worker.ProcessorTime))
+                {
+                    return Fail(request.ToolName, $"stopped, because the command did nothing but wait for {CallWait.LimitInSeconds} seconds. Most likely a file it was to read is a pipe that nothing writes to, a terminal or another device, or is on a network drive that does not answer. None of its output is returned. Name a regular file, pass the text as standardInput, or run snip at the command line, which waits.");
+                }
+            }
+        }
+    }
 
     private static CallWorkerAnswer Ask(ICallWorker worker, CallWorkerRequest request)
     {

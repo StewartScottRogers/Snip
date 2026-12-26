@@ -111,8 +111,61 @@ public sealed class CallWorkerRunnerTests
         };
 
         await Assert.ThrowsExactlyAsync<TaskCanceledException>(
-            () => new CallWorkerRunner(_budget, new ReadyCallWorkers(() => worker)).CallAsync("snip_sample", s_arguments, cancellation.Token));
+            () => new CallWorkerRunner(_budget, new ReadyCallWorkers(() => worker), TimeProvider.System).CallAsync("snip_sample", s_arguments, cancellation.Token));
 
+        AssertAllGivenBack(worker);
+    }
+
+    // ADR-0459: as a command that opens a pipe without a writer.
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task CallAsync_CommandWaitsForThirtySeconds_EndsTheWorkerAndSaysWhy()
+    {
+        ElapsingClock clock = new();
+        using ManualResetEventSlim isEnded = new();
+        using InProcessCallWorker worker = new((_, _) =>
+        {
+            isEnded.Wait(TestContext.CancellationToken);
+            return 0;
+        })
+        {
+            OnEnd = isEnded.Set,
+            MeasureProcessorTime = () => TimeSpan.FromMilliseconds(49),
+        };
+
+        CallWorkerAnswer answer = await CallAsync(worker, clock);
+
+        AssertError("snip_sample: stopped, because the command did nothing but wait for 30 seconds. Most likely a file it was to read is a pipe that nothing writes to, a terminal or another device, or is on a network drive that does not answer. None of its output is returned. Name a regular file, pass the text as standardInput, or run snip at the command line, which waits.", answer);
+        Assert.AreEqual(TimeSpan.FromSeconds(30), clock.Elapsed);
+        AssertAllGivenBack(worker);
+    }
+
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task CallAsync_CommandWorksForAnHour_ReturnsItsAnswer()
+    {
+        ElapsingClock clock = new();
+        using ManualResetEventSlim hasWorkedForAnHour = new();
+        using InProcessCallWorker worker = new((input, output) =>
+        {
+            hasWorkedForAnHour.Wait(TestContext.CancellationToken);
+            return CallWorkerProgram.Run(CreateCatalogue(), input, output, (_, _) => { });
+        })
+        {
+            MeasureProcessorTime = () =>
+            {
+                if (clock.Elapsed >= TimeSpan.FromHours(1))
+                {
+                    hasWorkedForAnHour.Set();
+                }
+
+                return clock.Elapsed / 100;
+            },
+        };
+
+        CallWorkerAnswer answer = await CallAsync(worker, clock);
+
+        Assert.IsFalse(answer.IsError);
         AssertAllGivenBack(worker);
     }
 
@@ -137,7 +190,7 @@ public sealed class CallWorkerRunnerTests
     [TestMethod]
     public async Task CallAsync_NoMemoryIsFree_StartsNothingAndSaysToCallAgain()
     {
-        CallWorkerRunner runner = new(new CallMemoryBudget(() => 0, calls: 1), new ReadyCallWorkers(() => throw new AssertFailedException("A worker was started.")));
+        CallWorkerRunner runner = new(new CallMemoryBudget(() => 0, calls: 1), new ReadyCallWorkers(() => throw new AssertFailedException("A worker was started.")), TimeProvider.System);
 
         CallWorkerAnswer answer = await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
 
@@ -149,7 +202,7 @@ public sealed class CallWorkerRunnerTests
     {
         foreach (Exception exception in new Exception[] { new Win32Exception(5, "Access is denied."), new IOException("Access is denied.") })
         {
-            CallWorkerRunner runner = new(_budget, new ReadyCallWorkers(() => throw exception));
+            CallWorkerRunner runner = new(_budget, new ReadyCallWorkers(() => throw exception), TimeProvider.System);
 
             CallWorkerAnswer answer = await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
 
@@ -167,8 +220,8 @@ public sealed class CallWorkerRunnerTests
         }),
     ]);
 
-    private Task<CallWorkerAnswer> CallAsync(InProcessCallWorker worker) =>
-        new CallWorkerRunner(_budget, new ReadyCallWorkers(() => worker)).CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+    private Task<CallWorkerAnswer> CallAsync(InProcessCallWorker worker, TimeProvider? clock = null) =>
+        new CallWorkerRunner(_budget, new ReadyCallWorkers(() => worker), clock ?? TimeProvider.System).CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
 
     private static void AssertError(string standardError, CallWorkerAnswer answer)
     {
