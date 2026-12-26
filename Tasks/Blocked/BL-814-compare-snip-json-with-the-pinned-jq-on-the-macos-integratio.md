@@ -36,6 +36,7 @@ BL-595 measured jq's macOS date answers on a runner and corrected snip, and the 
 - 2026-12-26: Run in a Linux container that names itself `Darwin arm64`, the install script put jq in its folder with that hash. With a wrong one it refused jq before copying it, making it executable or running it, and exited 1. The step has `continue-on-error`, so the job then goes on without jq (ADR-0015).
 - 2026-12-26: `DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS` holds the `mktime` corners in real zones. New York's clocks skipped an hour on 1960-04-24, not on 1960-03-13 as in the unit test's made-up zone. When it has passed on a Mac, `JqUnmeasuredAppleMktimeTests`, its mention in the Dates library's `CLAUDE.md` and "Not measured" in ADR-0211 need changing: the answers are then measured.
 - 2026-12-26: `Run_CommandWritesForEver_IsStoppedAsAFileIs` in `MillerPrepipeTests` failed three integrations in a row and passed both times it was run alone: it counted ten real seconds on a busy computer, as BL-878 had noted. It now uses the clock that stands still, as the tests beside it do, so only the record limit it is about can end it. `touches` widened to that file; no open task names it.
+- 2026-12-26: The work is on `work/dark-factory` as of de33f26b, where all 124 test projects passed on Windows. Neither criterion is ticked: no macOS job has run it yet. To finish: open the macOS job of an Integration tests run on de33f26b or a later commit (run 52021869683 was waiting, and a newer push may replace it). Its install step must show jq, and its report `Snip.Conformance.Jq.IntegrationTests` compared: copy the counts here and tick criterion 1. For criterion 2 the six `DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS` cases must pass; then change `JqUnmeasuredAppleMktimeTests`, the Dates library's `CLAUDE.md` and "Not measured" in ADR-0211 as noted above. A case that fails gives jq's answer to correct snip to.
 
 ## Log
 
@@ -43,3 +44,4 @@ BL-595 measured jq's macOS date answers on a runner and corrected snip, and the 
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 3f5bffdf df882947.
 - 2026-12-26: Doing -> Backlog. Stopped just after the claim because the session restarts. No work was done.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 3f5bffdf df882947.
+- 2026-12-26: Doing -> Blocked. The work is on work/dark-factory; both criteria wait for a macOS Integration job (GitHub's runners) to run a commit that holds it.
