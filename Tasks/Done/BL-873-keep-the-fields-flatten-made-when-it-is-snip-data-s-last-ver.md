@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerWriterSink.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitTests/MillerRunTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerNestingVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-26
 ---
 # BL-873 — Keep the fields flatten made when it is snip data's last verb and the output is JSON
 
@@ -28,13 +28,16 @@ Found by BL-688. With input that is not JSON and output that is, records are unf
 
 ## Acceptance criteria
 
-- [ ] A differential test runs each command in Context with JSON, JSON Lines and YAML output and matches mlr 6.24.0.
-- [ ] A unit test pins that `flatten` as the last verb, and only as the last, stops the unflattening.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] A differential test runs each command in Context with JSON, JSON Lines and YAML output and matches mlr 6.24.0.
+- [x] A unit test pins that `flatten` as the last verb, and only as the last, stops the unflattening.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
+
+The sink now takes whether the last verb is `flatten`, as mlr 6.24.0 decides by that verb's name (measured with any flags, JSON, JSON Lines, YAML and `-I`). One `MillerPrepipeTests` timing test failed under load and passed on a rerun alone.
 
 ## Log
 
 - 2026-12-24: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 11f09a56 f75a01be 45a3a303.
+- 2026-12-26: Doing -> Done. snip data keeps flattened fields in JSON, JSON Lines and YAML when flatten is the last verb
