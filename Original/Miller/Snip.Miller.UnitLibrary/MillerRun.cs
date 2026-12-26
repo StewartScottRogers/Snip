@@ -174,7 +174,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
         return this.OnlyChecks(options)
             ? this.RewriteFiles(options)
-            : this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context));
+            : this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context), segments[^1].Name == "flatten");
     }
 
     /// <summary>Tells whether this run builds the verbs only to check them, before each file of <c>-I</c> gets a run of its own.</summary>
@@ -261,7 +261,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         return null;
     }
 
-    private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerPrepipe prepipe, MillerCollectionText collectionText)
+    private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerPrepipe prepipe, MillerCollectionText collectionText, bool lastVerbIsFlatten)
     {
         bool isTerminal = rewritten is null && system.IsTerminal(invocation.Output);
         FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, isTerminal, settings.OutputColours.OfText(options, isTerminal));
@@ -272,7 +272,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return writerExit;
         }
 
-        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText), invocation.Cancellation);
+        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText, lastVerbIsFlatten), invocation.Cancellation);
         MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, Clock = system.Clock, StopsAtLostInput = rewritten is not null };
         try
         {
