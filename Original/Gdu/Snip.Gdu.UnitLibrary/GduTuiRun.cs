@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Command.Abstractions;
 using Snip.Gdu.Options;
 using Snip.Gdu.Report.Devices;
@@ -126,8 +127,10 @@ internal sealed class GduTuiRun(
         };
     }
 
-    // A scanned name may hold any character: a control character is not sent to the terminal (gdu's sanitizePathForDisplay).
-    private static string WithoutControls(string line) => string.Concat(line.Select(character => char.IsControl(character) ? '\uFFFD' : character));
+    // A scanned name may hold any character: a control character is not sent to the terminal, nor a byte that is not UTF-8, which is half of a
+    // surrogate pair here and which reading the text as runes gives as U+FFFD (gdu's sanitizePathForDisplay).
+    private static string WithoutControls(string line) =>
+        string.Concat(line.EnumerateRunes().Select(character => (Rune.IsControl(character) ? Rune.ReplacementChar : character).ToString()));
 
     private TuiDisks Disks() => new(environment.MountedDisks.Read, newScansOfDisk)
     {

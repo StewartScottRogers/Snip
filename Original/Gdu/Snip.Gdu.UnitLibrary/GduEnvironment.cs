@@ -6,6 +6,7 @@ using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.ExclusiveUsage;
 using Snip.Gdu.Tui;
+using Snip.StandardStreams;
 using Snip.UnixPaths;
 using Snip.UserSettings;
 
@@ -77,7 +78,7 @@ internal sealed record GduEnvironment(
         bool isTerminal = ErrorIsTerminal(invocation);
         foreach (string line in lines)
         {
-            invocation.Error.Write((isTerminal ? ControlCharacterText.Format(line) : line) + "\n");
+            PathBytesOutput.Write(invocation.Error, (isTerminal ? ControlCharacterText.Format(line) : line) + "\n");
         }
     }
 

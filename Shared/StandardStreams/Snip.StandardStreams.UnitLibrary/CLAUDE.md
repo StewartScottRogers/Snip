@@ -13,6 +13,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `DescriptorStream` drops it or passes it on.
 - `MakeWindowsConsoleActOnEscapes` puts a `FirstEscapeWriter` over the console's writers, so that a Windows console acts on the first colour written.
   Only `Snip.Console` may call it. `WindowsConsoleMode` holds the only import of `SetConsoleMode` (ADR-0450).
+- `PathBytesOutput.Write` writes a name that is not UTF-8 with its own bytes to the process's output or error, and as valid text to any other writer
+  (ADR-0454). Off Windows only text whose lone surrogates are `PathBytes`' may go through it.
 - Never a `FileStream` on a standard descriptor: it keeps a file position of its own (ADR-0180).
 - `MsysTerminal.IsWrittenToBy` tells whether a writer is over the process's own output and that is the pipe MSYS2, Git Bash or
   Cygwin gives as a terminal without ConPTY (ADR-0298). Every other question about a terminal is asked where it matters

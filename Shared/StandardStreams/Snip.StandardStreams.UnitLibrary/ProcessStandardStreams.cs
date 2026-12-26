@@ -15,6 +15,10 @@ public static class ProcessStandardStreams
     // As the upstreams read and write, whatever the locale says (ADR-0141).
     private static readonly UTF8Encoding Utf8WithoutByteOrderMark = new(encoderShouldEmitUTF8Identifier: false);
 
+    // The streams under Console.Out and Console.Error once they are replaced off Windows; .NET hides them behind a writer of its own.
+    private static Stream? consoleOutput;
+    private static Stream? consoleError;
+
     /// <summary>Opens standard input.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard input open.</returns>
     public static Stream OpenInput() =>
@@ -56,6 +60,26 @@ public static class ProcessStandardStreams
     public static bool IsWrittenToBy(TextWriter writer) =>
         writer is StreamWriter { BaseStream: DescriptorStream } || ReferenceEquals(writer, Console.Out);
 
+    /// <summary>Finds the stream of the process under a writer, so that bytes can be written to it. The writer is to be flushed first.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <returns>
+    /// The stream of a <see cref="StreamWriter"/> over one opened here, or of the console writers <see cref="ReplaceConsoleOffWindows"/> put in
+    /// place; <see langword="null"/> for any other writer.
+    /// </returns>
+    internal static Stream? FindStreamOf(TextWriter writer)
+    {
+        if (writer is StreamWriter { BaseStream: DescriptorStream stream })
+        {
+            return stream;
+        }
+
+        // Console.Out and Console.Error are not asked for until they are replaced: .NET would set the terminal up.
+        return consoleOutput is null ? null
+            : ReferenceEquals(writer, Console.Out) ? consoleOutput
+            : ReferenceEquals(writer, Console.Error) ? consoleError
+            : null;
+    }
+
     /// <summary>Opens standard error, dropping what is written once the program reading the pipe has gone.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard error open.</returns>
     public static Stream OpenError() =>
@@ -74,8 +98,9 @@ public static class ProcessStandardStreams
         }
 
         Console.SetIn(new StreamReader(OpenInput(), Utf8WithoutByteOrderMark, detectEncodingFromByteOrderMarks: false));
-        Console.SetOut(new StreamWriter(OpenOutput(), Utf8WithoutByteOrderMark) { AutoFlush = true });
-        Console.SetError(new StreamWriter(OpenError(), Utf8WithoutByteOrderMark) { AutoFlush = true });
+        (consoleOutput, consoleError) = (OpenOutput(), OpenError());
+        Console.SetOut(new StreamWriter(consoleOutput, Utf8WithoutByteOrderMark) { AutoFlush = true });
+        Console.SetError(new StreamWriter(consoleError, Utf8WithoutByteOrderMark) { AutoFlush = true });
     }
 
     /// <summary>

@@ -73,6 +73,19 @@ public sealed class GduTuiRunTests
         Assert.AreEqual("/tmp/\uFFFDt\n", output);
     }
 
+    // As gdu's sanitizePathForDisplay: a byte 9B on its own is a control to a terminal that is not in UTF-8 (ADR-0454).
+    [TestMethod]
+    public void Run_PrintedPathThatIsNotUtf8_ReplacesEachByte()
+    {
+        machine.Disk.AddDirectory("/work/d\uDC9B\uDCFF\U0001F480");
+        machine.Terminal.Keys = "Q";
+
+        (int exitCode, string output, _) = machine.Run("d\uDC9B\uDCFF\U0001F480");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("/work/d\uFFFD\uFFFD\U0001F480\n", output);
+    }
+
     [TestMethod]
     public void Run_MissingRoot_FailsBeforeTheUi()
     {

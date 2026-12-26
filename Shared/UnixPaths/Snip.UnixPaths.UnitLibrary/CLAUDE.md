@@ -1,6 +1,6 @@
 # Snip.UnixPaths.UnitLibrary
 
-Paths of Linux and macOS by their bytes, which need not be UTF-8 (ADR-0423). Shared by `snip disk` and `snip list`.
+Paths of Linux and macOS by their bytes, which need not be UTF-8 (ADR-0423). Shared by `snip disk`, `snip find` and `snip list`; `Snip.StandardStreams` writes them (ADR-0454).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 

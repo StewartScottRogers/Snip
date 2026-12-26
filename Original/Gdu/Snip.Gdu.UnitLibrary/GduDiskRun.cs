@@ -11,6 +11,7 @@ using Snip.Gdu.Scanner.Archives;
 using Snip.Gdu.Scanner.Filters;
 using Snip.Gdu.Storage;
 using Snip.Gdu.Tui.Loading;
+using Snip.StandardStreams;
 
 namespace Snip.Gdu;
 
@@ -491,7 +492,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             held.Append(line);
             if (held.Length >= LengthWrittenAtOnce)
             {
-                invocation.Output.Write(held.ToString());
+                PathBytesOutput.Write(invocation.Output, held.ToString());
                 held.Clear();
             }
         }
@@ -501,7 +502,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private int Print(string text)
     {
-        invocation.Output.Write(text);
+        PathBytesOutput.Write(invocation.Output, text);
         return GduExit.Success;
     }
 }

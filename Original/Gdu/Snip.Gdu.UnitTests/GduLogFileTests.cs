@@ -99,6 +99,33 @@ public sealed class GduLogFileTests
         CollectionAssert.Contains(LogLines(machine, "-np", "t"), $"{Now} level=WARN msg=reading path=/work/t/c err=\"open /work/t/c: permission denied\"");
     }
 
+    // Measured: gdu logs a file that -T leaves out only when its name has an extension.
+    [TestMethod]
+    public void Run_LogOfATypeFilter_LeavesOutAFileWithoutAnExtension()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.AddFile("/work/t/c/plain", 1).AddFile("/work/t/c/dot.", 1);
+
+        string[] lines = LogLines(machine, "-np", "-T", "txt", "t/c");
+
+        CollectionAssert.AreEquivalent(
+            new[] { Info + "\"file excluded by type filter\" name=x.yaml", Info + "\"file excluded by type filter\" name=dot." },
+            lines.Where(line => line.Contains("filter", StringComparison.Ordinal)).ToArray());
+    }
+
+    // Measured on gdu 6.0.0 for Linux with directories named d + FF and closed + FF (ADR-0454).
+    [TestMethod]
+    public void Run_LogOfNamesThatAreNotUtf8_WritesTheirBytesAsGoQuotesThem()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.AddDirectory("/work/n").AddDirectory("/work/n/d\uDCFF").AddDirectory("/work/n/closed\uDCFF").MakeUnreadable("/work/n/closed\uDCFF", "permission denied");
+
+        string[] lines = LogLines(machine, "-np", "-i", "/work/n/d\uDCFF", "n");
+
+        CollectionAssert.Contains(lines, Info + "\"directory ignored\" path=\"/work/n/d\\xff\"");
+        CollectionAssert.Contains(lines, $"{Now} level=WARN msg=reading path=\"/work/n/closed\\xff\" err=\"open /work/n/closed\\xff: permission denied\"");
+    }
+
     [TestMethod]
     public void Run_LogOfConfigFiles_HoldsTheirErrorsAndWarnings()
     {

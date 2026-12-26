@@ -6,8 +6,8 @@ namespace Snip.Conformance.Gdu;
 
 /// <summary>
 /// Runs <c>snip disk</c> and the pinned gdu 6.0.0 over odd names, on Linux of any bytes, and over directories that can be listed but
-/// not searched, or not read at all, and compares exit code, standard output and standard error. A listing is compared with each
-/// byte that is not UTF-8 read as U+FFFD, which is what snip writes for it (ADR-0297); an export has them so in both.
+/// not searched, or not read at all, and compares exit code, standard output and standard error. Each byte is compared as
+/// it is (ADR-0454).
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -57,6 +57,8 @@ public sealed partial class GduNameDifferentialTests
     [DataRow("-np -t 9 n")]
     [DataRow("-np --archive-browsing n")]
     [DataRow("-np -o - n")]
+    [DataRow("-np -l - n")]
+    [DataRow("-np -l - -T .txt n")]
     [DataRow("-npL -o - n")]
     public async Task Scan_NamesOfAnyBytes_MatchesGdu(string commandLine) => await AssertMatchesGduAsync(MakeNamesOfAnyBytes, commandLine);
 
@@ -75,6 +77,8 @@ public sealed partial class GduNameDifferentialTests
     [DataRow(".", "-np \"$(printf 'none\\377')\"")]
     [DataRow(".", "-np \"$(printf '\\377-n')\"")]
     [DataRow(".", "-np -i \"$d\" .")]
+    [DataRow(".", "-np -l - -i \"$d\" .")]
+    [DataRow(".", "-np -l - \"$d\" \"$r\"")]
     [DataRow(".", "-np -i \"$r\" .")]
     [DataRow(".", "-np -i \"$PWD/$d\" \"$PWD\"")]
     [DataRow(".", "-np --ignore-dirs=\"$d,/proc\" .")]
@@ -159,23 +163,12 @@ public sealed partial class GduNameDifferentialTests
     private async Task<string> RunAsync(string program, string[] arguments, string directory)
     {
         ProcessResult result = await new ChildProcessRunner().RunAsync(new ProcessCommand(program, arguments, directory), TestContext.CancellationToken);
-        string output = TimeOfWriting().Replace(PerByte(result.StandardOutput.Span), "\"timestamp\":0}", 1);
-        return $"{result.ExitCode}\n{output}\n{PerByte(result.StandardError.Span)}";
+        string output = TimeOfWriting().Replace(TimeOfLogging().Replace(EveryByte(result.StandardOutput.Span), "time=0 "), "\"timestamp\":0}", 1);
+        return $"{result.ExitCode}\n{output}\n{EveryByte(result.StandardError.Span)}";
     }
 
-    // One U+FFFD for each byte that is not UTF-8; .NET's own decoder gives one for a whole character cut short.
-    private static string PerByte(ReadOnlySpan<byte> bytes)
-    {
-        StringBuilder text = new();
-        while (!bytes.IsEmpty)
-        {
-            bool isValid = Rune.DecodeFromUtf8(bytes, out Rune rune, out int length) == System.Buffers.OperationStatus.Done;
-            text.Append(isValid ? rune.ToString() : new string('\uFFFD', length));
-            bytes = bytes[length..];
-        }
-
-        return text.ToString();
-    }
+    // Latin-1 gives each byte a character of its own.
+    private static string EveryByte(ReadOnlySpan<byte> bytes) => Encoding.Latin1.GetString(bytes);
 
     private async Task RunShellAsync(string script, string directory)
     {
@@ -183,6 +176,9 @@ public sealed partial class GduNameDifferentialTests
         await shell.WaitForExitAsync(TestContext.CancellationToken);
         Assert.AreEqual(0, shell.ExitCode);
     }
+
+    [GeneratedRegex("^time=[^ ]+ ", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex TimeOfLogging();
 
     [GeneratedRegex("\"timestamp\":[0-9]+}", RegexOptions.CultureInvariant)]
     private static partial Regex TimeOfWriting();

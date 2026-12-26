@@ -2,6 +2,11 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Snip.StandardStreams.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Fd.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\UnixPaths\Snip.UnixPaths.UnitLibrary\Snip.UnixPaths.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>
