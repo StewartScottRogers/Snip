@@ -32,3 +32,4 @@ One way to weigh first: a `concurrency` group for each platform's job instead of
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 1918678c deaf8ae0 4cd15d52.
