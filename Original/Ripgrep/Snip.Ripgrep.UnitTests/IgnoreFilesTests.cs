@@ -236,7 +236,7 @@ public sealed class IgnoreFilesTests : IDisposable
         fixture.Write("tree/.ignore", "{x\n");
         fixture.Write("tree/one/a", "hello\n");
         fixture.Write("tree/two/a", "hello\n");
-        string shown = (OperatingSystem.IsWindows() ? @"\\?\" : string.Empty) + Path.Join(fixture.Root, "tree", ".ignore");
+        string shown = (OperatingSystem.IsWindows() ? @"\\?\" : string.Empty) + Path.Join(fixture.RealRoot, "tree", ".ignore");
 
         RunResult result = fixture.Run("-l hello tree/one tree/two --no-ignore-messages");
 
