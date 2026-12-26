@@ -41,3 +41,4 @@ still shows its column when git's configuration is a directory, `/dev/null` or a
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: f9f3b9a7 624b8061 ea7a8f1a 58ece5a5.
