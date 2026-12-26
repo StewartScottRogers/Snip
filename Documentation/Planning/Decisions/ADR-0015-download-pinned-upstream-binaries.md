@@ -29,12 +29,12 @@ Inconclusive until a separate decision supplies them.
 
 Lanes and interactive sessions compare on their own computer with the cache above. On GitHub,
 `.github/workflows/integration.yml` is the only workflow that installs an upstream (Stewart approved the
-longer runs on 2026-12-23, BL-804, and gdu on macOS on 2026-12-24, BL-869):
+longer runs on 2026-12-23, BL-804, and on macOS gdu, BL-869, and jq, BL-814, on 2026-12-24):
 
 | Job | Compared with the pinned release | Inconclusive |
 |---|---|---|
 | Linux | fd, ripgrep, fzf, gdu, eza, bat, jq, Miller | duff, csvkit |
-| macOS | gdu | the other nine |
+| macOS | gdu, jq | the other eight |
 | Windows | none | all ten |
 
 A fresh runner would trust every asset on first use, so `.github/integration/Install-PinnedUpstreams.ps1`
@@ -48,7 +48,8 @@ project and every test that passed, since a green job can hold failed comparison
 
 A test of an upstream leaves out macOS only when it cannot run there, and says why: gdu's names that are not
 UTF-8, which APFS refuses, and its terminal tests, which need util-linux's `script`.
-Its test of a pipe, socket or device as a root still has to follow (BL-882).
+Its test of a pipe, socket or device as a root still has to follow (BL-882). Two tests of jq leave macOS out because
+its answer there is not measured: `halt_error` with a number no C `int` holds, and the real path of a module.
 
 ## Consequences
 

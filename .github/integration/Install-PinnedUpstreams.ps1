@@ -54,6 +54,7 @@ $recorded = @{
     }
     'Darwin arm64' = [ordered]@{
         gdu     = '7c149764a74b7d153a0d192109fa6d35162ccaaa517e5661816949ff1c1b1933  gdu_darwin_arm64.tgz'
+        jq      = '2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e  jq-macos-arm64'
     }
 }
 
