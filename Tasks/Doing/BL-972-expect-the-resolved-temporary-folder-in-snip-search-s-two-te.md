@@ -35,3 +35,4 @@ Both build the expected path from `RipgrepFixture.Root`, which starts at `Path.G
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: fbddfde5 53fc3ea0.
