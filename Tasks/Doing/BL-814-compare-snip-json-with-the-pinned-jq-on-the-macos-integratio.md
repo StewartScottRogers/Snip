@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-804]
-touches: [.github/integration/Install-PinnedUpstreams.ps1, .github/workflows/integration.yml, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/JqDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0015-download-pinned-upstream-binaries.md, Documentation/Planning/Decisions/ADR-0211-jq-date-builtins-answer-as-each-platform-s-own-jq-build.md]
+touches: [.github/integration/Install-PinnedUpstreams.ps1, .github/workflows/integration.yml, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/JqDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0015-download-pinned-upstream-binaries.md, Documentation/Planning/Decisions/ADR-0211-jq-date-builtins-answer-as-each-platform-s-own-jq-build.md, Original/Miller/Snip.Miller.UnitTests/MillerPrepipeTests.cs]
 requirement: none
 created: 2026-12-23
 completed:
@@ -35,6 +35,7 @@ BL-595 measured jq's macOS date answers on a runner and corrected snip, and the 
 - 2026-12-26: The recorded SHA-256 equals GitHub's digest of the asset, the release's own `sha256sum.txt` and the hash of the downloaded file.
 - 2026-12-26: Run in a Linux container that names itself `Darwin arm64`, the install script put jq in its folder with that hash. With a wrong one it refused jq before copying it, making it executable or running it, and exited 1. The step has `continue-on-error`, so the job then goes on without jq (ADR-0015).
 - 2026-12-26: `DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS` holds the `mktime` corners in real zones. New York's clocks skipped an hour on 1960-04-24, not on 1960-03-13 as in the unit test's made-up zone. When it has passed on a Mac, `JqUnmeasuredAppleMktimeTests`, its mention in the Dates library's `CLAUDE.md` and "Not measured" in ADR-0211 need changing: the answers are then measured.
+- 2026-12-26: `Run_CommandWritesForEver_IsStoppedAsAFileIs` in `MillerPrepipeTests` failed three integrations in a row and passed both times it was run alone: it counted ten real seconds on a busy computer, as BL-878 had noted. It now uses the clock that stands still, as the tests beside it do, so only the record limit it is about can end it. `touches` widened to that file; no open task names it.
 
 ## Log
 
