@@ -275,15 +275,26 @@ public sealed class ParseDateTimeCalendarModifiersTests
         CollectionAssert.AreEqual(new List<(string, PythonStructTime?)> { ("soon", Source) }, calls);
     }
 
-    /// <summary>Until BL-231 ports <c>Calendar.parse</c>, the nested parse raises <c>NotImplementedError</c>.</summary>
+    /// <summary>
+    /// With no nested parse set, <c>self.parse</c> is the ported <c>Calendar.parse</c> (ADR-0118):
+    /// <c>3 days ago</c> is three days back at the source's time, <c>next noon</c> tomorrow at noon
+    /// (lines 952-966) and <c>eod friday</c> this Friday at 17:00 (lines 897-903).
+    /// </summary>
     [TestMethod]
-    public void EvalModifier_NestedParseNotPorted_RaisesNotImplementedError()
+    public void EvalModifier_DefaultNestedParse_IsTheRealParse()
     {
-        PythonException error = Assert.ThrowsExactly<PythonException>(
-            () => Evaluate(calendar => calendar.EvalModifier("next", string.Empty, "noon", Source)));
+        ((string, PythonStructTime?) noon, int noonAccuracy) = Evaluate(calendar => calendar.EvalModifier("next", string.Empty, "noon", Source));
+        ((string, PythonStructTime?, bool) friday, _) = Evaluate(calendar => calendar.PartialParseModifier("eod friday", Source));
+        ((string, PythonStructTime?, bool) ago, _) = Evaluate(calendar => calendar.PartialParseUnits("3 days ago", Source));
 
-        Assert.AreEqual("NotImplementedError", error.TypeName);
+        Assert.AreEqual(new DateTime(2024, 7, 2, 12, 0, 0), ToDateTime(noon.Item2));
+        Assert.AreNotEqual(0, noonAccuracy);
+        Assert.AreEqual(new DateTime(2024, 7, 19, 17, 0, 0), ToDateTime(friday.Item2));
+        Assert.AreEqual(new DateTime(2024, 7, 12, 10, 20, 30), ToDateTime(ago.Item2));
     }
+
+    private static DateTime ToDateTime(PythonStructTime? time) =>
+        new(time!.Value.Year, time.Value.Month, time.Value.Day, time.Value.Hour, time.Value.Minute, time.Value.Second);
 
     private static Func<string, PythonStructTime?, (PythonStructTime, ParseDateTimeContext)> FakeParse(
         List<(string, PythonStructTime?)> calls, PythonStructTime value, int accuracy) =>
