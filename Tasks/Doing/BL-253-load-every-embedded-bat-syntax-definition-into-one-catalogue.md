@@ -22,8 +22,8 @@ SyntaxDefinitionLoader.Load(text, fallbackName) reads one definition. Fix the lo
 
 ## Acceptance criteria
 
-- [ ] Every embedded definition loads through SyntaxDefinitionLoader without an exception, pinned by a unit test over every resource.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
+- [x] Every embedded definition loads through SyntaxDefinitionLoader without an exception, pinned by a unit test over every resource.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
 
 ## Notes
 
