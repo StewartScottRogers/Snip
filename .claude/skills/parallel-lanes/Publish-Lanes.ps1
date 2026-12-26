@@ -5,7 +5,8 @@
 # heartbeat is the newest of the lane's running processes, its container and its files.
 # -DryRun prints the JSON and pushes nothing. -Once publishes once. Otherwise it publishes within seconds of a task's move, and
 # every -Minutes, until the file stop-lane-status exists in the lanes folder, then publishes "ended".
-param([switch]$DryRun, [switch]$Once, [int]$Minutes = 1, [string]$Shift = (Get-Date -Format 'yyyyMMdd-HHmmss'))
+# -Model is the model the lanes run on. Without it, it is the CLAUDE_MODEL the launcher set, and with neither the page names no model.
+param([switch]$DryRun, [switch]$Once, [int]$Minutes = 1, [string]$Model = $env:CLAUDE_MODEL, [string]$Shift = (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $ErrorActionPreference = 'Continue'
 Remove-Item Env:GIT_DIR -ErrorAction SilentlyContinue
 . "$PSScriptRoot/LanePaths.ps1"
@@ -36,7 +37,7 @@ function Get-Lanes([string]$State) {
             $lane.phase = 'run'
             $lane.step = if ($lines -match 'Measure-CodeQuality') { 'quality' } elseif ($lines -match 'dotnet(\.exe)?"?\s+test|testhost|vstest') { 'test' } elseif ($lines -match 'dotnet(\.exe)?"?\s+(build|restore|format)|csc') { 'build' } elseif ($container) { "container $($container[0])" } else { '' }
             if ($lines -match 'Integrate-Task') { $lane.phase = 'integrate'; $lane.step = 'rebase, build, test, push or waiting for the lock' }
-            $lane.task = $id; $lane.title = $title; $lane.model = 'opus'; $lane.modelWhy = 'the session''s model'
+            $lane.task = $id; $lane.title = $title; if ($Model) { $lane.model = $Model; $lane.modelWhy = 'the session''s model' }
             $created = @(git -C $root reflog show $laneBranch --date=iso-strict --format='%gd' 2>$null) | Select-Object -Last 1
             if ($created -match '\{(.+)\}') { $lane.taskStartedAt = Get-Stamp ([datetimeoffset]::Parse($Matches[1]).LocalDateTime) }
             if (-not $mine.Count -and -not $container.Count) {

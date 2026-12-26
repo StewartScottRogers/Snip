@@ -519,7 +519,7 @@ param(
     # split run. 0 means no cap.
     [ValidateRange(0, 1000)][int]$MaxRunTurns = 80,
     # Model for every run, or auto (the default) to choose one per task; see THE MODEL PER
-    # TASK above. "opus" is the moving alias RunClaude.cmd also uses.
+    # TASK above. An alias such as "sonnet", which RunClaude.cmd also uses, moves to the newest release.
     [string]$Model = $(if ($env:CLAUDE_MODEL) { $env:CLAUDE_MODEL } else { 'auto' }),
     # Show the attention banner and exit, to check it can be seen across the room.
     [switch]$TestAlarm,
