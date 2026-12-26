@@ -40,3 +40,4 @@ BL-874 was about the same test and was merged into this task on 2026-12-24 (BL-9
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 90f8007c dfc069c1 c6f0a6bf 41d0b5cd.
