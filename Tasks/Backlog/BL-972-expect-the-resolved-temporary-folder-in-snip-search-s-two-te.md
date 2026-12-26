@@ -36,3 +36,4 @@ Both build the expected path from `RipgrepFixture.Root`, which starts at `Path.G
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: fbddfde5 53fc3ea0.
+- 2026-12-26: Doing -> Backlog. Stopped just after the claim because the session restarts. No work was done.

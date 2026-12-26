@@ -35,3 +35,4 @@ without `-w` and `-x`, but rg reports the first text of the list that matches at
 
 - 2026-12-23: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 936cee71 9a3a997f db405df1.
+- 2026-12-26: Doing -> Backlog. Stopped just after the claim because the session restarts. No work was done.

@@ -36,3 +36,4 @@ BL-595 measured jq's macOS date answers on a runner and corrected snip, and the 
 
 - 2026-12-23: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 3f5bffdf df882947.
+- 2026-12-26: Doing -> Backlog. Stopped just after the claim because the session restarts. No work was done.
