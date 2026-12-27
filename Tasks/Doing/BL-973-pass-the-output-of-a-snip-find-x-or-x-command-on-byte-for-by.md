@@ -30,3 +30,4 @@ What a program run by `snip find -x` or `-X` writes reaches the standard output 
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: adac33e4 eaae36f2 45a3a303.
