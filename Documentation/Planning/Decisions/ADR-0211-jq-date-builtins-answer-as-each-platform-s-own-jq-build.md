@@ -32,6 +32,10 @@ ADR-0152 gave every platform the Windows answers, the only ones measured then.
     which match nothing in `strptime`.
   - NaN is the epoch on Apple silicon (`nan|gmtime` is `[1970,0,1,0,0,null,4,0]`) and an error on Intel, the only
     difference between the two builds: `JqDatePlatform` has a value for each.
+- Three `mktime` corners followed Apple's source alone until BL-814: a skipped hour whose seconds are out of range, one
+  before 1970, and a time skipped by a change of standard offset. `DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS`
+  compares them with jq in real zones, and all six cases passed on the macOS Integration job (run 52048632699, commit
+  6325219d) with no change to snip. `JqAppleMktimeCornerTests` pins them on every operating system.
 - A NUL ends the text and the format on every platform, as measured on all three.
 - The date differential tests run on every platform that has jq, with `LC_ALL=C`. The Integration tests workflow
   installs jq on Linux and, since BL-814, on macOS (ADR-0015); on Windows they end Inconclusive there.
@@ -48,6 +52,4 @@ ADR-0152 gave every platform the Windows answers, the only ones measured then.
 - **macOS aborts.** jq's `set_tm_yday` ends the process on an `assert` (exit code 134) when `strptime` reads a `%j` that
   is not the day of the year of the date read, as a lone `%j` never is; snip answers instead, since its .NET API and
   MCP server must not end their host.
-- **Not measured:** on macOS, a skipped hour before 1970 or whose seconds are out of range, and a time skipped by a change of standard
-  offset, which follow Apple's source (`JqUnmeasuredAppleMktimeTests`). `DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS`
-  compares both with jq wherever a Mac has it, as the macOS Integration job does. NaN on Linux on arm64.
+- **Not measured:** NaN on Linux on arm64.

@@ -1,11 +1,12 @@
 namespace Snip.Jq.Builtins.Dates.UnitTests;
 
 /// <summary>
-/// Three corners of Apple's <c>mktime</c> that no Mac was asked about (ADR-0211). The answers follow Apple's published
-/// Libc-1752.120.2, which explains every answer that was measured.
+/// Three corners of Apple's <c>mktime</c> (ADR-0211): a skipped hour whose seconds are out of range, one before 1970,
+/// and a time skipped by a change of standard offset. <c>DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS</c> compares
+/// them with jq in real zones; these tests pin them on every operating system.
 /// </summary>
 [TestClass]
-public sealed class JqUnmeasuredAppleMktimeTests
+public sealed class JqAppleMktimeCornerTests
 {
     [TestMethod]
     [DataRow("[2015,2,8,2,59,60]", "2015-03-08 03:00:00 EDT 1425798000")]

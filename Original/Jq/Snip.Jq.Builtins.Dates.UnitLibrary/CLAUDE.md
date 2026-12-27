@@ -17,8 +17,9 @@ ambient state the builtins read.
   - `JqGlibcCLibrary`, `JqGlibcStrftime`, `JqGlibcStrptime`: measured on the Linux binary (ADR-0211),
     never from glibc's source, which is LGPL.
   - `JqAppleCLibrary`, `JqAppleStrftime`, `JqAppleStrptime`, `JqAppleWeekNumbers`: measured on macOS 26 and
-    explained by Apple's published source (ADR-0211). `JqUnmeasuredAppleMktimeTests` holds the few answers that come from
-    the source alone. Never call a macOS answer measured until a Mac gave it.
+    explained by Apple's published source (ADR-0211). `JqAppleMktimeCornerTests` pins the `mktime` corners, which
+    `DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS` compares with jq on a Mac. Never call a macOS answer measured until a
+    Mac gave it.
   - `JqUnixCLibrary` holds what glibc and Apple share, `JqStrptimeReader` what every strptime does.
 - `JqTimeArray` is jv2tm, `JqBrokenDownTime` struct tm and tm2jv with jq's `set_tm_wday` and
   `set_tm_yday`, `JqCalendar` proleptic Gregorian day arithmetic.
