@@ -4,12 +4,16 @@ namespace Snip.Jq.Json.Values;
 
 /// <summary>
 /// A jq object: its keys in the order they were first set, as jq keeps them until <c>-S</c> or <c>keys</c> sorts them.
-/// It never changes; <see cref="With"/> gives a changed one.
+/// It never changes; <see cref="With"/> and <see cref="WithMembersOf"/> give a changed one.
 /// </summary>
 public sealed class JqObject : JqValue
 {
     // At this many keys a changed copy shares its members instead of copying them all.
     private const int SharedCount = 32;
+
+    // Adding an object shares only when it has at most this fraction of the keys of the one it is added to: a larger one
+    // costs as much as a flat copy of both.
+    private const int SharedAdditionDivisor = 8;
 
     private readonly IReadOnlyList<string> keys;
     private readonly IReadOnlyDictionary<string, JqValue> values;
@@ -79,12 +83,45 @@ public sealed class JqObject : JqValue
         ArgumentNullException.ThrowIfNull(value);
         if (Count < SharedCount)
         {
-            return new JqObject(keys.Select(name => KeyValuePair.Create(name, values[name])).Append(new(key, value)));
+            return new JqObject(Members().Append(new(key, value)));
         }
 
+        return Shared([new(key, value)]);
+    }
+
+    /// <summary>
+    /// Gets an object with every key of <paramref name="other"/> set to its value there, in its order: a key this
+    /// object has keeps its position, a new one goes last; both stay as they are. When a small object is added to a
+    /// large one the result shares what did not change, so that building an object by adding to it again and again
+    /// takes <c>n log n</c> time rather than the square of the number of keys.
+    /// </summary>
+    /// <param name="other">The object whose members to set.</param>
+    /// <returns>The combined object.</returns>
+    public JqObject WithMembersOf(JqObject other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return Count < SharedCount || other.Count > Count / SharedAdditionDivisor
+            ? new JqObject(Members().Concat(other.Members()))
+            : Shared(other.Members());
+    }
+
+    private IEnumerable<KeyValuePair<string, JqValue>> Members() => keys.Select(name => KeyValuePair.Create(name, values[name]));
+
+    private JqObject Shared(IEnumerable<KeyValuePair<string, JqValue>> changes)
+    {
         ImmutableList<string> order = keys as ImmutableList<string> ?? [.. keys];
         ImmutableDictionary<string, JqValue> members = values as ImmutableDictionary<string, JqValue>
             ?? values.ToImmutableDictionary(StringComparer.Ordinal);
-        return new JqObject(members.ContainsKey(key) ? order : order.Add(key), members.SetItem(key, value));
+        foreach ((string key, JqValue value) in changes)
+        {
+            if (!members.ContainsKey(key))
+            {
+                order = order.Add(key);
+            }
+
+            members = members.SetItem(key, value);
+        }
+
+        return new JqObject(order, members);
     }
 }

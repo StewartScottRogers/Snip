@@ -13,8 +13,8 @@ internal static class JqArithmetic
     {
         [(JqValueKind.Number, JqValueKind.Number)] = (left, right, _) => new JqNumber(Number(left) + Number(right)),
         [(JqValueKind.String, JqValueKind.String)] = (left, right, _) => new JqString(Text(left) + Text(right)),
-        [(JqValueKind.Array, JqValueKind.Array)] = (left, right, _) => new JqArray(Elements(left).Concat(Elements(right))),
-        [(JqValueKind.Object, JqValueKind.Object)] = (left, right, _) => new JqObject(Members((JqObject)left).Concat(Members((JqObject)right))),
+        [(JqValueKind.Array, JqValueKind.Array)] = (left, right, _) => ((JqArray)left).Concat((JqArray)right),
+        [(JqValueKind.Object, JqValueKind.Object)] = (left, right, _) => ((JqObject)left).WithMembersOf((JqObject)right),
     };
 
     private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, CancellationToken, JqValue>> Subtractions = new()
@@ -122,11 +122,6 @@ internal static class JqArithmetic
             : new JqNumber((long)Number(left) % divisor);
     }
 
-    private static IEnumerable<KeyValuePair<string, JqValue>> Members(JqObject value)
-    {
-        return value.Keys.Select(key => new KeyValuePair<string, JqValue>(key, Member(value, key)));
-    }
-
     private static JqValue Member(JqObject value, string key)
     {
         value.TryGetValue(key, out JqValue? member);
@@ -168,7 +163,7 @@ internal static class JqArithmetic
                 continue;
             }
 
-            JqObject merged = new(Members(merge.Left).Concat(merge.Members));
+            JqObject merged = merge.Left.WithMembersOf(new JqObject(merge.Members));
             open.Pop();
             if (open.Count == 0)
             {

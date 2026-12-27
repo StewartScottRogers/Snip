@@ -44,6 +44,38 @@ public sealed class JqArrayTests
     public void With_NegativeIndex_IsRefused() =>
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Numbers(1).With(-1, JqValue.Null));
 
+    [TestMethod]
+    [DataRow(0, 3)]
+    [DataRow(31, 1)]
+    [DataRow(32, 0)]
+    [DataRow(32, 4)]
+    [DataRow(32, 5)]
+    [DataRow(100, 1)]
+    public void Concat_PutsTheSecondAfterTheFirstAndLeavesBothAsTheyWere(int length, int added)
+    {
+        JqArray first = Numbers(length);
+        JqArray second = Numbers(added);
+
+        JqArray joined = first.Concat(second);
+
+        CollectionAssert.AreEqual((double[])[.. Read(Numbers(length)), .. Read(Numbers(added))], Read(joined));
+        CollectionAssert.AreEqual(Read(Numbers(length)), Read(first));
+        CollectionAssert.AreEqual(Read(Numbers(added)), Read(second));
+    }
+
+    [TestMethod]
+    public void Concat_AddedToAgainFromOneArray_LeavesEveryEarlierArrayAsItWas()
+    {
+        JqArray first = Numbers(40).Concat(Numbers(1));
+
+        JqArray second = first.Concat(Numbers(2));
+        JqArray third = first.Concat(Numbers(3));
+
+        Assert.AreEqual(41, first.Elements.Count);
+        CollectionAssert.AreEqual((double[])[.. Read(first), 0, 1], Read(second));
+        CollectionAssert.AreEqual((double[])[.. Read(first), 0, 1, 2], Read(third));
+    }
+
     private static JqArray Numbers(int length) => new(Enumerable.Range(0, length).Select(number => (JqValue)new JqNumber(number)));
 
     // A null element reads as NaN.
