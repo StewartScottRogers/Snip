@@ -1,5 +1,6 @@
 using Snip.Cli;
 using Snip.Command.Abstractions;
+using Snip.UnixPaths;
 
 namespace Snip.Api;
 
@@ -7,11 +8,22 @@ namespace Snip.Api;
 /// <param name="commands">The commands the client can run.</param>
 public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
 {
+    /// <summary>Gets whether the process runs on Windows, whose names are text.</summary>
+    internal bool Windows { get; init; } = OperatingSystem.IsWindows();
+
+    /// <summary>Gets what gives the working directory's path by its bytes.</summary>
+    internal Func<string> WorkingDirectory { get; init; } = PathFiles.WorkingDirectory;
+
     /// <summary>Runs one command line, such as <c>["find", "-e", "json"]</c>, on the calling thread, and returns when it has ended.</summary>
     /// <remarks>
     /// On Linux and macOS, in a process that ignores <c>SIGCHLD</c>, a command does not start a program it would have to wait for
     /// with <c>System.Diagnostics.Process</c>, which would never return: it answers as for a program that cannot be started. The
     /// setting is left as it is (ADR-0480).
+    /// <para>
+    /// On Linux and macOS a command that opens its files by text is not run, and ends with exit code 2, when the process's working
+    /// folder has a path that is not UTF-8, or an argument holds such a byte as a lone surrogate: a relative path would reach a file
+    /// of another folder. <c>disk</c>, <c>duplicates</c>, <c>find</c>, <c>list</c> and <c>search</c> open by bytes and run (ADR-0491).
+    /// </para>
     /// </remarks>
     /// <param name="arguments">The arguments after <c>snip</c>.</param>
     /// <param name="standardInput">Text given to the command as standard input.</param>
@@ -26,7 +38,21 @@ public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
         using StringReader input = new(standardInput);
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = SnipCli.Run(commands, new SnipInvocation(arguments, input, output, error, cancellationToken));
+        int exitCode = RunUnlessRefused(new SnipInvocation(arguments, input, output, error, cancellationToken));
         return Task.FromResult(new SnipResult(exitCode, output.ToString(), error.ToString()));
+    }
+
+    private int RunUnlessRefused(SnipInvocation invocation)
+    {
+        string? refusal = invocation.Arguments is [string name, ..] && commands.Any(command => command.Name == name)
+            ? UnreadableNameRefusal.Of(name, [.. invocation.Arguments.Skip(1)], Windows, WorkingDirectory)
+            : null;
+        if (refusal is null)
+        {
+            return SnipCli.Run(commands, invocation);
+        }
+
+        invocation.Error.WriteLine(refusal);
+        return SnipExitCodes.UsageError;
     }
 }

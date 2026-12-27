@@ -395,3 +395,4 @@ as one line.
 | [0486](ADR-0486-snip-find-refuses-a-pattern-past-fd-s-size-limit-before-it-is-compiled.md) | snip find refuses a pattern past fd's size limit before it is compiled | Accepted | 2026-12-26 |
 | [0492](ADR-0492-snip-data-reads-a-zone-s-abbreviation-from-its-tz-database-file.md) | snip data reads a zone's abbreviation from its tz database file | Accepted | 2026-12-26 |
 | [0493](ADR-0493-snip-list-makes-a-windows-path-absolute-from-its-text-as-eza-does.md) | snip list makes a Windows path absolute from its text, as eza does | Accepted | 2026-12-26 |
+| [0491](ADR-0491-the-net-api-and-the-mcp-server-refuse-what-the-snip-executable-refuses-for-not-being-utf-8.md) | The .NET API and the MCP server refuse what the snip executable refuses for not being UTF-8 | Accepted | 2026-12-26 |
