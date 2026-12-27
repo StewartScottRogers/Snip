@@ -29,3 +29,4 @@ Found by BL-787. Measured on Linux: with `labs` a link to `dir/sub`, `fd . labs/
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 6cc9695d.
