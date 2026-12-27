@@ -17,6 +17,18 @@ public static class PathBytesOutput
     public static void Write(TextWriter writer, string text) =>
         Write(writer, text, OperatingSystem.IsWindows(), ProcessStandardStreams.FindStreamOf);
 
+    /// <summary>
+    /// Tells whether a writer is over the process's own standard output or error, so that <see cref="Write(TextWriter, string)"/> gives it
+    /// the bytes off Windows. A port that must never name another file asks before it writes a name that is not UTF-8.
+    /// </summary>
+    /// <param name="writer">The run's standard output or error.</param>
+    /// <returns><see langword="false"/> for a writer of the caller's own, which takes only text.</returns>
+    public static bool TakesBytes(TextWriter writer)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        return ProcessStandardStreams.FindStreamOf(writer) is not null;
+    }
+
     /// <summary>Writes the text on the given kind of system.</summary>
     /// <param name="writer">The run's standard output or error.</param>
     /// <param name="text">The text.</param>

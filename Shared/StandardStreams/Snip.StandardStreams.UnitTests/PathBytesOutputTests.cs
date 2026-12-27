@@ -75,6 +75,17 @@ public sealed class PathBytesOutputTests
     }
 
     [TestMethod]
+    public void TakesBytes_OnlyForAWriterOverAStreamOfTheProcess()
+    {
+        using StreamWriter ofTheProcess = new(new DescriptorStream(new FakeDescriptor(), FileAccess.Write));
+        using StringWriter callers = new();
+
+        Assert.IsTrue(PathBytesOutput.TakesBytes(ofTheProcess));
+        Assert.IsFalse(PathBytesOutput.TakesBytes(callers));
+        Assert.ThrowsExactly<ArgumentNullException>(() => PathBytesOutput.TakesBytes(null!));
+    }
+
+    [TestMethod]
     public void Write_Null_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => PathBytesOutput.Write(null!, "a"));
