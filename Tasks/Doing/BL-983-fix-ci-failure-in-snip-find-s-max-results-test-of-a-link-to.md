@@ -29,3 +29,4 @@ From BL-931 (083cdf9f). Run on Linux (SDK 10.0.405 container) it fails with `Dir
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 341dcf8b.
