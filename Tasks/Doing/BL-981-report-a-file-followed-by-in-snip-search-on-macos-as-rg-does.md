@@ -32,3 +32,4 @@ widening `touches`. No Mac is at hand, so the proof is CI's macOS job.
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: b91ddcf5.
