@@ -35,3 +35,4 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 1c76bd8a 96de3cbe.
