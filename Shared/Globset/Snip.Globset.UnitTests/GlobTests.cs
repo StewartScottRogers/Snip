@@ -306,4 +306,49 @@ public sealed class GlobTests
         Assert.ThrowsExactly<ArgumentNullException>(() => Glob.Parse(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => Glob.Parse("a").IsMatch(null!));
     }
+
+    private static readonly GlobOptions AsOnWindows = new() { LiteralSeparator = true, BackslashIsSeparatorBesideDoubleStar = true };
+
+    /// <summary>Measured with <c>-g</c> on rg 16.0.0 for Windows.</summary>
+    [TestMethod]
+    [DataRow("**\\", "a/y/b", true)]
+    [DataRow("**\\*.txt", "c.txt", true)]
+    [DataRow("**\\*.txt", "a/y/c.txt", true)]
+    [DataRow("a/**\\b", "a/b", true)]
+    [DataRow("a/**\\b", "a/y/z/b", true)]
+    [DataRow("a/**\\b", "ab", false)]
+    [DataRow("a/**\\", "a/b", false)]
+    [DataRow("a/**\\**", "a/y/b", true)]
+    [DataRow("**\\**", "a/y/b", true)]
+    [DataRow("**\\**\\", "a/y/b", true)]
+    [DataRow("**\\**\\x", "a/y/x", true)]
+    [DataRow("**\\**\\x", "ax", false)]
+    [DataRow("**\\\\b", "b", true)]
+    [DataRow("{a/**\\b,x}", "a/y/b", true)]
+    [DataRow("a/**\\{b,c}", "a/y/c", true)]
+    [DataRow("a**\\b", "ab", true)]
+    [DataRow("a\\**\\b", "a*xb", true)]
+    public void IsMatch_WithBackslashBesideDoubleStarAsASeparator_ReadsItAsASlash(string pattern, string path, bool expected) =>
+        AssertMatch(expected, pattern, path, AsOnWindows);
+
+    [TestMethod]
+    [DataRow("**\\")]
+    [DataRow("/**\\")]
+    [DataRow("a/**\\")]
+    public void Parse_WithABackslashAtTheEndByDefault_Throws(string pattern) =>
+        Assert.AreEqual(GlobSyntaxError.DanglingEscape, Assert.ThrowsExactly<GlobSyntaxException>(() => Glob.Parse(pattern, LiteralSeparator)).Error);
+
+    /// <summary>Measured on rg 16.0.0 for Linux, where a backslash escapes.</summary>
+    [TestMethod]
+    [DataRow("a/**\\b", "a/b", true)]
+    [DataRow("a/**\\b", "a/y/b", false)]
+    [DataRow("**\\*.txt", "c.txt", false)]
+    public void IsMatch_WithBackslashAfterDoubleStarByDefault_EscapesWhatFollows(string pattern, string path, bool expected) =>
+        AssertMatch(expected, pattern, path, LiteralSeparator);
+
+    [TestMethod]
+    [DataRow("**/**/")]
+    [DataRow("**/**/**")]
+    public void IsMatch_WithOnlyDoubleStarsAndSlashes_MatchesEveryPath(string pattern) =>
+        AssertMatch(true, pattern, "a/y/b", LiteralSeparator);
 }

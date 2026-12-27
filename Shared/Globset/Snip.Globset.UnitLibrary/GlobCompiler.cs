@@ -51,7 +51,7 @@ internal sealed class GlobCompiler
 
     private GlobProgram CompileGlob()
     {
-        if (_pattern is "**" or "**/")
+        if (IsOnlyDoubleStars())
         {
             EmitRepeat(ByteSet.All);
             _position = _pattern.Length;
@@ -70,6 +70,32 @@ internal sealed class GlobCompiler
         Emit(new GlobInstruction(GlobOperation.Match));
         return new GlobProgram([.. _instructions]);
     }
+
+    /// <summary>Whether the glob is nothing but <c>**</c>, once or more with a separator between or after them, which matches every path.</summary>
+    private bool IsOnlyDoubleStars()
+    {
+        int position = 0;
+        while (_pattern.AsSpan(position).StartsWith("**"))
+        {
+            position += 2;
+            if (position == _pattern.Length)
+            {
+                return true;
+            }
+
+            if (!IsSeparatorBesideDoubleStar(_pattern[position]))
+            {
+                return false;
+            }
+
+            position++;
+        }
+
+        return position > 0 && position == _pattern.Length;
+    }
+
+    private bool IsSeparatorBesideDoubleStar(char character) =>
+        character == '/' || (character == '\\' && _options.BackslashIsSeparatorBesideDoubleStar);
 
     private void CompileNextElement()
     {
@@ -138,6 +164,7 @@ internal sealed class GlobCompiler
     /// <summary>
     /// Compiles <c>**/</c> at the start of a section or after a slash as any number of whole directories, a
     /// section's closing <c>/**</c> as everything below the directory, and any other star as a plain wildcard.
+    /// With <see cref="GlobOptions.BackslashIsSeparatorBesideDoubleStar"/> a backslash there counts as a slash.
     /// </summary>
     private void CompileStar()
     {
@@ -159,12 +186,15 @@ internal sealed class GlobCompiler
     }
 
     private bool IsAtAnyDirectories() =>
-        _pattern.AsSpan(_position).StartsWith("**/") && (_position == _sectionStart || IsAfterSlash());
+        _pattern.AsSpan(_position).StartsWith("**")
+        && _position + 2 < _pattern.Length
+        && IsSeparatorBesideDoubleStar(_pattern[_position + 2])
+        && (_position == _sectionStart || IsAfterSeparator());
 
     private bool IsAtEverythingBelow() =>
-        _pattern.AsSpan(_position).StartsWith("**") && IsAfterSlash() && IsSectionEnd(_position + 2);
+        _pattern.AsSpan(_position).StartsWith("**") && IsAfterSeparator() && IsSectionEnd(_position + 2);
 
-    private bool IsAfterSlash() => _position > 0 && _pattern[_position - 1] == '/';
+    private bool IsAfterSeparator() => _position > 0 && IsSeparatorBesideDoubleStar(_pattern[_position - 1]);
 
     private bool IsSectionEnd(int position) =>
         position == _pattern.Length || (_openGroups.Count > 0 && ",}".Contains(_pattern[position]));

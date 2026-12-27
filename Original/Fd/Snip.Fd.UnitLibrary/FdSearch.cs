@@ -283,7 +283,14 @@ internal sealed class FdSearch(
         bool isWindows = OperatingSystem.IsWindows();
         for (int index = 0; index < files.Count; index++)
         {
-            IgnoreOptions onlyThis = new() { UseDotIgnore = false, UseGitIgnore = false, UseGitExclude = false, ExplicitIgnoreFiles = [files[index]] };
+            IgnoreOptions onlyThis = new()
+            {
+                UseDotIgnore = false,
+                UseGitIgnore = false,
+                UseGitExclude = false,
+                ExplicitIgnoreFiles = [files[index]],
+                BackslashIsSeparatorBesideDoubleStar = isWindows,
+            };
             IReadOnlyList<IgnoreFileError> problems = IgnoreDirectory.OpenRoot(onlyThis, ignoreFiles, workingDirectory, workingDirectory).Errors;
             error.Write(index < files.Count - named
                 ? FdGlobalIgnoreErrorText.Line(problems, isWindows)

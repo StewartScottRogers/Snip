@@ -52,6 +52,7 @@ internal static class FdWalkOptions
             UseParentDirectories = readIgnoreFiles && !options.NoIgnoreParent,
             RequireGitRepository = !options.NoRequireGit,
             IncludeHidden = options.Hidden,
+            BackslashIsSeparatorBesideDoubleStar = OperatingSystem.IsWindows(),
         };
     }
 

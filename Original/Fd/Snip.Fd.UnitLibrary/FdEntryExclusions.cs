@@ -47,7 +47,7 @@ internal sealed class FdEntryExclusions
             line = line.EndsWith("\\ ", StringComparison.Ordinal) ? line : line.TrimEnd();
             try
             {
-                globs.Add(ParseGlob(line[1..]));
+                globs.Add(ParseGlob(line[1..], isWindows));
             }
             catch (GlobSyntaxException exception)
             {
@@ -96,10 +96,10 @@ internal sealed class FdEntryExclusions
     }
 
     // Unlike an ignore file, a -E glob with an unclosed "[" is an error, so it is read strictly first.
-    private static GitignoreGlob ParseGlob(string pattern)
+    private static GitignoreGlob ParseGlob(string pattern, bool isWindows)
     {
-        _ = Glob.Parse(pattern, new GlobOptions { LiteralSeparator = true });
-        return GitignoreGlob.Parse(pattern);
+        _ = Glob.Parse(pattern, new GlobOptions { LiteralSeparator = true, BackslashIsSeparatorBesideDoubleStar = isWindows });
+        return GitignoreGlob.Parse(pattern, backslashIsSeparatorBesideDoubleStar: isWindows);
     }
 
     private static string WithoutCurrentDirectory(string path) =>

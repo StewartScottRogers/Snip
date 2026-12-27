@@ -44,8 +44,13 @@ public sealed class GitignoreGlob
     /// <param name="pattern">The pattern, without the line's <c>!</c> or trailing blanks.</param>
     /// <param name="caseInsensitive">Whether ASCII letters match in either case.</param>
     /// <param name="rules">Which upstream releases' globs to follow.</param>
+    /// <param name="backslashIsSeparatorBesideDoubleStar">As <see cref="GlobOptions.BackslashIsSeparatorBesideDoubleStar"/>. A <c>**\</c> does not anchor the pattern.</param>
     /// <exception cref="GlobSyntaxException"><paramref name="pattern"/> is not a valid glob.</exception>
-    public static GitignoreGlob Parse(string pattern, bool caseInsensitive = false, GlobRules rules = GlobRules.BeforeRipgrep16)
+    public static GitignoreGlob Parse(
+        string pattern,
+        bool caseInsensitive = false,
+        GlobRules rules = GlobRules.BeforeRipgrep16,
+        bool backslashIsSeparatorBesideDoubleStar = false)
     {
         ArgumentNullException.ThrowIfNull(pattern);
         bool hasLeadingSlash = pattern.StartsWith('/');
@@ -63,6 +68,7 @@ public sealed class GitignoreGlob
             LiteralSeparator = true,
             UnclosedClassIsLiteral = true,
             Rules = rules,
+            BackslashIsSeparatorBesideDoubleStar = backslashIsSeparatorBesideDoubleStar,
         };
         try
         {

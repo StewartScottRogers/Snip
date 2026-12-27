@@ -19,6 +19,13 @@ public sealed record GlobOptions
     public bool BackslashEscapes { get; init; } = true;
 
     /// <summary>
+    /// Whether a backslash beside <c>**</c> separates directories as <c>/</c> does, as ripgrep and fd read a glob on
+    /// Windows: <c>**\</c> means <c>**/</c>, and a <c>**</c> after a backslash is as one after a slash. Every other
+    /// backslash is read as <see cref="BackslashEscapes"/> says.
+    /// </summary>
+    public bool BackslashIsSeparatorBesideDoubleStar { get; init; }
+
+    /// <summary>
     /// Whether an empty alternate matches the empty string, so <c>a{,b}</c> matches <c>a</c> and <c>ab</c>.
     /// When off, empty alternates are dropped, so <c>a{,b}</c> matches only <c>ab</c>.
     /// </summary>

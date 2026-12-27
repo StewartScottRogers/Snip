@@ -57,4 +57,12 @@ public sealed class FdEntryExclusionsTests
         Assert.IsNotNull(exclusions, refusal);
         return exclusions;
     }
+
+    [TestMethod]
+    public void Excludes_DoubleStarBeforeABackslash_IsReadAsBeforeASlashForWindowsOnly()
+    {
+        Assert.IsTrue(Read(new() { Excludes = ["**\\"] }, "./", isWindows: true).Excludes("a/b", isDirectory: false));
+        Assert.IsNull(FdEntryExclusions.Read(new() { Excludes = ["**\\"] }, "./", Path.Exists, isWindows: false, out string? refusal));
+        Assert.IsNotNull(refusal);
+    }
 }

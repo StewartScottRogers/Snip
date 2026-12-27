@@ -383,4 +383,22 @@ public sealed class IgnoreDirectoryTests
 
     private static IgnoreDirectory Open(FakeIgnoreFileSystem files, IgnoreOptions options, string searchRoot = ".") =>
         IgnoreDirectory.OpenRoot(options, files, "/w", searchRoot);
+
+    [TestMethod]
+    [DataRow(".ignore")]
+    [DataRow("explicit")]
+    public void Match_WithBackslashBesideDoubleStarAsASeparator_ReadsTheLineInEveryKindOfFile(string name)
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/w/" + name, "**\\\n");
+        IgnoreOptions options = new() { ExplicitIgnoreFiles = name == "explicit" ? [name] : [] };
+        string workingDirectory = Path.GetFullPath("/w");
+
+        IgnoreDirectory asByDefault = IgnoreDirectory.OpenRoot(options, files, workingDirectory, ".");
+        IgnoreDirectory asOnWindows = IgnoreDirectory.OpenRoot(options with { BackslashIsSeparatorBesideDoubleStar = true }, files, workingDirectory, ".");
+
+        Assert.AreEqual(IgnoreMatch.None, asByDefault.Match("a", isDirectory: false));
+        Assert.HasCount(1, asByDefault.Errors);
+        Assert.AreEqual(IgnoreMatch.Ignored, asOnWindows.Match("a", isDirectory: false));
+        Assert.IsEmpty(asOnWindows.Errors);
+    }
 }
