@@ -29,3 +29,4 @@ Snippy reported this on 2026-12-27 from Snippy.Snip 0.1.0-preview.4 on Windows x
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 939f5219.
