@@ -34,3 +34,4 @@ A Sixel image's rows depend on the terminal's pixel height (`termSize.PxHeight`)
 
 - 2026-12-21: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
