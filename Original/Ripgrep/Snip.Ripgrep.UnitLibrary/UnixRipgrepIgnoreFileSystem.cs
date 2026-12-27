@@ -18,13 +18,27 @@ internal sealed class UnixRipgrepIgnoreFileSystem(IIgnoreFileSystem disk) : IIgn
     private const int LongestPath = 4096;
 
     /// <inheritdoc/>
-    public bool Exists(string path) => PathBytes.HasByteOutsideUtf8(path) ? UnixRipgrepPathStatus.OfTarget(path) is not null : disk.Exists(path);
+    public bool Exists(string path) =>
+        RipgrepPathFiles.Reached(path) is string reached
+        && (PathBytes.HasByteOutsideUtf8(reached) ? UnixRipgrepPathStatus.OfTarget(reached) is not null : disk.Exists(reached));
 
     /// <inheritdoc/>
-    public byte[]? ReadFile(string path) => PathBytes.HasByteOutsideUtf8(path) ? ReadByBytes(path) : disk.ReadFile(path);
+    public byte[]? ReadFile(string path)
+    {
+        if (RipgrepPathFiles.Reached(path) is not string reached)
+        {
+            return null;
+        }
+
+        return PathBytes.HasByteOutsideUtf8(reached) ? ReadByBytes(reached) : disk.ReadFile(reached);
+    }
 
     /// <inheritdoc/>
-    public byte[]? ReadNamedFile(string path) => PathBytes.HasByteOutsideUtf8(path) ? ReadByBytes(path) : disk.ReadNamedFile(path);
+    public byte[]? ReadNamedFile(string path)
+    {
+        string reached = RipgrepPathFiles.ReachedOrThrow(path);
+        return PathBytes.HasByteOutsideUtf8(reached) ? ReadByBytes(reached) : disk.ReadNamedFile(reached);
+    }
 
     /// <inheritdoc/>
     public string? FindRealPath(string path) => RealPathOf(path);

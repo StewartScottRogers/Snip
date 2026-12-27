@@ -28,6 +28,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 Off Windows a path holds such a byte as `PathBytes` does. Never give it to a .NET file function: ask `RipgrepPathFiles`.
 
+## Paths with `..` (ADR-0494)
+
+Off Windows .NET drops `..` from a path's text, so never give one to a .NET file function: ask `RipgrepPathFiles` (`Reached`).
+
 ## Licence and attribution
 
 ripgrep is dual-licensed `Unlicense OR MIT`, confirmed from `COPYING`, `UNLICENSE`, `LICENSE-MIT` and `Cargo.toml` (`license = "Unlicense OR MIT"`) at tag 16.0.0 (ADR-0003). Snip takes it under MIT, the same licence as Snip's own code, so **ripgrep's source may be read and translated** to C#; the pinned 16.0.0 binary, not the source, decides the correct output and exit codes (ADR-0002). Evidence and the measured inventory are in `Documentation/Product/Upstreams/Ripgrep.md`.

@@ -48,7 +48,7 @@ public sealed record RipgrepPrinterColours(ColourSpecs? Colours, PrinterHyperlin
         settings,
         new TerminalEnvironment(toTerminal, environment.ReadVariable, environment.IsWindows),
         new RipgrepHostname(environment.ProgramStarter, environment.Programs, Dns.GetHostName),
-        path => HyperlinkTarget.Resolve(Path.GetFullPath(path, environment.WorkingDirectory), environment.IsWindows));
+        path => HyperlinkTarget.Resolve(Path.GetFullPath(RipgrepPathFiles.ReachedOrSame(Path.Combine(environment.WorkingDirectory, path))), environment.IsWindows));
 
     // The two enums name the same four values: never, auto, always and ansi.
     private static ColourChoice Choice(RipgrepColorChoice choice) => Enum.Parse<ColourChoice>(choice.ToString());

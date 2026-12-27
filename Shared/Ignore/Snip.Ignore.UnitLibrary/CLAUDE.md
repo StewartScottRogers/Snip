@@ -19,6 +19,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   The caller puts its answer in `IgnoreOptions.GlobalGitIgnoreFile`.
 - The directories above a search root are those of its real path, links followed and names in the letter case on disk, asked once per
   root with `IIgnoreFileSystem.FindRealPath` (ADR-0430). The root's own files, those below it and every path shown keep the path as given.
+- `OpenRoot`'s `directoryPath` is the folder to read when the system reaches another than the search root's text names (ADR-0494).
 - `IgnoreFileError` carries the facts; a port builds its upstream's text from them.
 - This is an independent implementation. ripgrep's recorded licence, MIT, allows reading its source (ADR-0003).
 - Behaviour was measured on ripgrep 16.0.0 and fd 10.5.2, on Windows and on Linux. Measure both before changing it.

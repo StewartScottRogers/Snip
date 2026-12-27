@@ -21,6 +21,7 @@ internal sealed class HaystackWalk(
     // The error a path that is empty gives: Windows' ERROR_PATH_NOT_FOUND, or ENOENT.
     private readonly int emptyPathError = environment.IsWindows ? unchecked((int)0x80070003) : 2;
     private volatile bool isStopped;
+    private SearchRoot current;
 
     /// <summary>Walks every path.</summary>
     /// <param name="cancellation">Stops the walk.</param>
@@ -32,7 +33,7 @@ internal sealed class HaystackWalk(
         {
             if (IsWalked(group[0]))
             {
-                walker.WalkAsync([.. group.Select(ToRoot)], environment.WorkingDirectory, this, cancellation).GetAwaiter().GetResult();
+                Walk(walker, group, cancellation);
             }
             else if (group[0].Length == 0)
             {
@@ -49,6 +50,7 @@ internal sealed class HaystackWalk(
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
+        entry = entry with { Path = current.Show(entry.Path) };
         if (entry.Depth > 0 && IsSkipped(entry.Path, entry.Name, entry.Depth, entry.IsDirectory, entry.Attributes.HasFlag(FileAttributes.Hidden)))
         {
             return WalkAction.SkipContents;
@@ -57,7 +59,7 @@ internal sealed class HaystackWalk(
         if (entry.IsDirectory)
         {
             // With one thread rg does not look into a directory at the depth limit, its ignore files included.
-            ignoreRules.Enter(entry, reportsOwnFiles: !settings.IsSerial || entry.Depth != settings.MaximumDepth);
+            ignoreRules.Enter(entry, reportsOwnFiles: !settings.IsSerial || entry.Depth != settings.MaximumDepth, current.IsRerouted ? entry.FullPath : null);
             return WalkAction.Continue;
         }
 
@@ -67,6 +69,7 @@ internal sealed class HaystackWalk(
     /// <inheritdoc/>
     public void VisitProblem(WalkProblem problem)
     {
+        problem = AsShown(problem);
         if (problem.Depth == 0)
         {
             PassRoot(problem.Path);
@@ -85,6 +88,12 @@ internal sealed class HaystackWalk(
     /// <summary>Never called: the walk is given no ignore rules.</summary>
     /// <param name="error">The problem.</param>
     void IWalkVisitor.VisitIgnoreFileError(IgnoreFileError error) => throw new NotSupportedException();
+
+    private WalkProblem AsShown(WalkProblem problem) => problem with
+    {
+        Path = current.Show(problem.Path),
+        LoopAncestorPath = problem.LoopAncestorPath is string ancestor ? current.Show(ancestor) : null,
+    };
 
     private void PassRoot(string path)
     {
@@ -113,7 +122,24 @@ internal sealed class HaystackWalk(
         return Visit(new Haystack(entry.Path, entry.FullPath, IsExplicit: entry.Depth == 0)) ? WalkAction.Continue : WalkAction.Stop;
     }
 
-    // Several threads take every path at once, so only standard input, which the walk cannot read, stands apart.
+    // A group of several paths holds none that is rerouted, so the first one tells how all of them are shown.
+    private void Walk(DirectoryWalker walker, string[] group, CancellationToken cancellation)
+    {
+        current = RootOf(group[0]);
+        if (current.Walked is null)
+        {
+            ignoreRules.PassFile();
+            Report(current.Shown, environment.FailureOfPath(Path.Combine(environment.WorkingDirectory, current.Shown)));
+            return;
+        }
+
+        string[] roots = settings.Paths.IsImplicit || group.Length > 1 ? [.. group.Select(ToRoot)] : [current.Walked];
+        walker.WalkAsync(roots, environment.WorkingDirectory, this, cancellation).GetAwaiter().GetResult();
+    }
+
+    private SearchRoot RootOf(string path) => SearchRoot.Of(path, environment.WorkingDirectory, environment.IsWindows, environment.IgnoreFiles.FindRealPath);
+
+    // Several threads take every path at once, except standard input, which the walk cannot read, and a rerouted one, which is walked alone.
     private IEnumerable<string[]> Groups()
     {
         if (settings.IsSerial)
@@ -121,7 +147,7 @@ internal sealed class HaystackWalk(
             return settings.Paths.Paths.Select(path => new[] { path });
         }
 
-        ILookup<bool, string> paths = settings.Paths.Paths.ToLookup(IsWalked);
+        ILookup<bool, string> paths = settings.Paths.Paths.ToLookup(path => IsWalked(path) && !RootOf(path).IsRerouted);
         IEnumerable<string[]> apart = paths[false].Select(path => new[] { path });
         return paths.Contains(true) ? apart.Prepend([.. paths[true]]) : apart;
     }
