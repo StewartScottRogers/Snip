@@ -9,9 +9,10 @@ namespace Snip.Conformance.Miller;
 /// <para>
 /// A <c>system</c> command gets every handle that is inheritable when it starts, so one that got the pipe of a <c>tee -p</c> would hold
 /// that run up until it ends, half a minute later (ADR-0453). Every <c>tee -p</c> command must also start, whatever numbers its handles
-/// have (ADR-0471).
+/// have (ADR-0471). No run waits for the thread pool, whose threads the caller's own work may hold, and <c>system</c> holds none of them
+/// (ADR-0508).
 /// </para>
-/// The test changes this process's environment, which other tests' programs get, so it runs alone.
+/// The tests change this process's environment, which other tests' programs get, and fill its thread pool, so they run alone.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -30,6 +31,60 @@ public sealed class MillerSystemBesideTeeTests
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(20);
 
     private static readonly TimeSpan BetweenSystemStarts = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>The fewest threads the pool is held to in the tests that fill it, which the test host's own work has room beside.</summary>
+    private const int FewestPoolThreads = 16;
+
+    /// <summary>How long a work item may take to run, and how long the commands of <c>system</c> get to start.</summary>
+    private static readonly TimeSpan TimeToStart = TimeSpan.FromSeconds(8);
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    public void Run_EveryPoolThreadWaits_TeeStillSeesThatItsCommandHasGone()
+    {
+        using ManualResetEvent release = new(initialState: false);
+        using PoolLimit pool = new();
+        Task[] waiters = [.. Enumerable.Range(0, 2 * pool.Threads).Select(_ => Task.Factory.StartNew(() => release.WaitOne(), CancellationToken.None, TaskCreationOptions.PreferFairness, TaskScheduler.Default))];
+        Task<SnipResult>? tee = null;
+        try
+        {
+            tee = OnItsOwnThread(() => RunAsync(CancellationToken.None, "seqgen", "--start", "1", "--stop", "3000", "then", "tee", "-p", "exit 0", "then", "nothing"));
+
+            Assert.IsTrue(((IAsyncResult)tee).AsyncWaitHandle.WaitOne(Limit), "The tee -p run waited for a thread of the pool.");
+        }
+        finally
+        {
+            release.Set();
+            Task.WaitAll([.. waiters, .. tee is null ? [] : new Task[] { tee }], CancellationToken.None);
+        }
+    }
+
+    [TestMethod]
+    public void Run_SystemCommandsRunning_HoldNoThreadOfThePool()
+    {
+        using CancellationTokenSource stopping = new();
+        using ManualResetEvent ran = new(initialState: false);
+        using PoolLimit pool = new();
+        List<Task> systemRuns = [];
+        try
+        {
+            for (int started = 0; started < pool.Threads + 4; started++)
+            {
+                systemRuns.Add(OnItsOwnThread(() => RunAsync(stopping.Token, "-n", "put", "end{system(\"ping -n 31 127.0.0.1 > nul\")}")));
+            }
+
+            Assert.IsFalse(ran.WaitOne(TimeToStart));
+            ThreadPool.QueueUserWorkItem(_ => ran.Set());
+
+            Assert.IsTrue(ran.WaitOne(TimeToStart), "The pool's threads waited for the commands that system had started.");
+        }
+        finally
+        {
+            stopping.Cancel();
+            Task.WhenAll(systemRuns).ContinueWith(_ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default).Wait(CancellationToken.None);
+        }
+    }
 
     [TestMethod]
     public async Task Run_SystemStartsCommandsMeanwhile_TeeStartsItsCommandAndDoesNotWaitForThem()
@@ -78,6 +133,26 @@ public sealed class MillerSystemBesideTeeTests
         }
 
         return longest;
+    }
+
+    /// <summary>Keeps the pool from adding threads, so that work which holds them all holds up whatever else is queued, until disposed.</summary>
+    private sealed class PoolLimit : IDisposable
+    {
+        private readonly int workers;
+        private readonly int completionPorts;
+
+        public PoolLimit()
+        {
+            ThreadPool.GetMaxThreads(out this.workers, out this.completionPorts);
+            ThreadPool.GetMinThreads(out int fewest, out _);
+            this.Threads = Math.Max(fewest, FewestPoolThreads);
+            Assert.IsTrue(ThreadPool.SetMaxThreads(this.Threads, this.completionPorts));
+        }
+
+        /// <summary>Gets the most threads the pool now has.</summary>
+        public int Threads { get; }
+
+        public void Dispose() => ThreadPool.SetMaxThreads(this.workers, this.completionPorts);
     }
 
     private static Task<SnipResult> RunAsync(CancellationToken cancellation, params string[] arguments) =>

@@ -107,7 +107,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
                 (Stream?)knowsWhenItWaits ?? pipe,
                 readEnd,
                 GoneReason,
-                TimeProvider.System,
+                OwnThreadTimerClock.Instance,
                 () => program.WaitForEnd(Timeout.InfiniteTimeSpan),
                 () => knowsWhenItWaits?.IsWaiting ?? true);
             this.commandInputs.Add((input, calls.Cancellation.Register(() => Task.Run(() => StopSoon(program), CancellationToken.None))));
@@ -375,7 +375,9 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
         CopyInBackground(new MemoryStream(MillerTextEncoding.Instance.GetBytes(standardInput ?? string.Empty)), process.StandardInput.BaseStream);
         using StreamReader outputReader = new(process.StandardOutput.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
         using StreamReader errorReader = new(process.StandardError.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
-        Task<string> error = errorReader.ReadToEndAsync();
+
+        // On a thread of its own: the pipe cannot be read without a thread waiting, and the pool's are not to wait for a program (ADR-0508).
+        Task<string> error = Task.Factory.StartNew(errorReader.ReadToEnd, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         return this.WaitOrStop(
             () =>
             {

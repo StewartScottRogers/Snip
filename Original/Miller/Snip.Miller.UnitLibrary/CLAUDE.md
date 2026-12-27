@@ -54,7 +54,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `MillerRunEnvironment` is the run's own copy of the environment variables, which `ENV` and `--tz` change and child processes get (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
   - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
   - `Start` gives `| command` and `tee -p` a `CommandInput`: quiet while the pipe has room, however slow.
-    `EndCommands` ends what was left open (ADR-0359, ADR-0461).
+    `EndCommands` ends what was left open (ADR-0359, ADR-0461, ADR-0508).
   - Coverage excludes only what starts, holds or feeds a program. Tests use `FakeMillerSystem` (`PortedVerbs`).
 - `MillerRun` sets the command's `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
 - `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`); `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
