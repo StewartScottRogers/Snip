@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Snip.Ignore;
+using Snip.ProgramStart;
 using Snip.UnixPaths;
 using Snip.Walk;
 
@@ -26,6 +27,11 @@ internal static class FdPathFiles
     /// <summary>Gets the disk to read ignore files from.</summary>
     public static IIgnoreFileSystem IgnoreFiles { get; } =
         OperatingSystem.IsWindows() ? new DiskIgnoreFileSystem() : new UnixFdIgnoreFileSystem(new DiskIgnoreFileSystem());
+
+    /// <summary>Gets the system to look for the programs of <c>-x</c> and <c>-X</c> on.</summary>
+    public static ProgramFileSystem Programs { get; } = OperatingSystem.IsWindows()
+        ? ProgramFileSystem.OfThisProcess
+        : ProgramFileSystem.OfThisProcess with { CurrentDirectory = PathFiles.WorkingDirectory, Look = LookForProgram };
 
     /// <summary>Tells whether a path leads to a directory.</summary>
     /// <param name="path">The path.</param>
@@ -76,6 +82,20 @@ internal static class FdPathFiles
     {
         byte[] real = new byte[LongestUnixPath];
         return ResolvePath(PathBytes.NullTerminated(path), real) == 0 ? null : PathBytes.TextOf(real.AsSpan(0, Array.IndexOf(real, (byte)0)));
+    }
+
+    private static ProgramFileKind LookForProgram(string path)
+    {
+        const int AnyExecute = 0x49;
+        if (!IsReadByBytes(path))
+        {
+            return ProgramFileSystem.OfThisProcess.Look(path);
+        }
+
+        return UnixFdPathStatus.OfTarget(path) is not UnixFdPathStatus status ? ProgramFileKind.Missing
+            : status.Kind == Output.FdFileKind.Directory ? ProgramFileKind.Directory
+            : (status.Mode & AnyExecute) != 0 ? ProgramFileKind.Executable
+            : ProgramFileKind.NotExecutable;
     }
 
     private static bool IsReadByBytes(string path) => !OperatingSystem.IsWindows() && PathBytes.HasByteOutsideUtf8(path);

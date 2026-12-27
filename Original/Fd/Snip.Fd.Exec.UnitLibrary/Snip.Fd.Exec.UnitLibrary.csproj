@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\ProgramStart\Snip.ProgramStart.UnitLibrary\Snip.ProgramStart.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UnixPaths\Snip.UnixPaths.UnitLibrary\Snip.UnixPaths.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fd.Output.UnitLibrary\Snip.Fd.Output.UnitLibrary.csproj" />
   </ItemGroup>

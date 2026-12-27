@@ -27,6 +27,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
     private readonly Stream standardError;
     private readonly bool writeEachCommandWhole;
     private readonly Lock writeGate = new();
+    private readonly ProgramFileSystem files;
 
     /// <summary>Creates a launcher.</summary>
     /// <param name="standardOutput">Where each command's standard output goes.</param>
@@ -35,12 +36,26 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
     /// Whether to hold each command's output until it ends and write it whole, standard output first.
     /// </param>
     public ProcessCommandLauncher(Stream standardOutput, Stream standardError, bool writeEachCommandWhole)
+        : this(standardOutput, standardError, writeEachCommandWhole, ProgramFileSystem.OfThisProcess)
     {
+    }
+
+    /// <summary>Creates a launcher that looks for each program on the system given.</summary>
+    /// <param name="standardOutput">Where each command's standard output goes.</param>
+    /// <param name="standardError">Where each command's standard error goes.</param>
+    /// <param name="writeEachCommandWhole">
+    /// Whether to hold each command's output until it ends and write it whole, standard output first.
+    /// </param>
+    /// <param name="files">The system to search, which answers for paths that are not UTF-8 by their bytes.</param>
+    public ProcessCommandLauncher(Stream standardOutput, Stream standardError, bool writeEachCommandWhole, ProgramFileSystem files)
+    {
+        ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(standardOutput);
         ArgumentNullException.ThrowIfNull(standardError);
         this.standardOutput = standardOutput;
         this.standardError = standardError;
         this.writeEachCommandWhole = writeEachCommandWhole;
+        this.files = files;
     }
 
     /// <inheritdoc />
@@ -49,7 +64,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
         ArgumentNullException.ThrowIfNull(commandLine);
         cancellationToken.ThrowIfCancellationRequested();
         SideEffectGate.ThrowIfProgramRefused(commandLine[0]);
-        (ProcessStartInfo? start, FdCommandOutcome? failure) = FdProcessStart.For(commandLine, ProgramFileSystem.OfThisProcess);
+        (ProcessStartInfo? start, FdCommandOutcome? failure) = FdProcessStart.For(commandLine, files);
         if (start is null)
         {
             return failure!;

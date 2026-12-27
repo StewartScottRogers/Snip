@@ -244,3 +244,4 @@ find: on Windows, Ctrl+C ends the process with 0xC000013A, as it does the other 
 find, search, view, json, data, disk: a Windows console window that shows escape sequences as text is left so by a run that writes no colour, and a program such a run starts finds it so, where the upstream turns them on all the same (ADR-0450)
 find: on Linux and macOS a pattern, -g and -e match a name that is not UTF-8 as if each character cut short were U+FFFD, where fd matches its bytes: -e rs finds p, FF, .rs and -g "bad?" does not find bad, FF (ADR-0454)
 search: an --ignore-file pipe given twice under one name is read once and its rules apply, where rg 16.0.0 opens it again, which for a named pipe written once waits for ever (BL-907)
+find: on Linux and macOS, -x and -X start a command that holds a name which is not UTF-8 through /bin/sh, so a program found but not startable is reported in the shell's words, and a variable whose name is no shell name may not reach it (ADR-0469)

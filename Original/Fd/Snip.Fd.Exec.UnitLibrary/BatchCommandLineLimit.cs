@@ -1,4 +1,4 @@
-using System.Text;
+using Snip.UnixPaths;
 
 namespace Snip.Fd.Exec;
 
@@ -40,7 +40,7 @@ public sealed class BatchCommandLineLimit
     public static int CostOf(IReadOnlyList<string> commandLine)
     {
         ArgumentNullException.ThrowIfNull(commandLine);
-        return commandLine.Sum(argument => Encoding.UTF8.GetByteCount(argument) + ArgumentOverhead);
+        return commandLine.Sum(argument => PathBytes.Of(argument).Length + ArgumentOverhead);
     }
 
     /// <summary>

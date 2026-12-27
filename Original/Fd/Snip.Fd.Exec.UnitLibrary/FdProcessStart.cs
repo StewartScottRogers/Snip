@@ -22,13 +22,19 @@ internal static class FdProcessStart
         IEnumerable<string> arguments = commandLine.Skip(1);
         if (!files.IsWindows || !RustBatchFileCommandLine.IsBatchFile(found))
         {
-            return (Redirected(new ProcessStartInfo(ProgramStartName.For(program, found, files), arguments)), null);
+            return (Redirected(Start(ProgramStartName.For(program, found, files), arguments, files.IsWindows)), null);
         }
 
         return RustBatchFileCommandLine.ArgumentsFor(files.FullPath(found), arguments) is string line
             ? (Redirected(new ProcessStartInfo(files.CommandInterpreter, line)), null)
             : (null, FdCommandOutcome.LaunchFailed("batch file arguments are invalid"));
     }
+
+    // Windows' names are text of their own, half a surrogate pair included, so only elsewhere does a text stand for bytes.
+    private static ProcessStartInfo Start(string name, IEnumerable<string> arguments, bool isWindows) =>
+        !isWindows && ByteKeepingCommandLine.IsNeededFor(arguments.Prepend(name))
+            ? new ProcessStartInfo(ByteKeepingCommandLine.Shell, ByteKeepingCommandLine.ShellArgumentsFor(arguments.Prepend(name)))
+            : new ProcessStartInfo(name, arguments);
 
     private static ProcessStartInfo Redirected(ProcessStartInfo start)
     {

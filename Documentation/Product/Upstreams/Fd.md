@@ -209,5 +209,6 @@ Measured on Linux on 2026-12-26 (BL-744, ADR-0454) with fd 10.5.2, on names such
 - At a terminal, with `--color always`, with `--path-separator` but no `--format`, and in messages: U+FFFD, one for each character cut
   short. A link, a directory or an executable has its colour; a plain file has none, not even that of `fi`.
 - `-t`, `-S`, the time options and `-L` judge the file itself, never the one whose name holds U+FFFD.
+- `-x` and `-X` run the program on the file's own name, whose bytes it gets (ADR-0469).
 - A search path may be any bytes. Such a byte in any other argument is refused: `error: invalid UTF-8 was detected in one or more
   arguments`, the usage line, exit 2.

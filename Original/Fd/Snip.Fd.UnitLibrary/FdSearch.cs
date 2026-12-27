@@ -77,7 +77,7 @@ internal sealed class FdSearch(
     /// <param name="writeEachCommandWhole">Whether each command's output is held until it ends.</param>
     /// <returns>The launcher.</returns>
     internal static IFdCommandLauncher LaunchProcesses(TextWriter output, TextWriter error, bool writeEachCommandWhole) =>
-        new ProcessCommandLauncher(new TextWriterByteStream(output), new TextWriterByteStream(error), writeEachCommandWhole);
+        new ProcessCommandLauncher(new TextWriterByteStream(output), new TextWriterByteStream(error), writeEachCommandWhole, FdPathFiles.Programs);
 
     /// <summary>Runs the search.</summary>
     /// <param name="options">The parsed command line.</param>
