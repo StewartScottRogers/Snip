@@ -1,3 +1,6 @@
+using Snip.Miller.Records;
+using Snip.Miller.Verbs.Contracts;
+
 namespace Snip.Miller.Verbs.Output;
 
 /// <summary>Every file name and message is measured from the pinned mlr 6.24.0.</summary>
@@ -62,6 +65,38 @@ public sealed class SplitVerbTests
         run.Run($"a={value}\n", "-g", "a");
 
         Assert.AreEqual(expected, run.Outputs.Files.Keys.Single());
+    }
+
+    [TestMethod]
+    public void OfGroup_JoinedValuesTooLong_ThrowsBeforeAnyTextIsMade()
+    {
+        SplitFileNames names = new(new SplitSettings(), "dkvp", _ => throw new AssertFailedException("A value's text was made."));
+        MillerMap record = VerbTestRun.DeepRecords(100_000).Single();
+
+        MillerTextTooLongException exception = Assert.ThrowsExactly<MillerTextTooLongException>(() => names.OfGroup(record, ["a", "x"]));
+
+        Assert.AreEqual("mlr: a text joined from several values would be 20000000002 characters, which is too long.", exception.Message);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("aZ09-_.~ ")]
+    [DataRow("/\\:\n\"[]{}+%")]
+    [DataRow("\u00e9\u20ac\U0001F600")]
+    public void EscapedLengthOf_Text_IsTheLengthOfTheEscapedText(string text) =>
+        Assert.AreEqual(Uri.EscapeDataString(text).Replace("%20", "+", StringComparison.Ordinal).Length, SplitFileNames.EscapedLengthOf(text));
+
+    /// <summary>Latin-1 data: mlr writes <c>split_%E9.dkvp</c> and <c>split_%E8.dkvp</c>, two files.</summary>
+    [TestMethod]
+    public void Run_GroupValuesOfBytesThatAreNotUtf8_EachNameAFileOfTheirOwn()
+    {
+        OutputVerbRun run = new(SplitVerb.Entry);
+        char first = MillerTextEncoding.HoldByte(0xE9);
+        char second = MillerTextEncoding.HoldByte(0xE8);
+
+        run.Run($"a={first}\na={second}\n", "-g", "a");
+
+        CollectionAssert.AreEquivalent(new[] { "split_%E9.dkvp", "split_%E8.dkvp" }, run.Outputs.Files.Keys.ToArray());
     }
 
     [TestMethod]

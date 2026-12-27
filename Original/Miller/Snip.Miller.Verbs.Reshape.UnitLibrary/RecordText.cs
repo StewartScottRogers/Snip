@@ -15,6 +15,17 @@ internal static class RecordText
     /// <returns>Its output text, or Miller's JSON for a map or an array.</returns>
     public static string Of(MillerValue value) => MillerValueString.Of(value);
 
+    /// <summary>Joins values' texts with a separator.</summary>
+    /// <param name="values">The values.</param>
+    /// <param name="separator">What goes between two of them.</param>
+    /// <returns>The joined texts.</returns>
+    /// <exception cref="MillerTextTooLongException">The joined text is longer than a .NET string can be; no value's text is made then.</exception>
+    public static string Joined(IReadOnlyList<MillerValue> values, string separator)
+    {
+        MillerJoinedText.ThrowIfTooLong(MillerJoinedText.LengthOf(values.Select(MillerValueString.LengthOf), separator.Length));
+        return string.Join(separator, values.Select(Of));
+    }
+
     /// <summary>Joins the record's field names with commas, leaving one field out.</summary>
     /// <param name="record">The record.</param>
     /// <param name="except">The field to leave out, or <see langword="null"/>.</param>

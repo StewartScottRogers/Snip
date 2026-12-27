@@ -16,6 +16,7 @@ record and a map value, and the record-transformer contract a verb implements
 - A value's text (Go's `String()`) is `MillerValueString`: `Of` for output, `KeyOf` to group or compare by, whose length
   stays in line with the value's size (ADR-0265). Walk a nested value with the open collections on the heap: a stack
   overflow cannot be caught.
+- Texts that join several values can be too long for a .NET string though each value's is not: count with `MillerJoinedText` and `MillerValueString.LengthOf`, and refuse, before making any of them.
 - The JSON text of a map or an array has the run's `MillerRunColours` (ADR-0349), also as a grouping key. Code that writes such a text itself adds them.
 - Make an error whose reason is known with `MillerError`, in mlr's wording and measured. `MillerValue.Error` has no reason: use it only where the reason
   is not ported yet, never with one of your own (ADR-0374). Reasons exist only in a run with `-x` (`MillerErrorReasons`).

@@ -8,7 +8,7 @@ namespace Snip.Miller.Records;
 public static class MillerValueString
 {
     /// <summary>The most characters a .NET string holds.</summary>
-    private const long LongestText = 0x3FFFFFDF;
+    internal const long LongestText = 0x3FFFFFDF;
 
     /// <summary>
     /// The widest indentation in a <see cref="KeyOf"/> text, which 64 levels reach. Without a widest one, the indentation
@@ -44,6 +44,37 @@ public static class MillerValueString
         NestedValueTextWriter full = new(int.MaxValue, (int)length);
         full.Write(value);
         return full.Text.ToString();
+    }
+
+    /// <summary>
+    /// Counts the UTF-16 characters of the text <see cref="Of"/> gives, without making a text longer than the value's size
+    /// calls for, however long that one would be.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The length of the text.</returns>
+    public static long LengthOf(MillerValue value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (!NestedValueTextWriter.IsCollection(value))
+        {
+            return ScalarText(value, value.OutputText).Length;
+        }
+
+        NestedValueTextWriter writer = new(WidestKeyIndentation);
+        writer.Write(value);
+        return writer.Text.Length + writer.OmittedIndentation;
+    }
+
+    /// <summary>Stops the run when a value's text would be longer than a .NET string can be, without making that text.</summary>
+    /// <param name="value">The value.</param>
+    /// <exception cref="MillerTextTooLongException">The text of <see cref="Of"/> would be too long.</exception>
+    public static void ThrowIfTooLong(MillerValue value)
+    {
+        long length = LengthOf(value);
+        if (length > LongestText)
+        {
+            throw new MillerTextTooLongException(length);
+        }
     }
 
     /// <summary>
