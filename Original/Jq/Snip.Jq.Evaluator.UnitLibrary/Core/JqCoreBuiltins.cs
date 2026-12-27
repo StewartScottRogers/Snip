@@ -60,9 +60,9 @@ public static class JqCoreBuiltins
         ];
     }
 
-    private static JqValue Equal(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) == 0);
+    private static JqValue Equal(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueEquality.AreEqual(left, right, cancellation));
 
-    private static JqValue NotEqual(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) != 0);
+    private static JqValue NotEqual(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(!JqValueEquality.AreEqual(left, right, cancellation));
 
     private static JqValue Less(JqValue left, JqValue right, CancellationToken cancellation) => Boolean(JqValueOrder.Compare(left, right, cancellation) < 0);
 

@@ -17,12 +17,12 @@ public sealed class JqValueSettingTests
     [DataRow("[1]", "\"a\"", "Cannot update field at string index of array")]
     [DataRow("{}", "0", "Cannot update field at number index of object")]
     [DataRow("true", "{\"start\":0,\"end\":1}", "Cannot update field at object index of boolean")]
-    public void Set_KeyTheTargetCannotTake_RaisesJqError(string target, string key, string expected)
+    public void Prepare_KeyTheTargetCannotTake_RaisesJqError(string target, string key, string expected)
     {
         JqValue targetValue = JqProgramRunner.ReadAll(target).Single();
         JqValue keyValue = JqProgramRunner.ReadAll(key).Single();
 
-        JqError error = Assert.ThrowsExactly<JqError>(() => JqValueSetting.Set(targetValue, keyValue, () => JqValue.Null));
+        JqError error = Assert.ThrowsExactly<JqError>(() => JqValueSetting.Prepare(targetValue, keyValue)(JqValue.Null));
 
         Assert.AreEqual(expected, error.Message);
     }

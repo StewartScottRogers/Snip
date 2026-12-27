@@ -12,27 +12,54 @@ internal static class JqValueSetting
     private const int LargestArrayIndex = int.MaxValue >> 2;
 
     /// <summary>
-    /// Sets a key of a value. The new member is made only once the key is known to be settable, as jq checks a key
-    /// before it builds what goes there.
+    /// Checks that a key of a value can be set and gives what sets it, so that the new member is made only once the
+    /// key is known to be settable, as jq checks a key before it builds what goes there. A slice is checked only when
+    /// its member is put in.
     /// </summary>
-    public static JqValue Set(JqValue target, JqValue key, Func<JqValue> member) => key switch
+    /// <param name="target">The value to copy.</param>
+    /// <param name="key">The key to set.</param>
+    /// <returns>Makes the copy of the target with the given member at the key.</returns>
+    public static Func<JqValue, JqValue> Prepare(JqValue target, JqValue key) => key switch
     {
-        JqString name => SetMember(target, name, member),
-        JqNumber index => SetElement(target, index, member),
-        JqObject slice => SetSlice(target, slice, member),
+        JqString name => PrepareMember(target, name),
+        JqNumber index => PrepareElement(target, index),
+        JqObject slice => member => SetSlice(target, slice, member),
         _ => throw Unsettable(target, key),
     };
 
-    private static JqObject SetMember(JqValue target, JqString name, Func<JqValue> member) => target switch
+    private static Func<JqValue, JqValue> PrepareMember(JqValue target, JqString name) => target switch
     {
-        JqObject members => SetMember(members, name.Value, member()),
-        JqNull => SetMember(null, name.Value, member()),
+        JqObject members => member => SetMember(members, name.Value, member),
+        JqNull => member => SetMember(null, name.Value, member),
         _ => throw Unsettable(target, name),
     };
 
-    private static JqArray SetElement(JqValue target, JqNumber index, Func<JqValue> member)
+    private static Func<JqValue, JqValue> PrepareElement(JqValue target, JqNumber key)
     {
-        return target is JqArray or JqNull ? SetElement(Elements(target), index.Value, member) : throw Unsettable(target, index);
+        if (target is not (JqArray or JqNull))
+        {
+            throw Unsettable(target, key);
+        }
+
+        int index = ElementIndex(target is JqArray array ? array.Elements.Count : 0, key.Value);
+        return member => SetElement(Elements(target), index, member);
+    }
+
+    private static int ElementIndex(int count, double position)
+    {
+        if (double.IsNaN(position))
+        {
+            throw new JqError("Cannot set array element at NaN index");
+        }
+
+        int index = (int)Math.Clamp(position, int.MinValue, int.MaxValue);
+        index = index < 0 ? index + count : index;
+        if (index < 0)
+        {
+            throw new JqError("Out of bounds negative array index");
+        }
+
+        return index > LargestArrayIndex ? throw new JqError("Array index too large") : index;
     }
 
     private static JqError Unsettable(JqValue target, JqValue key) =>
@@ -40,9 +67,9 @@ internal static class JqValueSetting
 
     private static List<JqValue> Elements(JqValue target) => target is JqArray array ? [.. array.Elements] : [];
 
-    private static JqArray SetSlice(JqValue target, JqObject slice, Func<JqValue> member) => target switch
+    private static JqArray SetSlice(JqValue target, JqObject slice, JqValue member) => target switch
     {
-        JqArray or JqNull => SetSlice(Elements(target), slice, member()),
+        JqArray or JqNull => ReplaceSlice(Elements(target), slice, member),
         JqString => throw new JqError("Cannot update string slices"),
         _ => throw Unsettable(target, slice),
     };
@@ -53,32 +80,14 @@ internal static class JqValueSetting
         return new JqObject(members.Append(new(name, member)));
     }
 
-    private static JqArray SetElement(List<JqValue> elements, double position, Func<JqValue> member)
+    private static JqArray SetElement(List<JqValue> elements, int index, JqValue value)
     {
-        if (double.IsNaN(position))
-        {
-            throw new JqError("Cannot set array element at NaN index");
-        }
-
-        int index = (int)Math.Clamp(position, int.MinValue, int.MaxValue);
-        index = index < 0 ? index + elements.Count : index;
-        if (index < 0)
-        {
-            throw new JqError("Out of bounds negative array index");
-        }
-
-        if (index > LargestArrayIndex)
-        {
-            throw new JqError("Array index too large");
-        }
-
-        JqValue value = member();
         elements.AddRange(Enumerable.Repeat(JqValue.Null, Math.Max(0, index + 1 - elements.Count)));
         elements[index] = value;
         return new JqArray(elements);
     }
 
-    private static JqArray SetSlice(List<JqValue> elements, JqObject slice, JqValue member)
+    private static JqArray ReplaceSlice(List<JqValue> elements, JqObject slice, JqValue member)
     {
         (int start, int end) = JqSliceBounds.Parse(elements.Count, slice);
         if (member is not JqArray replacement)

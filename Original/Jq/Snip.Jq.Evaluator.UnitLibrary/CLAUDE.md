@@ -53,3 +53,5 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   input, derives from `JqCancellableBuiltin` and passes the token on. Nothing here may catch `OperationCanceledException`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+- Depth (ADR-0475): a walk into a value or along a path keeps its place on a heap stack, never the thread's, and stops with jq's
+  error at `JqDepthLimit.Maximum`. `==` is `JqValueEquality` (`jv_equal`); ordering is `JqValueOrder` (`jv_cmp`); they differ.

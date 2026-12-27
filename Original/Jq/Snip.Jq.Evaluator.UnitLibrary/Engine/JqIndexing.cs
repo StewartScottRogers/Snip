@@ -75,7 +75,7 @@ internal static class JqIndexing
     private static bool IsAt(IReadOnlyList<JqValue> items, int start, IReadOnlyList<JqValue> pattern, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
-        return pattern.Select((item, offset) => JqValueOrder.AreEqual(items[start + offset], item, cancellation)).All(match => match);
+        return pattern.Select((item, offset) => JqValueEquality.AreEqual(items[start + offset], item, cancellation)).All(match => match);
     }
 
     private static JqValue SliceSequence(JqValue target, JqValue from, JqValue to)
