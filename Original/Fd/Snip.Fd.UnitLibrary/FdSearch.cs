@@ -140,9 +140,18 @@ internal sealed class FdSearch(
         FdResultVisitor visitor = runsCommands
             ? new(filter, searchInspector, reads, walk.MinimumDepth, (entry, _) => matches.Enqueue(PathForCommands(entry.Path, settings)), reportProblem)
             : CreatePrintingVisitor(options.Color, settings, filter, searchInspector, reads, walk.MinimumDepth, invocation.Output, reportProblem);
-        DirectoryWalker walker = new(walk, walkFileSystem, ignoreFileSystem);
-        await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
+        await WalkEachRootAsync(new DirectoryWalker(walk, walkFileSystem, ignoreFileSystem), roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
         return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], separator, invocation).ConfigureAwait(false) : 0;
+    }
+
+    /// <summary>Walks the roots one after the other, each from where <see cref="FdWalkedRoot"/> says and shown as given.</summary>
+    private static async Task WalkEachRootAsync(DirectoryWalker walker, IReadOnlyList<string> roots, string workingDirectory, FdResultVisitor visitor, CancellationToken cancellation)
+    {
+        foreach (string root in roots)
+        {
+            visitor.Root = FdWalkedRoot.Of(root, workingDirectory, OperatingSystem.IsWindows(), FdPathFiles.RealUnixPath);
+            await walker.WalkAsync([visitor.Root.Walked], workingDirectory, visitor, cancellation).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Writes what is wrong with fd's own global ignore file once, before the walk, as fd does; the walk's own reports of it are dropped.</summary>

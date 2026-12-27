@@ -14,6 +14,11 @@ is ported, take it off the "Not yet ported" list in `FdAiHelp`; a unit test comp
 Off Windows a name is bytes, held as `PathBytes` holds them (ADR-0454). Reach the disk only through `FdPathFiles` and the `UnixFd` classes:
 a .NET file function would open the file whose name holds U+FFFD. Write a path with `PathBytesOutput`, or with `FdShownPath` where fd shows U+FFFD.
 
+## Search paths with `..`
+
+.NET drops `..` from a path's text, which off Windows can name another folder than the system reaches. The walk is given the real
+path of such a search path and its results are written below the path as given (`FdWalkedRoot`, ADR-0489).
+
 ## Licence and attribution
 
 fd is dual-licensed `MIT OR Apache-2.0`, confirmed from `LICENSE-MIT`, `LICENSE-APACHE` and `Cargo.toml` at tag v10.5.2 (ADR-0003). Snip takes it under MIT, so fd's source may be read and translated; evidence in `Documentation/Product/Upstreams/Fd.md`.

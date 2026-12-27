@@ -391,3 +391,4 @@ as one line.
 | [0484](ADR-0484-snip-fuzzy-reads-a-delimiter-expression-as-go-does-with-the-shared-go-machine.md) | snip fuzzy reads a --delimiter expression as Go does, with the shared Go machine | Accepted | 2026-12-26 |
 | [0490](ADR-0490-adding-a-short-array-or-object-to-a-long-one-shares-the-long-one-s-members.md) | Adding a short jq array or object to a long one shares the long one's members | Accepted | 2026-12-26 |
 | [0483](ADR-0483-the-rewriting-of-lazy-repetitions-is-shared-and-snip-csv-uses-it.md) | The rewriting of lazy repetitions of what can match no text is shared, and snip csv uses it | Accepted | 2026-12-26 |
+| [0489](ADR-0489-snip-find-walks-the-real-path-of-a-search-path-with-a-parent-component-off-windows.md) | snip find walks the real path of a search path with .. off Windows, and shows it as given | Accepted | 2026-12-26 |
