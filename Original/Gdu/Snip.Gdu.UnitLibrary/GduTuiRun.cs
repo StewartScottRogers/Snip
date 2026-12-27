@@ -168,16 +168,36 @@ internal sealed class GduTuiRun(
             return GduExit.Failure(environment, invocation, "error creating screen: " + outcome.Error);
         }
 
+        // gdu's own words when the terminal is closed under it: the end of file its screen reads.
+        if (outcome.HasLostTerminal)
+        {
+            WriteUnlessClosed(() => GduExit.Failure(environment, invocation, "EOF"));
+            return GduExit.Error;
+        }
+
         if (outcome.ClearsProgressIndicator)
         {
-            invocation.Error.Write(TerminalProgressIndicator.Clear);
+            WriteUnlessClosed(() => invocation.Error.Write(TerminalProgressIndicator.Clear));
         }
 
         foreach (string line in outcome.PrintedLines)
         {
-            invocation.Output.Write(WithoutControls(line) + "\n");
+            WriteUnlessClosed(() => invocation.Output.Write(WithoutControls(line) + "\n"));
         }
 
         return GduExit.Success;
+    }
+
+    // Standard output and error may be the terminal that was closed. gdu ignores that a write to it fails.
+    private static void WriteUnlessClosed(Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch (IOException)
+        {
+            // Nobody is left to read it.
+        }
     }
 }

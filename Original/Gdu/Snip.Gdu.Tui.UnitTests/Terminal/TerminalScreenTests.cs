@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Screen;
 using Snip.TerminalDevices;
@@ -71,6 +72,61 @@ public sealed class TerminalScreenTests
         Assert.EndsWith(ScreenWriter.Leave, fake.Device.Written.ToString());
         Assert.HasCount(1, fake.Device.Calls.FindAll(call => call == "restore"));
         Assert.IsFalse(fake.IgnoresInterrupt());
+    }
+
+    [TestMethod]
+    public void Signals_OffWindows_AreKeptInTheirOrderForTheUi_AndTheTerminalStaysTaken()
+    {
+        fake.IsWindows = false;
+        using TerminalScreen screen = Open();
+
+        bool[] keeps = [.. new[] { PosixSignal.SIGINT, PosixSignal.SIGTERM, PosixSignal.SIGHUP, PosixSignal.SIGQUIT }.Select(fake.RaiseSignal)];
+
+        List<bool> interrupts = [];
+        while (screen.TryTakeSignal(out bool isInterrupt))
+        {
+            interrupts.Add(isInterrupt);
+        }
+
+        Assert.AreSequenceEqual([true, true, true, true], keeps);
+        Assert.AreSequenceEqual([true, false, false, false], interrupts);
+        Assert.DoesNotContain("restore", fake.Device.Calls);
+    }
+
+    [TestMethod]
+    public void Signals_OnWindows_AreLeftToEndTheProcess()
+    {
+        using TerminalScreen screen = Open();
+
+        Assert.IsFalse(fake.RaiseSignal(PosixSignal.SIGTERM));
+        Assert.IsFalse(screen.TryTakeSignal(out _));
+    }
+
+    [TestMethod]
+    public void Show_TheTerminalWasClosed_IsLost_AndGivingItBackDoesNotFail()
+    {
+        using TerminalScreen screen = Open();
+        fake.Device.RefusesWrites = true;
+        ScreenBuffer frame = new(2, 1);
+        frame.Put(0, 0, new StyledText().Append("x", default), 2);
+
+        screen.Show(frame);
+        screen.Dispose();
+
+        Assert.IsTrue(screen.IsLost);
+        Assert.Contains("restore", fake.Device.Calls);
+    }
+
+    [TestMethod]
+    public void ReadKeys_TheTerminalHasHungUp_IsLost()
+    {
+        using TerminalScreen screen = Open();
+        fake.Device.OnRead = () => throw new EndOfStreamException();
+
+        IReadOnlyList<KeyPress> keys = screen.ReadKeys();
+
+        Assert.IsEmpty(keys);
+        Assert.IsTrue(screen.IsLost);
     }
 
     private TerminalScreen Open() => new(fake.Device, fake.Machine);

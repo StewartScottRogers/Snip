@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Snip.Gdu.Tui;
 
 /// <summary>A <see cref="TuiMachine"/> with a <see cref="FakeTerminalDevice"/> and no other programs, whose work beside the UI waits for the test.</summary>
@@ -25,11 +27,16 @@ internal sealed class FakeMachine
 
     public Func<bool> IgnoresInterrupt { get; private set; } = () => true;
 
+    /// <summary>Raises a signal that asks the process to end; false when the signal would end the process.</summary>
+    public Func<PosixSignal, bool> RaiseSignal { get; private set; } = _ => false;
+
+    public bool IsWindows { get; set; } = true;
+
     public TuiMachine Machine => new(
         () => Device,
         WatchExit,
         Variables.GetValueOrDefault,
-        IsWindows: true,
+        IsWindows,
         Clock,
         KeepWork,
         ChildProcesses,
@@ -61,10 +68,11 @@ internal sealed class FakeMachine
         }
     }
 
-    private IDisposable WatchExit(Action beforeExit, Func<bool> ignoresInterrupt)
+    private IDisposable WatchExit(Action beforeExit, Func<bool> ignoresInterrupt, Func<PosixSignal, bool> takesSignal)
     {
         BeforeExit = beforeExit;
         IgnoresInterrupt = ignoresInterrupt;
+        RaiseSignal = takesSignal;
         return new FakeTerminalDevice.Watch(() => Device.Calls.Add("stop exit watch"));
     }
 }

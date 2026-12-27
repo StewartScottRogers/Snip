@@ -12,6 +12,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `GduTui` is the entry: `Scan`, `Browse` and `ShowDisks` run until the user quits and give a `GduTuiOutcome`. What is printed after
   that is `Snip.Gdu`'s (`GduTuiRun`).
 - The machine comes in through `TuiMachine`. Nothing else here touches the terminal, the environment or the clock.
+- Off Windows the UI ends itself on a signal and on a terminal closed under it (ADR-0524): `TerminalScreen` notes them, and the
+  loop in `GduTui` acts on them on the UI's thread. Never let a read or write of the terminal throw past `TerminalScreen`.
 - All of the UI runs on one thread. Scans and other slow work run beside it through `TuiSession.RunBeside`, which gives the
   result back on the UI's thread.
 - Child processes are started only through `TuiMachine.ChildProcesses` (`Processes/`), and one that needs the terminal

@@ -74,6 +74,7 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
         {
             session.FinishWork();
             DrawAndPress(screen, session);
+            ReceiveSignals(screen, session);
             if (cancellationToken.IsCancellationRequested)
             {
                 session.QuitNow();
@@ -81,6 +82,20 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
         }
 
         return session.Outcome;
+    }
+
+    // A signal comes before the lost terminal: closing a terminal sends one, and gdu then ends by whichever it sees first.
+    private static void ReceiveSignals(TerminalScreen screen, TuiSession session)
+    {
+        while (session.Outcome is null && screen.TryTakeSignal(out bool isInterrupt))
+        {
+            session.ReceiveSignal(isInterrupt);
+        }
+
+        if (session.Outcome is null && screen.IsLost)
+        {
+            session.EndWithoutTerminal();
+        }
     }
 
     private static void DrawAndPress(TerminalScreen screen, TuiSession session)

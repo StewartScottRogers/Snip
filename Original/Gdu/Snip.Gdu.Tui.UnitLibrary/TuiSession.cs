@@ -258,6 +258,22 @@ internal sealed class TuiSession
     /// <summary>Quits without asking, as the signals do.</summary>
     public void QuitNow() => End([]);
 
+    /// <summary>
+    /// Acts on a signal that asks the program to end, as gdu's <c>handleSignalEvent</c> does, whatever page is shown: an
+    /// interrupt stops a running scan, and everything else quits without asking.
+    /// </summary>
+    /// <param name="isInterrupt">Whether it is <c>SIGINT</c>.</param>
+    public void ReceiveSignal(bool isInterrupt)
+    {
+        if (!isInterrupt || Options.InterruptQuits || !StopScan())
+        {
+            QuitNow();
+        }
+    }
+
+    /// <summary>Ends the UI because its terminal can no longer be read or written.</summary>
+    public void EndWithoutTerminal() => Outcome = new GduTuiOutcome { HasLostTerminal = true };
+
     /// <summary>Tells a running scan to stop and keep what it found, as gdu's <c>cancelScan</c>.</summary>
     /// <returns>False when there is none, or it is stopping already.</returns>
     public bool StopScan() => progress is not null && progress.Stop();

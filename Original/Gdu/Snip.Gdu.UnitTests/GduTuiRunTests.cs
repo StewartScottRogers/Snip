@@ -108,6 +108,51 @@ public sealed class GduTuiRunTests
     }
 
     [TestMethod]
+    public void Run_TerminalClosedUnderTheUi_IsGdusEndOfFileError()
+    {
+        machine.Terminal.BeforeKeys = () => throw new EndOfStreamException();
+
+        (int exitCode, _, string error) = machine.Run("t");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("Error: EOF\n", error);
+    }
+
+    [TestMethod]
+    public void Run_TerminalClosedThatIsAlsoStandardError_StillEndsWithItsExitCode()
+    {
+        machine.Terminal.BeforeKeys = () => throw new EndOfStreamException();
+
+        Assert.AreEqual(1, RunOnClosedStreams("t"));
+    }
+
+    [TestMethod]
+    public void Run_QuitWithStandardStreamsClosed_StillEndsWithItsExitCode()
+    {
+        machine.Terminal.Keys = "Q";
+
+        Assert.AreEqual(0, RunOnClosedStreams("t"));
+    }
+
+    private int RunOnClosedStreams(params string[] arguments)
+    {
+        using ClosedWriter closed = new();
+        return machine.Command().Run(new SnipInvocation(arguments, TextReader.Null, closed, closed, CancellationToken.None));
+    }
+
+    // Fails every write, as a stream whose terminal was closed does.
+    private sealed class ClosedWriter : StringWriter
+    {
+        public override void Write(char value) => throw new IOException("Input/output error");
+
+        public override void Write(string? value) => throw new IOException("Input/output error");
+
+        public override void Write(char[] buffer, int index, int count) => throw new IOException("Input/output error");
+
+        public override void Write(ReadOnlySpan<char> buffer) => throw new IOException("Input/output error");
+    }
+
+    [TestMethod]
     public void Run_ExportThatIsNotJson_ShowsTheErrorInTheUi()
     {
         machine.Terminal.WaitsFor = "Error";
