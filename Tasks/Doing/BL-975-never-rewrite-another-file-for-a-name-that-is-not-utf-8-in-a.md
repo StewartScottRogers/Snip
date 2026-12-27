@@ -32,3 +32,4 @@ Measured on Linux in BL-967, with `d/bad` + `FF` (`a=1`) beside `d/bad` + U+FFFD
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: c248ce73 78a6084b e2f41ac0 45a3a303.
