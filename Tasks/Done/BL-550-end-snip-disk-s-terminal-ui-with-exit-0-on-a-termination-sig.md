@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-534]
-touches: [Shared/TerminalDevices/Snip.TerminalDevices.UnitLibrary, Shared/TerminalDevices/Snip.TerminalDevices.UnitTests, Original/Gdu/Snip.Gdu.Tui.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitTests, Original/Gdu/Snip.Gdu.UnitLibrary/GduTuiRun.cs, Original/Gdu/Snip.Gdu.UnitTests/GduTuiRunTests.cs, Original/Gdu/Snip.Gdu.UnitTests/ScriptedTerminal.cs, Documentation/Planning/Decisions/ADR-0524-snip-disk-s-terminal-ui-ends-by-itself-on-a-signal-and-on-a-lost-terminal.md, Documentation/Planning/Decisions/README.md, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Shared/TerminalDevices/Snip.TerminalDevices.UnitLibrary, Shared/TerminalDevices/Snip.TerminalDevices.UnitTests, Original/Gdu/Snip.Gdu.Tui.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitTests, Original/Gdu/Snip.Gdu.UnitLibrary/GduTuiRun.cs, Original/Gdu/Snip.Gdu.UnitTests/GduTuiRunTests.cs, Original/Gdu/Snip.Gdu.UnitTests/ScriptedTerminal.cs, Original/Fd/Snip.Fd.Filters.UnitTests/NamePatternSizeTests.cs, Documentation/Planning/Decisions/ADR-0524-snip-disk-s-terminal-ui-ends-by-itself-on-a-signal-and-on-a-lost-terminal.md, Documentation/Planning/Decisions/README.md, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-22
 completed: 2026-12-27
@@ -32,6 +32,9 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
   Fixed here: gdu 6.0.0 ends such a run with exit 1 and `Error: EOF`, and so does snip now (ADR-0524).
 - `touches` widened: the signal and the lost terminal reach the UI's loop, session, outcome and machine seam, and `GduTuiRun`
   reports the lost terminal. No other task in Doing names these files.
+- Widened once more for a test that blocked the push: `Create_HostilePatterns_AreRefusedInLessThanASecond` (Snip.Fd.Filters) took
+  1.8 s when the fast tests of all 124 projects ran side by side, and 233 ms alone. It is now
+  `Create_HostilePatterns_AreRefusedWithinThirtySeconds`: the same refusals, a bound load does not reach, and a 60 s timeout.
 
 ## Log
 
