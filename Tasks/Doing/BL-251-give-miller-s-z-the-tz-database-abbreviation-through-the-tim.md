@@ -35,3 +35,4 @@ Follow-up to BL-200 and ADR-0110. `TimeZoneInfo` carries no tz abbreviation, so 
 - 2026-12-23: Deferred -> Backlog. BL-690, a Normal task, depends on it.
 - 2026-12-24: Backlog -> Deferred. Low priority: the only task that needed it, BL-690, was closed by the rule of ADR-0395 (BL-928). Revisit when no Normal or High task is ready.
 - 2026-12-24: Deferred -> Backlog. BL-938, a Normal task, needs it.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 132a50be c21d4e73 a37f694f.
