@@ -39,3 +39,4 @@ With `ok`, `d/bad` + `FF` and `d/c1` + `9B` + `31m` all holding the same text, `
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 80623a0c 87e2785e 68b9450f 45a3a303 37375918.
