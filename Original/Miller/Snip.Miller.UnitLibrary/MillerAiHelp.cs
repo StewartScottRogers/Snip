@@ -21,7 +21,7 @@ internal static class MillerAiHelp
         Main flags:
         - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd --ibox` (input),
           `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd --obox` (output), `--csv`,
-          `--tsv`, `--json`, `--box`, `-i <format>`, `-o <format>`, `--io <format>`, and savers of two letters (`--c2j`, `--c2p`,
+          `--tsv`, `--json`, `--box`, `--dkvpx`, `-i <format>`, `-o <format>`, `--io <format>`, and savers of two letters (`--c2j`, `--c2p`,
           `--t2j`, `--j2c`, ...; `u` is box: `--c2u`, `--u2j`). Default DKVP in and out.
         - Format names for `-i`: {Names(RecordReaderCatalogue.PortedFormatNames)}; for `-o`: {Names(RecordWriterCatalogue.PortedFormatNames)}.
           Not yet ported (exit 2): {Names(RecordReaderCatalogue.NotYetPortedFormatNames, "-i ")}; {Names(RecordWriterCatalogue.NotYetPortedFormatNames, "-o ")}.

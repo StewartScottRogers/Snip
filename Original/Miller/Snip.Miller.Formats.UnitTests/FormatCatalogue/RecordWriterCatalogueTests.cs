@@ -107,6 +107,7 @@ public sealed class RecordWriterCatalogueTests
     [DataRow("markdown", typeof(MarkdownRecordWriter))]
     [DataRow("md", typeof(MarkdownRecordWriter))]
     [DataRow("box", typeof(BoxRecordWriter))]
+    [DataRow("dkvpx", typeof(Snip.Miller.Formats.Dkvpx.DkvpxRecordWriter))]
     public void Create_PortedName_MakesThatFormatsWriter(string formatName, Type writerType) =>
         Assert.IsInstanceOfType(RecordWriterCatalogue.Create(formatName, new OutputFormatSettings()), writerType);
 

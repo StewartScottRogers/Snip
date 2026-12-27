@@ -100,6 +100,7 @@ public sealed class RecordReaderCatalogueTests
     [DataRow("markdown", typeof(MarkdownRecordReader))]
     [DataRow("md", typeof(MarkdownRecordReader))]
     [DataRow("box", typeof(BoxRecordReader))]
+    [DataRow("dkvpx", typeof(Snip.Miller.Formats.Dkvpx.DkvpxRecordReader))]
     [DataRow("gen", typeof(GenRecordReader))]
     public void Create_PortedName_MakesThatFormatsReader(string formatName, Type readerType) =>
         Assert.IsInstanceOfType(RecordReaderCatalogue.Create(formatName, new InputFormatSettings()), readerType);
