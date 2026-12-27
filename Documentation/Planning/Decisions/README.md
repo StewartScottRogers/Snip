@@ -383,3 +383,4 @@ as one line.
 | [0475](ADR-0475-jq-walks-into-values-run-on-a-heap-stack-and-stop-at-jqs-depth-limit.md) | jq's walks into values run on a heap stack and stop at jq's depth limit | Accepted | 2026-12-26 |
 | [0477](ADR-0477-snip-disk-converts-a-float-to-an-integer-as-gdu-does-on-the-processor-it-runs-on.md) | snip disk converts a float to an integer as gdu does on the processor it runs on | Accepted | 2026-12-26 |
 | [0473](ADR-0473-snip-search-reads-writes-and-passes-on-the-bytes-of-a-name-that-is-not-utf-8.md) | snip search reads, writes and passes on the bytes of a name that is not UTF-8 | Accepted | 2026-12-26 |
+| [0479](ADR-0479-snip-find-a-walks-a-search-path-s-real-path-off-windows-and-follows-links-to-tell-a-directory.md) | snip find -a walks a search path's real path off Windows, and follows links to tell a directory | Accepted | 2026-12-26 |

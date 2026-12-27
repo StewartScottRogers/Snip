@@ -34,7 +34,7 @@ internal static class FdSearchRoots
         List<string> roots = [];
         foreach (string path in given)
         {
-            if (FdPathFiles.IsDirectory(Path.Combine(workingDirectory, path)))
+            if (FdPathFiles.IsSearchDirectory(Path.Combine(workingDirectory, path)))
             {
                 roots.Add(Shown(path, options, workingDirectory));
             }
@@ -51,7 +51,7 @@ internal static class FdSearchRoots
     {
         if (options.AbsolutePath)
         {
-            return AbsoluteRoot(workingDirectory, path, OperatingSystem.IsWindows());
+            return FdPathFiles.AbsoluteSearchRoot(workingDirectory, path);
         }
 
         if (path == Dash)
@@ -63,7 +63,8 @@ internal static class FdSearchRoots
     }
 
     /// <summary>
-    /// The absolute root <c>-a</c> walks. On Windows it is the path Windows makes of the one given: without dots and spaces at the
+    /// The absolute root <c>-a</c> makes of the path's text; off Windows <see cref="FdPathFiles.AbsoluteSearchRoot"/> uses it only when
+    /// the system gives no real path. On Windows it is the path Windows makes of the one given: without dots and spaces at the
     /// end of its name, and ending in a separator when the path given does, which only an error about the root itself shows. A
     /// path behind <c>\\?\</c> loses that prefix and nothing else (measured).
     /// </summary>

@@ -26,6 +26,9 @@ public sealed class FdPrintingOptionsTests
         File.WriteAllText(Path.Join(root, "sub", "b.rs"), "x");
         File.WriteAllText(Path.Join(root, "-dash.txt"), "x");
         File.WriteAllText(Path.Join(root, "n{}m{.}.txt"), "x");
+
+        // macOS reaches its temporary directory through a link, which -a resolves.
+        root = OperatingSystem.IsWindows() ? root : FdPathFiles.RealUnixPath(root)!;
     }
 
     [TestCleanup]

@@ -26,6 +26,9 @@ public sealed class FdCommandTests
         File.WriteAllText(Path.Join(root, "a", "b", "two.cs"), "x");
         File.WriteAllText(Path.Join(root, ".h", "h.cs"), "x");
         File.WriteAllText(Path.Join(root, "top.txt"), string.Empty);
+
+        // macOS reaches its temporary directory through a link, which -a resolves.
+        root = OperatingSystem.IsWindows() ? root : FdPathFiles.RealUnixPath(root)!;
     }
 
     [TestCleanup]
