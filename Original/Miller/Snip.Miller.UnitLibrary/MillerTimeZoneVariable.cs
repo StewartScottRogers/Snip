@@ -39,5 +39,6 @@ internal sealed class MillerTimeZoneVariable(IDslEnvironmentVariables variables,
         this.NamesAZone(value.StartsWith(':') ? value[1..] : value) ? null : $"mlr: TZ environment variable appears malformed: \"{value}\"\n";
 
     /// <summary>Go knows the empty name (UTC) and <c>Local</c> by itself; the lookup finds the others, <c>UTC</c> too.</summary>
-    private bool NamesAZone(string name) => name.Length == 0 || name == "Local" || timeZones.FindTimeZone(name) is not null;
+    private bool NamesAZone(string name) =>
+        name.Length == 0 || name == "Local" || timeZones.FindDatabaseZone(name) is not null || timeZones.FindTimeZone(name) is not null;
 }

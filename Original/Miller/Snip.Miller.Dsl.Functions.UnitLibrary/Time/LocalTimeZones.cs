@@ -65,6 +65,11 @@ internal static class LocalTimeZones
             return MillerTimeZone.Utc;
         }
 
+        if (context.TimeZones.FindDatabaseZone(name) is { } databaseZone)
+        {
+            return new MillerTimeZone(databaseZone);
+        }
+
         TimeZoneInfo? zone = context.TimeZones.FindTimeZone(name);
         return zone is null ? null : WithAbbreviations(context, zone, name);
     }

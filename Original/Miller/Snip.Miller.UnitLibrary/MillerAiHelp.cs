@@ -49,7 +49,8 @@ internal static class MillerAiHelp
         - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,
           `--tz`, `--seed`, `-S`, `-A`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.
         - Time zones: `--tz`, `TZ` and the DSL take IANA names such as `Asia/Tokyo` on Linux and macOS; on Windows only `UTC`
-          is known, as in mlr.exe. A `TZ` that names no zone is an error (exit 1).
+          is known, as in mlr.exe, unless `ZONEINFO` or `GOROOT` names a time-zone database (not in an MCP call). A `TZ` that
+          names no zone is an error (exit 1).
         - `.mlrrc`: `MLRRC` (or `$HOME/.mlrrc`, then `./.mlrrc`) is read as mlr reads it; `MLRRC=__none__`
           reads none.
         - `--ofmt fmt` (`--ofmte n`, `--ofmtf n`, `--ofmtg n` for `%.ne`, `%.nf`, `%.ng`), or `MLR_OFMT` without it, formats every float, those

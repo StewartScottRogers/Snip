@@ -394,6 +394,7 @@ as one line.
 | [0489](ADR-0489-snip-find-walks-the-real-path-of-a-search-path-with-a-parent-component-off-windows.md) | snip find walks the real path of a search path with .. off Windows, and shows it as given | Accepted | 2026-12-26 |
 | [0486](ADR-0486-snip-find-refuses-a-pattern-past-fd-s-size-limit-before-it-is-compiled.md) | snip find refuses a pattern past fd's size limit before it is compiled | Accepted | 2026-12-26 |
 | [0492](ADR-0492-snip-data-reads-a-zone-s-abbreviation-from-its-tz-database-file.md) | snip data reads a zone's abbreviation from its tz database file | Accepted | 2026-12-26 |
+| [0498](ADR-0498-snip-data-reads-the-time-zone-database-zoneinfo-or-goroot-names.md) | snip data reads the time-zone database ZONEINFO or GOROOT names | Accepted | 2026-12-26 |
 | [0493](ADR-0493-snip-list-makes-a-windows-path-absolute-from-its-text-as-eza-does.md) | snip list makes a Windows path absolute from its text, as eza does | Accepted | 2026-12-26 |
 | [0491](ADR-0491-the-net-api-and-the-mcp-server-refuse-what-the-snip-executable-refuses-for-not-being-utf-8.md) | The .NET API and the MCP server refuse what the snip executable refuses for not being UTF-8 | Accepted | 2026-12-26 |
 | [0494](ADR-0494-snip-search-resolves-a-path-up-to-its-last-parent-component.md) | snip search resolves a search path up to its last .. off Windows, and shows it as given | Accepted | 2026-12-26 |

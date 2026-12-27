@@ -17,4 +17,12 @@ public interface IMillerTimeZoneLookup
     /// <param name="offsetSeconds">The zone's offset from UTC at that instant, which tells standard time from daylight time after the zone's last listed change.</param>
     /// <returns>The abbreviation, or <see langword="null"/> when the lookup cannot tell it, as the one given here never can.</returns>
     string? FindAbbreviation(string name, long epochSeconds, long offsetSeconds) => null;
+
+    /// <summary>Finds the zone named <paramref name="name"/> in a time-zone database the run was told of, which goes before <see cref="FindTimeZone"/>.</summary>
+    /// <param name="name">The zone name.</param>
+    /// <returns>
+    /// What gives the zone's offset from UTC and its abbreviation at an instant, in seconds since the epoch, or <see langword="null"/>
+    /// when no such database has the zone, as the lookup given here never has.
+    /// </returns>
+    Func<long, (long OffsetSeconds, string Abbreviation)>? FindDatabaseZone(string name) => null;
 }

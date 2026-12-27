@@ -20,7 +20,7 @@ before a zone's first change too, and answers `(error)` to `/etc/localtime` and 
 - A zone name comes from a program's text. A name that starts with `/` or `\`, or holds `..` or a NUL, is refused before
   anything is looked for, as Go's `time.LoadLocation` refuses it, so the file read above never leaves the database. .NET 10
   refused `/tmp/x` and `../../../tmp/x` when tried, but snip does not rest on that. Links the database itself holds are followed.
-- Windows has no database (ADR-0267), so nothing changes there. `ZONEINFO` and `GOROOT` are BL-938's.
+- Windows has no database (ADR-0267), so nothing changes there. A database `ZONEINFO` or `GOROOT` names is ADR-0498's.
 
 ## Consequences
 

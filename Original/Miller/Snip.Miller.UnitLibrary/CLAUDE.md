@@ -23,7 +23,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 ## Wiring (BL-176)
 
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked, then the writer.
-- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). `MillerVerbCatalogue` reads such a library's own list, so porting a verb changes nothing here.
+- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). `MillerVerbCatalogue` reads such a library's own list, so a ported verb changes nothing here.
 - On Windows `MillerCommand` expands the arguments as mlr.exe does, for the executable only (ADR-0399).
 - A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
 - `skip-trivial-records` sets `Reader.SkipTrivialRecords` as it is built. `join` copies the value then.
@@ -35,7 +35,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - An input that fails to open or read stops only that input; a row of the wrong length, its batch (ADR-0455). The last error is printed at the end.
   - `MillerInputOpener` opens every input, the main ones and join's left file: `file://` names, decompression by flag or by the end of the
     name (`MillerInputDecompression`), and what snip refuses (network and zstd input). New ways to read an input go there.
-    It decompresses as records are read. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
+    Decompression streams. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
     `--prepipe` and `--prepipex` replace all of that: `MillerPrepipe` builds the command, asks `SideEffectGate` and stops what still runs (ADR-0321, ADR-0451).
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
@@ -55,10 +55,10 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
   - `Start` gives `| command` and `tee -p` a `CommandInput`: quiet while the pipe has room, however slow.
     `EndCommands` ends what was left open (ADR-0359, ADR-0461).
-  - Only what starts, holds or feeds a program is excluded from coverage. Tests use `FakeMillerSystem` (`PortedVerbs`).
+  - Coverage excludes only what starts, holds or feeds a program. Tests use `FakeMillerSystem` (`PortedVerbs`).
 - `MillerRun` sets the command's `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
 - `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`); `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
-- `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows only `UTC` is found (ADR-0267).
+- `--tz` sets the run's `TZ`, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows only `UTC` is found (ADR-0267), unless `ZONEINFO` or `GOROOT` names a database (ADR-0498).
 
 ## Cancellation (ADR-0381)
 

@@ -14,8 +14,9 @@ internal static class TzifFixture
     /// <param name="types">Each type's offset and the index of its name in <paramref name="names"/>.</param>
     /// <param name="names">The names, each ended by a NUL.</param>
     /// <param name="closing">The POSIX <c>TZ</c> string for instants after the last change.</param>
+    /// <param name="daylight">Each type's daylight flag; without it none is daylight time.</param>
     /// <returns>The bytes.</returns>
-    public static byte[] Build((long At, byte Type)[] changes, (int Offset, byte Name)[] types, string names, string closing)
+    public static byte[] Build((long At, byte Type)[] changes, (int Offset, byte Name)[] types, string names, string closing, byte[]? daylight = null)
     {
         using MemoryStream file = new();
         WriteHeader(file, 0, 0, 0);
@@ -32,11 +33,12 @@ internal static class TzifFixture
             file.WriteByte(type);
         }
 
+        int type0 = 0;
         foreach ((int offset, byte name) in types)
         {
             BinaryPrimitives.WriteInt32BigEndian(number, offset);
             file.Write(number.AsSpan(0, 4));
-            file.WriteByte(0);
+            file.WriteByte(daylight?[type0++] ?? 0);
             file.WriteByte(name);
         }
 
