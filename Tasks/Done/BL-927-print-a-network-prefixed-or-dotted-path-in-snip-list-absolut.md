@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Eza/Snip.Eza.UnitLibrary/Listing/EzaListedEntries.cs, Original/Eza/Snip.Eza.UnitTests/Listing/EzaListedEntriesTests.cs]
+touches: [Original/Eza/Snip.Eza.UnitLibrary, Original/Eza/Snip.Eza.UnitTests/Listing, Original/Eza/Snip.Eza.Tree.UnitLibrary, Original/Eza/Snip.Eza.Tree.UnitTests/EzaChildPathTests.cs, Conformance/Eza/Snip.Conformance.Eza.IntegrationTests/EzaAbsolutePathDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0493-snip-list-makes-a-windows-path-absolute-from-its-text-as-eza-does.md]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-26
 ---
 # BL-927 — Print a network, prefixed or dotted path in snip list --absolute as eza does
 
@@ -26,12 +26,13 @@ Measured with eza 0.23.5 in BL-887 (never read its source, ADR-0003). `EzaListed
 
 ## Acceptance criteria
 
-- [ ] Differential tests on Windows compare each path above under `--absolute` and `--absolute=follow` byte for byte.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
+- [x] Differential tests on Windows compare each path above under `--absolute` and `--absolute=follow` byte for byte.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
 
 ## Notes
 
 - 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: under `--absolute=follow` a network share, which is ordinary on Windows, comes out as a path Windows cannot open, without a message. BL-802, now closed, also measured a share under `-d`: for `\\server\share` eza prints `\\server\share\`, and `\\?\UNC\server\share` with `--absolute=follow`.
+- 2026-12-26: `--absolute` takes an optional value, so the paths were measured with `--absolute=on` and `=follow`. Touches widened: the paths are made in a new `EzaWindowsPath`, and `-R`, `-T` and `-aa` below a drive alone (`C:`) read the drive's root instead of its working directory, fixed with `EzaChildPath` (ADR-0493). Left and noted in `KnownDifferences.txt`: `=follow` and `--hyperlink` keep the case of names as typed.
 
 ## Log
 
@@ -39,3 +40,4 @@ Measured with eza 0.23.5 in BL-887 (never read its source, ADR-0003). `EzaListed
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
 - 2026-12-26: Backlog -> Doing. Criteria at claim: a01efef4 8374a2f7.
+- 2026-12-26: Doing -> Done. snip list --absolute prints network, prefixed, dotted and drive-relative Windows paths as eza does (ADR-0493)

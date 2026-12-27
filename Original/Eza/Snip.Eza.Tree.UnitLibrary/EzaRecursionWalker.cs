@@ -49,7 +49,7 @@ public sealed class EzaRecursionWalker
         sections.Add(Section(directoryPath, depth, listing));
         foreach (EzaEntry entry in walk.InWalkOrder(listing.Entries))
         {
-            string path = Path.Join(directoryPath, entry.NameInDirectory);
+            string path = EzaChildPath.Join(directoryPath, entry.NameInDirectory);
             // The entry's path has one component more than its directory's, and must have fewer than -L.
             if (walk.IsWalkable(entry) && walk.WithinLevel(components + 2) && walk.Enter(entry, path, chain) is { } inner)
             {

@@ -220,13 +220,13 @@ internal sealed class EzaListingWriter
 
     private List<EzaRow> SectionRows(RecursionSection section)
     {
-        List<EzaRow> rows = [.. section.Entries.Select(entry => Row(entry, Path.Join(section.DirectoryPath, entry.NameInDirectory)))];
+        List<EzaRow> rows = [.. section.Entries.Select(entry => Row(entry, EzaChildPath.Join(section.DirectoryPath, entry.NameInDirectory)))];
         if (!filter.ListsDotAndDotDot)
         {
             return rows;
         }
 
-        EzaRow[] dots = [.. DotRow(".", section.DirectoryPath), .. DotRow("..", Path.Join(section.DirectoryPath, ".."))];
+        EzaRow[] dots = [.. DotRow(".", section.DirectoryPath), .. DotRow("..", EzaChildPath.Join(section.DirectoryPath, ".."))];
         return settings.Sort.Reverse ? [.. rows, .. dots.Reverse()] : [.. dots, .. rows];
     }
 
