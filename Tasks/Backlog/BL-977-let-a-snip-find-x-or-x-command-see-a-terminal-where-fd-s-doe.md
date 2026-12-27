@@ -1,5 +1,5 @@
 ---
-id: BL-974
+id: BL-977
 title: Let a snip find -x or -X command see a terminal where fd's does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-26
 completed:
 ---
-# BL-974 — Let a snip find -x or -X command see a terminal where fd's does
+# BL-977 — Let a snip find -x or -X command see a terminal where fd's does
 
 ## Goal
 

@@ -27,7 +27,7 @@ What a program run by `snip find -x` or `-X` writes reaches the standard output 
 - [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 ## Notes
 
-ADR-0474. Widened nothing. Differential tests: FdExecOutputBytesDifferentialTests passed against fd 10.5.2 on Windows and, in the upstream test container, on Linux. A command still sees pipes, not a terminal: filed as BL-974.
+ADR-0474. Widened nothing. Differential tests: FdExecOutputBytesDifferentialTests passed against fd 10.5.2 on Windows and, in the upstream test container, on Linux. A command still sees pipes, not a terminal: filed as BL-977.
 
 ## Log
 
