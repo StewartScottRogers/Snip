@@ -76,13 +76,16 @@ public sealed class MillerRowLengthErrorDifferentialTests
         }
     }
 
-    /// <summary>An empty line that is lost starts no new header, and lost lines have no numbers.</summary>
+    /// <summary>
+    /// An empty line that is lost starts no new header, and lost lines have no numbers. A file of good rows follows, because mlr may end before it has
+    /// taken the last error and then names an earlier line: on Linux it did so in up to 105 runs of 500 without that file.
+    /// </summary>
     [TestMethod]
     [DataRow("2")]
     [DataRow("3")]
     [DataRow("4")]
     public Task Data_EmptyLineAfterTheWrongRow_MatchesMlr(string batchSize) =>
-        this.CompareAsync(["--icsvlite", "--ojsonl", "--records-per-batch", batchSize, "cat", "blocks.csv"]);
+        this.CompareAsync(["--icsvlite", "--ojsonl", "--records-per-batch", batchSize, "cat", "blocks.csv", "good.csv"]);
 
     /// <summary>mlr splits a whole batch into rows first, so the wrong length is the later of two errors in one batch.</summary>
     [TestMethod]
@@ -97,6 +100,7 @@ public sealed class MillerRowLengthErrorDifferentialTests
             .AddFile("left.csv", "a,b\n1,2\n3\n4,5,6\n4,5\n")
             .AddFile("right.csv", "a,c\n1,x\n4,y\n")
             .AddFile("blocks.csv", "a,b\n1\n\nc\n3\n4,5\n6,7\n")
+            .AddFile("good.csv", "d\n" + string.Concat(Enumerable.Repeat("8\n", 2500)))
             .AddFile("quote.csv", "a,b\n2,3\n\"x\"y,4\n5,6\n")
             .AddFile("wrongthenquote.csv", "a,b\n1\n2,3\n\"x\"y,4\n5,6\n");
         foreach ((string place, int[] wrong) in new[] { ("first", new[] { 3 }), ("middle", [1200]), ("last", [2495]), ("many", [3, 4, 700, 1200, 1201]) })

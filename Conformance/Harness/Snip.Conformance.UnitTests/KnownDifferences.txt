@@ -54,6 +54,7 @@ data: split before head is given every record, so it does not end on input that 
 data: head does not end on input that goes on for ever with only empty lines or skipped comments, where mlr counts lines and ends (ADR-0345)
 data: an error that ends mlr at once, such as a failed assertion or a passed CSV comment of more than one field, loses the batch it is in, while mlr also loses output of earlier batches that waits in its buffer of 4,096 bytes (BL-517)
 data: when CSV input has a row of the wrong length and, in a later batch, a quote that does not parse, the quote is always the error reported, where mlr reports either, differing from run to run (ADR-0455)
+data: when CSV or CSV-lite input has rows of the wrong length in the last batches, snip always names the last one, where mlr may end before it has taken that error and names an earlier one (BL-974)
 data: of two byte order marks before a CSV-lite, PPRINT, ASV or USV header line, the second stays in the first name, where mlr drops both (BL-857)
 data: a CSV input of a byte order mark alone gives a record of one empty field with --implicit-csv-header, where mlr gives none (BL-857)
 data: a byte order mark that a pipe delivers in pieces is dropped from CSV and TSV input as a whole one is, where mlr keeps it when its first read ends inside the mark, which differs from run to run (BL-857)
