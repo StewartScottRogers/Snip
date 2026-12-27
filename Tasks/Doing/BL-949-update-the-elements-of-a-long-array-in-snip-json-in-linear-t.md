@@ -37,3 +37,4 @@ is likely in `.[] += 1`, `map_values` and `reduce ... (.; .[$i] = ...)`; measure
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: c9bcd48a 6af791fd 4b8028d8 820b28fd.
