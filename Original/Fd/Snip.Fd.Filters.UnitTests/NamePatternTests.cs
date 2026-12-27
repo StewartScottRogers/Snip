@@ -299,4 +299,20 @@ public sealed class NamePatternTests
     {
         Assert.AreEqual(expected, NamePattern.HasUppercaseLiteral(pattern));
     }
+
+    // Expected answers are fd 10.5.2's. .NET is wrong about the first two, and runs without end or out of memory on the last with its backtracking engine.
+    [TestMethod]
+    [Timeout(10_000, CooperativeCancellation = true)]
+    [DataRow(@"(?:b+|){2,}\B", "aabb", true)]
+    [DataRow(@"x(?:|(?:c*\b)+?){2}?a", "xa", true)]
+    [DataRow(@"(?:b+|){2,}\B", "a", false)]
+    [DataRow(@"(?:x|(?:\b|b?)*?x)zz|\b{start}zz", "xab---cd", false)]
+    [DataRow(@"(?:x|(?:\b|b?)*?x)zz|\b{start}zz", "a zz", true)]
+    public void IsMatch_RepetitionOfWhatCanMatchNoText_MatchesAsFdDoes(string pattern, string name, bool expected) =>
+        Assert.AreEqual(expected, NamePattern.Create(pattern, PatternSyntax.Regex, CaseMode.Smart).IsMatch(name));
+
+    [TestMethod]
+    [Timeout(10_000, CooperativeCancellation = true)]
+    public void IsMatch_WordStartAfterWhatWouldBacktrackWithoutEnd_AnswersInTime() =>
+        Assert.IsFalse(NamePattern.Create(@"\b{start}(a|a)*c", PatternSyntax.Regex, CaseMode.Smart).IsMatch(new string('a', 200)));
 }

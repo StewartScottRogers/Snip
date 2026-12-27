@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Snip.DotNetRegex;
 using Snip.Globset;
 using Snip.RustRegex;
+using Snip.RustRegex.Simulation;
 using Snip.RustRegex.Structure;
 
 namespace Snip.Fd.Filters;
@@ -247,7 +247,6 @@ public sealed class NamePattern
         return RustCompiledSize.Exceeds(read, RegexSizeException.SizeLimit, string.Empty, countsCaptures: false);
     }
 
-
     private static NamePattern CreateRegex(string pattern, string rustExpression, bool ignoreCase)
     {
         TranslationBuffer translated;
@@ -274,7 +273,7 @@ public sealed class NamePattern
         RegexOptions options = RegexOptions.CultureInvariant | RegexOptions.Singleline | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
         try
         {
-            return new NamePattern(pattern, Compile(translated.ToString(), options).IsMatch);
+            return new NamePattern(pattern, Compile(translated.ToString(), options));
         }
         catch (RegexParseException exception)
         {
@@ -283,19 +282,25 @@ public sealed class NamePattern
     }
 
     /// <summary>
-    /// Compiles on the non-backtracking engine, which like the regex crate runs in linear time; a count
-    /// too large for its automaton, such as <c>a{99999}</c>, which the regex crate accepts, falls back to the
-    /// backtracking engine (ADR-0031), and so does one with a look-around, such as <c>\b{start}</c>. That engine needs some repetitions written another way (ADR-0441).
+    /// Compiles on .NET's non-backtracking engine, which like the regex crate runs in linear time. It refuses an expression with a
+    /// look-around, such as <c>\b{start}</c>, and a count too large for its automaton, such as <c>a{99999}</c>, and it is wrong about some
+    /// expressions that repeat what can match no text. <see cref="SimulatedPattern"/> matches all of those, in linear time too (ADR-0495).
+    /// .NET's backtracking engine is never used: it can run without end.
     /// </summary>
-    private static Regex Compile(string expression, RegexOptions options)
+    private static Func<string, bool> Compile(string expression, RegexOptions options)
     {
+        Regex linear;
         try
         {
-            return new Regex(expression, options | RegexOptions.NonBacktracking);
+            linear = new Regex(expression, options | RegexOptions.NonBacktracking);
         }
         catch (NotSupportedException)
         {
-            return new Regex(BoundaryRepetitionRewriter.Rewrite(expression, options), options);
+            return Simulate(SimulatedPattern.Read(expression, options, TimeSpan.MaxValue));
         }
+
+        return SimulatedPattern.ReadIfNeeded(expression, options, TimeSpan.MaxValue) is SimulatedPattern simulated ? Simulate(simulated) : linear.IsMatch;
     }
+
+    private static Func<string, bool> Simulate(SimulatedPattern pattern) => name => pattern.Find(name, textStart: 0, start: 0) is not null;
 }

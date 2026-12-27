@@ -21,6 +21,10 @@ and nothing may call itself once per nested part before `TooDeep` is known to be
 A caller asks `RustPattern.FindNestingRefusal` after `Translate` and before compiling: the crate names an error of syntax before one of depth (ADR-0373).
 `PatternExcerpt` shows the pattern in an error, on one line or several.
 
+`Simulation/` finds the matches of a translated expression that repeats what can match no text, such as `(?:a|)+`, which .NET matches otherwise than the
+regex crate or fails on (ADR-0385). `snip find` also gives it what .NET's linear engine refuses (ADR-0495). It reads the .NET expression through
+`PatternAtomReader`, so a new construct in the translated expressions must be read there too.
+
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
 Moved here from `Snip.Fd.Filters.UnitLibrary` (BL-057). A shared layer: a change here reaches every

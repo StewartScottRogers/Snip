@@ -39,9 +39,8 @@ look-around, so that `CompiledPattern` simulates it when backtracking takes too 
 .NET's engine that backtracks gives back no character of `[^a-z]+` before `\b`, nor of `\W+`, `\D+` and `-+` before `\B`: `BoundaryRepetitionRewriter`, in `Snip.DotNetRegex` with `PatternAtomReader`, writes such
 classes another way for that engine only (ADR-0441).
 
-`Simulation/` finds the matches of a default-engine expression that repeats what can match no text, such as `(?:a|)+`, which .NET matches
-otherwise than rg or fails on (ADR-0385). It reads the expression .NET would compile, through `PatternAtomReader`, so a new construct
-in the expressions must be read there too.
+`SimulatedPattern`, in `Snip.RustRegex.Simulation`, finds the matches of a default-engine expression that repeats what can match no text, such as `(?:a|)+`, which .NET matches
+otherwise than rg or fails on (ADR-0385). `SimulatedCapturedMatch` gives its matches as ripgrep's.
 
 `CompiledPattern` chooses between .NET's two regex engines and the simulation, and bounds the time (ADR-0301). Never take the position of a match from
 `RegexOptions.NonBacktracking` alone: it passes over some. `NamedTerminator` also decides when `-U` searches a file as one text.

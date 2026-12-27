@@ -1,4 +1,4 @@
-namespace Snip.Ripgrep.Matcher.Simulation;
+namespace Snip.RustRegex.Simulation;
 
 /// <summary>A part of an expression to simulate.</summary>
 /// <param name="IsZeroWidth">Whether it only ever matches no text.</param>
@@ -34,4 +34,4 @@ internal sealed record CaptureNode(int Number, SimulatedNode Captured) : Simulat
 /// <param name="Most">The most times; null when there is no end.</param>
 /// <param name="IsLazy">Whether fewer times are preferred.</param>
 internal sealed record RepetitionNode(SimulatedNode Repeated, int Least, int? Most, bool IsLazy)
-    : SimulatedNode(Repeated.IsZeroWidth, Least == 0 || Repeated.MayBeEmpty);
+    : SimulatedNode(Repeated.IsZeroWidth || Most == 0, Least == 0 || Repeated.MayBeEmpty);

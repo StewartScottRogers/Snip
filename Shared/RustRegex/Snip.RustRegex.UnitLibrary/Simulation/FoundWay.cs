@@ -1,4 +1,4 @@
-namespace Snip.Ripgrep.Matcher.Simulation;
+namespace Snip.RustRegex.Simulation;
 
 /// <summary>A way to match that came to its end.</summary>
 /// <param name="Start">Where the match starts.</param>

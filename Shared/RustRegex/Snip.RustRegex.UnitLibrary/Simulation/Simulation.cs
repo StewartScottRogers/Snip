@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 
-namespace Snip.Ripgrep.Matcher.Simulation;
+namespace Snip.RustRegex.Simulation;
 
 /// <summary>Follows all ways to match through a program at once, one search after another.</summary>
 /// <param name="program">The steps.</param>
@@ -23,7 +23,7 @@ internal sealed class Simulation(SimulatedStep[] program, TimeSpan limit)
     /// <param name="whole">The text.</param>
     /// <param name="textStart">Where the text begins, as <c>^</c> and <c>\b</c> see it.</param>
     /// <param name="start">Where the search starts.</param>
-    /// <exception cref="PatternSearchException">The search took too long.</exception>
+    /// <exception cref="TimeoutException">The search took too long.</exception>
     public FoundWay? Find(string whole, int textStart, int start)
     {
         long started = Stopwatch.GetTimestamp();
@@ -128,7 +128,7 @@ internal sealed class Simulation(SimulatedStep[] program, TimeSpan limit)
         stepsSinceLook = 0;
         if (Stopwatch.GetElapsedTime(started) > limit)
         {
-            throw new PatternSearchException(string.Create(CultureInfo.InvariantCulture, $"one search with the pattern took longer than {limit.TotalSeconds} seconds"));
+            throw new TimeoutException(string.Create(CultureInfo.InvariantCulture, $"one search with the pattern took longer than {limit.TotalSeconds} seconds"));
         }
     }
 

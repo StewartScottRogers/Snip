@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Snip.Ripgrep.Matcher.Simulation;
+namespace Snip.RustRegex.Simulation;
 
 /// <summary>
 /// Tells which characters a part of an expression matches, such as <c>a</c>, <c>\w</c> or <c>[^b]</c>. .NET is asked once for each character

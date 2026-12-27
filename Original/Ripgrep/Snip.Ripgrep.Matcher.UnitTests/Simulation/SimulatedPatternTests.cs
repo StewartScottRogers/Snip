@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace Snip.Ripgrep.Matcher.Simulation;
 
@@ -96,17 +95,6 @@ public sealed class SimulatedPatternTests
         Assert.IsNull(match.FindGroup("2"));
         Assert.IsNull(match.FindGroup(int.MaxValue.ToString(CultureInfo.InvariantCulture)));
     }
-
-    [TestMethod]
-    [DataRow("(?:a|)+b", true)]
-    [DataRow("a*(b)", false)]
-    [DataRow("(?:ab)+", false)]
-    [DataRow("(?:a?b)*", false)]
-    [DataRow("(?:a?)*", true)]
-    [DataRow("^*a", true)]
-    [DataRow("(?x:(a|) # one\n * b)", true)]
-    public void ReadIfNeeded_Expression_IsReadOnlyWhenItRepeatsWhatCanMatchNoText(string expression, bool isRead) =>
-        Assert.AreEqual(isRead, SimulatedPattern.ReadIfNeeded(expression, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30)) is not null);
 
     [TestMethod]
     public void SelectsLine_LineThatDotNetFindsNoMatchIn_IsSelected() =>

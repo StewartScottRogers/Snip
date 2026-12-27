@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Snip.DotNetRegex;
 
-namespace Snip.Ripgrep.Matcher.Simulation;
+namespace Snip.RustRegex.Simulation;
 
 /// <summary>Reads a .NET expression into its parts.</summary>
 internal sealed class SimulatedExpressionReader

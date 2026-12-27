@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Snip.DotNetRegex;
 using Snip.Ripgrep.Matcher.Pcre2;
-using Snip.Ripgrep.Matcher.Simulation;
+using Snip.RustRegex.Simulation;
 
 namespace Snip.Ripgrep.Matcher;
 
@@ -98,7 +98,19 @@ internal sealed class CompiledPattern
             }
         }
 
-        return simulated.Find(text, textStart, start);
+        return Simulate(simulated, text, textStart, start);
+    }
+
+    private static SimulatedCapturedMatch? Simulate(SimulatedPattern pattern, string text, int textStart, int start)
+    {
+        try
+        {
+            return pattern.Find(text, textStart, start) is SimulatedMatch match ? new SimulatedCapturedMatch(match) : null;
+        }
+        catch (TimeoutException slow)
+        {
+            throw new PatternSearchException(slow.Message, slow);
+        }
     }
 
     /// <summary>How long one search may backtrack: less when there is another way to search after it.</summary>

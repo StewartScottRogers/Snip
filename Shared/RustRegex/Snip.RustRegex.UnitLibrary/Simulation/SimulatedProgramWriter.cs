@@ -1,4 +1,4 @@
-namespace Snip.Ripgrep.Matcher.Simulation;
+namespace Snip.RustRegex.Simulation;
 
 /// <summary>
 /// Writes an expression as steps. <c>X{2,4}</c> is <c>XX(?:X(?:X)?)?</c> and <c>X{2,}</c> is <c>XX+</c>. <c>X*</c> is <c>(?:X+)?</c> when X can

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Snip.Ripgrep.Matcher.Simulation;
+namespace Snip.RustRegex.Simulation;
 
 /// <summary>Tells at which places in a text a part that matches no text does match, such as <c>^</c>, <c>\b</c> or <c>(?!\w)</c>.</summary>
 /// <param name="written">How the part is written.</param>

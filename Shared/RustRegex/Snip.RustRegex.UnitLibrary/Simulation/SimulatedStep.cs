@@ -1,4 +1,4 @@
-namespace Snip.Ripgrep.Matcher.Simulation;
+namespace Snip.RustRegex.Simulation;
 
 /// <summary>What a step of a program does.</summary>
 internal enum SimulatedStepKind
