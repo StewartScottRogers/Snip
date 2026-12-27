@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests, Documentation/Planning/Decisions/ADR-0494-snip-search-resolves-a-path-up-to-its-last-parent-component.md]
 requirement: none
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-981 — Report a file followed by .. in snip search on macOS as rg does
 
@@ -25,7 +25,7 @@ widening `touches`. No Mac is at hand, so the proof is CI's macOS job.
 
 ## Acceptance criteria
 
-- [ ] CI's "Build and test (macos-latest)" job passes the ripgrep and fd unit tests on a commit with the fix.
+- [x] CI's "Build and test (macos-latest)" job passes the ripgrep and fd unit tests on a commit with the fix.
 
 ## Notes
 
@@ -39,3 +39,5 @@ widening `touches`. No Mac is at hand, so the proof is CI's macOS job.
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: b91ddcf5.
 - 2026-12-27: Doing -> Blocked. Fix committed; waiting for CI's macOS job to pass the ripgrep and fd unit tests (also needs BL-983). No Mac here: tick the criterion from that run.
+- 2026-12-27: Blocked -> Doing. Criteria at claim: b91ddcf5.
+- 2026-12-27: Doing -> Done. Build and test (macos-latest) passed on 14abb709 in CI run 52084188563

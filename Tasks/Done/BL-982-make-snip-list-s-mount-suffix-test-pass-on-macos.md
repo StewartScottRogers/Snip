@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Eza/Snip.Eza.UnitTests, Original/Eza/Snip.Eza.UnitLibrary]
 requirement: none
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-982 — Make snip list's mount suffix test pass on macOS
 
@@ -24,7 +24,7 @@ macOS, before deciding whether the test needs a condition or snip is wrong. No M
 
 ## Acceptance criteria
 
-- [ ] CI's "Build and test (macos-latest)" job passes the eza unit tests on a commit with the fix.
+- [x] CI's "Build and test (macos-latest)" job passes the eza unit tests on a commit with the fix.
 
 ## Notes
 
@@ -39,3 +39,5 @@ macOS, before deciding whether the test needs a condition or snip is wrong. No M
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: ef671fea.
 - 2026-12-27: Doing -> Blocked. Fix is in; needs CI's 'Build and test (macos-latest)' job to pass the eza unit tests on a commit with it (no Mac at hand). An interactive or coordinating session can tick the box from that run.
+- 2026-12-27: Blocked -> Doing. Criteria at claim: ef671fea.
+- 2026-12-27: Doing -> Done. Build and test (macos-latest) passed on 14abb709 in CI run 52084188563
