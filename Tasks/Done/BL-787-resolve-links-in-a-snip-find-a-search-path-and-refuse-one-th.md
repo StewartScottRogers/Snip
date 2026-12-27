@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Fd/Snip.Fd.UnitLibrary/FdSearchRoots.cs, Original/Fd/Snip.Fd.UnitTests/FdSearchRootsTests.cs]
+touches: [Original/Fd/Snip.Fd.UnitLibrary/FdSearchRoots.cs, Original/Fd/Snip.Fd.UnitLibrary/FdPathFiles.cs, Original/Fd/Snip.Fd.UnitTests/FdSearchRootLinksTests.cs, Original/Fd/Snip.Fd.UnitTests/DirectoryJunction.cs, Original/Fd/Snip.Fd.UnitTests/FdCommandTests.cs, Original/Fd/Snip.Fd.UnitTests/FdPrintingOptionsTests.cs, Documentation/Planning/Decisions, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-26
 ---
 # BL-787 — Resolve links in a snip find -a search path and refuse one that is a link to nothing as fd does
 
@@ -25,14 +25,17 @@ ADR-0017, ADR-0024. Measured on fd 10.5.2:
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin both cases, the first on Linux and macOS only and the second on Windows.
-- [ ] Measure-CodeQuality.ps1 passes for Snip.Fd.UnitLibrary.
+- [x] Unit tests pin both cases, the first on Linux and macOS only and the second on Windows.
+- [x] Measure-CodeQuality.ps1 passes for Snip.Fd.UnitLibrary.
 
 ## Notes
 
 - Found while finishing BL-583.
+- `touches` widened: the platform arms belong in `FdPathFiles`; the link tests are in their own file with a junction maker; two tests with `-a` resolve their temporary folder, a link on macOS.
+- Measured on fd 10.5.2 on Windows and Linux (ADR-0479). `--base-directory` is not ported, so not compared. `link/..` without `-a` is BL-978.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 6d93c4df 245868ff.
+- 2026-12-26: Doing -> Done. snip find -a follows links in a search path off Windows, and a search path that leads to no directory is refused as fd refuses it.
