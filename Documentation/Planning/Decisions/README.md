@@ -386,3 +386,4 @@ as one line.
 | [0479](ADR-0479-snip-find-a-walks-a-search-path-s-real-path-off-windows-and-follows-links-to-tell-a-directory.md) | snip find -a walks a search path's real path off Windows, and follows links to tell a directory | Accepted | 2026-12-26 |
 | [0481](ADR-0481-snip-data-refuses-a-name-or-command-read-from-a-file-that-is-not-utf-8.md) | snip data refuses a name or command that is not UTF-8 when it was read from a file | Accepted | 2026-12-26 |
 | [0478](ADR-0478-a-changed-jq-array-or-object-shares-what-did-not-change-with-the-one-it-came-from.md) | A changed jq array or object shares what did not change with the one it came from | Accepted | 2026-12-26 |
+| [0480](ADR-0480-through-the-net-api-no-command-starts-a-program-whose-end-it-could-not-see-while-the-caller-ignores-sigchld.md) | Through the .NET API no command starts a program whose end it could not see while the caller ignores SIGCHLD | Accepted | 2026-12-26 |

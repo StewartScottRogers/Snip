@@ -74,6 +74,13 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
             return (null, lookup.Failure);
         }
 
+        // A process group of its own is started and waited for with the C library, which returns where .NET's Process does not.
+        bool isWaitedForByProcess = OperatingSystem.IsWindows() || !request.CommandLine.NewProcessGroup;
+        if (isWaitedForByProcess && ChildExitSignal.FindWaitRefusal(request.CommandLine.Program) is string refusal)
+        {
+            return (null, refusal);
+        }
+
         TerminalStreams terminal = TerminalStreams.Of(request);
         ProcessStartInfo startInfo = StartInfoFor(request);
         startInfo.FileName = ProgramStartName.For(request.CommandLine.Program, path, ProgramFileSystem.OfThisProcess);

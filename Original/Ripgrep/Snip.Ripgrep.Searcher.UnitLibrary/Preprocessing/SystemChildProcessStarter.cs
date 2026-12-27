@@ -23,6 +23,11 @@ public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildP
     {
         ArgumentNullException.ThrowIfNull(command);
         SideEffectGate.ThrowIfProgramRefused(command.Program);
+        if (ChildExitSignal.FindWaitRefusal(command.Program) is string refusal)
+        {
+            throw new ChildProcessStartException(refusal) { IsAlwaysAnError = true };
+        }
+
         ProcessStartInfo startInfo = RipgrepProcessStart.For(command, files);
         startInfo.UseShellExecute = false;
         startInfo.RedirectStandardInput = command.StandardInputPath is not null;

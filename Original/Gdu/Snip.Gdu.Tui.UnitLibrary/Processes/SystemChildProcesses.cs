@@ -109,6 +109,11 @@ internal sealed class SystemChildProcesses : IChildProcesses
             return refusal;
         }
 
+        if (ChildExitSignal.FindWaitRefusal(request.Program) is string unwaitable)
+        {
+            return unwaitable;
+        }
+
         process.StartInfo.FileName = ProgramStartName.For(request.Program, path, ProgramFileSystem.OfThisProcess);
         try
         {

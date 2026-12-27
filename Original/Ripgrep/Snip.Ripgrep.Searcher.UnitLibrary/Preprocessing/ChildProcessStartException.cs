@@ -9,4 +9,10 @@ public sealed class ChildProcessStartException : Exception
         : base(message)
     {
     }
+
+    /// <summary>
+    /// Gets a value indicating whether this is an error also where rg would search the file as it is, as for a decompressor that is
+    /// missing: the program is there and Snip will not start it (ADR-0480), so searching the compressed bytes would give a wrong result.
+    /// </summary>
+    public bool IsAlwaysAnError { get; init; }
 }

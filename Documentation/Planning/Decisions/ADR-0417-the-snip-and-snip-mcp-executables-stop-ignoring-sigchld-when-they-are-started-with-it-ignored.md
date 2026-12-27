@@ -36,7 +36,7 @@ signal on, and so does rg by the same Rust library (its own case could not show 
 
 ## Consequences
 
-- A program that ignores `SIGCHLD` and runs a command through the .NET API still waits for ever when the command starts a program, as it
-  does with any `Process` of its own (BL-950).
+- A program that ignores `SIGCHLD` and runs a command through the .NET API waited for ever when the command started a program, as it
+  does with any `Process` of its own. ADR-0480 has the commands start none there.
 - macOS uses the same call with its own signal number. It was not measured by hand; the Integration tests run there.
 - dash does not ignore `SIGCHLD` after `trap "" CHLD`, so a test of this starts from bash.
