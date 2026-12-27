@@ -416,3 +416,4 @@ as one line.
 | [0525](ADR-0525-snip-json-reads-zone-files-and-tz-strings-for-local-time-on-linux-and-macos.md) | snip json reads zone files and TZ strings for local time on Linux and macOS | Accepted | 2026-12-27 |
 | [0527](ADR-0527-snip-csv-reads-pythonioencoding-as-python-and-csvkit-each-do.md) | snip csv reads PYTHONIOENCODING as Python and csvkit each do | Accepted | 2026-12-27 |
 | [0519](ADR-0519-snip-search-s-printer-looks-for-matches-with-the-buffer-before-a-line-in-view.md) | snip search's printer looks for matches with the buffer before a line in view, as ripgrep's does | Accepted | 2026-12-27 |
+| [0532](ADR-0532-snip-disk-s-y-key-runs-gdus-clipboard-program-and-refuses-a-path-with-control-characters.md) | snip disk's y key runs gdu's clipboard program and refuses a path with control characters | Accepted | 2026-12-27 |

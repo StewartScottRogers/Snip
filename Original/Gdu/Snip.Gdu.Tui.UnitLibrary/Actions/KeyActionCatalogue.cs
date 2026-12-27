@@ -34,6 +34,7 @@ internal static class KeyActionCatalogue
         ['e'] = new DeletionAction(DeletionMode.Empty, DeletionFiles.ForThisMachine()),
         [' '] = new MarkAction(),
         ['p'] = new PrintMarkedAction(),
+        ['y'] = new CopyPathAction(OperatingSystem.IsMacOS()),
         ['b'] = new SpawnShellAction(),
         ['o'] = new OpenItemAction(OpenItemAction.OpenerFor(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS())),
         ['\u001a'] = new SuspendAction(new PosixJobControl()),
