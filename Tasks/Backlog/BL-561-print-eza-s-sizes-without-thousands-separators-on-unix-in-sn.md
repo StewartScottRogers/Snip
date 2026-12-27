@@ -31,3 +31,4 @@ Measured in BL-287 with the pinned eza 0.23.5 Linux x86_64 musl release in a con
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
