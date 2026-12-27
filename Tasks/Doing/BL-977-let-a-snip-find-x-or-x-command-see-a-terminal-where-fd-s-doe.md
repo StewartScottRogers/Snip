@@ -30,3 +30,4 @@ At a terminal, a program started by `snip find -X`, or by `-x` with one thread, 
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: c4bf9d4d 6cb7088a.
