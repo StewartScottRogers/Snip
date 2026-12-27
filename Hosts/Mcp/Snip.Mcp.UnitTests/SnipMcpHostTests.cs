@@ -111,7 +111,7 @@ public sealed class SnipMcpHostTests
 
     // The real commands and messages, without the process around them.
     private static CallWorkerRunner CreateRunner() =>
-        new(new CallMemoryBudget(() => CallMemoryBudget.MaximumShare, calls: 1), new ReadyCallWorkers(() => InProcessCallWorker.Serving(new SnipToolCatalogue(CommandCatalogue.AllWithoutSideEffects))));
+        new(new CallMemoryBudget(() => CallMemoryBudget.MaximumShare, calls: 1), new ReadyCallWorkers(() => InProcessCallWorker.Serving(new SnipToolCatalogue(CommandCatalogue.AllWithoutSideEffects))), TimeProvider.System);
 
     private sealed class BrokenOutputStream : MemoryStream
     {

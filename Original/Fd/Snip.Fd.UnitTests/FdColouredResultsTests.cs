@@ -103,15 +103,15 @@ public sealed class FdColouredResultsTests
     }
 
     [TestMethod]
-    [DataRow("a\uFFFD.rs", false, null)]
-    [DataRow("a\uFFFD.rs", true, "a\uFFFD.rs")]
-    [DataRow("a\U0001F600.rs", true, "a\U0001F600.rs")]
-    [DataRow("a.rs", false, "a.rs")]
-    public void Name_OfAFile_IsNullWhenItIsNotValidUnicode(string name, bool isReadable, string? expected)
+    [DataRow("a\uFFFD.rs", false)]
+    [DataRow("a\uFFFD.rs", true)]
+    [DataRow("a\U0001F600.rs", true)]
+    [DataRow("a.rs", false)]
+    public void Name_OfAFileInValidUnicode_IsItsName(string name, bool isReadable)
     {
         FdWalkedEntryForColour entry = Coloured(name, isReadable ? new FdFileStatus(FdFileKind.File, 0x1ED) : null);
 
-        Assert.AreEqual(expected, entry.Name);
+        Assert.AreEqual(name, entry.Name);
     }
 
     [TestMethod]

@@ -14,4 +14,12 @@ public sealed class GoQuoteTests
     {
         Assert.AreEqual(expected, GoQuote.Quote(text));
     }
+
+    [TestMethod]
+    public void Quote_ByteThatIsNotUtf8_IsHexadecimalAndARealReplacementCharacterIsNot()
+    {
+        // Not data rows: an attribute cannot hold half of a pair. The emoji's second half looks like such a byte.
+        Assert.AreEqual("\"\U0001F480bad\\xff\uFFFD\\x80\"", GoQuote.Quote("\U0001F480bad\uDCFF\uFFFD\uDC80"));
+        Assert.AreEqual("\"\uFFFDa\"", GoQuote.Quote("\uD800a"));
+    }
 }

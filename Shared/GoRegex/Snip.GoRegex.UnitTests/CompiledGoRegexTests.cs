@@ -305,6 +305,7 @@ public sealed class CompiledGoRegexTests
     [DataRow("(a*)*b")]
     [DataRow("(?:a|a)*b")]
     [DataRow("(?:a?){500}a{500}b")]
+    [DataRow("(?:a|b)*a(?:a|b){900}c")]
     [Timeout(60_000, CooperativeCancellation = true)]
     public void IsMatch_PatternThatBacktracksForEver_IsAnswered(string pattern)
     {

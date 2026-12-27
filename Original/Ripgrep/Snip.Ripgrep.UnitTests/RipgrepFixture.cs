@@ -40,6 +40,12 @@ internal sealed class RipgrepFixture : IDisposable
 
     public string Root { get; }
 
+    /// <summary>
+    /// <see cref="Root" /> with every link followed, as rg names the files above a search path. The temporary directory may sit behind a
+    /// link: macOS's <c>/var</c> is <c>/private/var</c>.
+    /// </summary>
+    public string RealRoot => FollowLinks(Root);
+
     public Dictionary<string, string> Variables { get; } = [];
 
     public RipgrepEnvironment Environment { get; set; }
@@ -70,6 +76,19 @@ internal sealed class RipgrepFixture : IDisposable
     }
 
     public void Dispose() => Directory.Delete(Root, recursive: true);
+
+    private static string FollowLinks(string path)
+    {
+        string? parent = Path.GetDirectoryName(path);
+        if (parent is null)
+        {
+            return path;
+        }
+
+        string followed = Path.Join(FollowLinks(parent), Path.GetFileName(path));
+        string? target = Directory.ResolveLinkTarget(followed, returnFinalTarget: true)?.FullName;
+        return target is null ? followed : FollowLinks(target);
+    }
 }
 
 /// <summary>What one run answered.</summary>

@@ -13,7 +13,8 @@ namespace Snip.Duff;
 /// <param name="fileSystem">Where paths are examined and directories listed.</param>
 /// <param name="messages">Receives the warnings.</param>
 /// <param name="isWindows">Whether <c>C:/</c> and <c>C:</c> mean what they do on Windows: a drive's root, and its current directory.</param>
-internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fileSystem, DuffMessageWriter messages, bool isWindows)
+/// <param name="writesBytes">Whether standard output takes the bytes of a name that is not UTF-8; without that such a file is left out.</param>
+internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fileSystem, DuffMessageWriter messages, bool isWindows, bool writesBytes)
 {
     private static readonly Dictionary<DuffPathKind, string> SkippedKinds = new()
     {
@@ -76,10 +77,10 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
         }
     }
 
-    // Before the disk is asked about it: a call that takes text would find the other file (ADR-0447).
+    // Before the disk is asked about it: nothing is read that cannot be named in the report (ADR-0447, ADR-0467).
     private bool IsLeftOut(string path, int depth)
     {
-        string? reason = UncertainName.Describe(path, isGiven: depth == 0, isWindows);
+        string? reason = UncertainName.Describe(path, isGiven: depth == 0, isWindows, writesBytes);
         if (reason is not null && !options.Quiet)
         {
             messages.Warn($"{reason}; skipping");

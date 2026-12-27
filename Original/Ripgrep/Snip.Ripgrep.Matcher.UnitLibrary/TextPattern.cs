@@ -6,22 +6,15 @@ namespace Snip.Ripgrep.Matcher;
 /// <summary>What a matcher searches texts of one kind with.</summary>
 /// <param name="pattern">The compiled expression.</param>
 /// <param name="standIns">What the expression has for characters past U+FFFF; null when the text is searched as it is.</param>
-internal sealed class TextPattern(CompiledPattern pattern, SupplementaryStandIns? standIns = null)
+internal sealed class TextPattern(CompiledPattern pattern, SupplementaryStandIns? standIns = null) : ITextSearch
 {
     // A whole file is searched again after each match, and not written anew for it.
     private readonly ConditionalWeakTable<string, TextWithStandIns> wholeTexts = [];
 
-    /// <summary>Whether anything in a text matches.</summary>
-    /// <param name="text">The text.</param>
-    /// <exception cref="PatternSearchException">The search took too long, or .NET failed.</exception>
+    /// <inheritdoc/>
     public bool IsMatch(string text) => pattern.IsMatch(standIns is null ? text : standIns.PutInto(text).Characters);
 
-    /// <summary>
-    /// Every match that starts at or after <paramref name="start"/>, leftmost first, found as it is asked for, without an empty match straight after another.
-    /// </summary>
-    /// <param name="text">The text.</param>
-    /// <param name="start">Where the search starts.</param>
-    /// <exception cref="PatternSearchException">A search took too long, or .NET failed.</exception>
+    /// <inheritdoc/>
     public IEnumerable<CapturedMatch> FindEach(string text, int start)
     {
         if (standIns is null)
@@ -33,10 +26,7 @@ internal sealed class TextPattern(CompiledPattern pattern, SupplementaryStandIns
         return FindEachIn(searched.Characters, searched.PlaceOf(start)).Select(searched.InOriginal);
     }
 
-    /// <summary>The leftmost match at or after <paramref name="start"/>, found as if the text began there; null when there is none.</summary>
-    /// <param name="text">The text, which is kept as long as the caller keeps it.</param>
-    /// <param name="start">Where the search starts.</param>
-    /// <exception cref="PatternSearchException">The search took too long, or .NET failed.</exception>
+    /// <inheritdoc/>
     public CapturedMatch? FindInRest(string text, int start)
     {
         if (standIns is null)

@@ -38,6 +38,9 @@ Each call runs in a process of its own, a second run of `snip-mcp`, and may hold
 three quarters of the memory that is free, and a call is refused when too little is. A call that needs more, or whose input is nested too deeply for its command, returns a tool
 error that says so, with none of the output; the server and the other calls go on. Cancelling a call ends its process.
 
+A call whose command does nothing but wait for 30 seconds is stopped with a tool error, for example one that names a pipe that nothing
+writes to. A command that works may take as long as it needs. `snip` at the command line waits, as the upstream tools do.
+
 ## A call reads its arguments, not the user's settings
 
 A call takes options from its arguments alone, so it means the same on every computer. The upstream tools' configuration files and

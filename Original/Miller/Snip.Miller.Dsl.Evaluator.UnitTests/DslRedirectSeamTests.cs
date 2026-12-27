@@ -146,5 +146,7 @@ public sealed class DslRedirectSeamTests
         public void WriteStandardOutputAheadOfRecords(string text) => throw new OutputReaderGoneException();
 
         public void WriteStandardError(string text) => throw new OutputReaderGoneException();
+
+        public void WriteErrorMessage(string text) => throw new OutputReaderGoneException();
     }
 }

@@ -22,7 +22,7 @@ internal sealed class FdGlobalIgnoreFiles(
 {
     /// <summary>The files of the user this process runs as.</summary>
     public static FdGlobalIgnoreFiles ForCurrentUser { get; } = new(
-        new DiskIgnoreFileSystem(), Environment.GetEnvironmentVariable, ReadAccountFolder, RegularFileCheck.LeadsToRegularFile, OperatingSystem.IsWindows());
+        FdPathFiles.IgnoreFiles, Environment.GetEnvironmentVariable, ReadAccountFolder, RegularFileCheck.LeadsToRegularFile, OperatingSystem.IsWindows());
 
     /// <summary>Finds git's global excludes file (ADR-0013).</summary>
     /// <param name="workingDirectory">The full path relative paths start from.</param>

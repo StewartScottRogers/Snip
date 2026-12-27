@@ -160,7 +160,10 @@ public sealed class MillerPrepipeTests
         Assert.AreEqual((0, string.Empty, string.Empty), FakeMillerSystem.RunWith(system, string.Empty, "--prepipe", "c", "cat", "p"));
     }
 
-    /// <summary>It is read 10,000 records on after the batch that <c>head</c> needs, as a file is, and is stopped.</summary>
+    /// <summary>
+    /// It is read 10,000 records on after the batch that <c>head</c> needs, as a file is, and is stopped. The clock stands
+    /// still, since a busy computer may need longer for them than the time a command is given.
+    /// </summary>
     [TestMethod]
     [DataRow("dkvp", "a=1\n", "a=1\n")]
     [DataRow("nidx", "x\n", "1=x\n")]
@@ -168,6 +171,7 @@ public sealed class MillerPrepipeTests
     public void Run_CommandWritesForEver_IsStoppedAsAFileIs(string format, string text, string expected)
     {
         FakeMillerSystem system = SystemWith("p", string.Empty);
+        system.Clock = new ManualTimerClock();
         EndlessOutput endless = new(text);
         system.RunCommand = (_, _) => endless;
 

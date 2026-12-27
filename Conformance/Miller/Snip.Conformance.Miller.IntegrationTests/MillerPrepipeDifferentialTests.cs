@@ -366,7 +366,7 @@ public sealed class MillerPrepipeDifferentialTests
         }
     }
 
-    /// <summary>A name that is not UTF-8 reaches a .NET program changed, so snip does not find the file as mlr does; it runs nothing.</summary>
+    /// <summary>A name that is not UTF-8 reaches a .NET program changed, so snip refuses the command line, which mlr runs; it runs nothing (ADR-0468).</summary>
     [TestMethod]
     [OSCondition(OperatingSystems.Linux)]
     public async Task Run_NameThatIsNotUtf8_RunsNothing()

@@ -24,7 +24,7 @@ comment down the record stream as text. Measured with it:
 - The readers write passed comments to `MillerPassedCommentOutput`, which adds them to the held output. It is written once it holds
   16 Mi characters, as all held output is, so a file of nothing but comments does not fill the memory.
 - For JSON with `--pass-comments`, `MillerRecordStream` reads a whole batch before it sends the first record. A batch that ends in an error
-  is lost with that, as in mlr. Without `--pass-comments` nothing changes: that is BL-770.
+  is lost with that, as in mlr. Since ADR-0455 the JSON reader does this for all JSON input.
 - Comments in `join`'s left file are dropped in every case. Copying a crash would help nobody.
 - Files are still read to their end after `head`, so every comment comes out. No fixed answer matches one that varies.
 

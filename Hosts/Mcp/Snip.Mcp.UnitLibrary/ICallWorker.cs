@@ -12,6 +12,9 @@ public interface ICallWorker : IDisposable
     /// <summary>Gets a value indicating whether the process has ended.</summary>
     bool HasEnded { get; }
 
+    /// <summary>Gets the processor time the process has used on all its threads, or <see cref="TimeSpan.Zero"/> when it has ended.</summary>
+    TimeSpan ProcessorTime { get; }
+
     /// <summary>Blocks until the process has ended.</summary>
     /// <returns>Its exit code.</returns>
     int WaitForExit();

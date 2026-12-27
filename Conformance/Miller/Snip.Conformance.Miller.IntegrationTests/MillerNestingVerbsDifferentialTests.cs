@@ -58,6 +58,22 @@ public sealed class MillerNestingVerbsDifferentialTests
     public Task Run_Flatten_MatchesMlr(params string[] arguments) =>
         MillerComparer.AssertMatchesWithInputAsync(TestContext, Nested, arguments);
 
+    /// <summary>With CSV input, mlr unflattens for JSON and YAML output unless <c>flatten</c> is the last verb.</summary>
+    [TestMethod]
+    [DataRow("""{"a":{"b":1}}""", "flatten")]
+    [DataRow("""{"a":{"b":1}}""", "flatten", "-f", "a")]
+    [DataRow("""{"a":{"b":1}}""", "flatten", "then", "cat", "then", "flatten")]
+    [DataRow("""{"a":{"b":1}}""", "cat", "then", "flatten")]
+    [DataRow("""{"a.b":1}""", "flatten")]
+    [DataRow("""{"a":{"b":1}}""", "flatten", "then", "cat")]
+    public async Task Run_FlattenInTheChainOfCsvInput_MatchesMlr(string record, params string[] verbs)
+    {
+        foreach (string format in new[] { "--ojson", "--ojsonl", "--oyaml" })
+        {
+            await MillerComparer.AssertMatchesAsync(TestContext, ["-n", "--icsv", format, "put", "end{emit1 " + record + "}", "then", .. verbs]);
+        }
+    }
+
     [TestMethod]
     [DataRow("unflatten")]
     [DataRow("--ojson", "unflatten")]

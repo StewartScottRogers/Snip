@@ -17,7 +17,7 @@ public sealed class MarkdownRecordReader : IHeaderRecordReader
     {
         ReaderSettings settings = ReaderSettings.Resolve(options, MarkdownFormat.Separators);
         TableRowFormat format = new("Markdown", TableRowSplitter.SplitMarkdownRow, EmptyValueText: null, DropsByteOrderMark: false);
-        this.rows = new TableRowReader(settings, table, format);
+        this.rows = new TableRowReader(options, settings, table, format);
     }
 
     /// <inheritdoc/>

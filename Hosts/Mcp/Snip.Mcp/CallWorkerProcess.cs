@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -41,6 +42,24 @@ internal sealed class CallWorkerProcess : ICallWorker
 
     /// <inheritdoc/>
     public bool HasEnded => _process.HasExited;
+
+    /// <inheritdoc/>
+    public TimeSpan ProcessorTime
+    {
+        get
+        {
+            try
+            {
+                _process.Refresh();
+                return _process.TotalProcessorTime;
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
+            {
+                // It has ended, and its answer or the error for it is on its way.
+                return TimeSpan.Zero;
+            }
+        }
+    }
 
     /// <summary>Starts a worker, which waits for its call.</summary>
     /// <returns>The worker.</returns>

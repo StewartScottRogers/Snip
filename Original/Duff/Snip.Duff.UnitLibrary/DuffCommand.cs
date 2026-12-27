@@ -1,6 +1,8 @@
 using Snip.Command.Abstractions;
 using Snip.Duff.Grouping;
 using Snip.Duff.Verification;
+using Snip.StandardStreams;
+using Snip.UnixPaths;
 
 namespace Snip.Duff;
 
@@ -58,14 +60,26 @@ public sealed class DuffCommand : ISnipCommand
     /// <summary>Whether a run's standard error is a terminal, whatever its standard output is.</summary>
     internal Func<TextWriter, bool> ErrorIsTerminal { get; init; } = error => IsTerminal(error, Console.Error, Console.IsErrorRedirected);
 
+    /// <summary>Whether the run is on Windows, where a name is text rather than bytes.</summary>
+    internal bool IsWindows { get; init; } = OperatingSystem.IsWindows();
+
+    /// <summary>Gives the arguments with the bytes that are not UTF-8 kept, where the process has them.</summary>
+    internal Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = ProcessArguments.WithBytesKept;
+
+    /// <summary>Whether a run's standard output takes the bytes of a name that is not UTF-8, as only the process's own does.</summary>
+    internal Func<TextWriter, bool> OutputTakesBytes { get; init; } = PathBytesOutput.TakesBytes;
+
+    /// <summary>Writes text that may hold the bytes of a name that is not UTF-8.</summary>
+    internal Action<TextWriter, string> WriteText { get; init; } = PathBytesOutput.Write;
+
     /// <inheritdoc/>
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
         DuffOptions options = new();
-        DuffMessageWriter messages = new(invocation.Error, ErrorIsTerminal(invocation.Error));
+        DuffMessageWriter messages = new(invocation.Error, ErrorIsTerminal(invocation.Error), !IsWindows, WriteText);
         // A C program sees each argument up to its first NUL.
-        int? exitCode = new DuffOptionParser(invocation.Output, messages).Parse([.. invocation.Arguments.Select(DuffNameInput.EndAtNul)], options);
+        int? exitCode = new DuffOptionParser(invocation.Output, messages).Parse([.. KeepArgumentBytes(invocation.Arguments).Select(DuffNameInput.EndAtNul)], options);
         if (exitCode is not null)
         {
             return exitCode.Value;
@@ -88,14 +102,19 @@ public sealed class DuffCommand : ISnipCommand
     {
         IEnumerable<string> paths = options.Operands.Count > 0
             ? options.Operands
-            : new DuffNameInput(fileSystem, OperatingSystem.IsWindows()).ReadNames(invocation.Input, options.Terminator);
-        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, messages, OperatingSystem.IsWindows()).Collect(paths);
+            : new DuffNameInput(fileSystem, IsWindows).ReadNames(invocation.Input, options.Terminator);
+        bool writesBytes = OutputTakesBytes(invocation.Output);
+        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, messages, IsWindows, writesBytes).Collect(paths);
 
         string header = options.HeaderFormat!;
         DuffCandidateGrouper grouper = new(ToGroupingOptions(options, header), contents, failure => WarnReadFailure(messages, options, failure));
 
         byte[] digest = [];
-        ClusterReportOptions reportOptions = new(header, options.Excess, options.NullTerminate, OutputIsTerminal(invocation.Output));
+        ClusterReportOptions reportOptions = new(header, options.Excess, options.NullTerminate, OutputIsTerminal(invocation.Output))
+        {
+            NamesHoldBytes = !IsWindows,
+            WriteText = WriteText,
+        };
         ClusterReport report = new(reportOptions, _ => digest);
         foreach (DuffCluster cluster in grouper.GroupClusters(entries))
         {

@@ -1,6 +1,6 @@
 # Snip.Miller.UnitLibrary
 
-`snip data`: the Miller port's command. Wiring only. Packed as `Snippy.Miller`.
+`snip data`: the Miller port's command. Wiring only. Package `Snippy.Miller`.
 
 At most 8,192 characters.
 
@@ -32,9 +32,9 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerHeldText` (ADR-0446).
   - `--igen` opens no input and ignores `-n`. Once `head` wants no more it stops after the batch; other inputs 10,000 records on, or not at all
     (`MillerEarlyStop`, ADR-0345).
-  - An input that fails to open or read stops only that input. The last such error is printed after the stream.
+  - An input that fails to open or read stops only that input; a row of the wrong length, its batch (ADR-0455). The last error is printed at the end.
   - `MillerInputOpener` opens every input, the main ones and join's left file: `file://` names, decompression by flag or by the end of the
-    name (`MillerInputDecompression`), and what snip refuses (network and zstd input). A new way to read an input goes there, not in a reader.
+    name (`MillerInputDecompression`), and what snip refuses (network and zstd input). New ways to read an input go there.
     It decompresses as records are read. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
     `--prepipe` and `--prepipex` replace all of that: `MillerPrepipe` builds the command, asks `SideEffectGate` and stops what still runs (ADR-0321, ADR-0451).
@@ -42,7 +42,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - Assertions, verb runtime errors, `MillerAbsentTextException` and `MillerStopException` lose the output.
   - A failure of join's left file ends the verbs after it and the writer, and keeps the output, as one of `tee` does.
   - A passed comment goes to the held output in its place among the records, through `MillerPassedCommentOutput`. For JSON it comes before the
-    records of its batch, so with `--pass-comments` a JSON batch is read whole before it is sent (ADR-0323).
+    records of its batch (ADR-0323).
   - A failure of `tee` or `split` (`MillerStopException.EndsLaterVerbs`) ends the verbs after it and the writer, and keeps the output (ADR-0255).
   - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
   - A writer error and `-x`'s data error (`MillerDataErrorCheck`, ADR-0374) keep it, once the batch ends (ADR-0428).
@@ -53,9 +53,9 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
   - `MillerRunEnvironment` is the run's own copy of the environment variables, which `ENV` and `--tz` change and child processes get (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
   - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
-  - `Start` gives `| command` and `tee -p` a `CommandInput`: quiet while the pipe has room for what a gone command left.
-    `EndCommands` ends what the run left open (ADR-0359).
-  - Only what starts or holds a program is excluded from coverage. Tests use `FakeMillerSystem` (`PortedVerbs`).
+  - `Start` gives `| command` and `tee -p` a `CommandInput`: quiet while the pipe has room, however slow.
+    `EndCommands` ends what was left open (ADR-0359, ADR-0461).
+  - Only what starts, holds or feeds a program is excluded from coverage. Tests use `FakeMillerSystem` (`PortedVerbs`).
 - `MillerRun` sets the command's `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
 - `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`); `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
 - `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows only `UTC` is found (ADR-0267).
@@ -75,9 +75,7 @@ What writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`
 
 ## Output to a terminal
 
-`MillerSystem.IsTerminal` says whether a run's standard output is the process's own terminal; never for the .NET API and the MCP
-server. Then the writer at the end of the chain shows control characters in names and values as text (`^[`), unless
-`--pass-terminal-escapes` was given. As in mlr, `print`, `dump`, redirects, NIDX, passed comments, characters from U+0080 and `-I` are not changed.
+`IsTerminal` and `ErrorIsTerminal` of `MillerSystem` are never true for the .NET API or the MCP server. At a terminal, control characters from files are text (ADR-0415): in records (NIDX too) and passed comments unless `--pass-terminal-escapes`; in messages (`MillerMessageWriter`) always. `print`, `eprint` (`ProgramError`), `dump`, redirects, separators and `-I` keep them. A new message goes to `invocation.Error`.
 
 ## Rewriting files (`-I`, ADR-0329)
 

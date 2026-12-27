@@ -200,3 +200,15 @@ and on Linux as an ordinary user, not on macOS.
 fd checks a value given as an argument of its own only when it reaches a pattern, a path, the next option it knows or the end. An
 unknown option right after it is therefore reported first: `-S 1x --nope` names `--nope`, but `-S1x --nope` names `1x`. This holds for
 every option that takes a value.
+
+## Names that are not UTF-8
+
+Measured on Linux on 2026-12-26 (BL-744, ADR-0454) with fd 10.5.2, on names such as `bad` and the byte FF beside `bad` and U+FFFD.
+
+- To a pipe or a file without colour, also with `-0`, `-a` and `--format`: the name's own bytes.
+- At a terminal, with `--color always`, with `--path-separator` but no `--format`, and in messages: U+FFFD, one for each character cut
+  short. A link, a directory or an executable has its colour; a plain file has none, not even that of `fi`.
+- `-t`, `-S`, the time options and `-L` judge the file itself, never the one whose name holds U+FFFD.
+- `-x` and `-X` run the program on the file's own name, whose bytes it gets (ADR-0469).
+- A search path may be any bytes. Such a byte in any other argument is refused: `error: invalid UTF-8 was detected in one or more
+  arguments`, the usage line, exit 2.

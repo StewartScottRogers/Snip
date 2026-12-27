@@ -38,7 +38,8 @@ internal sealed class WalkedIgnoreRules
         this.environment = environment;
         this.report = report;
         this.log = log;
-        files = log is null ? environment.IgnoreFiles : new ReadIgnoreFiles(environment.IgnoreFiles);
+        NamedFilesReadOnce once = new(environment.IgnoreFiles);
+        files = log is null ? once : new ReadIgnoreFiles(once);
         names = new IgnoreFileNames(options);
         ancestors = new AncestorsRead(walk.IsSerial);
 

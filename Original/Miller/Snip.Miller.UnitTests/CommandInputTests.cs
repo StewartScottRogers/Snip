@@ -14,7 +14,7 @@ public sealed class CommandInputTests
     public CommandInputTests()
     {
         this.pipe = new FakePipe(this.events);
-        this.input = new CommandInput(this.pipe, new ReadEnd(this.pipe), "broken pipe", this.clock, () => this.events.Add("waited"));
+        this.input = new CommandInput(this.pipe, new ReadEnd(this.pipe), "broken pipe", this.clock, () => this.events.Add("waited"), () => this.pipe.IsWaiting);
     }
 
     [TestMethod]
@@ -35,6 +35,37 @@ public sealed class CommandInputTests
         IOException exception = Assert.ThrowsExactly<IOException>(() => this.input.Write([1], 0, 1));
 
         Assert.AreEqual("write |1: broken pipe", exception.Message);
+        Assert.IsNull(this.clock.DueTime);
+    }
+
+    /// <summary>A busy computer: each write is made more than a second late, with room for all of it and nobody reading (BL-872).</summary>
+    [TestMethod]
+    public void Write_LateButNotWaitingForRoom_KeepsTheReadEndAndLooksAgain()
+    {
+        List<TimeSpan?> nextLooks = [];
+        this.pipe.WhenWritten = () =>
+        {
+            this.clock.GoOff();
+            nextLooks.Add(this.clock.DueTime);
+        };
+
+        this.input.Write(new byte[Room / 2]);
+        this.input.Write(new byte[Room / 2]);
+
+        Assert.AreEqual(Room, this.pipe.Written);
+        Assert.IsTrue(this.pipe.ReadEndIsOpen);
+        Assert.AreSequenceEqual(new TimeSpan?[] { CommandInput.LongestWait, CommandInput.LongestWait }, nextLooks);
+        Assert.IsNull(this.clock.DueTime);
+    }
+
+    /// <summary>The timer may have gone off just as the write returned: the pipe is not asked then, which may be closed by now.</summary>
+    [TestMethod]
+    public void Write_TimerRunsAfterTheWriteReturned_DoesNothing()
+    {
+        this.input.Write(new byte[Room]);
+        this.clock.GoOffLate();
+
+        Assert.IsTrue(this.pipe.ReadEndIsOpen);
         Assert.IsNull(this.clock.DueTime);
     }
 
@@ -68,12 +99,21 @@ public sealed class CommandInputTests
     [TestMethod]
     public void Dispose_Twice_ClosesTheInputAndThenWaitsOnce()
     {
+        this.input.Write(new byte[CommandInput.SmallestPipe + 1]);
         this.input.Flush();
         this.input.Dispose();
         this.input.Dispose();
 
         Assert.AreSequenceEqual(["input closed", "read end closed", "waited"], this.events);
         Assert.IsTrue(this.clock.TimerIsDisposed);
+    }
+
+    [TestMethod]
+    public void Dispose_NothingWasTimed_ClosesTheInput()
+    {
+        this.input.Dispose();
+
+        Assert.AreSequenceEqual(["input closed", "read end closed", "waited"], this.events);
     }
 
     [TestMethod]
@@ -93,6 +133,9 @@ public sealed class CommandInputTests
     {
         public long Written { get; private set; }
 
+        /// <summary>Gets a value indicating whether a write waits for room: not while it is only late.</summary>
+        public bool IsWaiting { get; private set; }
+
         public bool HasReader { get; set; }
 
         public bool ReadEndIsOpen { get; set; } = true;
@@ -108,7 +151,9 @@ public sealed class CommandInputTests
             this.WhenWritten();
             if (this.Written + buffer.Length > Room)
             {
+                this.IsWaiting = true;
                 this.WhenFull();
+                this.IsWaiting = false;
                 if (!this.HasReader && !this.ReadEndIsOpen)
                 {
                     throw new IOException("Broken pipe");

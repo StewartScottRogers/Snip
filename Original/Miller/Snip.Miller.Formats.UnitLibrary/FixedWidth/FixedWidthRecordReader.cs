@@ -30,7 +30,7 @@ public sealed class FixedWidthRecordReader : IHeaderRecordReader
             EmptyValueText: null,
             DropsByteOrderMark: false,
             BlockEnded: columns.Forget);
-        this.rows = new TableRowReader(settings, table, format);
+        this.rows = new TableRowReader(options, settings, table, format);
     }
 
     /// <inheritdoc/>

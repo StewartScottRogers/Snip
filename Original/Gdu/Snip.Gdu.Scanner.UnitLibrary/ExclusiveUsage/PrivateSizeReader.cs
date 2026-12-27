@@ -4,7 +4,7 @@ namespace Snip.Gdu.Scanner.ExclusiveUsage;
 
 /// <summary>
 /// macOS's way: <c>getattrlist</c>'s <c>ATTR_CMNEXT_PRIVATESIZE</c>, the bytes no APFS clone or snapshot shares. The structures are
-/// those of <c>sys/attr.h</c>. Unmeasured: no Mac has run it.
+/// those of <c>sys/attr.h</c>. Measured on APFS clones, where <c>snip disk</c> gives what gdu 6.0.0 gives (ADR-0264).
 /// </summary>
 /// <param name="readAttributes">Calls <c>getattrlist</c> with a path, a request and the buffer it fills, and gives 0 or the system's error number.</param>
 internal sealed class PrivateSizeReader(Func<string, byte[], byte[], int> readAttributes) : IUsageSplitReader

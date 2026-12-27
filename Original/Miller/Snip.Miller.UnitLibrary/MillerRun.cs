@@ -29,7 +29,11 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
     private const int EndedByClosedPipe = 141;
 
-    private readonly MillerOutput output = new(invocation.Output, invocation.Error, rewritten?.Output, invocation.Cancellation);
+    private readonly MillerOutput output = new(invocation.Output, invocation.Error, rewritten?.Output, invocation.Cancellation)
+    {
+        ProgramError = settings.ProgramError,
+        DirectMessages = system.IsTerminal(invocation.Output) ? new MillerMessageWriter(invocation.Output) : invocation.Output,
+    };
 
     /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
     private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get)("MLR_NO_SHELL"));
@@ -174,7 +178,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
         return this.OnlyChecks(options)
             ? this.RewriteFiles(options)
-            : this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context));
+            : this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context), segments[^1].Name == "flatten");
     }
 
     /// <summary>Tells whether this run builds the verbs only to check them, before each file of <c>-I</c> gets a run of its own.</summary>
@@ -261,7 +265,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         return null;
     }
 
-    private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerPrepipe prepipe, MillerCollectionText collectionText)
+    private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerPrepipe prepipe, MillerCollectionText collectionText, bool lastVerbIsFlatten)
     {
         bool isTerminal = rewritten is null && system.IsTerminal(invocation.Output);
         FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, isTerminal, settings.OutputColours.OfText(options, isTerminal));
@@ -272,11 +276,11 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return writerExit;
         }
 
-        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText), invocation.Cancellation);
+        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText, lastVerbIsFlatten), invocation.Cancellation);
         MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, Clock = system.Clock, StopsAtLostInput = rewritten is not null };
         try
         {
-            int exitCode = new MillerRecordStream(options, opener, invocation.Input, this.output, jsonList).Run(chain, writer!);
+            int exitCode = new MillerRecordStream(options, opener, invocation.Input, this.output, jsonList) { FieldText = fieldText }.Run(chain, writer!);
             this.HasStreamedEverything = exitCode == 0;
             return exitCode;
         }

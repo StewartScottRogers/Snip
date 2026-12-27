@@ -75,8 +75,8 @@ internal sealed class FakeRecordWriters(MillerFunctionRegistry functions, Miller
         }
     }
 
-    // mlr writes a map or array in a non-JSON format as its multi-line JSON, which Snip.Miller.Formats leaves
-    // to the host.
+    // mlr writes a map or array in a non-JSON format as its multi-line JSON. The writers of Snip.Miller.Formats do so themselves
+    // since BL-397, so rendering it here first is no longer needed.
     private MillerValue JsonText(MillerValue value) =>
         value.Kind is MillerValueKind.Map or MillerValueKind.Array
             ? MillerValue.FromString(functions.Resolve("json_stringify", 2).Implementation!(new MillerFunctionCall("json_stringify", [value, MillerValue.True], context)).OutputText)

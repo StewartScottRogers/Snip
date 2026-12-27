@@ -13,12 +13,14 @@ internal sealed class Pcre2ExpressionWriter
     private const string Never = "(?!)";
 
     private readonly Pcre2Lengths lengths;
+    private readonly int matchStartGroup;
     private readonly TextKinds text;
     private readonly StringBuilder output = new();
 
-    private Pcre2ExpressionWriter(Pcre2Lengths lengths, TextKinds text)
+    private Pcre2ExpressionWriter(Pcre2Pattern pattern, TextKinds text)
     {
-        this.lengths = lengths;
+        lengths = pattern.Lengths;
+        matchStartGroup = pattern.MatchStartGroup;
         this.text = text;
     }
 
@@ -28,7 +30,7 @@ internal sealed class Pcre2ExpressionWriter
     /// <returns>An expression to compile without options. Its groups have the numbers PCRE2 gives them.</returns>
     public static string Write(Pcre2Pattern pattern, TextKinds text)
     {
-        Pcre2ExpressionWriter writer = new(pattern.Lengths, text);
+        Pcre2ExpressionWriter writer = new(pattern, text);
         if (text.HasFlag(TextKinds.Supplementary) && pattern.Lengths.Of(pattern.Root).Least == 0)
         {
             // Only a match of no text could lie between the two halves of a character.
@@ -220,6 +222,9 @@ internal sealed class Pcre2ExpressionWriter
         Pcre2PositionKind.TextEndOrLastLineEnd => WriteDollar(position.Flags with { IsMultiline = false }),
         Pcre2PositionKind.TextEnd => "\\z",
         Pcre2PositionKind.SearchStart => "\\G",
+
+        // A group captured again holds the last place; going back takes the capture away.
+        Pcre2PositionKind.MatchStart => string.Create(CultureInfo.InvariantCulture, $"(?<{matchStartGroup}>)"),
         Pcre2PositionKind.WordBoundary => WriteWordBoundary(position.Flags, isBoundary: true),
         Pcre2PositionKind.NoWordBoundary => WriteWordBoundary(position.Flags, isBoundary: false),
         _ => Never,

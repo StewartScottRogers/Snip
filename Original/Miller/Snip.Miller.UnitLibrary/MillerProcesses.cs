@@ -102,7 +102,14 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
         try
         {
             StartedProgram program = this.StartShell(shell, flag, command, new StandardHandles(readEnd, null));
-            CommandInput input = new(pipe, readEnd, GoneReason, TimeProvider.System, () => program.WaitForEnd(Timeout.InfiniteTimeSpan));
+            LinuxPipeWriteStream? knowsWhenItWaits = OperatingSystem.IsLinux() ? new(pipe) : null;
+            CommandInput input = new(
+                (Stream?)knowsWhenItWaits ?? pipe,
+                readEnd,
+                GoneReason,
+                TimeProvider.System,
+                () => program.WaitForEnd(Timeout.InfiniteTimeSpan),
+                () => knowsWhenItWaits?.IsWaiting ?? true);
             this.commandInputs.Add((input, calls.Cancellation.Register(() => Task.Run(() => StopSoon(program), CancellationToken.None))));
             return new StreamWriter(input, MillerTextEncoding.Instance) { AutoFlush = true };
         }

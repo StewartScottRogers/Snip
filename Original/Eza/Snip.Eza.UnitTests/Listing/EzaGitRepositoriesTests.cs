@@ -106,22 +106,23 @@ public sealed class EzaGitRepositoriesTests
     }
 
     [TestMethod]
-    [DataRow("HOME", true)]
-    [DataRow("USERPROFILE", true)]
-    [DataRow("GIT_CONFIG_GLOBAL", false)]
-    public void IsIgnored_GlobalExcludesFile_IsFoundThroughTheHomeDirectory(string variable, bool ignored)
+    [DataRow("HOME")]
+    [DataRow("USERPROFILE")]
+    [DataRow("GIT_CONFIG_GLOBAL")]
+    public void IsIgnored_GlobalExcludesFile_IsFoundThroughTheVariablesEzaReads(string variable)
     {
         using EzaFixture fixture = new();
         string root = Disk.IdentityOf(fixture.Root);
         HandWrittenRepository.Create(Path.Join(root, "src"), "main");
         File.WriteAllText(Path.Join(root, "ignore"), "*.rs\n");
-        File.WriteAllText(Path.Join(root, ".gitconfig"), "[core]\n\texcludesfile = ~/ignore\n");
+        File.WriteAllText(Path.Join(root, ".gitconfig"), "[core]\n\texcludesfile = " + (variable == "GIT_CONFIG_GLOBAL" ? Path.Join(root, "ignore").Replace('\\', '/') : "~/ignore") + "\n");
         fixture.Environment[variable] = variable == "GIT_CONFIG_GLOBAL" ? Path.Join(root, ".gitconfig") : root;
         EzaGitRepositories repositories = Repositories(fixture, OperatingSystem.IsWindows());
 
         repositories.Add(Path.Join(root, "src"));
 
-        Assert.AreEqual(ignored, repositories.IsIgnored(Path.Join(root, "src", "main.rs"), isDirectory: false));
+        // USERPROFILE names the home directory to eza's Windows build alone.
+        Assert.AreEqual(variable != "USERPROFILE" || OperatingSystem.IsWindows(), repositories.IsIgnored(Path.Join(root, "src", "main.rs"), isDirectory: false));
     }
 
     [TestMethod]

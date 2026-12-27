@@ -240,13 +240,17 @@ jobs:
           # Everything the other jobs committed onto the gource branch while this one rendered
           # is fetched again before each push attempt (a page committed during the upload makes
           # the force push be refused), so this function runs once per try.
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           carry_over() {
+          # Read from the commit that is the branch's tip now; the force push below is refused
+          # unless the branch still has it, so nothing committed meanwhile is put back to older.
+          tip=$(git ls-remote "$remote" refs/heads/gource | cut -f1)
           # Keep the coverage report the coverage job committed onto the branch: its three
           # files, fetched one by one rather than the whole branch and its video.
           mkdir -p coverage
           for f in index.html badge.svg coverage.json; do
             curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gource/coverage/$f" -o "coverage/$f" || rm -f "coverage/$f"
+              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${tip:-gource}/coverage/$f" -o "coverage/$f" || rm -f "coverage/$f"
           done
           # The board page: this commit's source when it has one, otherwise the copy already
           # on the branch (a scheduled run checks out master, which may not have it yet).
@@ -255,15 +259,8 @@ jobs:
             cp "$GITHUB_WORKSPACE/.github/board/site/index.html" board/index.html
           else
             curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gource/board/index.html" -o board/index.html || rm -f board/index.html
+              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${tip:-gource}/board/index.html" -o board/index.html || rm -f board/index.html
           fi
-          # The Integration test results integration.yml committed onto the branch: the badge
-          # and each platform's result file.
-          mkdir -p integration
-          for f in badge.svg windows.json linux.json macos.json; do
-            curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gource/integration/$f" -o "integration/$f" || rm -f "integration/$f"
-          done
           # The gap dashboard: the page as for board/, and the data.json the gaps-page job
           # committed from the gap branch.
           mkdir -p gaps
@@ -271,17 +268,19 @@ jobs:
             cp "$GITHUB_WORKSPACE/.github/gaps/site/index.html" gaps/index.html
           else
             curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gource/gaps/index.html" -o gaps/index.html || rm -f gaps/index.html
+              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${tip:-gource}/gaps/index.html" -o gaps/index.html || rm -f gaps/index.html
           fi
           curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gource/gaps/data.json" -o gaps/data.json || rm -f gaps/data.json
-          # The pages the site-pages job committed: llms.txt, download/, mcp/ and ai-help/.
-          mkdir -p download mcp ai-help
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${tip:-gource}/gaps/data.json" -o gaps/data.json || rm -f gaps/data.json
+          # The pages the site-pages job committed (llms.txt, download/, mcp/ and ai-help/) and the
+          # Integration test results integration.yml committed: the badge and each platform's file.
+          mkdir -p download mcp ai-help integration
           # Only a 404 means the page is not on the branch yet; any other failure (5xx, rate limit,
           # DNS) would publish the branch without the page, so retry and then fail the step.
-          for f in llms.txt download/index.html mcp/index.html ai-help/index.html ai-help/index.md ai-help/ai-help.md; do
+          for f in llms.txt download/index.html mcp/index.html ai-help/index.html ai-help/index.md ai-help/ai-help.md \
+            integration/badge.svg integration/windows.json integration/linux.json integration/macos.json; do
             code=$(curl -sSL --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" -w '%{http_code}' \
-              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gource/$f" -o "$f") || code=000
+              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${tip:-gource}/$f" -o "$f") || code=000
             if [ "$code" = 404 ]; then
               rm -f "$f"
             elif [ "$code" != 200 ]; then
@@ -319,8 +318,8 @@ jobs:
           elif [ "$site" -gt $(( 900 * 1024 * 1024 )) ]; then
             echo "::warning::the site is $site bytes, near GitHub Pages' 1 GB limit"
           fi
-          # The push can be refused (cannot lock ref) when board-page, site-pages or
-          # integration.yml commit onto the branch during the upload: fetch their files again
+          # The push is refused when board-page, site-pages or integration.yml commit onto
+          # the branch after carry_over read its tip: fetch their files again
           # and rebuild the single commit, up to three times.
           for try in 1 2 3; do
             [ "$try" -gt 1 ] && carry_over
@@ -331,7 +330,7 @@ jobs:
             git add index.html .nojekyll hls gource.mp4 gource.gif still-4k.jpg poster.jpg stats.json \
               fingerprint.txt rendered-at.txt README.md $extra
             git commit -q -m "chore(gource): render $(date -u +%Y-%m-%dT%H:%MZ)"
-            if rejection=$(git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gource 2>&1); then
+            if rejection=$(git push -q --force-with-lease="refs/heads/gource:$tip" "$remote" gource 2>&1); then
               exit 0
             fi
             echo "push attempt $try was refused: $rejection"

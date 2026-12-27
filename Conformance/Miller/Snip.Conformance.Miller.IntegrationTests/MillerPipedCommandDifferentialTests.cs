@@ -89,13 +89,17 @@ public sealed class MillerPipedCommandDifferentialTests
     public async Task Run_CommandReadsLittle_EndsAsMlr(string statement) =>
         await this.AssertMatchesAsync(["seqgen", "--start", "1", "--stop", "200", "then", "put", "-q", statement]);
 
-    /// <summary>The largest text that stays quiet: the pipe's whole room.</summary>
+    /// <summary>
+    /// The largest text that stays quiet: the pipe's whole room. On Linux a run of mlr that was given a smaller pipe is repeated
+    /// (ADR-0461).
+    /// </summary>
     [TestMethod]
     [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     public async Task Run_CommandReadsNothingAndThePipeIsJustFull_EndsAsMlr()
     {
         int room = OperatingSystem.IsWindows() ? 4096 : 65_536;
-        ProcessResult result = await this.AssertMatchesAsync(["-n", "put", $"end{{printn | \"exit 0\", leftpad(\"x\", {room}, \"x\")}}"]);
+        ProcessResult result = await MillerComparer.AssertMatchesRepeatingMlrBrokenPipesAsync(
+            this.TestContext, PlatformShell, $"mlr: {Gone}\n", "-n", "put", $"end{{printn | \"exit 0\", leftpad(\"x\", {room}, \"x\")}}");
 
         Assert.AreEqual(0, result.ExitCode);
     }

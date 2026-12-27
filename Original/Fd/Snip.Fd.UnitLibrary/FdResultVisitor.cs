@@ -48,7 +48,7 @@ internal sealed class FdResultVisitor(
     // fd looks at such a link once more, by its plain path. Windows then drops a dot or a space from the end of the name, and
     // what fd finds there, if anything, is another entry: the link is an error unless that is a link too (measured).
     private static bool IsLostByItsPlainPath(string path, string fullPath) =>
-        (path.EndsWith('.') || path.EndsWith(' ')) && new FileInfo(fullPath).LinkTarget is null;
+        (path.EndsWith('.') || path.EndsWith(' ')) && !FdPathFiles.IsLink(fullPath);
 
     private void VisitLinkToNothing(WalkProblem problem, string fullPath)
     {
@@ -69,7 +69,7 @@ internal sealed class FdResultVisitor(
     {
         try
         {
-            return File.ResolveLinkTarget(ListedPath.OfPlainPath(path), returnFinalTarget: true)?.FullName ?? path;
+            return FdPathFiles.FinalTarget(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

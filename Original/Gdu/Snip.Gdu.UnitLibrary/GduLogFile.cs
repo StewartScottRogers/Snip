@@ -135,8 +135,14 @@ internal sealed class GduLogFile : IScanLog, IDisposable
     public void DirectoryIgnored(string fullPath) => Write("INFO", "directory ignored", ("path", fullPath));
 
     /// <inheritdoc/>
-    public void FileIgnoredByName(string name) =>
-        Write("INFO", options.Type.Count > 0 ? "file excluded by type filter" : "file ignored by type", ("name", name));
+    public void FileIgnoredByName(string name)
+    {
+        // gdu says nothing of a file that -T leaves out for having no extension at all.
+        if (options.Type.Count == 0 || name.Contains('.'))
+        {
+            Write("INFO", options.Type.Count > 0 ? "file excluded by type filter" : "file ignored by type", ("name", name));
+        }
+    }
 
     /// <inheritdoc/>
     public void ReadFailed(string fullPath, string error) => Write("WARN", "reading", ("path", fullPath), ("err", error));

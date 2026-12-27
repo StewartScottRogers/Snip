@@ -15,16 +15,21 @@ namespace Snip.Miller;
 /// <param name="cancellation">Stops whatever writes to the ordered stream, such as a writer that lays out a whole table at the end.</param>
 internal sealed class MillerOutput(TextWriter output, TextWriter error, TextWriter? recordOutput = null, CancellationToken cancellation = default) : IDslTextOutput
 {
+    private readonly TextWriter directOutput = output;
+    private readonly TextWriter messages = error;
     private bool heldHasEnded;
+
+    /// <summary>Gets standard error for what the user's program writes (<c>eprint</c>, <c>edump</c>, redirects to <c>stderr</c>), which keeps every character.</summary>
+    public TextWriter ProgramError { get; init; } = error;
+
+    /// <summary>Gets standard output for a message Miller writes on it at once (<c>fmtnum</c>'s complaint about a format, which quotes it).</summary>
+    public TextWriter DirectMessages { get; init; } = output;
 
     /// <summary>Gets the text held for standard output, or for the file <c>-I</c> rewrites: records, print text and passed comments, in order.</summary>
     public MillerHeldText Held { get; } = new(recordOutput ?? output, cancellation);
 
-    /// <summary>Gets standard output itself, for what Miller writes at once (<c>put -v</c>, <c>fmtnum</c>'s complaint about a format).</summary>
-    public TextWriter Direct => output;
-
-    /// <summary>Gets standard error.</summary>
-    public TextWriter Error => error;
+    /// <summary>Gets standard error for Miller's own messages.</summary>
+    public TextWriter Error => this.messages;
 
     /// <summary>Gets the field names <c>unflatten</c> has warned about: mlr warns about each once a run, whichever verb or auto-unflatten meets it first.</summary>
     public ISet<string> WarnedUnflattenNames { get; } = new HashSet<string>(StringComparer.Ordinal);
@@ -48,8 +53,11 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error, TextWrit
     }
 
     /// <inheritdoc/>
-    public void WriteStandardOutputAheadOfRecords(string text) => output.Write(text);
+    public void WriteStandardOutputAheadOfRecords(string text) => this.directOutput.Write(text);
 
     /// <inheritdoc/>
-    public void WriteStandardError(string text) => error.Write(text);
+    public void WriteStandardError(string text) => this.ProgramError.Write(text);
+
+    /// <inheritdoc/>
+    public void WriteErrorMessage(string text) => this.messages.Write(text);
 }

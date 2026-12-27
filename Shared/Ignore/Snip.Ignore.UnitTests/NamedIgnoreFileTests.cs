@@ -7,13 +7,13 @@ namespace Snip.Ignore;
 public sealed class NamedIgnoreFileTests
 {
     [TestMethod]
-    [DataRow("/global", "/system", "found config|named global|found .gitconfig|found config|named system")]
-    [DataRow(null, "", "found config|found .gitconfig|found config|found gitconfig")]
+    [DataRow("/global", "/system", "named global|found .gitconfig|found config|named system")]
+    [DataRow(null, "", "found .gitconfig|found config|found gitconfig")]
     public void Locate_ConfigurationFiles_OnlyTheTwoThatAVariableNamesAreNamed(string? gitConfigGlobal, string? gitConfigSystem, string expected)
     {
         RecordingFileSystem files = new();
 
-        GitGlobalExcludesFile.Locate(files, Path.GetFullPath("/w"), "/h", "/x", gitConfigGlobal, gitConfigSystem, repositoryConfiguration: "/w/.git/config");
+        GitGlobalExcludesFile.Locate(files, Path.GetFullPath("/w"), "/h", "/x", gitConfigGlobal, gitConfigSystem);
 
         Assert.AreEqual(expected, string.Join('|', files.Reads));
     }

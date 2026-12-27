@@ -17,16 +17,18 @@
 # extents (ADR-0264); without them those end Inconclusive.
 #
 # On Linux it also downloads the pinned fd, ripgrep, fzf, gdu, eza, bat, jq and Miller, and on macOS
-# the pinned gdu, so their differential tests compare Snip with them. duff and csvkit publish no
+# the pinned gdu and jq, so their differential tests compare Snip with them. duff and csvkit publish no
 # binary, and on Windows no upstream is installed: those differential tests end Inconclusive.
 #
 # It is a workflow of its own, not a job in ci.yml, because these tests take far longer than the
 # fast tests: inside CI they would hold every CI run, and the dark factory's merge to master that
 # waits on it. Its result does not count towards the CI workflow, so nothing here can block a merge.
 #
-# On work/dark-factory, where lanes push every few minutes, runs queue rather than cancel: the
-# run in progress always finishes, and only the newest waiting push runs next, so the badge
-# keeps updating.
+# Each platform's test job has a concurrency group of its own for each branch, and nothing running
+# is cancelled, so a platform whose job waits for a machine holds up only that platform (ADR-0463).
+# On work/dark-factory, where lanes push every few minutes, a platform's job in progress always
+# finishes and only one other job of that platform waits, so the badge keeps updating. A push whose
+# waiting job is replaced shows as a cancelled run.
 name: Integration tests
 
 on:
@@ -48,19 +50,15 @@ env:
   # red Integration tests run; to block merges with it, also make it a required check).
   INTEGRATION_FAILURES_FAIL_THE_RUN: 'false'
 
-concurrency:
-  group: integration-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   # As ci.yml's tested-tree: a push to master whose merge commit holds the very tree of a parent
   # that an Integration tests push run already finished green on (the shift-end merge, an audit
   # or gap merge that had master merged in) runs no Integration job. It also runs for a merge
   # pushed to work/dark-factory (head commit message "Merge "), and on both branches it accepts
-  # an earlier Integration tests push run on the head commit itself that has passed or is still
-  # going, and a parent's run still in progress, since these runs never fail and a running one is
-  # never cancelled. Only an earlier run counts, so of two runs on one commit the first always
-  # runs. A skipped work/dark-factory run publishes no badge results; the next one does. On every
+  # an earlier Integration tests push run on the head commit or such a parent that has passed, or
+  # whose three test jobs are each running or have passed: these jobs never fail and a running one
+  # is never cancelled, but a waiting one can be replaced by a newer push's. Only an earlier run
+  # counts, so of two runs on one commit the first always runs. A skipped work/dark-factory run publishes no badge results; the next one does. On every
   # other push and pull request this job is skipped and adds no wait.
   tested-tree:
     name: Tree already tested
@@ -87,18 +85,19 @@ jobs:
           tested=false
           for commit in $(git rev-list --parents -n 1 HEAD); do
             [ "$(git rev-parse "$commit^{tree}")" = "$tree" ] || continue
-            # Earlier runs only. On the head commit: passed, or queued or running. On a parent:
-            # passed or running (a queued one may yet be replaced by a newer push).
-            if [ "$commit" = "$head" ]; then
-              filter='.conclusion == "success" or .status != "completed"'
-            else
-              filter='.conclusion == "success" or .status == "in_progress"'
-            fi
-            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/integration.yml/runs?head_sha=$commit&event=push" \
-              --jq "[.workflow_runs[] | select(.id < $GITHUB_RUN_ID) | select($filter)] | length")
-            if [ "${found:-0}" -gt 0 ]; then
-              echo "Tree $tree is $commit's, whose Integration tests push run has passed or is running; skipping the Integration jobs."
+            # Earlier runs only: "passed" for one that passed, the ID of one still going.
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/integration.yml/runs?head_sha=$commit&event=push" \
+              --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID) | if .conclusion == \"success\" then \"passed\" elif .status != \"completed\" then .id else empty end")
+            for run in $runs; do
+              if [ "$run" != passed ]; then
+                safe=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                  --jq '[.jobs[] | select(.name | startswith("Integration tests (")) | select(.status == "in_progress" or .conclusion == "success")] | length')
+                [ "$safe" = 3 ] || continue
+              fi
               tested=true
+            done
+            if [ "$tested" = true ]; then
+              echo "Tree $tree is $commit's, whose Integration tests push run has passed or is running on every platform; skipping the Integration jobs."
               break
             fi
           done
@@ -116,6 +115,10 @@ jobs:
     if: &test-condition ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
     runs-on: windows-latest
     timeout-minutes: 270
+    # One group for each platform, so that a job waiting for a machine holds up only its own (ADR-0463).
+    concurrency:
+      group: integration-windows-${{ github.ref }}
+      cancel-in-progress: false
     permissions: &test-permissions
       contents: read
     steps: &test-steps
@@ -142,7 +145,7 @@ jobs:
         run: dotnet build -c Release
 
       # The pinned releases that .github/integration/Install-PinnedUpstreams.ps1 records a hash for: eight on
-      # Linux, gdu alone on macOS. The differential tests then compare Snip with them. No downloaded
+      # Linux, gdu and jq on macOS. The differential tests then compare Snip with them. No downloaded
       # program runs before its hash has matched. This step and the test steps are given no token, and the
       # checkout above leaves none in .git/config. When it fails, the job goes on and the tests of a
       # missing tool end Inconclusive; the report step at the end of the log says what was compared.
@@ -260,6 +263,9 @@ jobs:
     if: *test-condition
     runs-on: ubuntu-latest
     timeout-minutes: 270
+    concurrency:
+      group: integration-linux-${{ github.ref }}
+      cancel-in-progress: false
     permissions: *test-permissions
     steps: *test-steps
 
@@ -269,6 +275,9 @@ jobs:
     if: *test-condition
     runs-on: macos-latest
     timeout-minutes: 270
+    concurrency:
+      group: integration-macos-${{ github.ref }}
+      cancel-in-progress: false
     permissions: *test-permissions
     steps: *test-steps
 
@@ -282,7 +291,7 @@ jobs:
     needs: integration-windows
     # Names its one test job: with needs.*.result every publishing job was skipped, probably because that counts
     # tested-tree too, which is skipped on most pushes.
-    if: ${{ !cancelled() && needs.integration-windows.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+    if: ${{ !cancelled() && needs.integration-windows.result != 'skipped' && needs.integration-windows.result != 'cancelled' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: &publish-permissions
@@ -316,8 +325,8 @@ jobs:
         shell: pwsh
         run: ./.github/integration/ConvertFrom-UntrustedIntegrationResult.ps1 -ArtifactZip "$env:RUNNER_TEMP/artifact.zip" -Platform $env:PLATFORM -JsonPath "$env:RUNNER_TEMP/published.json"
 
-      # Each platform commits its own <platform>.json onto the gource branch without force and
-      # redraws the badge from all three, as gource.yml's coverage job does with coverage/;
+      # Each platform commits its own <platform>.json onto the gource branch without force, unless a
+      # newer run's is there, and redraws the badge from all three, as gource.yml's coverage job does with coverage/;
       # gource.yml's render job carries integration/ into its force-pushed commit.
       - name: Publish results to the gource branch
         if: ${{ steps.check.outcome == 'success' }}
@@ -338,7 +347,16 @@ jobs:
             git -C $dir sparse-checkout set integration
             $target = Join-Path $dir 'integration'
             New-Item -ItemType Directory -Force $target | Out-Null
-            Copy-Item (Join-Path $env:RUNNER_TEMP 'published.json') (Join-Path $target "$platform.json")
+            # Runs no longer wait for each other, so an older one can get here last. Run IDs only grow, and a
+            # publishing job wrote runUrl itself. Each try checks the branch it clones, and the push below is
+            # refused when the branch has moved since.
+            $existing = Join-Path $target "$platform.json"
+            $published = if (Test-Path $existing) { ((Get-Content $existing -Raw | ConvertFrom-Json).runUrl -split '/')[-1] }
+            if ([long] $published -gt [long] $env:GITHUB_RUN_ID) {
+              Write-Host "::notice::run $published, a newer one, has published the $env:PLATFORM results; these are not published."
+              exit 0
+            }
+            Copy-Item (Join-Path $env:RUNNER_TEMP 'published.json') $existing
             ./.github/integration/Write-IntegrationTestBadge.ps1 -Directory $target
             git -C $dir config user.name 'github-actions[bot]'
             git -C $dir config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -353,7 +371,7 @@ jobs:
   publish-linux:
     name: Publish results (Linux)
     needs: integration-linux
-    if: ${{ !cancelled() && needs.integration-linux.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+    if: ${{ !cancelled() && needs.integration-linux.result != 'skipped' && needs.integration-linux.result != 'cancelled' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: *publish-permissions
@@ -364,7 +382,7 @@ jobs:
   publish-macos:
     name: Publish results (macOS)
     needs: integration-macos
-    if: ${{ !cancelled() && needs.integration-macos.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+    if: ${{ !cancelled() && needs.integration-macos.result != 'skipped' && needs.integration-macos.result != 'cancelled' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: *publish-permissions

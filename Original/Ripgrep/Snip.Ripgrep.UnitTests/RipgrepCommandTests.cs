@@ -323,6 +323,16 @@ public sealed class RipgrepCommandTests : IDisposable
         Assert.Throws<OperationCanceledException>(() => new RipgrepCommand(() => fixture.Environment).Run(invocation));
     }
 
+    [TestMethod]
+    public void Run_CancelledWithALongListOfPlainTexts_StopsBeforeStandardInputIsRead()
+    {
+        // The walk, which heeds the cancellation itself, does not visit standard input.
+        string[] arguments = [.. Enumerable.Range(0, 1000).Select(number => $"-eword{number}"), "-F", "-"];
+        SnipInvocation invocation = new(arguments, new StringReader("word1\n"), TextWriter.Null, TextWriter.Null, new CancellationToken(canceled: true));
+
+        Assert.Throws<OperationCanceledException>(() => new RipgrepCommand(() => fixture.Environment).Run(invocation));
+    }
+
     /// <summary>A pipe whose reader has gone away.</summary>
     private sealed class ClosedPipe : MemoryStream
     {

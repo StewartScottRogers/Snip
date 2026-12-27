@@ -8,6 +8,7 @@ namespace Snip.Miller.Formats.Tsv;
 /// <summary>Reads TSV as mlr 6.24.0 does: the first line names the fields (taken as written, without decoding escapes), each later line is a record whose fields have their backslash escapes decoded; a data line must have as many fields as the header unless ragged input is allowed; an empty line has no fields, and under an implicit header the line after it starts a new one. A byte order mark that starts the input is dropped.</summary>
 public sealed class TsvRecordReader : IHeaderRecordReader
 {
+    private readonly RecordReaderOptions options;
     private readonly ReaderSettings settings;
     private readonly TsvInputOptions tsvOptions;
     private readonly bool passesOverTrivialLines;
@@ -23,6 +24,7 @@ public sealed class TsvRecordReader : IHeaderRecordReader
         ArgumentNullException.ThrowIfNull(tsvOptions);
         RefuseAlteredSeparators(options);
         this.settings = ReaderSettings.Resolve(options, TsvFormat.Separators);
+        this.options = options;
         this.tsvOptions = tsvOptions;
         this.headerFieldNames = new HeaderFieldNames(this.settings);
 
@@ -42,26 +44,15 @@ public sealed class TsvRecordReader : IHeaderRecordReader
     /// <param name="commentOutput">Where passed comment lines go.</param>
     /// <param name="fileName">The input's name, as Miller's length mismatch error gives it: the file name as given, or <see cref="TsvFormat.StandardInputName"/>.</param>
     /// <returns>The records.</returns>
-    /// <exception cref="MillerFormatException">A data line's field count differs from the header's and ragged input is not allowed.</exception>
+    /// <exception cref="MillerFormatException">A data line's field count differs from the header's and ragged input is not allowed, and reading does not go on after that.</exception>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput, string fileName)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(commentOutput);
         ArgumentNullException.ThrowIfNull(fileName);
-        return this.ParseLines(RecordTextSplitter.Split(input, this.settings.RecordSeparator), commentOutput, fileName);
-    }
-
-    private IEnumerable<MillerMap> ParseLines(IEnumerable<string> lines, TextWriter commentOutput, string fileName)
-    {
         ReadPosition position = new(fileName);
-        foreach (string line in lines)
-        {
-            MillerMap? record = this.ParseLine(line, position, commentOutput);
-            if (record is not null)
-            {
-                yield return record;
-            }
-        }
+        IEnumerable<string> lines = RecordTextSplitter.Split(input, this.settings.RecordSeparator);
+        return new LineBatches(this.options).ReadRecords(lines, line => this.ParseLine(line, position, commentOutput));
     }
 
     private static List<string> PositionalNames(int count)

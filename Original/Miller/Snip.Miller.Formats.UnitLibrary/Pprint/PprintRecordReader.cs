@@ -19,7 +19,7 @@ public sealed class PprintRecordReader : IHeaderRecordReader
         TableRowFormat format = barredInput
             ? new TableRowFormat("PPRINT-barred", TableRowSplitter.SplitBarredRow, EmptyValueText: null, DropsByteOrderMark: false)
             : new TableRowFormat("CSV", settings.Fields.Split, EmptyValueText: "-", DropsByteOrderMark: true);
-        this.rows = new TableRowReader(settings, table, format);
+        this.rows = new TableRowReader(options, settings, table, format);
     }
 
     /// <inheritdoc/>

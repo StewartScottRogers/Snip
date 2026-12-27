@@ -63,7 +63,7 @@ internal sealed class FdEntryInspector(IFdEntryTypeReader typeReader, Func<strin
     {
         try
         {
-            DateTime written = File.GetLastWriteTimeUtc(path);
+            DateTime written = FdPathFiles.LastWriteTimeOfEntry(path);
             return written == TimeOfNoFile ? null : new DateTimeOffset(written, TimeSpan.Zero);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -81,8 +81,8 @@ internal sealed class FdEntryInspector(IFdEntryTypeReader typeReader, Func<strin
         {
             return kind switch
             {
-                EntryKind.File => new FileInfo(ListedPath.OfEntry(path)).Length == 0,
-                EntryKind.Directory => !Directory.EnumerateFileSystemEntries(ListedPath.OfFolder(path)).Any(),
+                EntryKind.File => FdPathFiles.LengthOfEntry(path) == 0,
+                EntryKind.Directory => FdPathFiles.IsEmptyDirectory(path),
                 _ => false,
             };
         }

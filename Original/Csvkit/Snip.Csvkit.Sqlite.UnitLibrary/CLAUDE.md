@@ -48,7 +48,7 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
   stack. A page's cells may not add up to more than the page. A payload length is checked against the file's size before
   allocating.
 - The schema's text could be any SQL. It runs only when it parses as the plain CREATE TABLE or CREATE INDEX its row names.
-  `SqlNesting` refuses very deep expressions first, as a stack overflow would end the process.
+  `SqlNesting` refuses expressions nested past 400 tokens first. The Sql library limits nesting itself since ADR-0178.
 - Columns are at most 2,000 (SQLite's default limit), and values left to defaults at most 50,000,000 in all.
 - `SqliteDatabaseReaderTests` changes every byte of a small file and cuts it at every length.
 - Reading, SELECT and DELETE evaluate no index expression. The first statement to compare a unique index's keys evaluates it for

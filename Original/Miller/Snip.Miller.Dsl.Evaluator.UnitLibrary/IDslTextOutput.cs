@@ -23,4 +23,8 @@ public interface IDslTextOutput
     /// <summary>Writes text on standard error at once.</summary>
     /// <param name="text">The text, its terminator included.</param>
     void WriteStandardError(string text);
+
+    /// <summary>Writes a message of Miller's own on standard error at once: unlike what the program writes, the host may change it for a terminal.</summary>
+    /// <param name="text">The message, its line feed included.</param>
+    void WriteErrorMessage(string text);
 }

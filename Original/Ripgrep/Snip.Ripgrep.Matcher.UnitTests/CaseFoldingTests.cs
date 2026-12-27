@@ -39,6 +39,20 @@ public sealed class CaseFoldingTests
     }
 
     [TestMethod]
+    public void Fold_EveryLetter_IsWrittenInItsFirstFormWithoutMovingWhatFollows()
+    {
+        foreach (int letter in CaseFolding.Letters)
+        {
+            string text = char.ConvertFromUtf32(letter);
+
+            string folded = CaseFolding.Fold(text + "1");
+
+            Assert.AreEqual(char.ConvertFromUtf32(CaseFolding.FormsOf(letter)[0]) + "1", folded);
+            Assert.AreEqual(text.Length + 1, folded.Length);
+        }
+    }
+
+    [TestMethod]
     [DataRow("A", 0, true)]
     [DataRow("a", 0, false)]
     [DataRow("\u01C5", 0, false)]

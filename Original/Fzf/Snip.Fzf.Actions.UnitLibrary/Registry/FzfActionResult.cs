@@ -7,8 +7,9 @@ public enum FzfActionResult
     Continue,
 
     /// <summary>
-    /// The rest of the action list is skipped, and so are the <c>change</c>, <c>backward-eof</c> and <c>multi</c>
-    /// events this round would have raised: fzf's <c>doAction</c> returning false, as <c>accept</c> and <c>abort</c> do.
+    /// The rest of the action list is skipped, and Snip raises none of the <c>change</c>, <c>backward-eof</c> and <c>multi</c>
+    /// events of this round. fzf does the same only when it suspends (<c>ctrl-z</c>), where its <c>doAction</c> returns false. After an
+    /// action that ends the finder, as <c>accept</c> and <c>abort</c> do, it still runs the first action bound to each of them.
     /// </summary>
     Stop,
 }

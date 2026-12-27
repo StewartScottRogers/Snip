@@ -166,7 +166,7 @@ public sealed class SkippedFilesLogTests : IDisposable
         fixture.Write("tree/.ignore", "x\n");
         fixture.Write("tree/one/x", "hello\n");
         fixture.Write("tree/two/x", "hello\n");
-        string above = (OperatingSystem.IsWindows() ? @"\\?\" : string.Empty) + Path.Join(fixture.Root, "tree", ".ignore");
+        string above = (OperatingSystem.IsWindows() ? @"\\?\" : string.Empty) + Path.Join(fixture.RealRoot, "tree", ".ignore");
 
         string log = fixture.Run("--files --debug -j1 tree/one tree/two docs tree/one src/main.rs tree/one nosuch tree/one").Error;
 

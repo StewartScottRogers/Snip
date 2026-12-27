@@ -87,7 +87,7 @@ Linux and macOS disk usage counts allocated blocks and differs.
 | `-npa --show-symlink-target w` (Windows; `junc` is a directory junction or mounted volume) | `        0 B junc`: a file of no bytes, never gone through, with or without `-L`; given as the root it is followed (ADR-0219) | 0 |
 | `-npa v/rel`, `-npa dl` (`rel` links to a file of 100 bytes, `dl` to a directory) | `    100 B rel`; the directory's entries: a root link is followed (ADR-0214) | 0 |
 | `-npa broken` | Linux: `Error: stat <absolute>/broken: no such file or directory`; Windows: `Error: CreateFile <absolute>\broken: The system cannot find the file specified.` | 1 |
-| `-np z` (Linux; `z` holds `good` and a file named `bad` and the byte FF) | both listed and counted, no error; gdu writes the byte, snip U+FFFD (ADR-0297) | 0 |
+| `-np z` (Linux; `z` holds `good` and a file named `bad` and the byte FF) | both listed and counted, no error; the byte is written as it is, and to a log as `\xff` in quotes (ADR-0297, ADR-0454) | 0 |
 | `-np p` (Linux; `p/closed` may not be read) | listed with the flag `!`; stderr `gdu: cannot read directory '<absolute>/p/closed': Permission denied` | 0 |
 | `-npa t` (`t/no` may not be read, `t/many` holds three such directories) | `.   1.5 KiB /many`, `!     512 B /no`: each directory that cannot be read counts 512 bytes of apparent size, as an empty one does, in every total above it, and in `-o` and `--db`; its disk usage is its own. Under a file filter (`-T`, `--min-size`), `/many` is 2.0 KiB, as if it held empty ones. Windows: `Access is denied.` on stderr | 0 |
 | `-npa f t` (`f` is a file) | `!     512 B <absolute>/f`; without `-a` the blocks `f` takes, on Windows 0 B; stderr `gdu: cannot read directory '<absolute>/f': Not a directory` (Windows: `The system cannot find the path specified.`) | 0 |
@@ -319,7 +319,7 @@ gdu reads no `GDU_*` variable for its own options. It reads:
 `--log-file` holds Go `slog` text lines, `time=2026-12-23T05:00:00.249-07:00 level=INFO msg=...`: `max cores` (with `-m`),
 `runtime flags`, `ignoring mount points` (with `-x`), `settings`, `analyzing` or `reading stored analysis`, then `directory
 ignored`, `file ignored by type`, `file excluded by type filter` and `reading` with an error, as the scan meets them. Config
-file problems come first.
+file problems come first. A file that `-T` leaves out is logged only when its name has an extension (measured).
 
 Differential tests must point `--config-file` (or the home variable) at an empty file, so the
 developer's own `.gdu.yaml` does not leak in, and must avoid absolute paths and OS error text, or

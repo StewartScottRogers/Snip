@@ -65,9 +65,9 @@ REM    network policy, and to sign in to Claude.
 REM
 REM  CUSTOMISING THE MODEL
 REM  ---------------------
-REM      setx CLAUDE_MODEL "claude-opus-5-5"
-REM  (default below is "opus", a moving alias Claude Code resolves to the newest
-REM   Opus release at launch. Set CLAUDE_MODEL to pin an exact id instead.)
+REM      setx CLAUDE_MODEL "opus"
+REM  (default below is "sonnet", a moving alias Claude Code resolves to the newest
+REM   Sonnet release at launch. Set CLAUDE_MODEL to another alias, or an exact id to pin it.)
 REM
 REM  IMPLEMENTATION NOTE
 REM  -------------------
@@ -80,7 +80,7 @@ REM ============================================================================
 REM -----------------------------------------------------------------------------
 REM  Configuration
 REM -----------------------------------------------------------------------------
-if not defined CLAUDE_MODEL set "CLAUDE_MODEL=opus"
+if not defined CLAUDE_MODEL set "CLAUDE_MODEL=sonnet"
 set "REPO_URL=https://github.com/StewartScottRogers/Snip.git"
 set "DEFAULT_REPO_DIR=%USERPROFILE%\Snip"
 REM  The herdr workspace Claude always opens in. Step 5 reuses the workspace with

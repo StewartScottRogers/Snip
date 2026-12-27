@@ -9,7 +9,7 @@
 gdu 6.0.0 prints its non-interactive listing from `internal/stdout/print.go` (`printItem`,
 `printItemPath`, `printTotalItem`, `formatSize`) and `internal/common/ui.go` (`SplitSize`,
 `SplitCount`, `FormatBlockSize`), MIT, at tag v6.0.0. `Snip.Gdu.Analysis` already chooses and
-orders the entries (ADR-0044); what is left is the bytes of each line. Sizes and item counts use
+orders the entries (ADR-0460); what is left is the bytes of each line. Sizes and item counts use
 Go's `%.1f`, which rounds the exact binary value and breaks a tie to even, where .NET's `F1`
 breaks it away from zero. Measured with the pinned binary: 1280 B is `1.2 KiB`, 1250 B is
 `1.2 kB`, 1350 B is `1.4 kB`, 2650 B is `2.6 kB`, 1250 items is `1.2k`.

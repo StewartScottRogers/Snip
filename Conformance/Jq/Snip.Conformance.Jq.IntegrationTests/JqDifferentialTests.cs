@@ -376,6 +376,24 @@ public sealed class JqDifferentialTests
             "-c",
             "(1425599621, 1436000000 | localtime, strflocaltime(\"%c %z %Z %s\"), strftime(\"%c %z %Z %s\")), ([2015,2,8,2,30,0], [2015,10,1,1,30,0] | strflocaltime(\"%F %T %Z %s\")), (\"2015-03-05 7:05 PM\" | strptime(\"%F %I:%M %p\"))");
 
+    // The corners of Apple's mktime that JqUnmeasuredAppleMktimeTests pins from its source (ADR-0211), in real zones. New
+    // York's clocks skipped an hour for daylight saving time in 1960 too; Pyongyang's and Caracas's skipped half an hour
+    // when their standard offset changed.
+    [TestMethod]
+    [OSCondition(OperatingSystems.OSX)]
+    [DataRow("America/New_York", "[2015,2,8,2,59,60]")]
+    [DataRow("America/New_York", "[2015,2,8,2,0,-1]")]
+    [DataRow("America/New_York", "[2015,2,8,2,30,60]")]
+    [DataRow("America/New_York", "[1960,3,24,2,30,0]")]
+    [DataRow("Asia/Pyongyang", "[2018,4,4,23,45,0]")]
+    [DataRow("America/Caracas", "[2016,4,1,2,45,0]")]
+    public async Task DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS(string zone, string time) =>
+        await AssertMatchesJqAsync(
+            new JqRun { Environment = { ["TZ"] = zone, ["LC_ALL"] = "C" } },
+            "-n",
+            "-c",
+            $"{time} | strflocaltime(\"%F %T %Z %s\")");
+
     // The C runtime of jq's Windows build reads TZ by rules of its own and refuses no value (ADR-0230).
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]

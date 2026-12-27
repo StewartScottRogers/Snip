@@ -6,6 +6,7 @@ using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.ExclusiveUsage;
 using Snip.Gdu.Tui;
+using Snip.StandardStreams;
 using Snip.UnixPaths;
 using Snip.UserSettings;
 
@@ -46,6 +47,9 @@ internal sealed record GduEnvironment(
     /// <summary>Reads a run's arguments again with each byte that is not UTF-8 kept, or gives them back as they are (ADR-0423).</summary>
     public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = ProcessArguments.WithBytesKept;
 
+    /// <summary>Gives the working directory's path by its bytes (ADR-0468).</summary>
+    public Func<string> WorkingDirectory { get; init; } = PathFiles.WorkingDirectory;
+
     /// <summary>Whether a run's standard error is an interactive terminal, whatever its standard output is.</summary>
     public Func<SnipInvocation, bool> ErrorIsTerminal { get; init; } =
         invocation => IsTerminal(invocation.Error, Console.Error, Console.IsErrorRedirected);
@@ -77,7 +81,7 @@ internal sealed record GduEnvironment(
         bool isTerminal = ErrorIsTerminal(invocation);
         foreach (string line in lines)
         {
-            invocation.Error.Write((isTerminal ? ControlCharacterText.Format(line) : line) + "\n");
+            PathBytesOutput.Write(invocation.Error, (isTerminal ? ControlCharacterText.Format(line) : line) + "\n");
         }
     }
 

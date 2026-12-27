@@ -7,19 +7,20 @@ namespace Snip.Miller.Formats.Abstractions;
 
 /// <summary>
 /// What every record writer passes each field name and value through just before it writes it, after the format's own
-/// escaping and after measuring its width, as mlr 6.24.0 does in <c>pkg/colorizer</c>. NIDX and YAML output do not use
-/// it, as in mlr.
+/// escaping and after measuring its width, as mlr 6.24.0 does in <c>pkg/colorizer</c>. NIDX output, which mlr leaves alone,
+/// takes its control characters as text too, without colours; YAML output has its own escapes.
 /// </summary>
 public sealed record FieldTextStyle
 {
     private const char Delete = '\u007F';
 
     /// <summary>
-    /// The characters a terminal may obey: the C0 controls but tab, line feed and carriage return, DEL, and the bytes 80 to 9F that are not part
-    /// of UTF-8, as <see cref="MillerTextEncoding"/> holds them. The second half of a surrogate pair can be one of the latter too.
+    /// The characters a terminal may obey: the C0 controls but tab, line feed and carriage return, DEL, the C1 controls (U+0080 to U+009F), and
+    /// the bytes 80 to 9F that are not part of UTF-8, as <see cref="MillerTextEncoding"/> holds them. The second half of a surrogate pair can be
+    /// one of the latter too.
     /// </summary>
     private static readonly SearchValues<char> TerminalControls =
-        SearchValues.Create([.. Enumerable.Range(0, ' ').Select(code => (char)code).Where(control => control is not ('\t' or '\n' or '\r')), Delete, .. Enumerable.Range('\udc80', 0x20).Select(code => (char)code)]);
+        SearchValues.Create([.. Enumerable.Range(0, ' ').Select(code => (char)code).Where(control => control is not ('\t' or '\n' or '\r')), Delete, .. Enumerable.Range('\u0080', 0x20).Select(code => (char)code), .. Enumerable.Range('\udc80', 0x20).Select(code => (char)code)]);
 
     /// <summary>Gets the style that changes nothing.</summary>
     public static FieldTextStyle Unchanged { get; } = new();
@@ -59,8 +60,9 @@ public sealed record FieldTextStyle
 
     /// <summary>
     /// Gives a name or value with its control characters as text when the style asks for it: <c>^</c> and the character 0x40
-    /// higher, and <c>^?</c> for DEL. Tab, line feed, carriage return and everything from U+0080 stay, as in mlr. A byte 80 to 9F that is not
-    /// part of UTF-8 is <c>\x9b</c>, where mlr writes the byte (ADR-0415). CSV asks for this before it decides on quotes; doing it twice changes nothing more.
+    /// higher, and <c>^?</c> for DEL, as in mlr. A C1 control is <c>\u009b</c> and a byte 80 to 9F that is not part of UTF-8 is <c>\x9b</c>, where
+    /// mlr writes both as they are (ADR-0415). Tab, line feed, carriage return and everything from U+00A0 stay. CSV asks for this before it decides
+    /// on quotes; doing it twice changes nothing more.
     /// </summary>
     /// <param name="text">The name or value.</param>
     /// <returns>The text.</returns>
@@ -93,13 +95,17 @@ public sealed record FieldTextStyle
 
     private static void AppendControl(StringBuilder shown, char control)
     {
-        if (control > Delete)
+        if (control <= Delete)
+        {
+            shown.Append('^').Append((char)(control ^ 0x40));
+        }
+        else if (char.IsSurrogate(control))
         {
             shown.Append(CultureInfo.InvariantCulture, $"\\x{(byte)control:x2}");
         }
         else
         {
-            shown.Append('^').Append((char)(control ^ 0x40));
+            shown.Append(CultureInfo.InvariantCulture, $"\\u{(int)control:x4}");
         }
     }
 }

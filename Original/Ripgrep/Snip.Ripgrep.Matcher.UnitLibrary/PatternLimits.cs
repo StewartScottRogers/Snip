@@ -15,17 +15,17 @@ internal sealed class PatternLimits
     private readonly bool isLiteral;
 
     /// <summary>Reads the patterns.</summary>
-    /// <param name="joined">All of them as one pattern, whose syntax is valid.</param>
+    /// <param name="join">Gives all of them as one pattern, whose syntax is valid. Plain texts are not joined.</param>
     /// <param name="options">The search options.</param>
     /// <param name="ignoresCase">Whether letters match in either case.</param>
-    public PatternLimits(string joined, MatcherOptions options, bool ignoresCase)
+    public PatternLimits(Func<string> join, MatcherOptions options, bool ignoresCase)
     {
         this.options = options;
         isLiteral = options.Case == CaseMode.Sensitive && options.Patterns.All(IsLiteral);
         pattern = isLiteral
             ? RustPattern.OfLiterals(options.Patterns)
             : RustPattern.Read(
-                joined,
+                join(),
                 new RustSyntaxFlags(ignoresCase, IsMultiline: true, options is { Multiline: true, MultilineDotAll: true }, IsExtended: false, !options.NoUnicode));
 
         // Measuring goes as deep as the pattern does.
@@ -37,6 +37,10 @@ internal sealed class PatternLimits
 
     /// <summary>Whether ripgrep's engine would take more than <c>--regex-size-limit</c> for the patterns.</summary>
     public bool IsTooLarge { get; }
+
+    /// <summary>Whether a pattern is a plain text also without <c>-F</c>.</summary>
+    /// <param name="pattern">The pattern.</param>
+    public static bool HasNoMetaCharacter(string pattern) => !pattern.AsSpan().ContainsAny(MetaCharacters);
 
     /// <summary>Refuses patterns that name a character no match can hold, and then those that are too large, as ripgrep does.</summary>
     /// <exception cref="RipgrepPatternException">The patterns are refused.</exception>
@@ -60,7 +64,7 @@ internal sealed class PatternLimits
             Surround(pattern.Root), options.RegexSizeLimit, options.Multiline ? string.Empty : NamedTerminator.CharactersOf(options.LineTerminator));
 
     private bool IsLiteral(string text) =>
-        (options.FixedStrings || !text.AsSpan().ContainsAny(MetaCharacters))
+        (options.FixedStrings || HasNoMetaCharacter(text))
         && (options.Multiline || !text.AsSpan().ContainsAny(NamedTerminator.CharactersOf(options.LineTerminator)));
 
     /// <summary>Adds the two boundaries of <c>-w</c> or <c>-x</c>.</summary>

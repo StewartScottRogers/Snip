@@ -9,6 +9,11 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
 both (ADR-0213).
 
+## Names that are not UTF-8
+
+`Process.Start` writes U+FFFD, the name of another file, for a byte that is not UTF-8. Off Windows such a command line goes through
+`ByteKeepingCommandLine` (ADR-0469). Never hand `Process.Start` a text that `PathBytes` holds bytes in.
+
 ## Which program runs
 
 `FdProgramSearch` finds the program as fd's Rust does, and `FdProcessStart` makes the start of it (ADR-0380). Never give

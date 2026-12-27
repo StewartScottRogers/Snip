@@ -42,6 +42,9 @@ public sealed record MatcherOptions
     /// <summary><c>--regex-size-limit</c>: the most bytes ripgrep's default engine may take for the compiled patterns.</summary>
     public ulong RegexSizeLimit { get; init; } = 100 * 1024 * 1024;
 
+    /// <summary>Stops the building of a matcher for a long list of plain texts, and each search with it (ADR-0456). Nothing else heeds it.</summary>
+    public CancellationToken Cancellation { get; init; }
+
     /// <summary><c>-P</c>, <c>--pcre2</c>: patterns are in PCRE2 syntax (ADR-0034).</summary>
     public bool Pcre2 { get; init; }
 

@@ -238,6 +238,37 @@ internal static class MillerComparer
     }
 
     /// <summary>
+    /// Compares the two programs where mlr 6.24.0 fills a command's pipe to its last byte and Linux may, now and then, give it a smaller
+    /// pipe, so that it fails with a broken pipe (ADR-0461). Such a run of mlr is written to the test's output and repeated, up to
+    /// <see cref="DifferentialHarness.UpstreamRunLimit" /> runs; when mlr fails so in all of them, the test fails. snip runs once and has
+    /// to give mlr's other answer.
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="environment">The variables set over the neutral ones, or removed where the value is null.</param>
+    /// <param name="brokenPipe">What mlr writes to standard error then.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static async Task<ProcessResult> AssertMatchesRepeatingMlrBrokenPipesAsync(
+        TestContext context, IReadOnlyDictionary<string, string?> environment, string brokenPipe, params string[] arguments)
+    {
+        DifferentialCase differentialCase = new(["data"], arguments)
+        {
+            Environment = NeutralEnvironmentWith(environment),
+            UpstreamGaveNoAnswer = result =>
+            {
+                bool isBroken = result.ExitCode == 1 && Encoding.UTF8.GetString(result.StandardError.Span) == brokenPipe;
+                if (isBroken)
+                {
+                    context.WriteLine($"mlr itself got a broken pipe: mlr {string.Join(' ', arguments)}");
+                }
+
+                return isBroken;
+            },
+        };
+        return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase));
+    }
+
+    /// <summary>
     /// Tells whether an output is the count of some whole batches of 500 records, but not of all records.
     /// </summary>
     /// <param name="records">The number of all records.</param>

@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.Eza.Git.Configuration;
 using Snip.Eza.Git.Objects;
 using Snip.Ignore;
 
@@ -39,22 +40,26 @@ internal sealed class GitIgnoredPaths
     /// <returns>The rules, or <see langword="null"/> when the directory is in no repository, where nothing is ignored.</returns>
     public static GitIgnoredPaths? Open(string directory, Func<string, string?> readEnvironmentVariable, bool windows)
     {
-        if (GitRepositoryLocator.Find(directory) is not { } repository || !File.Exists(Path.Join(repository.GitDirectory, "HEAD")))
+        if (GitRepositoryLocator.Find(directory) is not { } repository)
         {
             return null;
         }
 
-        string configurationFile = Path.Join(repository.CommonDirectory, "config");
-        string? home = readEnvironmentVariable("HOME") ?? readEnvironmentVariable("USERPROFILE");
+        // Measured: when git cannot open the repository, as with a malformed configuration, nothing is ignored.
+        GitUserFileSearch search = new(readEnvironmentVariable, windows, readsGitVariables: false);
+        if (!GitRepositoryFormat.CanBeOpened(repository, search.WithoutExcludes))
+        {
+            return null;
+        }
+
         DiskIgnoreFileSystem disk = new();
         IgnoreOptions options = new()
         {
             UseDotIgnore = false,
             UseParentDirectories = false,
-            CaseInsensitive = IgnoresCase(ReadOrEmpty(disk, configurationFile)),
+            CaseInsensitive = IgnoresCase(ReadOrEmpty(disk, Path.Join(repository.CommonDirectory, "config"))),
             Rules = Globset.GlobRules.Ripgrep16,
-            GlobalGitIgnoreFile = GitGlobalExcludesFile.Locate(
-                disk, repository.WorkTreeDirectory, home, readEnvironmentVariable("XDG_CONFIG_HOME"), rules: Globset.GlobRules.Ripgrep16, repositoryConfiguration: configurationFile),
+            GlobalGitIgnoreFile = search.For(repository).ExcludesFile,
         };
         string top = repository.WorkTreeDirectory;
         return windows

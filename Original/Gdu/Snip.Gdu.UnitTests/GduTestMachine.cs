@@ -53,6 +53,8 @@ internal sealed class GduTestMachine
     /// <summary>Reads the arguments again by their bytes; by default they stay as they are.</summary>
     public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = arguments => arguments;
 
+    public Func<string> WorkingDirectory { get; init; } = () => "/work";
+
     public GduCommand Command() => new(Environment());
 
     public GduEnvironment Environment() => new(
@@ -71,6 +73,7 @@ internal sealed class GduTestMachine
         MountedDisks = MountedDisks,
         NewSharedUsageMeter = NewSharedUsageMeter,
         KeepArgumentBytes = KeepArgumentBytes,
+        WorkingDirectory = WorkingDirectory,
         ErrorIsTerminal = _ => ErrorIsTerminal,
     };
 

@@ -1,6 +1,6 @@
 # ADR-0353 — Each MCP tool call runs in a process of its own, with a memory limit
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0459 (a call that only waits is ended)
 - **Date:** 2026-12-24
 - **Decided by:** Claude under Stewart's delegation (BL-818)
 

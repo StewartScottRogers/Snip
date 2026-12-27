@@ -9,16 +9,24 @@ internal sealed class GoRegexRuneSet
     private const int AsciiCount = 128;
 
     private readonly List<(int Lo, int Hi)> _ranges;
-    private readonly UInt128 _ascii;
+    private readonly ulong _asciiLow;
+    private readonly ulong _asciiHigh;
 
     private GoRegexRuneSet(List<(int Lo, int Hi)> ranges)
     {
         _ranges = ranges;
+        UInt128 ascii = UInt128.Zero;
         foreach ((int lo, int hi) in ranges.TakeWhile(range => range.Lo < AsciiCount))
         {
-            _ascii |= AsciiUpTo(hi) & ~AsciiUpTo(lo - 1);
+            ascii |= AsciiUpTo(hi) & ~AsciiUpTo(lo - 1);
         }
+
+        _asciiLow = (ulong)ascii;
+        _asciiHigh = (ulong)(ascii >> 64);
     }
+
+    // One set for all the steps that take the same letter keeps a large program's sets in the processor's cache.
+    private static GoRegexRuneSet[] AsciiSingles { get; } = [.. Enumerable.Range(0, AsciiCount).Select(rune => new GoRegexRuneSet([(rune, rune)]))];
 
     /// <summary>Gets the set of nothing.</summary>
     public static GoRegexRuneSet Empty { get; } = new([]);
@@ -53,7 +61,7 @@ internal sealed class GoRegexRuneSet
     /// <summary>Makes a set of one code point.</summary>
     /// <param name="rune">The code point.</param>
     /// <returns>The set.</returns>
-    public static GoRegexRuneSet Single(int rune) => new([(rune, rune)]);
+    public static GoRegexRuneSet Single(int rune) => (uint)rune < AsciiCount ? AsciiSingles[rune] : new([(rune, rune)]);
 
     /// <summary>Makes a set of one code point and those that fold to it, as Go reads a literal under <c>(?i)</c>.</summary>
     /// <param name="rune">The code point.</param>
@@ -104,7 +112,7 @@ internal sealed class GoRegexRuneSet
     /// <summary>Tells whether the set holds a code point.</summary>
     /// <param name="rune">The code point.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    public bool Contains(int rune) => (uint)rune < AsciiCount ? (_ascii >> rune & 1) != 0 : FindsRangeOf(rune);
+    public bool Contains(int rune) => (uint)rune < AsciiCount ? ((rune < 64 ? _asciiLow : _asciiHigh) >> rune & 1) != 0 : FindsRangeOf(rune);
 
     private static UInt128 AsciiUpTo(int rune) => rune >= AsciiCount - 1 ? UInt128.MaxValue : (UInt128.One << (rune + 1)) - 1;
 

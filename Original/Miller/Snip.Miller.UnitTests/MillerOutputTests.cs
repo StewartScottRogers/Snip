@@ -22,8 +22,23 @@ public sealed class MillerOutputTests
         Assert.AreEqual("ahead\n", beforeFlush);
         Assert.AreEqual("ahead\nheld\n", output.ToString());
         Assert.AreEqual("error\n", error.ToString());
-        Assert.AreSame(output, millerOutput.Direct);
+        Assert.AreSame(output, millerOutput.DirectMessages);
+        Assert.AreSame(error, millerOutput.ProgramError);
         Assert.AreSame(error, millerOutput.Error);
+    }
+
+    [TestMethod]
+    public void WriteErrorMessage_WithAStreamForTheProgramsText_GoesToTheMessages()
+    {
+        using StringWriter messages = new();
+        using StringWriter programError = new();
+        MillerOutput millerOutput = new(TextWriter.Null, messages) { ProgramError = programError };
+
+        millerOutput.WriteErrorMessage("message\n");
+        millerOutput.WriteStandardError("eprint\n");
+
+        Assert.AreEqual("message\n", messages.ToString());
+        Assert.AreEqual("eprint\n", programError.ToString());
     }
 
     [TestMethod]

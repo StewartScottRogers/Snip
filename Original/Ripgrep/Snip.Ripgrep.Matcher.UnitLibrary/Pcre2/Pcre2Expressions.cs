@@ -17,7 +17,7 @@ internal sealed class Pcre2Expressions
         Pcre2Pattern pattern = Pcre2Pattern.Read(Wrap(joined, options), FlagsOf(joined, options));
         BackReferenceText? backReferences = options.NoUnicode ? null : BackReferenceText.For(pattern);
         compiled = [.. Enumerable.Range(0, 4).Select(kinds => new Lazy<TextPattern>(() =>
-            new TextPattern(new CompiledPattern(Pcre2ExpressionWriter.Write(pattern, (TextKinds)kinds), RegexOptions.CultureInvariant, options, pattern.GroupNumbers, backReferences))))];
+            new TextPattern(new CompiledPattern(Pcre2ExpressionWriter.Write(pattern, (TextKinds)kinds), RegexOptions.CultureInvariant, options, pattern.GroupNumbers, backReferences, matchStartGroup: pattern.MatchStartGroup))))];
         _ = compiled[(int)TextKinds.Basic].Value;
     }
 

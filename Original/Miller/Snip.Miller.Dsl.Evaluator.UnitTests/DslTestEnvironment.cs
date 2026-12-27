@@ -44,6 +44,8 @@ internal sealed class DslTestEnvironment : IDslTextOutput, IDslEnvironmentVariab
 
     public void WriteStandardError(string text) => this.StandardError.Append(text);
 
+    public void WriteErrorMessage(string text) => this.StandardError.Append(text);
+
     public string? Get(string name) => this.Variables.GetValueOrDefault(name);
 
     public void Set(string name, string value) => this.Variables[name] = value;

@@ -24,7 +24,8 @@ Everything here works from any clone, in any folder, on Windows, Linux and macOS
    full, and add what it cannot know: which running tasks touch nearby files, the security cases to cover, and its ADR number.
    Hand out ADR numbers yourself, so that two lanes never pick the same one.
 3. Keep `Publish-Lanes.ps1` running in the background, so the live board page shows the lanes. Create the file `stop-lane-status`
-   in the lanes folder to end it. Never run it beside `RunDarkFactory`, which writes the same page.
+   in the lanes folder to end it. Never run it beside `RunDarkFactory`, which writes the same page. The page names the model the launcher
+   set; give `-Model` when the session or its subagents run on another one.
 4. When a lane finishes, refill it before anything else (Stewart, 2026-12-23): claim, then start its subagent; merges, clean-up and
    summaries come after. Keep `Wait-FreeLane.ps1 -Lanes 1,2,3` (the lanes in use) running in the background, which wakes the session when a
    lane is empty, and start it again after each refill. Then read the report fully and run `Clear-Scratch.ps1 -Delete`. Move new Low tasks to `Deferred`,

@@ -15,7 +15,7 @@ internal sealed class Pcre2PatternReader
         ['G'] = Pcre2PositionKind.SearchStart,
         ['b'] = Pcre2PositionKind.WordBoundary,
         ['B'] = Pcre2PositionKind.NoWordBoundary,
-        ['K'] = Pcre2PositionKind.Nowhere,
+        ['K'] = Pcre2PositionKind.MatchStart,
     };
 
     private readonly Pcre2Cursor cursor;
@@ -247,7 +247,7 @@ internal sealed class Pcre2PatternReader
 
         if (letter == 'K')
         {
-            checks.AddMatchStart(cursor.Index - 2, groups.IsInLookAround);
+            checks.AddMatchStart(groups.IsInLookAround);
         }
 
         return new Pcre2Position(kind, flags);

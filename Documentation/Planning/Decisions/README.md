@@ -67,7 +67,6 @@ as one line.
 | [0052](ADR-0052-bat-8-bit-colour-is-an-independent-approximation-of-ansi-colours.md) | bat's 8-bit colour is an independent approximation, because the ansi_colours crate bat uses is LGPL | Accepted | 2026-12-17 |
 | [0053](ADR-0053-gdu-scan-filters-are-one-iscanfilter-each-composed-by-all-of.md) | gdu's scan filters are one IScanFilter each, composed by an all-of filter | Accepted | 2026-12-17 |
 | [0054](ADR-0054-eza-colours-are-a-key-to-style-table-written-with-ezas-infix-escapes.md) | eza's colours are a key-to-style table written with eza's infix escapes | Accepted | 2026-12-17 |
-| [0044](ADR-0044-gdu-analysis-selects-and-orders-the-listing-as-entries-before-formatting.md) | gdu's analysis selects and orders the listing as entries before formatting | Accepted | 2026-12-17 |
 | [0055](ADR-0055-eza-grid-fits-the-most-columns-and-one-line-only-at-the-widest-cell.md) | eza's grid fits the most columns, and one line only when the widest cell fits every slot | Accepted | 2026-12-17 |
 | [0056](ADR-0056-bat-themes-are-embedded-as-bats-build-leaves-them.md) | bat's themes are embedded as bat's build leaves them, and chosen with no terminal to ask | Accepted | 2026-12-17 |
 | [0057](ADR-0057-eza-sorting-is-a-stable-sort-and-filter-over-entry-records.md) | eza's sorting and filtering are a stable sort and a filter over entry records | Accepted | 2026-12-17 |
@@ -169,10 +168,8 @@ as one line.
 | [0158](ADR-0158-fzf-shell-integration-options-print-fzfs-scripts-verbatim.md) | snip fuzzy --bash, --zsh, --fish and --nushell print fzf's scripts verbatim | Accepted | 2026-12-18 |
 | [0159](ADR-0159-eza-symbolic-link-targets-are-split-and-painted-as-measured.md) | eza's symbolic link targets are split and painted as measured | Accepted | 2026-12-18 |
 | [0160](ADR-0160-csvkit-sql-functions-register-themselves-from-module-initializers.md) | Snip.Csvkit.Sql's functions register themselves from module initializers | Accepted | 2026-12-18 |
-| [0155](ADR-0155-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md) | fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal | Accepted | 2026-12-18 |
 | [0161](ADR-0161-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md) | fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal | Accepted | 2026-12-18 |
 | [0162](ADR-0162-babel-number-symbols-for-csvkit-locales-come-from-cldr-49.md) | Babel's number symbols for csvkit's -L locales come from CLDR 49 | Accepted | 2026-12-18 |
-| [0157](ADR-0157-csvstat-formats-numbers-in-en-us-and-agate-aggregations-live-in-snip-csvkit-agate.md) | csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate | Accepted | 2026-12-18 |
 | [0163](ADR-0163-csvstat-formats-numbers-in-en-us-and-agate-aggregations-live-in-snip-csvkit-agate.md) | csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate | Accepted | 2026-12-18 |
 | [0164](ADR-0164-miller-dsl-redirects-write-through-file-pipe-and-record-writer-seams.md) | Miller's DSL redirects write through file, pipe and record-writer seams | Accepted | 2026-12-18 |
 | [0165](ADR-0165-fzf-action-groups-are-named-by-assembly-attributes-and-dispatched-from-one-keymap.md) | fzf's action groups are named by assembly attributes and dispatched from one keymap | Accepted | 2026-12-18 |
@@ -198,7 +195,6 @@ as one line.
 | [0184](ADR-0184-csvkit-tools-name-a-file-that-cannot-be-opened-as-cpythons-open-does.md) | csvkit tools name a file that cannot be opened as CPython's open does | Accepted | 2026-12-22 |
 | [0188](ADR-0188-snip-disk-keeps-gdu-s-web-ui-profiling-and-self-update-refused.md) | snip disk keeps gdu's web UI, profiling and self-update refused | Accepted | 2026-12-22 |
 | [0189](ADR-0189-miller-box-and-fixed-width-input-reuse-the-pprint-table-code.md) | Miller's box format and fixed-width PPRINT input reuse the PPRINT table code, and columns are shared between inputs | Accepted | 2026-12-22 |
-| [0189](ADR-0189-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
 | [0192](ADR-0192-snip-ends-a-command-when-the-reader-of-its-output-has-gone.md) | snip ends a command when the reader of its output has gone | Accepted | 2026-12-22 |
 | [0191](ADR-0191-snip-standardstreams-has-a-standard-output-stream-that-reports-a-gone-reader.md) | Snip.StandardStreams has a standard output stream that reports a gone reader | Accepted | 2026-12-22 |
 | [0190](ADR-0190-snip-view-colours-through-a-line-of-segments-and-leaves-unlicensed-syntaxes-plain.md) | snip view colours through a line of segments and leaves unlicensed syntaxes plain | Accepted | 2026-12-22 |
@@ -370,3 +366,17 @@ as one line.
 | [0452](ADR-0452-at-a-terminal-snip-search-writes-u-fffd-for-control-characters-in-names-as-ripgrep-does.md) | At a terminal snip search writes U+FFFD for control characters in names, as ripgrep does | Accepted | 2026-12-25 |
 | [0450](ADR-0450-the-snip-executable-makes-a-windows-console-act-on-escapes-at-the-first-one-written.md) | The snip executable makes a Windows console act on escapes at the first one written | Accepted | 2026-12-25 |
 | [0453](ADR-0453-snip-data-gives-a-command-its-streams-on-windows-without-making-them-inheritable-in-its-own-process.md) | snip data gives a command its streams on Windows without making them inheritable in its own process | Accepted | 2026-12-25 |
+| [0460](ADR-0460-gdu-analysis-selects-and-orders-the-listing-as-entries-before-formatting.md) | gdu's analysis selects and orders the listing as entries before formatting | Accepted | 2026-12-26 |
+| [0463](ADR-0463-one-concurrency-group-for-each-platform-s-integration-job.md) | One concurrency group for each platform's Integration job | Accepted | 2026-12-26 |
+| [0468](ADR-0468-snip-refuses-an-argument-or-working-folder-that-is-not-utf-8-unless-the-command-reads-by-bytes.md) | snip refuses an argument or working folder that is not UTF-8 unless the command reads by bytes | Accepted | 2026-12-26 |
+| [0459](ADR-0459-an-mcp-call-that-only-waits-is-ended-after-30-seconds.md) | An MCP call that only waits is ended after 30 seconds | Accepted | 2026-12-26 |
+| [0467](ADR-0467-snip-duplicates-compares-and-lists-names-that-are-not-utf-8-by-their-bytes.md) | snip duplicates compares and lists names that are not UTF-8 by their bytes | Accepted | 2026-12-26 |
+| [0455](ADR-0455-snip-data-loses-whole-batches-at-an-error-in-its-input.md) | snip data loses whole batches at an error in its input, and reads on, as mlr does | Accepted | 2026-12-26 |
+| [0454](ADR-0454-snip-disk-and-snip-find-write-the-bytes-of-a-name-that-is-not-utf-8.md) | snip disk and snip find write the bytes of a name that is not UTF-8 | Accepted | 2026-12-26 |
+| [0461](ADR-0461-snip-data-lets-go-of-a-commands-pipe-only-when-the-pipe-has-no-room.md) | snip data lets go of a command's pipe only when the pipe has no room | Accepted | 2026-12-26 |
+| [0471](ADR-0471-snip-data-looks-for-a-placeholder-s-number-through-the-whole-handle-table.md) | snip data looks for a placeholder's number through the whole of a command's handle table | Accepted | 2026-12-26 |
+| [0458](ADR-0458-go-regular-expressions-find-a-match-before-they-note-groups-and-threads-share-what-they-noted.md) | Go regular expressions find a match before they note groups, and threads share what they noted | Accepted | 2026-12-26 |
+| [0456](ADR-0456-snip-search-looks-for-a-long-list-of-plain-texts-with-an-automaton-read-backward.md) | snip search looks for a long list of plain texts with an automaton read backward | Accepted | 2026-12-26 |
+| [0469](ADR-0469-snip-find-hands-x-the-bytes-of-a-name-that-is-not-utf-8-through-sh.md) | snip find hands -x and -X the bytes of a name that is not UTF-8 through sh | Accepted | 2026-12-26 |
+| [0466](ADR-0466-snip-list-finds-git-s-files-where-eza-does.md) | snip list finds git's configuration where eza does, not where ripgrep does | Accepted | 2026-12-26 |
+| [0474](ADR-0474-snip-find-passes-a-commands-output-to-the-processs-own-streams-byte-for-byte.md) | snip find passes a command's output to the process's own streams byte for byte | Accepted | 2026-12-26 |

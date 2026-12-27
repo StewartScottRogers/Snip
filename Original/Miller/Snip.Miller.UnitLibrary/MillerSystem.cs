@@ -11,7 +11,7 @@ namespace Snip.Miller;
 /// Everything outside itself that one <c>snip data</c> run reads and writes, as seams: the environment (<c>MLRRC</c>,
 /// <c>HOME</c>, <c>TZ</c>, <c>MLR_*</c> and the DSL's <c>ENV</c>), the files (input files, <c>.mlrrc</c>, <c>-s</c>,
 /// <c>put -f</c>, redirects and <c>stat</c>), the processes (<c>system</c>, <c>exec</c>, <c>| command</c>, <c>--prepipe</c>), the time
-/// zones, the clock, and what the run's standard output is.
+/// zones, the clock, and what the run's standard output and standard error are.
 /// </summary>
 /// <param name="Environment">The run's environment variables.</param>
 /// <param name="Files">The files.</param>
@@ -33,6 +33,9 @@ internal sealed record MillerSystem(
     Func<TextWriter, bool> IsProcessOutput,
     Func<string> CommandLine)
 {
+    /// <summary>Gets what tells whether a run's standard error is a terminal.</summary>
+    public required Func<TextWriter, bool> ErrorIsTerminal { get; init; }
+
     /// <summary>The surroundings of one run: its own copy of the process's environment variables, which the programs it starts get, and the real disk, time zones and clock.</summary>
     /// <param name="calls">Makes what the run waits for stop when the run is cancelled.</param>
     /// <returns>The system.</returns>
@@ -50,7 +53,10 @@ internal sealed record MillerSystem(
             platform,
             output => IsProcessTerminal(output, Console.Out, Console.IsOutputRedirected, MsysTerminal.IsWrittenToBy(output)),
             ProcessStandardStreams.IsWrittenToBy,
-            WindowsCommandLine.OfThisProcess);
+            WindowsCommandLine.OfThisProcess)
+        {
+            ErrorIsTerminal = error => IsProcessTerminal(error, Console.Error, Console.IsErrorRedirected, isMsysTerminal: false),
+        };
     }
 
     /// <summary>

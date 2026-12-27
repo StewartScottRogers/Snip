@@ -9,6 +9,19 @@ namespace Snip.Miller.Formats.Nidx;
 public sealed class NidxRecordWriterTests
 {
     [TestMethod]
+    public void WriteRecord_ControlCharactersAsText_WritesThemAsTextWithoutColours()
+    {
+        NidxRecordWriter writer = new(new RecordWriterOptions { FieldText = new() { ControlCharactersAsText = true, Colours = new("<n>", "<v>") } });
+        MillerMap record = new();
+        record.Put("k", MillerValue.FromString("a\u001b\u0007\u007f\u009bb"));
+        using StringWriter output = new();
+
+        writer.WriteRecord(record, output);
+
+        Assert.AreEqual("a^[^G^?\\u009bb\n", output.ToString());
+    }
+
+    [TestMethod]
     public void WriteRecord_NidxInput_WritesValuesJoinedBySpaces()
     {
         (string records, string comments) = RoundTrip.Run(

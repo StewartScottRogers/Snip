@@ -4,16 +4,16 @@ using Snip.Csvkit.Sql.Lexing;
 namespace Snip.Csvkit.Sqlite.Reading;
 
 /// <summary>
-/// Refuses SQL text whose expressions nest too deeply. The Sql library's parser and evaluator recurse once per level of an
-/// expression and have no limit of their own (SQLite's is a depth of 1000, <c>limits.html</c> 5), so a crafted schema
-/// could otherwise exhaust the thread's stack, which ends the process.
+/// Refuses SQL text whose expressions nest past <see cref="Deepest"/> tokens, though SQLite accepts a depth of up to 1000
+/// (<c>limits.html</c> 5). It no longer prevents a crash: since ADR-0178 the Sql library limits nesting itself, and parses and
+/// runs on a deep stack.
 /// </summary>
 internal static class SqlNesting
 {
     /// <summary>
     /// The most that may build on one another, each token counting one but a parenthesis pair, which costs the parser
     /// the most stack, two. Nested NOTs, parentheses, calls and subqueries counting 500 were measured to fit the 1 MB stack
-    /// of a Windows main thread in a Debug build; 700 NOTs did not (2026-12-21).
+    /// of a Windows main thread in a Debug build; 700 NOTs did not (2026-12-21, before ADR-0178).
     /// </summary>
     internal const int Deepest = 400;
 

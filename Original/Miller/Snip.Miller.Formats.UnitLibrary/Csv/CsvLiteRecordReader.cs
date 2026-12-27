@@ -11,6 +11,7 @@ namespace Snip.Miller.Formats.Csv;
 /// </summary>
 public sealed class CsvLiteRecordReader : IHeaderRecordReader
 {
+    private readonly RecordReaderOptions options;
     private readonly ReaderSettings settings;
     private readonly CsvReaderOptions csvOptions;
     private readonly CsvRecordBuilder builder;
@@ -24,6 +25,7 @@ public sealed class CsvLiteRecordReader : IHeaderRecordReader
     {
         ArgumentNullException.ThrowIfNull(csvOptions);
         this.settings = ReaderSettings.Resolve(options, CsvFormat.Separators);
+        this.options = options;
         this.csvOptions = csvOptions;
         this.builder = new CsvRecordBuilder(this.settings, csvOptions.AllowRaggedInput, fillShortWithEmpty: true, "line");
         this.headerFieldNames = new HeaderFieldNames(this.settings);
@@ -40,26 +42,14 @@ public sealed class CsvLiteRecordReader : IHeaderRecordReader
     /// <param name="commentOutput">Where passed comment lines go.</param>
     /// <param name="fileName">The input's name, for Miller's header/data length mismatch error.</param>
     /// <returns>The records.</returns>
-    /// <exception cref="MillerFormatException">The record separator is empty, or a data line's length differs from its header's.</exception>
+    /// <exception cref="MillerFormatException">The record separator is empty, or a data line's length differs from its header's and reading does not go on after that.</exception>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput, string fileName)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(commentOutput);
         ArgumentNullException.ThrowIfNull(fileName);
-        return this.ReadAll(RecordTextSplitter.Split(input, this.settings.RecordSeparator), commentOutput, fileName);
-    }
-
-    private IEnumerable<MillerMap> ReadAll(IEnumerable<string> lines, TextWriter commentOutput, string fileName)
-    {
-        CsvLiteInput state = new(this, commentOutput, fileName);
-        foreach (string line in lines)
-        {
-            MillerMap? record = state.ReadLine(line);
-            if (record is not null)
-            {
-                yield return record;
-            }
-        }
+        IEnumerable<string> lines = RecordTextSplitter.Split(input, this.settings.RecordSeparator);
+        return new LineBatches(this.options).ReadRecords(lines, new CsvLiteInput(this, commentOutput, fileName).ReadLine);
     }
 
     private bool TakeComment(string line, TextWriter commentOutput)

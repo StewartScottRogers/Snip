@@ -27,6 +27,7 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
     private readonly Pcre2Lengths lengths = new();
     private Pcre2Fault? unsupported;
     private Pcre2Fault? late;
+    private bool hasMatchStart;
     private bool hasMisplacedMatchStart;
 
     /// <summary>Remembers something PCRE2 has and snip search does not. PCRE2's own faults are reported before it.</summary>
@@ -92,14 +93,16 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
     /// <param name="group">The look-behind.</param>
     public void AddLookBehind(int index, Pcre2Group group) => lookBehinds.Add(group, index);
 
-    /// <summary>Remembers a <c>\K</c>, which PCRE2 refuses in a look-around and snip search everywhere.</summary>
-    /// <param name="index">Where it is.</param>
+    /// <summary>Remembers a <c>\K</c>, which PCRE2 refuses in a look-around.</summary>
     /// <param name="isInLookAround">Whether it is in a look-around.</param>
-    public void AddMatchStart(int index, bool isInLookAround)
+    public void AddMatchStart(bool isInLookAround)
     {
-        AddUnsupported(index, "\\K");
+        hasMatchStart = true;
         hasMisplacedMatchStart |= isInLookAround;
     }
+
+    /// <summary>The number of a group past all of the pattern's, which holds where <c>\K</c> was last passed; 0 when there is none.</summary>
+    public int MatchStartGroup => hasMatchStart ? table.Count + 1 : 0;
 
     /// <summary>Checks the pattern.</summary>
     /// <param name="root">The whole of it.</param>

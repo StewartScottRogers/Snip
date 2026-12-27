@@ -39,18 +39,12 @@ internal sealed class Pcre2PropertyReader(Pcre2Cursor cursor)
     /// <returns>The characters that have it.</returns>
     public CharacterClass Read(bool ignoresCase)
     {
-        int start = cursor.Index;
         string name = ReadName();
         bool isNegated = name.StartsWith('^');
         name = isNegated ? name[1..] : name;
         CharacterClass? found = Find(name, ignoresCase);
-        if (found is null)
-        {
-            cursor.Require(Pcre2PropertyNames.Contains(name), "unknown property after \\P or \\p");
-            cursor.RefuseUnsupported(start, $"the property {cursor.Pattern[start..cursor.Index]}");
-        }
-
-        return isNegated ? found.Negate() : found;
+        cursor.Require(found is not null, "unknown property after \\P or \\p");
+        return isNegated ? found!.Negate() : found!;
     }
 
     private static CharacterClass? Find(string name, bool ignoresCase)
@@ -75,7 +69,7 @@ internal sealed class Pcre2PropertyReader(Pcre2Cursor cursor)
         {
             "any" => CharacterClass.Of(CharacterSet.Of()).Negate(),
             "xuc" => CharacterClass.Of(CharacterSet.Of(('$', '$'), ('@', '@'), ('`', '`'), (0xA0, 0xD7FF), (0xE000, CharacterSet.LastCodePoint))),
-            _ => null,
+            _ => UnicodeProperties.Find(name),
         };
     }
 

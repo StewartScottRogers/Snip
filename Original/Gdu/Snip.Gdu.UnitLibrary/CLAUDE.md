@@ -33,6 +33,8 @@ The first port is gdu's non-interactive mode, which gdu itself uses when standar
   `ReplacementFile`. Never empty or open the user's file first: a failed write must leave it as it was.
 - Measure every text against the pinned gdu before pinning it; `Assets/` holds the measured help and completion texts, read with line feeds whatever the checkout's line endings.
 
+- `GduUnreachableFiles` refuses, off Windows, a file an option names that .NET would take for another (ADR-0468). An option that names a file gets a line in it.
+
 ## Side effects
 
 Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses

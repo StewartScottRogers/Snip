@@ -34,8 +34,12 @@ internal static class WindowsCommandStart
     private const int OpenExisting = 3;
     private const int BackupSemantics = 0x2000000;
 
-    /// <summary>How many copies of a stream may be made to get one with the placeholder's number. Windows gave that number to the first in every start measured.</summary>
-    private const int MostCopies = 1000;
+    /// <summary>
+    /// How many copies of a stream may be made beyond one for each number up to the largest placeholder's, to get one with a placeholder's number.
+    /// Windows mostly gives that number to the first copy, and now and then only after every other free one of the command's handle table, which
+    /// reaches a little past the largest placeholder's (ADR-0471).
+    /// </summary>
+    private const int CopiesToSpare = 1000;
 
     /// <summary>Starts the program.</summary>
     /// <param name="program">Its path. No directory is searched for it.</param>
@@ -122,9 +126,11 @@ internal static class WindowsCommandStart
         {
             try
             {
+                // A handle's number is four times its place in the table.
+                nint mostCopies = (placeholders.Max() / 4) + CopiesToSpare;
                 for (int index = 0; index < streams.Length; index++)
                 {
-                    ReplacePlaceholder(started.Process, placeholders[index], streams[index]);
+                    ReplacePlaceholder(started.Process, placeholders[index], streams[index], mostCopies);
                 }
 
                 ThrowIfFailed(ResumeThread(started.Thread) != -1);
@@ -151,7 +157,7 @@ internal static class WindowsCommandStart
     }
 
     /// <summary>Puts a stream in the place of a placeholder in a process that does not run yet: under the same number, which the process already has as that of its stream.</summary>
-    private static void ReplacePlaceholder(nint process, nint placeholder, nint stream)
+    private static void ReplacePlaceholder(nint process, nint placeholder, nint stream, nint mostCopies)
     {
         if (!IsOpen(placeholder))
         {
@@ -161,7 +167,7 @@ internal static class WindowsCommandStart
         CloseIn(process, placeholder);
         List<nint> otherCopies = [];
         nint copy = Copy(stream, process);
-        while (copy != placeholder && otherCopies.Count < MostCopies)
+        while (copy != placeholder && otherCopies.Count < mostCopies)
         {
             otherCopies.Add(copy);
             copy = Copy(stream, process);

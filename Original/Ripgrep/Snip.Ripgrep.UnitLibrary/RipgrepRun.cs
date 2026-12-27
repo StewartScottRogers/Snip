@@ -89,7 +89,7 @@ internal sealed class RipgrepRun(
     {
         // On one thread rg reads the --ignore-file files before the pattern, on several after it.
         WalkedIgnoreRules? ignoreRules = walk.IsSerial ? OpenIgnoreRules(walk) : null;
-        RipgrepMatcher matcher = MatcherBuilder.Build(settings, parts.Patterns, environment.BacktrackingLimit);
+        RipgrepMatcher matcher = MatcherBuilder.Build(settings, parts.Patterns, environment.BacktrackingLimit, invocation.Cancellation);
         OutputSettings output = parts.Output.For(matcher.SearchesAcrossLines);
         FileSearcher searcher = new(
             matcher,

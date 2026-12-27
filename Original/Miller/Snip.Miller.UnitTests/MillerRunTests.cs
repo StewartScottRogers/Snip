@@ -46,6 +46,18 @@ public sealed class MillerRunTests
         Assert.AreEqual("mlr: field name \"g..h\" contains separator \".\" but cannot be auto-unflattened; treating as a literal string. Use --no-auto-unflatten to suppress this warning.\n", error);
     }
 
+    /// <summary>mlr unflattens CSV input's records for JSON output unless the last verb is <c>flatten</c> (measured).</summary>
+    [TestMethod]
+    [DataRow(new[] { "flatten" }, "{\"a.b\": 1}\n", DisplayName = "last")]
+    [DataRow(new[] { "cat", "then", "flatten", "-f", "zz" }, "{\"a.b\": 1}\n", DisplayName = "last of two")]
+    [DataRow(new[] { "flatten", "then", "cat" }, "{\"a\": {\"b\": 1}}\n", DisplayName = "not last")]
+    public void Run_FlattenInTheChain_StopsUnflatteningOnlyWhenLast(string[] verbs, string expected)
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run(["--icsv", "--ojsonl", "seqgen", "--stop", "1", "-f", "a.b", "then", .. verbs]);
+
+        Assert.AreEqual((0, expected), (exitCode, output));
+    }
+
     [TestMethod]
     public void Run_Reshape_GivesMillersRecords()
     {

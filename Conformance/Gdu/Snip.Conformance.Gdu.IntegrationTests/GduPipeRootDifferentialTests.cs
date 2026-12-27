@@ -6,13 +6,14 @@ using System.Text.RegularExpressions;
 namespace Snip.Conformance.Gdu;
 
 /// <summary>
-/// Runs <c>snip disk</c> and the pinned gdu 6.0.0 on Linux with a named pipe, a socket or a device as a root, alone, through a
+/// Runs <c>snip disk</c> and the pinned gdu 6.0.0 on Linux and macOS with a named pipe, a socket or a device as a root, alone, through a
 /// link and beside a directory, and compares exit code, standard output and standard error. The pipe has no writer, so a program
 /// that opened it would wait until the test's time limit.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
-[OSCondition(OperatingSystems.Linux)]
+// Not Windows: it has no mkfifo(1), and no /dev/null to link to.
+[OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
 public sealed partial class GduPipeRootDifferentialTests
 {
     private const int TimeLimitMilliseconds = 120_000;
@@ -68,6 +69,7 @@ public sealed partial class GduPipeRootDifferentialTests
         try
         {
             await RunShellAsync(MakeTree, directory);
+            // macOS takes no socket path of 104 bytes or more; under its long temporary directory this one is about 90.
             socket.Bind(new UnixDomainSocketEndPoint(Path.Join(directory, "sock")));
             string[] arguments = ["--config-file", "empty.yaml", .. commandLine.Split(' ')];
 

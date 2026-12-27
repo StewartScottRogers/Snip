@@ -56,7 +56,9 @@ public sealed class CsvRecordReader : IHeaderRecordReader
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(commentOutput);
         ArgumentNullException.ThrowIfNull(fileName);
-        return this.ReadAll(new CsvFieldReader(input, this.separator, this.csvOptions), commentOutput, fileName);
+        LineBatches batches = new(this.options);
+        CsvInput state = new(this, commentOutput, fileName);
+        return batches.ReadRecords(this.ReadRows(new CsvFieldReader(input, this.separator, this.csvOptions), batches), state.ReadRow);
     }
 
     private static char FieldSeparatorOf(RecordReaderOptions options)
@@ -85,41 +87,34 @@ public sealed class CsvRecordReader : IHeaderRecordReader
         }
     }
 
-    private IEnumerable<MillerMap> ReadAll(CsvFieldReader reader, TextWriter commentOutput, string fileName)
+    /// <summary>Splits the input into rows, each comment line a row of its own.</summary>
+    private IEnumerable<CsvRow> ReadRows(CsvFieldReader reader, LineBatches batches)
     {
-        IReadOnlyList<string>? header = null;
-        long row = 0;
-        foreach (List<string> values in this.ReadRows(reader, commentOutput))
+        while (this.NextRow(reader, batches) is { } row)
         {
-            row++;
-            if (header is null)
-            {
-                header = this.csvOptions.ImplicitHeader ? CsvRecordBuilder.PositionalHeader(values.Count) : values;
-                this.headerFieldNames.Take(header);
-                if (!this.csvOptions.ImplicitHeader)
-                {
-                    continue;
-                }
-            }
-
-            if (!this.IsPassedOver(header, values))
-            {
-                yield return this.builder.Build(header, values, fileName, row);
-            }
+            yield return row;
         }
     }
 
-    /// <summary>Reads the fields of the header row and of every data row, taking the comments out.</summary>
-    private IEnumerable<List<string>> ReadRows(CsvFieldReader reader, TextWriter commentOutput)
+    /// <summary>
+    /// Reads the next row, or gives <see langword="null"/> at the end. An error that ends the input is thrown, unless its batch is already lost: mlr splits a batch into rows
+    /// before it looks at their lengths, so the wrong length is then the later error, which is the one it reports.
+    /// </summary>
+    private CsvRow? NextRow(CsvFieldReader reader, LineBatches batches)
     {
-        string? line;
-        while ((line = this.NextRecordLine(reader, commentOutput)) is not null)
+        try
         {
-            List<string> values = reader.ParseRecord(line);
-            if (!this.TakeCommentRecord(values, commentOutput))
+            string? line = reader.ReadLine();
+            if (line is null)
             {
-                yield return values;
+                return null;
             }
+
+            return this.IsComment(line) ? new CsvRow(line, []) : new CsvRow(null, reader.ParseRecord(line));
+        }
+        catch (MillerFormatException) when (batches.LosesNextLine)
+        {
+            return null;
         }
     }
 
@@ -127,18 +122,12 @@ public sealed class CsvRecordReader : IHeaderRecordReader
     private bool IsPassedOver(IReadOnlyList<string> header, List<string> values) =>
         this.passesOverTrivialRows && values.Count != header.Count && values.TrueForAll(value => value.Length == 0);
 
-    private string? NextRecordLine(CsvFieldReader reader, TextWriter commentOutput)
+    private void PassComment(string text, TextWriter commentOutput)
     {
-        string? line;
-        while ((line = reader.ReadLine()) is not null && this.IsComment(line))
+        if (this.options.Comments == CommentHandling.Pass)
         {
-            if (this.options.Comments == CommentHandling.Pass)
-            {
-                commentOutput.Write(line);
-            }
+            commentOutput.Write(text);
         }
-
-        return line;
     }
 
     /// <summary>
@@ -152,14 +141,57 @@ public sealed class CsvRecordReader : IHeaderRecordReader
             return false;
         }
 
-        if (this.options.Comments == CommentHandling.Pass)
+        if (this.options.Comments == CommentHandling.Pass && values.Count > 1)
         {
-            commentOutput.Write(values.Count == 1 ? values[0] : throw new MillerFormatException(PassedCommentWithManyFields) { StopsTheRunAtOnce = true });
+            throw new MillerFormatException(PassedCommentWithManyFields) { StopsTheRunAtOnce = true };
         }
 
+        this.PassComment(values[0], commentOutput);
         return true;
     }
 
     private bool IsComment(string text) =>
         this.options.Comments != CommentHandling.None && text.StartsWith(this.options.CommentPrefix, StringComparison.Ordinal);
+
+    /// <summary>One row of the input.</summary>
+    /// <param name="CommentLine">The line with its line feed when it is a comment, else <see langword="null"/>.</param>
+    /// <param name="Values">The fields of a row that is not a comment line.</param>
+    private sealed record CsvRow(string? CommentLine, List<string> Values);
+
+    /// <summary>One input's position and header.</summary>
+    private sealed class CsvInput(CsvRecordReader reader, TextWriter commentOutput, string fileName)
+    {
+        private IReadOnlyList<string>? header;
+        private long rowNumber;
+
+        /// <summary>Reads one row: a comment, the header or a record.</summary>
+        /// <param name="row">The row.</param>
+        /// <returns>The record, or <see langword="null"/> when the row holds none.</returns>
+        public MillerMap? ReadRow(CsvRow row)
+        {
+            if (row.CommentLine is not null)
+            {
+                reader.PassComment(row.CommentLine, commentOutput);
+                return null;
+            }
+
+            return reader.TakeCommentRecord(row.Values, commentOutput) ? null : this.ReadValues(row.Values);
+        }
+
+        private MillerMap? ReadValues(List<string> values)
+        {
+            this.rowNumber++;
+            if (this.header is null)
+            {
+                this.header = reader.csvOptions.ImplicitHeader ? CsvRecordBuilder.PositionalHeader(values.Count) : values;
+                reader.headerFieldNames.Take(this.header);
+                if (!reader.csvOptions.ImplicitHeader)
+                {
+                    return null;
+                }
+            }
+
+            return reader.IsPassedOver(this.header, values) ? null : reader.builder.Build(this.header, values, fileName, this.rowNumber);
+        }
+    }
 }

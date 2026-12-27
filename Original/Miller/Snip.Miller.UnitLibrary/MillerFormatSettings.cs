@@ -25,13 +25,14 @@ internal static class MillerFormatSettings
     /// <param name="jsonList">Where the JSON reader marks a top-level array, shared with the writer.</param>
     /// <param name="columns">The columns of fixed-width PPRINT input, from <see cref="Columns"/>, shared by the readers of all of a run's inputs.</param>
     /// <param name="fileName">The input's name, <c>(stdin)</c> for standard input, which PPRINT and Markdown errors name.</param>
+    /// <param name="goesOnAfterRowError">What the reader asks after a row it cannot read (<see cref="RecordReaderOptions.GoesOnAfterRowError"/>).</param>
     /// <returns>The settings.</returns>
-    public static InputFormatSettings Input(MillerOptions options, JsonListInput jsonList, FixedWidthColumns? columns, string fileName)
+    public static InputFormatSettings Input(MillerOptions options, JsonListInput jsonList, FixedWidthColumns? columns, string fileName, Func<MillerFormatException, bool>? goesOnAfterRowError = null)
     {
         MillerReaderOptions reader = options.Reader;
         return new()
         {
-            Reader = ReaderOptions(options),
+            Reader = ReaderOptions(options) with { GoesOnAfterRowError = goesOnAfterRowError },
             Csv = new CsvReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, SkipTrivialLines = reader.SkipTrivialRecords, LazyQuotes = reader.CsvLazyQuotes, TrimLeadingSpace = reader.CsvTrimLeadingSpace },
             Tsv = new TsvInputOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, SkipTrivialLines = reader.SkipTrivialRecords },
             Table = new TableReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, FileName = fileName },
@@ -40,7 +41,6 @@ internal static class MillerFormatSettings
             Gen = new GenReaderOptions { FieldName = reader.GeneratorFieldName, Start = reader.GeneratorStart, Step = reader.GeneratorStep, Stop = reader.GeneratorStop },
             RecutilsArrays = reader.RecutilsArrays,
             JsonList = jsonList,
-            RecordsPerBatch = reader.RecordsPerBatch,
         };
     }
 
@@ -103,6 +103,7 @@ internal static class MillerFormatSettings
             CommentPrefix = reader.CommentString.Length == 0 ? "#" : reader.CommentString,
             DedupeFieldNames = reader.DedupeFieldNames,
             InferType = MillerTypeInferrer.For(options),
+            RecordsPerBatch = reader.RecordsPerBatch,
         };
     }
 

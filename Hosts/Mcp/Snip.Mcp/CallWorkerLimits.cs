@@ -31,12 +31,18 @@ internal static class CallWorkerLimits
         }
     }
 
+    // Off Windows the runtime waits for a process that is not its child by looking ten times a second, which uses more processor
+    // time than some commands that work, and the server could not tell those from one that waits (ADR-0459).
     private static void EndWithServer(int serverProcessId)
     {
         try
         {
             using Process server = Process.GetProcessById(serverProcessId);
-            server.WaitForExit();
+            using ManualResetEventSlim neverSet = new();
+            while (!server.HasExited)
+            {
+                neverSet.Wait(TimeSpan.FromSeconds(1));
+            }
         }
         catch (ArgumentException)
         {

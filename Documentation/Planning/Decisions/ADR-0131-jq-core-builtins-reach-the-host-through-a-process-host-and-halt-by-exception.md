@@ -53,3 +53,14 @@ in `Core/`. Not ported here, as other tasks own them: `format`, `split/1`, `star
 `have_decnum`/`have_literal_numbers` (BL-217); `setpath`, `delpaths` (BL-218); the date functions
 (BL-219); `get_search_list`, `get_prog_origin`, `get_jq_origin`, `modulemeta` (BL-215). jq's depth
 limits (`Containment check too deep`, `Comparison too deep`) are not reproduced.
+
+## Amendment, 2026-12-26: `JqHalt` carries the code, not the exit code (BL-345, BL-870)
+
+`JqHalt.Code` is `halt_error`'s argument truncated to an integer with its sign kept (the least 32-bit integer when it is out of
+range or not a number), and 0 for `halt`. `JqRun.ExitCode` in `Snip.Jq` makes the exit code of it, as main.c does (measured
+on jq-1.8.2):
+
+- **Without `-e`** a negative code exits 0 and any other as itself, as Decision 2 says: `halt_error(-3)` exits 0.
+- **With `-e`** the exit code is the absolute value: `halt_error(-3)` exits 3. C's `abs` leaves the least integer as it is, so
+  `1e10` and `nan` exit -2147483648 on Windows. -4 is also jq's code for no output, so after `halt_error(-4)` the last
+  output of an earlier input decides: 1 for `null` or `false`, 0 for any other, and 4 when there was none.

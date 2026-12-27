@@ -22,7 +22,7 @@ internal static class MillerDslSeams
         MillerFunctionContext context = new(system.Clock, system.TimeZones, system.Processes, system.Files)
         {
             TzEnvironmentValue = system.Environment.Get("TZ"),
-            StandardOutput = output.Direct,
+            StandardOutput = output.DirectMessages,
             InferType = MillerTypeInferrer.ForProgramText(options),
         };
         if (options.RandomSeed is long seed)

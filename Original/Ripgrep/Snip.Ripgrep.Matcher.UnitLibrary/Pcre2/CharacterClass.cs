@@ -25,6 +25,9 @@ internal sealed class CharacterClass
     private readonly bool isBodyNegated;
     private readonly Lazy<string> supplementary;
 
+    // Made once: working out every other character takes time, and a pattern can ask for them many thousand times.
+    private CharacterClass? negation;
+
     private CharacterClass(CharacterSet set, string body, bool isBodyNegated, bool isCompact)
     {
         IsCompact = isCompact;
@@ -58,11 +61,16 @@ internal sealed class CharacterClass
 
     /// <summary>A class of the characters in any of several classes.</summary>
     /// <param name="classes">The classes.</param>
-    public static CharacterClass Union(IReadOnlyCollection<CharacterClass> classes) => new(
-        CharacterSet.Of(classes.SelectMany(one => one.Set.Ranges)),
-        string.Concat(classes.Select(one => one.isBodyNegated ? WriteBody(one.Set) : one.body)),
-        isBodyNegated: false,
-        classes.All(one => one.IsCompact));
+    public static CharacterClass Union(IReadOnlyCollection<CharacterClass> classes)
+    {
+        // Once each: a class written over and over in one class would make the expression huge.
+        CharacterClass[] distinct = [.. classes.Distinct()];
+        return new(
+            CharacterSet.Of(distinct.SelectMany(one => one.Set.Ranges)),
+            string.Concat(distinct.Select(one => one.isBodyNegated ? WriteBody(one.Set) : one.body)),
+            isBodyNegated: false,
+            distinct.All(one => one.IsCompact));
+    }
 
     /// <summary>Every character that a set does not hold. Halves of surrogate pairs are left out.</summary>
     /// <param name="set">The set.</param>
@@ -70,7 +78,7 @@ internal sealed class CharacterClass
         CharacterSet.Of([.. set.Ranges, (0xD800, 0xDFFF)]).Complement(CharacterSet.LastCodePoint);
 
     /// <summary>A class of every other character.</summary>
-    public CharacterClass Negate() => new(ComplementOf(Set), body, !isBodyNegated, IsCompact);
+    public CharacterClass Negate() => negation ??= new(ComplementOf(Set), body, !isBodyNegated, IsCompact);
 
     /// <summary>Writes the class as a .NET expression that a quantifier can follow.</summary>
     /// <param name="text">What the texts to match can hold.</param>

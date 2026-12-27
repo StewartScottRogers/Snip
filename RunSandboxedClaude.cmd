@@ -35,9 +35,9 @@ pushd "%~dp0"
 set "SANDBOX_DIR=%~dp0"
 if not "%SANDBOX_DIR:~-2%"==":\" set "SANDBOX_DIR=%SANDBOX_DIR:~0,-1%"
 
-REM "opus" is a moving alias that Claude Code resolves to the newest Opus release.
+REM "sonnet" is a moving alias that Claude Code resolves to the newest Sonnet release.
 REM Set CLAUDE_MODEL to pin another model.
-if not defined CLAUDE_MODEL set "CLAUDE_MODEL=opus"
+if not defined CLAUDE_MODEL set "CLAUDE_MODEL=sonnet"
 
 call :prepare_sandbox
 if errorlevel 1 goto :die

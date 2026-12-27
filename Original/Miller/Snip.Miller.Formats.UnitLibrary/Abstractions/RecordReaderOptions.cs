@@ -34,4 +34,13 @@ public sealed record RecordReaderOptions
 
     /// <summary>Gets how a field's text, or a JSON number's, becomes a typed value: Miller's own inference unless <c>-S</c>, <c>-A</c> or <c>-O</c> changes it. YAML input has types of its own and ignores it, as in mlr.</summary>
     public Func<string, MillerValue> InferType { get; init; } = MillerValue.InferFromText;
+
+    /// <summary>Gets how many lines (rows for CSV, records for JSON and YAML) are a batch (<c>--records-per-batch</c>), which is what an error in the input loses.</summary>
+    public long RecordsPerBatch { get; init; } = 500;
+
+    /// <summary>
+    /// Gets what is told of a row that a reader of a format with a header line cannot read, such as one of the wrong length, and answers whether the reader goes on with
+    /// the next batch of lines. The error is thrown, and ends the input, when it answers no or is <see langword="null"/>.
+    /// </summary>
+    public Func<MillerFormatException, bool>? GoesOnAfterRowError { get; init; }
 }
