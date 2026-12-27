@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests]
+touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests, Documentation/Planning/Decisions/ADR-0494-snip-search-resolves-a-path-up-to-its-last-parent-component.md]
 requirement: none
 created: 2026-12-27
 completed:
@@ -29,7 +29,13 @@ widening `touches`. No Mac is at hand, so the proof is CI's macOS job.
 
 ## Notes
 
+- Fix landed: `RealPathOf` asks `stat` first and gives no real path where it refuses, so nothing depends on `realpath` refusing `file/..` (ADR-0494,
+  widened `touches`). Linux (SDK 10.0.405 container): all 821 run `Snip.Ripgrep.UnitTests` pass; 13 skipped. macOS is unproven until CI runs.
+- `snip find` needs no change for search paths: `FdSearchRoots` checks them with `stat` before any `realpath` (read, not run on macOS).
+- Linux run of `Snip.Fd.UnitTests`: one failure from BL-931, filed as BL-983; it keeps CI's Linux and macOS jobs red until fixed.
+
 ## Log
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: b91ddcf5.
+- 2026-12-27: Doing -> Blocked. Fix committed; waiting for CI's macOS job to pass the ripgrep and fd unit tests (also needs BL-983). No Mac here: tick the criterion from that run.
