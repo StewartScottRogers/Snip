@@ -33,3 +33,4 @@ fzf 0.76.0 answers both at once. `FzfFieldDelimiter` gives the pattern to .NET's
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: f642f76c 1ad1df64 db405df1.
