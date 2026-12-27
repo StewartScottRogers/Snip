@@ -27,6 +27,9 @@ internal static class FdOptionCatalogue
     /// <summary>The usage token of <c>-x</c>/<c>--exec</c>.</summary>
     public const string ExecUsage = "--exec <cmd>...";
 
+    /// <summary>The usage token of <c>--search-path</c>.</summary>
+    public const string SearchPathUsage = "--search-path <search-path>";
+
     /// <summary>The usage token of <c>-X</c>/<c>--exec-batch</c>.</summary>
     public const string ExecBatchUsage = "--exec-batch <cmd>...";
 
@@ -48,6 +51,8 @@ internal static class FdOptionCatalogue
     private const string PathSeparatorUsage = "--path-separator <separator>";
     private const string ThreadsUsage = "--threads <num>";
     private const string HelpUsage = "--help";
+    private const string BaseDirectoryUsage = "--base-directory <path>";
+    private const string AbsolutePathUsage = "--absolute-path";
     private const string ListDetailsUsage = "--list-details";
     private const string MaxBufferTimeUsage = "--max-buffer-time <MAX_BUFFER_TIME>";
 
@@ -68,6 +73,8 @@ internal static class FdOptionCatalogue
     [
         (ExecUsage, ExecBatchUsage),
         (StripCwdPrefixUsage, FdUsedArguments.PathsToken),
+        (SearchPathUsage, FdUsedArguments.PathsToken),
+        (SearchPathUsage, StripCwdPrefixUsage),
         (GlobUsage, FixedStringsUsage),
         (DepthUsage, ExactDepthUsage),
         (MinDepthUsage, ExactDepthUsage),
@@ -122,7 +129,10 @@ internal static class FdOptionCatalogue
         new("full-path", 'p', FdOptionKind.Flag, FullPathUsage, (o, _, _) => o with { FullPath = true }),
         new("follow", 'L', FdOptionKind.Flag, FollowUsage, (o, _, _) => o with { Follow = true }),
         new("no-follow", '\0', FdOptionKind.Flag, "--no-follow", (o, _, _) => o with { Follow = false }) { Undoes = FollowUsage },
-        new("absolute-path", 'a', FdOptionKind.Flag, "--absolute-path", (o, _, _) => o with { AbsolutePath = true }),
+        new("absolute-path", 'a', FdOptionKind.Flag, AbsolutePathUsage, (o, _, _) => o with { AbsolutePath = true }),
+        new("relative-path", '\0', FdOptionKind.Flag, "--relative-path", (o, _, _) => o with { AbsolutePath = false }) { Undoes = AbsolutePathUsage },
+        new("base-directory", 'C', FdOptionKind.SingleValue, BaseDirectoryUsage, (o, v, _) => o with { BaseDirectory = RequirePath(v[0], BaseDirectoryUsage) }),
+        new("search-path", '\0', FdOptionKind.AppendedValue, SearchPathUsage, (o, v, _) => o with { SearchPaths = [.. o.SearchPaths, RequirePath(v[0], SearchPathUsage)] }),
         new("print0", '0', FdOptionKind.Flag, "--print0", (o, _, _) => o with { NullSeparator = true }),
         new("show-errors", '\0', FdOptionKind.Flag, "--show-errors", (o, _, _) => o with { ShowErrors = true }),
         new("one-file-system", '\0', FdOptionKind.Flag, "--one-file-system", (o, _, _) => o with { OneFileSystem = true }),
@@ -171,7 +181,7 @@ internal static class FdOptionCatalogue
         new("no-global-ignore-file", null), new("unrestricted", "--unrestricted"), new("case-sensitive", CaseSensitiveUsage),
         new("ignore-case", IgnoreCaseUsage), new("glob", GlobUsage), new("regex", RegexUsage),
         new("fixed-strings", FixedStringsUsage), new("literal", FixedStringsUsage), new("exact", ExactUsage),
-        new("and", AndUsage), new("absolute-path", "--absolute-path"), new("relative-path", null),
+        new("and", AndUsage), new("absolute-path", AbsolutePathUsage), new("relative-path", null),
         new("list-details", ListDetailsUsage), new("follow", FollowUsage), new("dereference", FollowUsage),
         new("no-follow", null), new("full-path", FullPathUsage), new("print0", "--print0"),
         new("max-depth", DepthUsage), new("maxdepth", DepthUsage), new("min-depth", MinDepthUsage),
@@ -187,8 +197,8 @@ internal static class FdOptionCatalogue
         new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", IgnoreContainUsage),
         new("threads", ThreadsUsage), new("max-buffer-time", null), new("max-results", MaxResultsUsage),
         new("quiet", QuietUsage), new("has-results", QuietUsage), new("show-errors", "--show-errors"),
-        new("base-directory", "--base-directory <path>"), new("path-separator", PathSeparatorUsage),
-        new("search-path", "--search-path <search-path>"), new("strip-cwd-prefix", StripCwdPrefixUsage),
+        new("base-directory", BaseDirectoryUsage), new("path-separator", PathSeparatorUsage),
+        new("search-path", SearchPathUsage), new("strip-cwd-prefix", StripCwdPrefixUsage),
         new("one-file-system", "--one-file-system"), new("mount", "--one-file-system"), new("xdev", "--one-file-system"),
         new("gen-completions", null), new("help", HelpUsage), new("version", "--version"),
     ];
@@ -208,10 +218,13 @@ internal static class FdOptionCatalogue
         return options;
     }
 
+    private static FdOptions AddIgnoreFile(FdOptions options, IReadOnlyList<string> values, IAccountLookup accounts) =>
+        options with { IgnoreFiles = [.. options.IgnoreFiles, RequirePath(values[0], IgnoreFileUsage)] };
+
     // clap takes no empty path, and says so as it does of an option given nothing.
-    private static FdOptions AddIgnoreFile(FdOptions options, IReadOnlyList<string> values, IAccountLookup accounts) => values[0].Length > 0
-        ? options with { IgnoreFiles = [.. options.IgnoreFiles, values[0]] }
-        : throw FdUsageErrors.Plain($"a value is required for '{IgnoreFileUsage}' but none was supplied");
+    private static string RequirePath(string path, string usageToken) => path.Length > 0
+        ? path
+        : throw FdUsageErrors.Plain($"a value is required for '{usageToken}' but none was supplied");
 
     /// <summary>Finds a ported option by long name or by an alias, a name fd gives the same usage token.</summary>
     /// <param name="name">The long name without <c>--</c>.</param>

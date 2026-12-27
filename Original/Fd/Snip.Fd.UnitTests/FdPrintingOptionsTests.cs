@@ -189,7 +189,7 @@ public sealed class FdPrintingOptionsTests
             TimeProvider.System,
             name => name == "MSYSTEM" ? msystem : null,
             () => false,
-            (_, _, _) => new RecordingLauncher(launched));
+            (_, _, _, _) => new RecordingLauncher(launched));
         int exitCode = new FdCommand(search, () => root).Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }

@@ -254,7 +254,7 @@ public sealed class FdCommandLineParserTests
 
     [TestMethod]
     [DataRow("--list-details", new[] { "--list-details" })]
-    [DataRow("--base-directory", new[] { "--base-directory", "x" })]
+    [DataRow("--hyperlink", new[] { "--hyperlink" })]
     [DataRow("-l", new[] { "-Hl" })]
     public void Parse_UnportedFdOption_ReportsNotYetPorted(string shown, string[] arguments)
     {

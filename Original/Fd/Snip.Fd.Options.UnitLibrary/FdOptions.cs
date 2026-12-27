@@ -10,8 +10,11 @@ public sealed record FdOptions
     /// <summary>The pattern, the first positional argument; <see langword="null"/> when none was given.</summary>
     public string? Pattern { get; init; }
 
-    /// <summary>The search paths, every positional argument after the pattern, in order.</summary>
+    /// <summary>The search paths, every positional argument after the pattern or every <c>--search-path</c>, in order; fd refuses both together.</summary>
     public IReadOnlyList<string> SearchPaths { get; init; } = [];
+
+    /// <summary><c>-C</c>/<c>--base-directory</c>: the folder the search starts in, which every relative path is read from; the last value given wins.</summary>
+    public string? BaseDirectory { get; init; }
 
     /// <summary><c>-e</c>/<c>--extension</c> values, in the order given.</summary>
     public IReadOnlyList<string> Extensions { get; init; } = [];
@@ -103,7 +106,7 @@ public sealed record FdOptions
     /// <summary><c>--one-file-system</c> and its aliases <c>--mount</c> and <c>--xdev</c>: directories on another file system than their search path's are not entered.</summary>
     public bool OneFileSystem { get; init; }
 
-    /// <summary><c>-a</c>/<c>--absolute-path</c>: results are printed as absolute paths.</summary>
+    /// <summary><c>-a</c>/<c>--absolute-path</c>: results are printed as absolute paths; <c>--relative-path</c> undoes it, and the last of them given wins.</summary>
     public bool AbsolutePath { get; init; }
 
     /// <summary><c>-0</c>/<c>--print0</c>: each result ends in NUL instead of a newline.</summary>

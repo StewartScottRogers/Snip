@@ -218,6 +218,27 @@ Measured on 2026-12-27 (BL-931) with fd 10.5.2 on Windows.
   `--exec-batch`, the given one first, and `--list-details`, given or not.
 - **`--batch-size`** alone is refused, except beside `-q`, `-1` or `--max-results`.
 - **Which results** fd keeps under a limit follows its threads' walk order and changes from run to run; `snip find` keeps the first in name order.
+## Where the search starts
+
+Measured on 2026-12-27 (BL-932) with fd 10.5.2 on Windows x64 and Linux x64, not on macOS.
+
+| Option | Effect |
+|---|---|
+| `-C <path>`, `--base-directory <path>` | fd makes it its working directory: search paths, `--ignore-file`, `-p` and `-a` read relative to it, and `-x`/`-X` commands start in it, so `./tool` is that folder's. The last one given wins. |
+| `--search-path <path>` | A search path given as an option; repeatable. Results are as with a positional path. |
+| `--relative-path` (hidden) | Undoes `-a`, and `-a` undoes it: the last one given wins. |
+
+- **Refused together** (exit 2): `--search-path` with a positional path, or with `--strip-cwd-prefix`. An empty value of `--search-path` or
+  `-C` is `a value is required for '<option>' but none was supplied`.
+- **A base directory that is none** (missing, a file, a link to nothing) is `[fd error]: The '--base-directory' path "<path>" is not a
+  directory.`, exit 1. It is checked after the `-x` templates and before the search paths, the patterns and the values read with them. One
+  the user may not enter is `[fd error]: Could not set "<path>" as the current working directory: Permission denied (os error 13)` (Linux).
+- **Its path:** on Linux the working directory is the real one, links followed. Windows keeps it as typed (letter case, junctions), without
+  `..` and the dots and spaces at its end.
+- **`snip find`** never changes its process's working directory, which may be a program's that used the .NET API (ADR-0502). It gives a
+  command the program's full path, so a script's `$0` is that rather than `./tool`, and it refuses `-x` and `-X` where the base
+  directory's path is not UTF-8, which .NET cannot start a program in.
+
 ## Size
 
 `-S`, `--size <size>` keeps the files whose length meets the constraint. Measured on 2026-12-24 (BL-903) with fd 10.5.2 on Windows

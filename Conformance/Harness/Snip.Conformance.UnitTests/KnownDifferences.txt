@@ -268,3 +268,5 @@ find: the error for a switch given a value, as --prune=1, lists only that switch
 data: a ZONEINFO or GOROOT on a network share or a device is not opened, and a zone name with ":" or a Windows device name finds nothing, where mlr.exe may open them (ADR-0498)
 find: with more matches than --max-results or -1 lets through, snip keeps the first in name order where fd keeps whichever its threads find first (ADR-0500, BL-931)
 find: a letter past U+FFFF that a class names, such as [𐐀], keeps its case where fd ignores it (BL-935)
+find: under -C/--base-directory a -x or -X program given by a relative path is started by its full path, so a script's $0 is that, where fd passes it as typed (ADR-0502, BL-932)
+find: -x and -X under a --base-directory whose path is not UTF-8 are refused, where fd starts them there (ADR-0502, BL-932)

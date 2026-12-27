@@ -28,7 +28,7 @@ namespace Snip.Fd;
 /// <param name="outputIsTerminal">Returns whether standard output is an interactive terminal.</param>
 /// <param name="createLauncher">
 /// Creates the launcher that runs each command, given the streams its standard output and error go to and whether each
-/// command's output is written whole when it ends.
+/// command's output is written whole when it ends, and the directory each command starts in, <see langword="null"/> for the process's own.
 /// </param>
 /// <param name="colourStatusReader">Reads what the result colours need of an entry; null for the platform's own.</param>
 internal sealed class FdSearch(
@@ -39,7 +39,7 @@ internal sealed class FdSearch(
     TimeProvider clock,
     Func<string, string?> readEnvironmentVariable,
     Func<bool> outputIsTerminal,
-    Func<Stream, Stream, bool, IFdCommandLauncher> createLauncher,
+    Func<Stream, Stream, bool, string?, IFdCommandLauncher> createLauncher,
     IFdFileStatusReader? colourStatusReader = null)
 {
     /// <summary>fd's exit code for an error that stops the search.</summary>
@@ -72,13 +72,14 @@ internal sealed class FdSearch(
     /// <param name="output">Where each command's standard output goes.</param>
     /// <param name="error">Where each command's standard error goes.</param>
     /// <param name="writeEachCommandWhole">Whether each command's output is held until it ends.</param>
+    /// <param name="childDirectory">The full path each command starts in, or <see langword="null"/> for the process's working directory.</param>
     /// <returns>The launcher.</returns>
-    internal static IFdCommandLauncher LaunchProcesses(Stream output, Stream error, bool writeEachCommandWhole) =>
-        new ProcessCommandLauncher(output, error, writeEachCommandWhole, FdPathFiles.Programs);
+    internal static IFdCommandLauncher LaunchProcesses(Stream output, Stream error, bool writeEachCommandWhole, string? childDirectory) =>
+        new ProcessCommandLauncher(output, error, writeEachCommandWhole, FdPathFiles.Programs, childDirectory);
 
     /// <summary>Runs the search.</summary>
     /// <param name="options">The parsed command line.</param>
-    /// <param name="workingDirectory">The full path relative search paths start from.</param>
+    /// <param name="workingDirectory">The full path relative search paths start from, but for those of a search with <c>--base-directory</c>.</param>
     /// <param name="invocation">Where results and errors go.</param>
     /// <returns>
     /// fd's exit code: 0 whether or not anything matched, 1 for an error or a command that failed,
@@ -86,7 +87,7 @@ internal sealed class FdSearch(
     /// </returns>
     public async Task<int> RunAsync(FdOptions options, string workingDirectory, SnipInvocation invocation)
     {
-        // fd builds the commands first, then checks the search paths, then whether a pattern is a path, then the path separator, then the time options, then the patterns.
+        // fd builds the commands first, then goes to the base directory, then checks the search paths, then whether a pattern is a path, then the path separator, then the time options, then the patterns.
         IReadOnlyList<FdCommandTemplate> commands;
         try
         {
@@ -98,6 +99,23 @@ internal sealed class FdSearch(
             return TemplateErrorExitCode;
         }
 
+        string? directory = options.BaseDirectory is string given ? EnterBaseDirectory(given, workingDirectory, commands.Count > 0, invocation.Error) : workingDirectory;
+        return directory is null
+            ? ErrorExitCode
+            : await CheckAndSearchAsync(options, commands, directory, invocation).ConfigureAwait(false);
+    }
+
+    /// <summary>Gives the directory <c>--base-directory</c> makes the working one, or writes why there is none and gives <see langword="null"/>.</summary>
+    private static string? EnterBaseDirectory(string given, string workingDirectory, bool runsCommands, TextWriter error)
+    {
+        string? directory = FdBaseDirectory.Enter(given, workingDirectory, runsCommands, OperatingSystem.IsWindows(), FdPathFiles.MaySearch, out string? refusal);
+        error.Write(refusal);
+        return directory;
+    }
+
+    /// <summary>Checks the search paths and the rest of the command line, in fd's order, and then searches.</summary>
+    private async Task<int> CheckAndSearchAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, string workingDirectory, SnipInvocation invocation)
+    {
         List<string> roots = FdSearchRoots.Resolve(options, workingDirectory, invocation.Error);
         if (roots.Count == 0)
         {
@@ -171,7 +189,7 @@ internal sealed class FdSearch(
         DirectoryWalker walker = new(walk, walkFileSystem, ignoreFiles);
         await WalkEachRootAsync(walker, roots, workingDirectory, visitor, exclusions, invocation.Cancellation).ConfigureAwait(false);
         return runsCommands
-            ? await RunCommandsAsync(options, commands, [.. matches], separator, invocation).ConfigureAwait(false)
+            ? await RunCommandsAsync(options, commands, [.. matches], separator, options.BaseDirectory is null ? null : workingDirectory, invocation).ConfigureAwait(false)
             : ExitCodeOfAPrintingSearch(options.Quiet, visitor.ResultCount);
     }
 
@@ -294,7 +312,7 @@ internal sealed class FdSearch(
             ? [.. options.ExecCommands.Select(FdCommandTemplate.ForEachResult)]
             : [.. options.ExecBatchCommands.Select(FdCommandTemplate.ForBatch)];
 
-    private async Task<int> RunCommandsAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, IReadOnlyList<string> paths, string? separator, SnipInvocation invocation)
+    private async Task<int> RunCommandsAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, IReadOnlyList<string> paths, string? separator, string? childDirectory, SnipInvocation invocation)
     {
         // One lock for the launcher's and the runner's writes to standard error.
         TextWriter error = TextWriter.Synchronized(invocation.Error);
@@ -302,11 +320,11 @@ internal sealed class FdSearch(
         if (options.ExecCommands.Count > 0)
         {
             int threads = (int)Math.Min(options.Threads ?? (ulong)Environment.ProcessorCount, int.MaxValue);
-            FdExecRunner runner = new(CreateLauncherFor(invocation, error, threads > 1), expander, error);
+            FdExecRunner runner = new(CreateLauncherFor(invocation, error, threads > 1, childDirectory), expander, error);
             return await runner.RunForEachResultAsync(commands, paths, threads, invocation.Cancellation).ConfigureAwait(false);
         }
 
-        FdExecRunner batchRunner = new(CreateLauncherFor(invocation, error, false), expander, error);
+        FdExecRunner batchRunner = new(CreateLauncherFor(invocation, error, false, childDirectory), expander, error);
         int batchSize = (int)Math.Min(options.BatchSize, int.MaxValue);
         return await batchRunner.RunBatchesAsync(commands, paths, batchSize, invocation.Cancellation).ConfigureAwait(false);
     }
@@ -318,10 +336,12 @@ internal sealed class FdSearch(
     /// <param name="invocation">The run, whose writers say which streams of the process there are.</param>
     /// <param name="error">The run's standard error behind the lock its other writers share.</param>
     /// <param name="writeEachCommandWhole">Whether each command's output is held until it ends.</param>
-    private IFdCommandLauncher CreateLauncherFor(SnipInvocation invocation, TextWriter error, bool writeEachCommandWhole) => createLauncher(
+    /// <param name="childDirectory">The full path each command starts in, or <see langword="null"/> for the process's working directory.</param>
+    private IFdCommandLauncher CreateLauncherFor(SnipInvocation invocation, TextWriter error, bool writeEachCommandWhole, string? childDirectory) => createLauncher(
         new TextWriterByteStream(invocation.Output, ProcessStandardStreams.FindStreamOf(invocation.Output)),
         new TextWriterByteStream(error, ProcessStandardStreams.FindStreamOf(invocation.Error)),
-        writeEachCommandWhole);
+        writeEachCommandWhole,
+        childDirectory);
 
     /// <summary>
     /// fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps,

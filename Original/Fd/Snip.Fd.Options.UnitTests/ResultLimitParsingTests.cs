@@ -82,6 +82,7 @@ public sealed class ResultLimitParsingTests
     [TestMethod]
     [DataRow("--list-detail", "--list-details", "fd --list-details [pattern] [path]...")]
     [DataRow("--relative-pat", "--relative-path", "fd [OPTIONS] [pattern] [path]...")]
+    [DataRow("--gen-completion", "--gen-completions", "fd [OPTIONS] [pattern] [path]...")]
     public void Parse_AnUnknownOptionLikeAnUnportedOne_SuggestsIt(string argument, string similar, string usage) =>
         AssertError($"error: unexpected argument '{argument}' found\n\n  tip: a similar argument exists: '{similar}'\n\nUsage: {usage}{Footer}", argument);
 

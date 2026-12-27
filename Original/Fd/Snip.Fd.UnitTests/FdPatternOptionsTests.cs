@@ -140,7 +140,7 @@ public sealed class FdPatternOptionsTests
             TimeProvider.System,
             _ => null,
             () => false,
-            (_, _, _) => throw new InvalidOperationException("No command is run here."));
+            (_, _, _, _) => throw new InvalidOperationException("No command is run here."));
 
         int actual = new FdCommand(search, () => root).Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
 

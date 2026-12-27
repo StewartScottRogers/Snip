@@ -136,7 +136,8 @@ internal sealed class WalkSteps(
 
         IgnoreDirectory opened = parent?.Ignore is IgnoreDirectory outer
             ? outer.OpenChild(directory.Name)
-            : IgnoreDirectory.OpenRoot(ignoreOptions, ignoreFileSystem, workingDirectory, ListedPath.OfIgnoreRoot(directory.Path));
+            : IgnoreDirectory.OpenRoot(
+                ignoreOptions, ignoreFileSystem, workingDirectory, ListedPath.OfIgnoreRoot(directory.Path), DirectoryToReadADriveRelativeRoot(directory));
         foreach (IgnoreFileError error in opened.Errors)
         {
             visitor.VisitIgnoreFileError(error);
@@ -145,6 +146,9 @@ internal sealed class WalkSteps(
         return opened;
     }
 
+
+    // A root such as Z:sub starts from the working directory when that is on the drive, which may be another than the process's own.
+    private static string? DirectoryToReadADriveRelativeRoot(WalkEntry root) => ListedPath.IsRelativeToADrive(root.Path) ? root.FullPath : null;
 
     /// <summary>
     /// The answer to a file-system question, or null after telling the visitor why there is none, unless

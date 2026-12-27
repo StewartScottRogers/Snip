@@ -28,3 +28,7 @@ Whatever ships code derived from fd must carry this notice, followed by the full
 > MIT License
 >
 > Copyright (c) 2017-present The fd developers
+
+## Base directory
+
+`-C` never changes the process working directory, which may be a host program's: `FdBaseDirectory` gives its full path to whatever reads a relative path or starts a command (ADR-0502).

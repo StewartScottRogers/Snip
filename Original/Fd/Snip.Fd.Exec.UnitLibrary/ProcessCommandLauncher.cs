@@ -28,6 +28,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
     private readonly bool writeEachCommandWhole;
     private readonly Lock writeGate = new();
     private readonly ProgramFileSystem files;
+    private readonly string? workingDirectory;
 
     /// <summary>Creates a launcher.</summary>
     /// <param name="standardOutput">Where each command's standard output goes.</param>
@@ -48,6 +49,21 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
     /// </param>
     /// <param name="files">The system to search, which answers for paths that are not UTF-8 by their bytes.</param>
     public ProcessCommandLauncher(Stream standardOutput, Stream standardError, bool writeEachCommandWhole, ProgramFileSystem files)
+        : this(standardOutput, standardError, writeEachCommandWhole, files, null)
+    {
+    }
+
+    /// <summary>Creates a launcher that starts each command in a directory of its own, as fd's <c>--base-directory</c> has it.</summary>
+    /// <param name="standardOutput">Where each command's standard output goes.</param>
+    /// <param name="standardError">Where each command's standard error goes.</param>
+    /// <param name="writeEachCommandWhole">
+    /// Whether to hold each command's output until it ends and write it whole, standard output first.
+    /// </param>
+    /// <param name="files">The system to search, which answers for paths that are not UTF-8 by their bytes.</param>
+    /// <param name="workingDirectory">
+    /// The full path each command starts in, which a program given by a relative path is found from; <see langword="null"/> for the process's own.
+    /// </param>
+    public ProcessCommandLauncher(Stream standardOutput, Stream standardError, bool writeEachCommandWhole, ProgramFileSystem files, string? workingDirectory)
     {
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(standardOutput);
@@ -56,6 +72,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
         this.standardError = standardError;
         this.writeEachCommandWhole = writeEachCommandWhole;
         this.files = files;
+        this.workingDirectory = workingDirectory;
     }
 
     /// <inheritdoc />
@@ -64,7 +81,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
         ArgumentNullException.ThrowIfNull(commandLine);
         cancellationToken.ThrowIfCancellationRequested();
         SideEffectGate.ThrowIfProgramRefused(commandLine[0]);
-        (ProcessStartInfo? start, FdCommandOutcome? failure) = FdProcessStart.For(commandLine, files);
+        (ProcessStartInfo? start, FdCommandOutcome? failure) = FdProcessStart.For(commandLine, files, workingDirectory);
         if (start is null)
         {
             return failure!;

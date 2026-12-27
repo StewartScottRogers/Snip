@@ -48,6 +48,10 @@ internal static class FdPathFiles
         ? Directory.Exists(path) && ((File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0 || LeadsToDirectory(path))
         : UnixFdPathStatus.OfTarget(path)?.Kind == Output.FdFileKind.Directory;
 
+    /// <summary>Tells whether the user may go into a directory, without which fd cannot make it its working directory.</summary>
+    /// <param name="path">The full path of a directory.</param>
+    public static bool MaySearch(string path) => OperatingSystem.IsWindows() || new UnixFdEntryTypeReader().IsExecutable(path, mayLeadToDirectory: true);
+
     /// <summary>
     /// Gives the root <c>snip find -a</c> walks for a search path that is a directory. Off Windows it is the real path, every link
     /// followed; on Windows the path as Windows reads it, links kept (measured, ADR-0479).

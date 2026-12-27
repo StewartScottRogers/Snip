@@ -80,7 +80,13 @@ internal static class FdAiHelp
           this user and/or group - `user`, `:group` or `user:group`, each a name or a numeric id,
           `!` before either to require a different owner. Symbolic links are checked themselves,
           not their targets. The last occurrence wins. On Windows `-o` is an unknown argument (exit 2).
-        - `-a`, `--absolute-path`: print absolute paths.
+        - `-a`, `--absolute-path`: print absolute paths. `--relative-path` (not in fd's help) undoes it; the last one given wins.
+        - `-C`, `--base-directory <path>`: search from this folder, as if snip had been started in it: search paths, `--ignore-file`
+          and results are relative to it, and `-x`/`-X` commands start in it, so `-x ./tool` is that folder's. The last one given
+          wins. A path that is no directory stops the search (exit 1). On Linux and macOS a link to it is followed first, and
+          `-x`/`-X` are refused when the folder's path is not UTF-8.
+        - `--search-path <path>`: a search path given as an option, instead of after the pattern; repeatable. With it the pattern
+          may be left out. Refused beside a positional path (exit 2).
         - `-c`, `--color <when>`: `auto` (the default: colour when standard output is a terminal and
           `NO_COLOR` is not set or empty), `always` or `never`. Colours come from `LS_COLORS`, else fd's own
           defaults; directories, extensions, links, links to nothing and (on Linux and macOS) modes, pipes,
@@ -122,9 +128,8 @@ internal static class FdAiHelp
           also describes the options below.
 
         Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
-        fd", even when help is asked for after it: `-l`, `--list-details`, `--hyperlink`, `-C`, `--base-directory`,
-        `--search-path`.
-        Not yet ported either, and not in fd's help: `--relative-path` and `--gen-completions`.
+        fd", even when help is asked for after it: `-l`, `--list-details`, `--hyperlink`.
+        Not yet ported either, and not in fd's help: `--gen-completions`.
 
         Exit codes:
         - 0: the search ran, whether or not anything matched (but see `-q`).
