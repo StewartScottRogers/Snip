@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
+using Snip.Ignore;
 using Snip.Ripgrep.Options.Flags;
 using Snip.Ripgrep.Selecting;
 
@@ -191,6 +192,88 @@ public sealed class IgnoreFilesTests : IDisposable
 
     [DllImport("libSystem.Native", EntryPoint = "SystemNative_MkFifo")]
     private static extern int MakeNamedPipe([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int mode);
+
+    [TestMethod]
+    [Timeout(120_000, CooperativeCancellation = true)]
+    [DataRow("--files --sort path src")]
+    [DataRow("--files --sort path src docs")]
+    [DataRow("--files --sort path --debug src docs")]
+    public async Task Run_IgnoreFileThatIsAPipeWrittenOnce_AppliesToEveryRoot(string arguments)
+    {
+        using IDisposable pipe = WriteOnce("main.rs\nreadme.md\n"u8.ToArray(), out string path);
+
+        // A second opening of a Unix pipe would wait for ever, so the run is not left to the test's own thread.
+        RunResult result = await Task.Run(() => fixture.Run([.. arguments.Split(' '), "--ignore-file", path])).WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.AreEqual(0, result.ExitCode, result.Error);
+        Assert.AreEqual(RipgrepFixture.Native("src/sub/deep.txt\n"), result.Output, result.Error);
+        int opened = result.Error.Split("opened gitignore file: " + path).Length - 1;
+        Assert.AreEqual(arguments.Contains("--debug", StringComparison.Ordinal) ? 1 : 0, opened, result.Error);
+    }
+
+    [TestMethod]
+    public void ReadNamedFile_ThatFailed_FailsAgainWithoutBeingReadAgain()
+    {
+        ReadOnceOnly files = new();
+        NamedFilesReadOnce once = new(files);
+
+        IOException first = Assert.ThrowsExactly<IOException>(() => once.ReadNamedFile("endless"));
+        IOException second = Assert.ThrowsExactly<IOException>(() => once.ReadNamedFile("endless"));
+
+        Assert.AreSame(first, second);
+        Assert.AreEqual(1, files.Readings);
+    }
+
+    // A named pipe whose writer writes the bytes once and goes. On Windows looking whether a pipe is there connects to it, so
+    // there are two instances: one for the look and one for the reading.
+    private IDisposable WriteOnce(byte[] content, out string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            string fifo = Path.Join(fixture.Root, "pipe");
+            Assert.AreEqual(0, MakeNamedPipe(fifo, OwnerMayReadAndWrite));
+            path = fifo;
+            _ = Task.Run(() => File.WriteAllBytes(fifo, content));
+            return new MemoryStream();
+        }
+
+        string name = "snip-rg-" + Guid.NewGuid().ToString("N");
+        path = "//./pipe/" + name;
+        NamedPipeServerStream[] servers = [.. Enumerable.Range(0, 2).Select(_ => new NamedPipeServerStream(name, PipeDirection.Out, 2))];
+        foreach (NamedPipeServerStream server in servers)
+        {
+            _ = WriteAndCloseAsync(server, content);
+        }
+
+        return new Servers(servers);
+    }
+
+    private static async Task WriteAndCloseAsync(NamedPipeServerStream server, byte[] content)
+    {
+        await server.WaitForConnectionAsync();
+        await server.WriteAsync(content);
+        await server.DisposeAsync();
+    }
+
+    private sealed class Servers(NamedPipeServerStream[] servers) : IDisposable
+    {
+        public void Dispose() => Array.ForEach(servers, server => server.Dispose());
+    }
+
+    private sealed class ReadOnceOnly : IIgnoreFileSystem
+    {
+        public int Readings { get; private set; }
+
+        public bool Exists(string path) => true;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public byte[]? ReadNamedFile(string path)
+        {
+            Readings++;
+            throw new IOException("no end");
+        }
+    }
 
     [TestMethod]
     public void Run_RootWithTrailingSeparator_KeepsIt() =>
