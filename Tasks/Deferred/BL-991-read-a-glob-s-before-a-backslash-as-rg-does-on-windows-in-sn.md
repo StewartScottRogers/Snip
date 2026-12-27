@@ -1,5 +1,5 @@
 ---
-id: BL-989
+id: BL-991
 title: Read a glob's ** before a backslash as rg does on Windows in snip search
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-27
 completed:
 ---
-# BL-989 — Read a glob's ** before a backslash as rg does on Windows in snip search
+# BL-991 — Read a glob's ** before a backslash as rg does on Windows in snip search
 
 ## Goal
 

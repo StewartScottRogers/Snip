@@ -44,7 +44,7 @@ Snip.Ignore and the ports then have to pass the option: file that as its own tas
 - A glob of only `**` and separators (`**/**/`) now matches every path, as rg's `--type-add` does; it matched only a trailing `/`.
 - Done: 22 affected test projects pass, format clean, quality 0 failing members in Globset, Ignore and Fd. On the first run
   `Create_HostilePatterns_AreRefusedInLessThanASecond` (Snip.Fd.Filters, not changed here) went over its second under load; it
-  passed alone and in the second full run. Follow-up: BL-989. No differential or Integration run.
+  passed alone and in the second full run. Follow-up: BL-991. No differential or Integration run.
 
 ## Log
 
@@ -52,4 +52,4 @@ Snip.Ignore and the ports then have to pass the option: file that as its own tas
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 8c82223c 5c874ee3 c83c5726.
-- 2026-12-27: Doing -> Done. GlobOptions has the switch; snip find and ignore files read **\ as **/ on Windows. snip search is BL-989.
+- 2026-12-27: Doing -> Done. GlobOptions has the switch; snip find and ignore files read **\ as **/ on Windows. snip search is BL-991.
