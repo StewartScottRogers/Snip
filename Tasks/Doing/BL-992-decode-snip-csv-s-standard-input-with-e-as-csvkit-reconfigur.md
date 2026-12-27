@@ -29,3 +29,4 @@ Found by BL-989. snip csv takes standard input as text already decoded as UTF-8,
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: cb41f979.
