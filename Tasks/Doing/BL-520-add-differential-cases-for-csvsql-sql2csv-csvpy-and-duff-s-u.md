@@ -31,3 +31,4 @@ Every csvkit tool, and every duff option that needs no terminal, has at least on
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 8bcb57c3 c3fb96ae.
