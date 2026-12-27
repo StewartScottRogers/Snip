@@ -35,3 +35,4 @@ ADR-0017, ADR-0024. Measured on fd 10.5.2:
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 6d93c4df 245868ff.
