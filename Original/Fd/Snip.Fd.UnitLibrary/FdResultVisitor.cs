@@ -26,9 +26,24 @@ internal sealed class FdResultVisitor(
     /// <summary>Whether a directory that is a result is not searched.</summary>
     public bool Prune { get; init; }
 
+    /// <summary>How many results end the search; <see langword="null"/>, when not set, for all.</summary>
+    public ulong? ResultLimit { get; init; }
+
+    /// <summary>How many results were reported.</summary>
+    public ulong ResultCount { get; private set; }
+
+    /// <summary>Whether <see cref="ResultLimit"/> results were reported, so that nothing more is one.</summary>
+    public bool HasEnough => ResultCount >= ResultLimit;
+
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
+        // A link to nothing may have been the last result, and reporting a problem cannot stop the walk.
+        if (HasEnough)
+        {
+            return WalkAction.Stop;
+        }
+
         WalkEntry shown = entry with { Path = Root.Show(entry.Path) };
         if (Exclusions.LeavesOut(shown))
         {
@@ -40,7 +55,17 @@ internal sealed class FdResultVisitor(
             return WalkAction.Continue;
         }
 
-        return ReportIfMatch(shown, AsRead(shown)) && Prune ? WalkAction.SkipContents : WalkAction.Continue;
+        return ActionAfter(ReportIfMatch(shown, AsRead(shown)));
+    }
+
+    private WalkAction ActionAfter(bool isResult)
+    {
+        if (HasEnough)
+        {
+            return WalkAction.Stop;
+        }
+
+        return isResult && Prune ? WalkAction.SkipContents : WalkAction.Continue;
     }
 
     // What the filters read about an entry: under -L, what a link leads to.
@@ -62,7 +87,7 @@ internal sealed class FdResultVisitor(
         {
             reportProblem(shown);
         }
-        else if (shown.Depth >= minimumDepth)
+        else if (shown.Depth >= minimumDepth && !HasEnough)
         {
             VisitLinkToNothing(shown, fullPath);
         }
@@ -120,6 +145,7 @@ internal sealed class FdResultVisitor(
             return false;
         }
 
+        ResultCount++;
         reportMatch(entry, read);
         return true;
     }

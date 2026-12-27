@@ -202,6 +202,22 @@ Measured on 2026-12-26 (BL-930) with fd 10.5.2 on Windows; the errors of an igno
 - **`--ignore-contain`** joins the name to each directory: a path with separators or an absolute path works too.
 - **Links to nothing** under `-L` are listed whatever `-E` and `--ignore-file` say. `--min-depth` applies to them.
 
+## Ending the search early
+
+Measured on 2026-12-27 (BL-931) with fd 10.5.2 on Windows.
+
+| Option | Effect |
+|---|---|
+| `-q`, `--quiet` (`--has-results`) | Nothing is printed; exit 0 when something matched, else 1. The search ends at the first match. |
+| `--max-results <count>` | The search ends after this many results. 0 is no limit. |
+| `-1` | `--max-results 1`. Of `-1` and `--max-results` the last one given wins. |
+| `--max-buffer-time <milliseconds>` (hidden) | How long fd holds results back to sort them. `snip find` checks it and does nothing with it. |
+
+- **Refused together** (exit 2): `-q` with `--max-results`, even `--max-results 0` (but not with `-1`); `-x` or `-X` with any of `-q`, `-1`
+  and `--max-results`. When the limiting option comes first, clap's list of what it cannot be used with names both `--exec` and
+  `--exec-batch`, the given one first, and `--list-details`, given or not.
+- **`--batch-size`** alone is refused, except beside `-q`, `-1` or `--max-results`.
+- **Which results** fd keeps under a limit follows its threads' walk order and changes from run to run; `snip find` keeps the first in name order.
 ## Size
 
 `-S`, `--size <size>` keeps the files whose length meets the constraint. Measured on 2026-12-24 (BL-903) with fd 10.5.2 on Windows

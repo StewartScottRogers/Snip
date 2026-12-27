@@ -67,7 +67,7 @@ internal static class FdAiHelp
           it is inside of. Without it they are passed over in silence. The exit code is the same either way.
         - `-S`, `--size <size>`: keep only files of this size - `+` (at least), `-` (at most) or neither (exactly), a whole
           number and a unit, in either case: `b`; `k`, `m`, `g`, `t` (powers of 1000); `ki`, `mi`, `gi`, `ti` (powers of 1024).
-          The unit is required: `+10k`, `-1mi`, `0b`. Repeatable, and an entry must meet every one: `-S +1k -S -1m`. The size is the
+          The unit is required: `+10k`, `--size=-1mi`, `0b`. Repeatable, and an entry must meet every one: `-S +1k --size=-1m`. The size is the
           file's length, not the disk space it takes. Directories, pipes, sockets and devices are never kept. A link to a file is
           judged by its own length (0 on Windows, else that of the path it holds), and with `-L` by its target's.
         - `--changed-within <date|dur>` (aliases `--change-newer-than`, `--newer`, `--changed-after`):
@@ -85,6 +85,12 @@ internal static class FdAiHelp
           `NO_COLOR` is not set or empty), `always` or `never`. Colours come from `LS_COLORS`, else fd's own
           defaults; directories, extensions, links, links to nothing and (on Linux and macOS) modes, pipes,
           sockets and devices are coloured as fd does. At a terminal, control characters in names are shown as `\x1B`.
+        - `-q`, `--quiet` (alias `--has-results`): print nothing; exit 0 when something matches, else 1. The search ends at the first
+          match. Refused beside `--max-results` (exit 2).
+        - `--max-results <count>`: end the search after this many results; 0 is no limit. `-1` is `--max-results 1`; of the two
+          the last one given wins. The results kept are the first in name order.
+        - `-q`, `-1` and `--max-results` each refuse `-x` and `-X` (exit 2), and beside one of them `--batch-size` does nothing.
+        - `--max-buffer-time <milliseconds>` (not in fd's help): checked and ignored, for results are printed as they are found.
         - `-0`, `--print0`: end each result with NUL instead of a newline. Paths then keep their leading `./`.
         - `--format <fmt>`: print each result through this template instead, with the placeholders of `-x`; `{{` and `}}`
           are braces, and other text is printed as it is (`\n` too). Names are never read as templates. The output is
@@ -116,13 +122,13 @@ internal static class FdAiHelp
           also describes the options below.
 
         Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
-        fd", even when help is asked for after it: `-l`, `--list-details`, `--hyperlink`, `--max-results`, `-1`,
-        `-q`, `--quiet`, `-C`, `--base-directory`, `--search-path`.
-        Not yet ported either, and not in fd's help: `--relative-path`, `--max-buffer-time` and `--gen-completions`.
+        fd", even when help is asked for after it: `-l`, `--list-details`, `--hyperlink`, `-C`, `--base-directory`,
+        `--search-path`.
+        Not yet ported either, and not in fd's help: `--relative-path` and `--gen-completions`.
 
         Exit codes:
-        - 0: the search ran, whether or not anything matched.
-        - 1: an error stopped it: an invalid pattern, one that can match no name (one with a `/` and no `-p`; on Linux and macOS also
+        - 0: the search ran, whether or not anything matched (but see `-q`).
+        - 1: with `-q`, nothing matched; or an error stopped it: an invalid pattern, one that can match no name (one with a `/` and no `-p`; on Linux and macOS also
           one that only matches a leading dot, as `^\.git`, without `-H`), a time value that is not a valid date or duration,
           a path separator fd refuses, or no search path is a directory; or a `-x`/`-X` command failed, exited non-zero or was not found; or the program
           reading the output (as `head -1`) went before the end.

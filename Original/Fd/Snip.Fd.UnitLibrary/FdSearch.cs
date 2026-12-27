@@ -82,7 +82,7 @@ internal sealed class FdSearch(
     /// <param name="invocation">Where results and errors go.</param>
     /// <returns>
     /// fd's exit code: 0 whether or not anything matched, 1 for an error or a command that failed,
-    /// 2 for a command that cannot be built.
+    /// 2 for a command that cannot be built. With <c>-q</c>, 1 also when nothing matched.
     /// </returns>
     public async Task<int> RunAsync(FdOptions options, string workingDirectory, SnipInvocation invocation)
     {
@@ -163,18 +163,28 @@ internal sealed class FdSearch(
         {
             Exclusions = exclusions,
             Prune = options.Prune,
+            ResultLimit = options.ResultLimit,
         };
         FdResultVisitor visitor = createVisitor(runsCommands
             ? (entry, _) => matches.Enqueue(PathForCommands(entry.Path, settings))
-            : CreatePrinter(options.Color, settings, invocation.Output));
+            : ChooseReportOfAMatch(options, settings, invocation.Output));
         DirectoryWalker walker = new(walk, walkFileSystem, ignoreFiles);
         await WalkEachRootAsync(walker, roots, workingDirectory, visitor, exclusions, invocation.Cancellation).ConfigureAwait(false);
-        return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], separator, invocation).ConfigureAwait(false) : 0;
+        return runsCommands
+            ? await RunCommandsAsync(options, commands, [.. matches], separator, invocation).ConfigureAwait(false)
+            : ExitCodeOfAPrintingSearch(options.Quiet, visitor.ResultCount);
     }
+
+    private Action<WalkEntry, WalkEntry> ChooseReportOfAMatch(FdOptions options, FdOutputSettings settings, TextWriter output) =>
+        options.Quiet ? (_, _) => { }
+    : CreatePrinter(options.Color, settings, output);
+
+    // Only -q makes finding nothing an error.
+    private static int ExitCodeOfAPrintingSearch(bool quiet, ulong resultCount) => quiet && resultCount == 0 ? ErrorExitCode : 0;
 
     /// <summary>
     /// Walks the roots one after the other, each from where <see cref="FdWalkedRoot"/> says and shown as given, but for a root that
-    /// <c>--ignore-contain</c> leaves out.
+    /// <c>--ignore-contain</c> leaves out, and none once the visitor has enough results.
     /// </summary>
     private static async Task WalkEachRootAsync(
         DirectoryWalker walker, IReadOnlyList<string> roots, string workingDirectory, FdResultVisitor visitor, FdEntryExclusions exclusions, CancellationToken cancellation)
@@ -182,7 +192,7 @@ internal sealed class FdSearch(
         foreach (string root in roots)
         {
             visitor.Root = FdWalkedRoot.Of(root, workingDirectory, OperatingSystem.IsWindows(), FdPathFiles.RealUnixPath);
-            if (!exclusions.HoldsMarker(Path.Combine(workingDirectory, visitor.Root.Walked)))
+            if (!visitor.HasEnough && !exclusions.HoldsMarker(Path.Combine(workingDirectory, visitor.Root.Walked)))
             {
                 await walker.WalkAsync([visitor.Root.Walked], workingDirectory, visitor, cancellation).ConfigureAwait(false);
             }

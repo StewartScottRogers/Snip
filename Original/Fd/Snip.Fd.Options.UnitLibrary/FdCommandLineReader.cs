@@ -39,13 +39,14 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
     /// <summary>
     /// Refuses what clap checks once every argument is read: two arguments fd refuses together, and
-    /// <c>--batch-size</c> with neither <c>--exec</c> nor <c>--exec-batch</c> (fd accepts it beside <c>--exec</c>).
+    /// <c>--batch-size</c> with neither <c>--exec</c> nor <c>--exec-batch</c> (fd accepts it beside <c>--exec</c>, and alone
+    /// beside <c>-q</c>, <c>-1</c> or <c>--max-results</c>, which refuse <c>--exec-batch</c>).
     /// </summary>
     private void ValidateTogether()
     {
         bool lacksExecBatch = IsGiven(FdOptionCatalogue.BatchSizeUsage) && !IsGiven(FdOptionCatalogue.ExecBatchUsage);
         RefuseConflict(lacksExecBatch);
-        if (lacksExecBatch && !IsGiven(FdOptionCatalogue.ExecUsage))
+        if (lacksExecBatch && !IsGiven(FdOptionCatalogue.ExecUsage) && !FdOptionCatalogue.LimitUsages.Any(IsGiven))
         {
             throw FdUsageErrors.RequiredMissing(
                 FdOptionCatalogue.ExecBatchUsage,
@@ -57,8 +58,8 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
     {
         if (FirstConflict() is var (first, others))
         {
-            // clap's usage line starts with an option another requires, even when that is not what it reports.
-            string? required = lacksExecBatch ? FdOptionCatalogue.ExecBatchUsage : null;
+            // clap's usage line starts with an option another requires, even when that is not what it reports, unless it is one of the others.
+            string? required = lacksExecBatch && !others.Contains(FdOptionCatalogue.ExecBatchUsage) ? FdOptionCatalogue.ExecBatchUsage : null;
             throw FdUsageErrors.ArgumentConflict(first, others, _used.UsageLineWithout(programName, others, required));
         }
     }
@@ -73,7 +74,9 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
             string[] others = [.. _used.Tokens.Where(other => FdOptionCatalogue.Conflicts.Any(pair => pair == (token, other) || pair == (other, token)))];
             if (others.Length > 0)
             {
-                return (token, others);
+                return FdOptionCatalogue.LimitUsages.Contains(token)
+                    ? (token, [.. others.SelectMany(FdOptionCatalogue.ListedBesideALimit).Distinct()])
+                    : (token, others);
             }
         }
 

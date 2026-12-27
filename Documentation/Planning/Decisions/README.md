@@ -400,3 +400,4 @@ as one line.
 | [0491](ADR-0491-the-net-api-and-the-mcp-server-refuse-what-the-snip-executable-refuses-for-not-being-utf-8.md) | The .NET API and the MCP server refuse what the snip executable refuses for not being UTF-8 | Accepted | 2026-12-26 |
 | [0494](ADR-0494-snip-search-resolves-a-path-up-to-its-last-parent-component.md) | snip search resolves a search path up to its last .. off Windows, and shows it as given | Accepted | 2026-12-26 |
 | [0496](ADR-0496-snip-find-leaves-out-excluded-entries-in-its-own-visitor-and-reads-each-ignore-file-once.md) | snip find leaves out -E and --ignore-contain entries in its own visitor, and reads each --ignore-file once | Accepted | 2026-12-26 |
+| [0500](ADR-0500-snip-find-keeps-the-first-results-in-name-order-under-a-limit-and-ignores-max-buffer-time.md) | snip find keeps the first results in name order under a limit, and only checks --max-buffer-time | Accepted | 2026-12-27 |

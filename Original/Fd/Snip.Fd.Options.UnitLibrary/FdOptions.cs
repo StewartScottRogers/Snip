@@ -67,6 +67,18 @@ public sealed record FdOptions
     /// <summary><c>--exact-depth</c>: the only level whose entries are results; the last value given wins. The parser refuses it beside the other two depths, as fd does.</summary>
     public ulong? ExactDepth { get; init; }
 
+    /// <summary><c>-q</c>/<c>--quiet</c> and its alias <c>--has-results</c>: nothing is printed, and the exit code says whether anything was found.</summary>
+    public bool Quiet { get; init; }
+
+    /// <summary>
+    /// <c>--max-results</c>, or 1 for <c>-1</c>; the last one given wins. 0 is no limit, as is <see langword="null"/>, when
+    /// neither was given.
+    /// </summary>
+    public ulong? MaxResults { get; init; }
+
+    /// <summary>How many results end the search: 1 with <see cref="Quiet"/>, else <see cref="MaxResults"/> unless that is 0; <see langword="null"/> for all.</summary>
+    public ulong? ResultLimit => Quiet ? 1 : MaxResults is 0 ? null : MaxResults;
+
     /// <summary><c>--prune</c>: a directory that is a result is not searched.</summary>
     public bool Prune { get; init; }
 

@@ -253,9 +253,9 @@ public sealed class FdCommandLineParserTests
     }
 
     [TestMethod]
-    [DataRow("--max-results", new[] { "--max-results", "1" })]
-    [DataRow("--quiet", new[] { "--quiet" })]
-    [DataRow("-q", new[] { "-Hq" })]
+    [DataRow("--list-details", new[] { "--list-details" })]
+    [DataRow("--base-directory", new[] { "--base-directory", "x" })]
+    [DataRow("-l", new[] { "-Hl" })]
     public void Parse_UnportedFdOption_ReportsNotYetPorted(string shown, string[] arguments)
     {
         AssertError($"snip find: option '{shown}' is not yet ported from fd.\n", 2, arguments);

@@ -48,6 +48,20 @@ internal static class FdOptionCatalogue
     private const string PathSeparatorUsage = "--path-separator <separator>";
     private const string ThreadsUsage = "--threads <num>";
     private const string HelpUsage = "--help";
+    private const string ListDetailsUsage = "--list-details";
+    private const string MaxBufferTimeUsage = "--max-buffer-time <MAX_BUFFER_TIME>";
+
+    /// <summary>The usage token of <c>-q</c>/<c>--quiet</c>.</summary>
+    public const string QuietUsage = "--quiet";
+
+    /// <summary>The usage token of <c>--max-results</c>.</summary>
+    public const string MaxResultsUsage = "--max-results <count>";
+
+    /// <summary>The usage token of <c>-1</c>.</summary>
+    public const string OneResultUsage = "-1";
+
+    /// <summary>The usage tokens of the options that limit what is found: fd runs no command beside one and needs none for <c>--batch-size</c>.</summary>
+    public static IReadOnlyList<string> LimitUsages { get; } = [QuietUsage, MaxResultsUsage, OneResultUsage];
 
     /// <summary>The pairs of arguments fd refuses together, by usage token.</summary>
     public static IReadOnlyList<(string One, string Another)> Conflicts { get; } =
@@ -61,7 +75,27 @@ internal static class FdOptionCatalogue
         (PruneUsage, SizeValueParser.SizeUsage),
         (GlobUsage, ExactUsage),
         (FixedStringsUsage, ExactUsage),
+        (QuietUsage, MaxResultsUsage),
+        (ExecUsage, QuietUsage),
+        (ExecUsage, MaxResultsUsage),
+        (ExecUsage, OneResultUsage),
+        (ExecBatchUsage, QuietUsage),
+        (ExecBatchUsage, MaxResultsUsage),
+        (ExecBatchUsage, OneResultUsage),
     ];
+
+    /// <summary>
+    /// What clap lists for an argument that conflicts with a limiting option: for <c>-x</c> or <c>-X</c> both of them, the
+    /// given one first, and <c>--list-details</c>, given or not (measured); for any other, itself.
+    /// </summary>
+    /// <param name="usageToken">The conflicting argument's usage token.</param>
+    /// <returns>The usage tokens to list.</returns>
+    public static IReadOnlyList<string> ListedBesideALimit(string usageToken) => usageToken switch
+    {
+        ExecUsage => [ExecUsage, ExecBatchUsage, ListDetailsUsage],
+        ExecBatchUsage => [ExecBatchUsage, ExecUsage, ListDetailsUsage],
+        _ => [usageToken],
+    };
 
     /// <summary>The ported options.</summary>
     public static IReadOnlyList<FdOptionSpec> Slice { get; } =
@@ -92,6 +126,12 @@ internal static class FdOptionCatalogue
         new("print0", '0', FdOptionKind.Flag, "--print0", (o, _, _) => o with { NullSeparator = true }),
         new("show-errors", '\0', FdOptionKind.Flag, "--show-errors", (o, _, _) => o with { ShowErrors = true }),
         new("one-file-system", '\0', FdOptionKind.Flag, "--one-file-system", (o, _, _) => o with { OneFileSystem = true }),
+        new("quiet", 'q', FdOptionKind.Flag, QuietUsage, (o, _, _) => o with { Quiet = true }),
+        new("max-results", '\0', FdOptionKind.SingleValue, MaxResultsUsage, (o, v, _) => o with { MaxResults = UnsignedValueParser.Parse(v[0], MaxResultsUsage) }) { Replaces = OneResultUsage },
+        // -1 has no long name; it is --max-results 1, and the last of the two given wins.
+        new("", '1', FdOptionKind.Flag, OneResultUsage, (o, _, _) => o with { MaxResults = 1 }) { Replaces = MaxResultsUsage },
+        // Snip prints each result as it finds it, so the time fd would hold results back is checked and not used.
+        new("max-buffer-time", '\0', FdOptionKind.SingleValue, MaxBufferTimeUsage, CheckBufferTime) { LeftOutOfUsage = true },
         new("max-depth", 'd', FdOptionKind.SingleValue, DepthUsage, (o, v, _) => o with { MaxDepth = UnsignedValueParser.Parse(v[0], DepthUsage) }),
         new("min-depth", '\0', FdOptionKind.SingleValue, MinDepthUsage, (o, v, _) => o with { MinDepth = UnsignedValueParser.Parse(v[0], MinDepthUsage) }),
         new("exact-depth", '\0', FdOptionKind.SingleValue, ExactDepthUsage, (o, v, _) => o with { ExactDepth = UnsignedValueParser.Parse(v[0], ExactDepthUsage) }),
@@ -132,7 +172,7 @@ internal static class FdOptionCatalogue
         new("ignore-case", IgnoreCaseUsage), new("glob", GlobUsage), new("regex", RegexUsage),
         new("fixed-strings", FixedStringsUsage), new("literal", FixedStringsUsage), new("exact", ExactUsage),
         new("and", AndUsage), new("absolute-path", "--absolute-path"), new("relative-path", null),
-        new("list-details", "--list-details"), new("follow", FollowUsage), new("dereference", FollowUsage),
+        new("list-details", ListDetailsUsage), new("follow", FollowUsage), new("dereference", FollowUsage),
         new("no-follow", null), new("full-path", FullPathUsage), new("print0", "--print0"),
         new("max-depth", DepthUsage), new("maxdepth", DepthUsage), new("min-depth", MinDepthUsage),
         new("mindepth", MinDepthUsage), new("exact-depth", ExactDepthUsage),
@@ -145,8 +185,8 @@ internal static class FdOptionCatalogue
         new("exec", ExecUsage), new("exec-batch", ExecBatchUsage), new("batch-size", BatchSizeUsage),
         new("ignore-file", IgnoreFileUsage), new("color", ColorValueParser.ColorUsage), new("hyperlink", "--hyperlink[=<when>]"),
         new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", IgnoreContainUsage),
-        new("threads", ThreadsUsage), new("max-buffer-time", null), new("max-results", "--max-results <count>"),
-        new("quiet", "--quiet"), new("has-results", "--quiet"), new("show-errors", "--show-errors"),
+        new("threads", ThreadsUsage), new("max-buffer-time", null), new("max-results", MaxResultsUsage),
+        new("quiet", QuietUsage), new("has-results", QuietUsage), new("show-errors", "--show-errors"),
         new("base-directory", "--base-directory <path>"), new("path-separator", PathSeparatorUsage),
         new("search-path", "--search-path <search-path>"), new("strip-cwd-prefix", StripCwdPrefixUsage),
         new("one-file-system", "--one-file-system"), new("mount", "--one-file-system"), new("xdev", "--one-file-system"),
@@ -162,6 +202,12 @@ internal static class FdOptionCatalogue
     /// <summary>The short name fd builds only on Unix.</summary>
     public const char UnixOnlyShortName = 'o';
 
+    private static FdOptions CheckBufferTime(FdOptions options, IReadOnlyList<string> values, IAccountLookup accounts)
+    {
+        _ = UnsignedValueParser.Parse(values[0], MaxBufferTimeUsage);
+        return options;
+    }
+
     // clap takes no empty path, and says so as it does of an option given nothing.
     private static FdOptions AddIgnoreFile(FdOptions options, IReadOnlyList<string> values, IAccountLookup accounts) => values[0].Length > 0
         ? options with { IgnoreFiles = [.. options.IgnoreFiles, values[0]] }
@@ -174,7 +220,7 @@ internal static class FdOptionCatalogue
     public static FdOptionSpec? FindLong(string name, bool unix)
     {
         string? usage = LongNamesFor(unix).FirstOrDefault(pair => pair.Key == name).Value;
-        return Slice.FirstOrDefault(spec => (spec.Long == name || spec.UsageToken == usage) && (unix || spec.Long != UnixOnlyLongName));
+        return Slice.FirstOrDefault(spec => ((spec.Long.Length > 0 && spec.Long == name) || spec.UsageToken == usage) && (unix || spec.Long != UnixOnlyLongName));
     }
 
     /// <summary>Finds a ported option by short name.</summary>
