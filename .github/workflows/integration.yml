@@ -17,7 +17,7 @@
 # extents (ADR-0264); without them those end Inconclusive.
 #
 # On Linux it also downloads the pinned fd, ripgrep, fzf, gdu, eza, bat, jq and Miller, and on macOS
-# the pinned gdu and jq, so their differential tests compare Snip with them. duff and csvkit publish no
+# the pinned ripgrep, gdu and jq, so their differential tests compare Snip with them. duff and csvkit publish no
 # binary, and on Windows no upstream is installed: those differential tests end Inconclusive.
 #
 # It is a workflow of its own, not a job in ci.yml, because these tests take far longer than the
@@ -145,7 +145,7 @@ jobs:
         run: dotnet build -c Release
 
       # The pinned releases that .github/integration/Install-PinnedUpstreams.ps1 records a hash for: eight on
-      # Linux, gdu and jq on macOS. The differential tests then compare Snip with them. No downloaded
+      # Linux, ripgrep, gdu and jq on macOS. The differential tests then compare Snip with them. No downloaded
       # program runs before its hash has matched. This step and the test steps are given no token, and the
       # checkout above leaves none in .git/config. When it fails, the job goes on and the tests of a
       # missing tool end Inconclusive; the report step at the end of the log says what was compared.

@@ -53,6 +53,7 @@ $recorded = @{
         Miller  = '2077af0043ad9e65e9037a86d137779c6b48ee4e199810c7d58ddcf2068cb0d9  miller-6.24.0-linux-amd64.tar.gz'
     }
     'Darwin arm64' = [ordered]@{
+        ripgrep = '5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1  ripgrep-16.0.0-aarch64-apple-darwin.tar.gz'
         gdu     = '7c149764a74b7d153a0d192109fa6d35162ccaaa517e5661816949ff1c1b1933  gdu_darwin_arm64.tgz'
         jq      = '2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e  jq-macos-arm64'
     }

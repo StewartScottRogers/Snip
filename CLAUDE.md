@@ -198,6 +198,8 @@ behaves like the upstream. Record the decision and why in an ADR under
 `Documentation/Planning/Decisions/`, marked "Decided by Claude under Stewart's delegation". Only a
 new package or a threshold change needs Stewart.
 
+Snip is a dark factory: do not ask Stewart a question whose answer you already know. Act on it and report what you did (2026-12-27).
+
 ## Parallel lanes
 Stewart prefers Claude's own subagents to `RunDarkFactory`'s tabs for parallel work (2026-12-22): use the `parallel-lanes` skill.
 Its lanes test only what a change can affect, and check the format of only the changed C# files, before a commit

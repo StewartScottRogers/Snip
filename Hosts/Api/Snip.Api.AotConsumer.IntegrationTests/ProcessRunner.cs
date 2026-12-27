@@ -38,6 +38,8 @@ internal static class ProcessRunner
 
         start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         start.Environment["DOTNET_NOLOGO"] = "1";
+        // Git Bash sets MSYSTEM, with which snip find writes / on Windows as fd does; the tests expect the native separator.
+        start.Environment.Remove("MSYSTEM");
         // The test host is itself run by MSBuild, which leaves its own settings in the environment; a child
         // that inherits them cannot start MSBuild task hosts of its own.
         foreach (string name in start.Environment.Keys.Where(key => key.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase)).ToArray())
