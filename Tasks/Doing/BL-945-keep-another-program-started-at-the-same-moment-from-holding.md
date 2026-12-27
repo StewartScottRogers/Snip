@@ -35,3 +35,4 @@ The `snip` executable starts one program at a time and does not have this. The M
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: e3d6f642 32ab982b 45a3a303.
