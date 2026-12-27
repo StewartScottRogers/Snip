@@ -43,11 +43,17 @@ internal sealed class UnixRipgrepIgnoreFileSystem(IIgnoreFileSystem disk) : IIgn
     /// <inheritdoc/>
     public string? FindRealPath(string path) => RealPathOf(path);
 
-    /// <summary>Gives the one path without links that a path leads to, as <c>realpath</c> does.</summary>
+    /// <summary>Gives the one path without links that a path leads to, as <c>realpath</c> does, when <c>stat</c> reaches something by it.</summary>
     /// <param name="path">The path, as <see cref="PathBytes"/> reads it.</param>
-    /// <returns>The real path, or <see langword="null"/> when the system gives none.</returns>
+    /// <returns>The real path, or <see langword="null"/> when the system reaches nothing by it or gives none.</returns>
     public static string? RealPathOf(string path)
     {
+        // macOS's realpath takes ".." after a file as the folder that holds it, where stat refuses it as opening it would (ADR-0494).
+        if (UnixRipgrepPathStatus.OfTarget(path) is null)
+        {
+            return null;
+        }
+
         byte[] real = new byte[LongestPath];
         return ResolvePath(PathBytes.NullTerminated(path), real) == 0 ? null : PathBytes.TextOf(real.AsSpan(0, Array.IndexOf(real, (byte)0)));
     }

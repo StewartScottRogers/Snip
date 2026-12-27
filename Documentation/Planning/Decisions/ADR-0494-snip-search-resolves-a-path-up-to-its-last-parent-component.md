@@ -22,5 +22,7 @@ resolved path, and every path the walk gives back is written below the path as g
 
 - Results and messages use the path as given; what is read from the disk uses the resolved path.
 - On several threads such a path is walked after the others rather than with them; their order was never fixed.
-- `snip find` resolves the whole path instead (ADR-0489). macOS is not measured; it follows `realpath`.
+- `snip find` resolves the whole path instead (ADR-0489).
+- macOS's `realpath` answers for `file/..` with the folder that holds the file, so `stat` is asked first and no real path is given
+  where it refuses (BL-981). rg is not measured on macOS; `stat` is the kernel's own lookup, as opening the path is.
 - Windows drops `..` from the text itself, so nothing changes there.
