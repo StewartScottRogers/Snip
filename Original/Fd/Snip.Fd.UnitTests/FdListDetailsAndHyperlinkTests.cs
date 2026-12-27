@@ -120,7 +120,7 @@ public sealed class FdListDetailsAndHyperlinkTests
             path => found && path == ls ? ProgramFileKind.Executable : ProgramFileKind.Missing);
     }
 
-    private static FdSearch Search(Func<Stream, Stream, bool, string?, IFdCommandLauncher> createLauncher, ProgramFileSystem programs) => new(
+    private static FdSearch Search(Func<Stream?, Stream?, bool, string?, IFdCommandLauncher> createLauncher, ProgramFileSystem programs) => new(
         new DiskWalkFileSystem(listsAsRust: true),
         new DiskIgnoreFileSystem(),
         NoGlobalIgnoreFiles.Create(),
@@ -135,7 +135,7 @@ public sealed class FdListDetailsAndHyperlinkTests
     private static FdOptions Parse(params string[] arguments) => FdCommandLineParser.Parse(arguments, "fd").Options!;
 
     private async Task<(int ExitCode, string Output, string Error)> RunAsync(
-        Func<Stream, Stream, bool, string?, IFdCommandLauncher> createLauncher, ProgramFileSystem programs, params string[] arguments)
+        Func<Stream?, Stream?, bool, string?, IFdCommandLauncher> createLauncher, ProgramFileSystem programs, params string[] arguments)
     {
         using StringWriter output = new();
         using StringWriter error = new();
@@ -150,7 +150,7 @@ public sealed class FdListDetailsAndHyperlinkTests
 
         public IReadOnlyList<string> CommandLines => launched;
 
-        public IFdCommandLauncher Create(Stream output, Stream error, bool writeEachCommandWhole, string? childDirectory) => this;
+        public IFdCommandLauncher Create(Stream? output, Stream? error, bool writeEachCommandWhole, string? childDirectory) => this;
 
         public Task<FdCommandOutcome> LaunchAsync(IReadOnlyList<string> commandLine, CancellationToken cancellationToken)
         {

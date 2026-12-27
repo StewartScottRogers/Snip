@@ -404,3 +404,4 @@ as one line.
 | [0501](ADR-0501-snip-find-ignores-case-with-the-table-of-letters-snip-search-has.md) | snip find ignores case with the table of letters snip search has | Accepted | 2026-12-27 |
 | [0502](ADR-0502-snip-find-gives-its-base-directory-to-what-needs-it-instead-of-changing-the-working-directory.md) | snip find gives its -C base directory to what needs it instead of changing the working directory | Accepted | 2026-12-27 |
 | [0505](ADR-0505-snip-find-takes-the-ls-of-list-details-only-from-a-directory-path-gives-in-full.md) | snip find takes the ls of -l only from a directory PATH gives in full | Accepted | 2026-12-27 |
+| [0506](ADR-0506-a-program-snip-find-starts-is-given-snips-terminal-where-fds-sees-one.md) | A program snip find starts is given snip's terminal where fd's sees one | Accepted | 2026-12-27 |

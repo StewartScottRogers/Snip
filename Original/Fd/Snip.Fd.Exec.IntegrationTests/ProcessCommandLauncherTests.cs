@@ -42,6 +42,30 @@ public sealed class ProcessCommandLauncherTests
     }
 
     [TestMethod]
+    public async Task LaunchAsync_WrittenWhole_TheCommandsStandardInputIsEmpty()
+    {
+        using MemoryStream output = new();
+        ProcessCommandLauncher launcher = new(output, Stream.Null, writeEachCommandWhole: true);
+
+        FdCommandOutcome outcome = await launcher.LaunchAsync(["git", "hash-object", "--stdin"], TestContext.CancellationToken);
+
+        Assert.AreEqual(FdCommandOutcome.Exited(0), outcome);
+        Assert.AreEqual("e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", Encoding.UTF8.GetString(output.ToArray()).Trim());
+    }
+
+    [TestMethod]
+    public async Task LaunchAsync_NoStreamGiven_RunsTheCommandWithThisProcesssOwn()
+    {
+        using MemoryStream error = new();
+        ProcessCommandLauncher launcher = new(null, error, writeEachCommandWhole: false);
+
+        FdCommandOutcome outcome = await launcher.LaunchAsync(["git", "--no-such-option"], TestContext.CancellationToken);
+
+        Assert.AreEqual(FdCommandOutcome.Exited(129), outcome);
+        StringAssert.Contains(Encoding.UTF8.GetString(error.ToArray()), "--no-such-option");
+    }
+
+    [TestMethod]
     public async Task LaunchAsync_ProgramMissing_ReportsProgramNotFound()
     {
         ProcessCommandLauncher launcher = new(Stream.Null, Stream.Null, writeEachCommandWhole: false);

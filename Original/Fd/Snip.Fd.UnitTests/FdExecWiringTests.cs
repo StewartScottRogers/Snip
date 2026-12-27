@@ -324,9 +324,9 @@ public sealed class FdExecWiringTests
 
         public Stream Error { get; private set; } = Stream.Null;
 
-        public IFdCommandLauncher Create(Stream output, Stream error, bool writeEachCommandWhole, string? childDirectory)
+        public IFdCommandLauncher Create(Stream? output, Stream? error, bool writeEachCommandWhole, string? childDirectory)
         {
-            (Output, Error) = (output, error);
+            (Output, Error) = (output!, error!);
             WritesEachCommandWhole = writeEachCommandWhole;
             return this;
         }

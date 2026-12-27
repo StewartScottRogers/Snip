@@ -15,6 +15,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   Only `Snip.Console` may call it. `WindowsConsoleMode` holds the only import of `SetConsoleMode` (ADR-0450).
 - `FindStreamOf` gives the stream of the process under a writer, for bytes that must arrive as they are (ADR-0474); never one for a
   writer of the caller's own or for a Windows console.
+- `TryHandToProgram` says whether a started program can be given the terminal under a writer in place of a pipe; only the writers
+  `Snip.Console` notes with `NoteTerminalWriters` count (ADR-0506).
 - `PathBytesOutput.Write` writes a name that is not UTF-8 with its own bytes to the process's output or error, and as valid text to any other writer
   (ADR-0454). `TakesBytes` tells which of the two a writer is (ADR-0467). Off Windows only text whose lone surrogates are `PathBytes`' may go through it.
 - Never a `FileStream` on a standard descriptor: it keeps a file position of its own (ADR-0180).

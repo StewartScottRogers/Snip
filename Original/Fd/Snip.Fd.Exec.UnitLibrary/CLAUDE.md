@@ -19,3 +19,8 @@ both (ADR-0213).
 `FdProgramSearch` finds the program as fd's Rust does, and `FdProcessStart` makes the start of it (ADR-0380). Never give
 `Process.Start` a name as it came: it would run a file of the current directory first. A batch file goes through
 `RustBatchFileCommandLine`, because `cmd.exe` would run what stands after a `&` in a file's name.
+
+## A command's streams
+
+As under fd (ADR-0506): a command not written whole is given snip's terminal where there is one (no stream is passed to
+`ProcessCommandLauncher` for it); a command written whole (parallel `-x`) has an empty standard input and pipes.

@@ -30,10 +30,14 @@ namespace Snip.Fd;
 /// <param name="createLauncher">
 /// Creates the launcher that runs each command, given the streams its standard output and error go to and whether each
 /// command's output is written whole when it ends, and the directory each command starts in, <see langword="null"/> for the process's own.
+/// A <see langword="null"/> stream means that the command is given this process's own.
 /// </param>
 /// <param name="colourStatusReader">Reads what the result colours need of an entry; null for the platform's own.</param>
 /// <param name="programs">The system to find <c>-l</c>'s <c>ls</c> on; null for this process's.</param>
 /// <param name="readHostName">Reads the host name a <c>--hyperlink</c> address holds; null for what fd reads.</param>
+/// <param name="tryHandToProgram">
+/// Returns whether a command can be given the process's own terminal under a writer; null for <see cref="ProcessStandardStreams.TryHandToProgram"/>.
+/// </param>
 internal sealed class FdSearch(
     IWalkFileSystem walkFileSystem,
     IIgnoreFileSystem ignoreFileSystem,
@@ -42,10 +46,11 @@ internal sealed class FdSearch(
     TimeProvider clock,
     Func<string, string?> readEnvironmentVariable,
     Func<bool> outputIsTerminal,
-    Func<Stream, Stream, bool, string?, IFdCommandLauncher> createLauncher,
+    Func<Stream?, Stream?, bool, string?, IFdCommandLauncher> createLauncher,
     IFdFileStatusReader? colourStatusReader = null,
     ProgramFileSystem? programs = null,
-    Func<string>? readHostName = null)
+    Func<string>? readHostName = null,
+    Func<TextWriter, bool>? tryHandToProgram = null)
 {
     /// <summary>fd's exit code for an error that stops the search.</summary>
     internal const int ErrorExitCode = 1;
@@ -61,6 +66,12 @@ internal sealed class FdSearch(
     private readonly ProgramFileSystem programFiles = programs ?? FdPathFiles.Programs;
 
     private readonly Func<string> hostName = readHostName ?? FdHostName.Read;
+
+    private readonly Func<TextWriter, bool> handsToProgram = OrAskTheProcess(tryHandToProgram);
+
+    // A method, so that the constructor stays within the complexity the build allows.
+    private static Func<TextWriter, bool> OrAskTheProcess(Func<TextWriter, bool>? tryHandToProgram) =>
+        tryHandToProgram ?? ProcessStandardStreams.TryHandToProgram;
 
     /// <summary>Creates a search whose commands run as real child processes, reading the process's own environment and console.</summary>
     /// <param name="walkFileSystem">Where to walk.</param>
@@ -78,12 +89,12 @@ internal sealed class FdSearch(
     internal static bool StandardOutputIsTerminal() => !Console.IsOutputRedirected;
 
     /// <summary>Creates a launcher that starts each command as a real child process (ADR-0025).</summary>
-    /// <param name="output">Where each command's standard output goes.</param>
-    /// <param name="error">Where each command's standard error goes.</param>
+    /// <param name="output">Where each command's standard output goes; <see langword="null"/> to give it this process's own.</param>
+    /// <param name="error">Where each command's standard error goes; <see langword="null"/> to give it this process's own.</param>
     /// <param name="writeEachCommandWhole">Whether each command's output is held until it ends.</param>
     /// <param name="childDirectory">The full path each command starts in, or <see langword="null"/> for the process's working directory.</param>
     /// <returns>The launcher.</returns>
-    internal static IFdCommandLauncher LaunchProcesses(Stream output, Stream error, bool writeEachCommandWhole, string? childDirectory) =>
+    internal static IFdCommandLauncher LaunchProcesses(Stream? output, Stream? error, bool writeEachCommandWhole, string? childDirectory) =>
         new ProcessCommandLauncher(output, error, writeEachCommandWhole, FdPathFiles.Programs, childDirectory);
 
     /// <summary>Runs the search.</summary>
@@ -372,18 +383,23 @@ internal sealed class FdSearch(
     }
 
     /// <summary>
-    /// Creates the launcher of one run's commands, whose output reaches the process's own standard output and error byte for byte and any
-    /// other writer as text (ADR-0474).
+    /// Creates the launcher of one run's commands. As under fd (ADR-0506), a command that is not written whole is given the process's
+    /// terminal where its standard output or error is one. Otherwise its output goes through a pipe, and reaches the process's streams
+    /// byte for byte and any other writer as text (ADR-0474).
     /// </summary>
     /// <param name="invocation">The run, whose writers say which streams of the process there are.</param>
     /// <param name="error">The run's standard error behind the lock its other writers share.</param>
     /// <param name="writeEachCommandWhole">Whether each command's output is held until it ends.</param>
     /// <param name="childDirectory">The full path each command starts in, or <see langword="null"/> for the process's working directory.</param>
     private IFdCommandLauncher CreateLauncherFor(SnipInvocation invocation, TextWriter error, bool writeEachCommandWhole, string? childDirectory) => createLauncher(
-        new TextWriterByteStream(invocation.Output, ProcessStandardStreams.FindStreamOf(invocation.Output)),
-        new TextWriterByteStream(error, ProcessStandardStreams.FindStreamOf(invocation.Error)),
+        StreamForCommands(invocation.Output, invocation.Output, writeEachCommandWhole),
+        StreamForCommands(invocation.Error, error, writeEachCommandWhole),
         writeEachCommandWhole,
         childDirectory);
+
+    // Null where the command is given the process's own stream under the run's writer.
+    private TextWriterByteStream? StreamForCommands(TextWriter own, TextWriter written, bool writeEachCommandWhole) =>
+        !writeEachCommandWhole && handsToProgram(own) ? null : new TextWriterByteStream(written, ProcessStandardStreams.FindStreamOf(own));
 
     /// <summary>
     /// fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps,
