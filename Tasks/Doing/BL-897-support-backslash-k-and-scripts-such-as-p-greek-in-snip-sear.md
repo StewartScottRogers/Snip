@@ -35,3 +35,4 @@ Found in BL-506 (ADR-0034): both are common in patterns written for `rg -P`, and
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: fc83d872 96c8b26f 6bd083a1 af55b009.
