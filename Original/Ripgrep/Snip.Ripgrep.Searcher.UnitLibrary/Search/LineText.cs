@@ -12,9 +12,18 @@ internal static class LineText
     /// <param name="testsOneByOne">
     /// Whether ripgrep tests this line by itself. Under <c>--crlf</c> it then leaves a line feed without a carriage return in the text.
     /// </param>
-    internal static SearchedText Of(ReadLine line, RipgrepMatcher matcher, LineTerminator terminator, bool testsOneByOne)
+    /// <param name="startsSearch">
+    /// Whether ripgrep's search through the buffer starts at this line: the buffer begins with it, or the line before it had a match.
+    /// </param>
+    internal static SearchedText Of(ReadLine line, RipgrepMatcher matcher, LineTerminator terminator, bool testsOneByOne, bool startsSearch = true)
     {
         ReadOnlySpan<byte> bytes = line.Bytes;
+        if (matcher.SeesAroundRecords && !testsOneByOne)
+        {
+            // With -U and --null-data ^ and $ take only a line feed for the end of a line, and see the NULs around a record.
+            return SearchedText.Decode(startsSearch ? bytes : [0, .. bytes]);
+        }
+
         int endingLength = terminator == LineTerminator.CarriageReturnLineFeed
             ? CrlfEndingLength(bytes, matcher, testsOneByOne)
             : (bytes[^1] == LastByteOf(terminator) ? 1 : 0);

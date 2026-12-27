@@ -19,6 +19,11 @@ public sealed class RipgrepMatcher
 {
     private const string RustMetaCharacters = "\\.+*?()|[]{}^$#&-~";
 
+    // Two texts of characters no pattern is likely to name: with no word boundary between them, and with one.
+    private const string NotAWordThenNot = "\uE000\uE000";
+
+    private const string WordThenNot = "\uA66E\uE000";
+
     /// <summary>A flag group that turns Unicode off, after which a pattern matches bytes.</summary>
     private static readonly Regex ByteFlag = new(@"\(\?[a-zA-Z]*-[a-zA-Z]*u", RegexOptions.CultureInvariant);
 
@@ -53,6 +58,24 @@ public sealed class RipgrepMatcher
     /// </summary>
     public bool MayMatchCarriageReturn { get; private init; }
 
+    /// <summary>
+    /// Whether the text before a line can change what matches in it, when ripgrep's printer looks for matches with the buffer before the
+    /// line in view: under <c>-P</c>, when the patterns name the start or end of the text, and as <see cref="SeesAroundRecords"/> says.
+    /// </summary>
+    public bool SeesPrecedingText { get; private init; }
+
+    /// <summary>
+    /// Whether, searching record by record, <c>^</c> or <c>$</c> can tell that a NUL stands beside a record: under <c>-U</c> with
+    /// <c>--null-data</c>, where only a line feed ends a line for them.
+    /// </summary>
+    public bool SeesAroundRecords { get; private init; }
+
+    /// <summary>
+    /// Whether the patterns match no text wherever a search stands, as <c>x*</c> does and <c>\b</c> does not. ripgrep then finds an empty
+    /// match between the bytes of one character too.
+    /// </summary>
+    public bool MatchesEmptyAnywhere => MatchesEmptyInside(NotAWordThenNot) && MatchesEmptyInside(WordThenNot);
+
     /// <summary>Builds the matcher for <paramref name="options"/>.</summary>
     /// <exception cref="RipgrepPatternException">ripgrep refuses the patterns; its error text is on the exception.</exception>
     /// <exception cref="NotSupportedException">A pattern uses a character class construct not yet translated.</exception>
@@ -75,6 +98,9 @@ public sealed class RipgrepMatcher
         // ripgrep does not look into PCRE2's patterns, and so cannot tell whether a match may cross lines.
         return options.Pcre2
             ? new RipgrepMatcher(new Pcre2Expressions(joined, options).For, options.InvertMatch, options.Multiline, testsLinesOneByOne: true)
+            {
+                SeesPrecedingText = true,
+            }
             : BuildForRust(joined, options);
     }
 
@@ -107,6 +133,8 @@ public sealed class RipgrepMatcher
     /// <param name="line">A line without its terminator.</param>
     public bool SelectsLine(SearchedText line) => (patternFor?.Invoke(line).IsMatch(line.Characters) ?? false) != InvertsMatch;
 
+    private bool MatchesEmptyInside(string text) => FindCapturesFrom(text, 1).Select(match => match.Span).Contains(new MatchSpan(1, 0));
+
     /// <summary>Builds the matcher for plain texts none of which holds a character that ends a line.</summary>
     /// <param name="options">The search options.</param>
     private static RipgrepMatcher BuildForPlainTexts(MatcherOptions options)
@@ -129,22 +157,29 @@ public sealed class RipgrepMatcher
         string wrapped = Wrap(CaptureGroups.NumberInOpeningOrder(TranslateRust(joined, options)), options);
         IReadOnlyCollection<PatternAtom> atoms = PatternAtomReader.Read(wrapped, dotAll);
         LineTerminator anchored = AnchoredTerminator(options);
+        bool searchesAcrossLines = options.Multiline && NamedTerminator.MayMatch(atoms, options.LineTerminator);
+        bool namesTextEnds = atoms.Any(atom => atom.IsWholeTextAnchor);
+        bool seesAroundRecords = !searchesAcrossLines && SeesAroundRecordsWith(atoms, options);
         RustExpressions expressions = new(
             wrapped,
             () => Wrap(CaptureGroups.NumberInOpeningOrder(RustRegexTranslator.TranslateKeepingCharactersWhole(joined).ToString()), options),
             RegexOptionsFor(options, anchored, dotAll),
-            new LineTerminatorRewriter(anchored, dotAll, options.Multiline),
+            new LineTerminatorRewriter(anchored, dotAll, options.Multiline, looksBesideNuls: namesTextEnds),
             MatchesBytes(options),
             options);
-        return new RipgrepMatcher(
-            expressions.For,
-            options.InvertMatch,
-            options.Multiline && NamedTerminator.MayMatch(atoms, options.LineTerminator),
-            atoms.Any(atom => atom.IsWholeTextAnchor))
+        // With -U and --null-data ripgrep looks through whole buffers also for a pattern that names the start or end of the text.
+        bool testsLinesOneByOne = namesTextEnds && !seesAroundRecords;
+        return new RipgrepMatcher(expressions.For, options.InvertMatch, searchesAcrossLines, testsLinesOneByOne)
         {
             MayMatchCarriageReturn = SeesCarriageReturns(options),
+            SeesPrecedingText = namesTextEnds || seesAroundRecords,
+            SeesAroundRecords = seesAroundRecords,
         };
     }
+
+    // Under -U only a line feed ends a line for ^ and $, so they, as \A and \z, can tell a NUL beside a record.
+    private static bool SeesAroundRecordsWith(IReadOnlyCollection<PatternAtom> atoms, MatcherOptions options) =>
+        options is { Multiline: true, LineTerminator: LineTerminator.Nul } && atoms.Any(atom => atom.IsWholeTextAnchor || atom.Text is "^" or "$");
 
     private static bool SeesCarriageReturns(MatcherOptions options) => options.Multiline && options.LineTerminator == LineTerminator.CarriageReturnLineFeed;
 

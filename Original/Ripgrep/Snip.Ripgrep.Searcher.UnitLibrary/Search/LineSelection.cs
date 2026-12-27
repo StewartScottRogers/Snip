@@ -20,9 +20,16 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
     private bool sawMatch;
     private long position;
     private long keptFrom;
+    private bool previousMatched;
+    private readonly PassedOverMatch passedOver = new(matcher, options);
+    private bool awaitsMatchPastLimit;
+    private bool sawMatchPastLimit;
 
     /// <summary>Whether nothing more will be reported, so reading can stop.</summary>
     internal bool Finished { get; private set; }
+
+    /// <summary>Whether the lines taken last were looked through only for a match after <c>-m</c>'s limit, which leaves ripgrep's position where it was.</summary>
+    internal bool AwaitsMatch => awaitsMatchPastLimit;
 
     /// <summary>The offset from which ripgrep keeps the lines taken: those it may still report as context, and one more.</summary>
     internal long KeepFrom => ContextEnabled ? keptFrom : long.MaxValue;
@@ -30,6 +37,9 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
     private bool LimitReached => matchCount >= (options.MaxCount ?? long.MaxValue);
 
     private bool ContextEnabled => options.BeforeContext > 0 || options.AfterContext > 0;
+
+    // Past -m's limit nothing more is reported once the lines after it are, unless a matching line is still to be found.
+    private bool IsExhausted => LimitReached && afterRemaining == 0 && !passedOver.IsAhead && !awaitsMatchPastLimit;
 
     private bool TestsOneByOne => matcher.TestsLinesOneByOne || options.Passthru || (options.StopOnNonmatch && sawMatch);
 
@@ -41,7 +51,7 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
     internal IEnumerable<SearchEvent> Accept(ReadLine read)
     {
         bool testsOneByOne = TestsOneByOne;
-        if (LimitReached && afterRemaining == 0)
+        if (IsExhausted)
         {
             // Testing one line at a time, ripgrep stops only here, when it has the next line.
             Finished = true;
@@ -54,8 +64,51 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
         }
 
         lineNumber++;
-        SearchEvent line = new(SearchEventKind.Context, lineNumber, read.ByteOffset, read.Bytes);
-        bool selected = matcher.SelectsLine(LineText.Of(read, matcher, options.LineTerminator, testsOneByOne));
+        SearchEvent line = new(SearchEventKind.Context, lineNumber, read.ByteOffset, read.Bytes) { FollowsText = !read.StartsBuffer };
+        bool selected = Selects(read, testsOneByOne);
+        return awaitsMatchPastLimit ? AwaitMatch(read, line, selected) : Take(read, line, selected, testsOneByOne);
+    }
+
+    /// <summary>Tells that every line of a buffer was taken. A memory-mapped file is one buffer.</summary>
+    /// <param name="end">The offset after the last of them.</param>
+    /// <returns>What is reported only now that no line with a match followed.</returns>
+    internal IEnumerable<SearchEvent> EndBuffer(long end)
+    {
+        if (awaitsMatchPastLimit)
+        {
+            // No match followed, so ripgrep is where it was when it reported the last line.
+            Finished = true;
+            return [];
+        }
+
+        position = end;
+        inverted.EndBuffer();
+        return passedOver.EndBuffer(sawMatch).SelectMany(held => Report(held with { Kind = SearchEventKind.Match }, mayBreak: true));
+    }
+
+    /// <summary>ripgrep's position when the search ends at the line taken last.</summary>
+    internal long Locate() => FollowsInverted ? inverted.Locate() : position;
+
+    private static long EndOf(SearchEvent line) => line.ByteOffset + line.Line.Length;
+
+    private bool Selects(ReadLine read, bool testsOneByOne)
+    {
+        bool startsSearch = read.StartsBuffer || previousMatched;
+        // Past -m's limit ripgrep tests each line of context by itself, but still searches the buffer for the next match.
+        bool testsAlone = testsOneByOne || (LimitReached && !awaitsMatchPastLimit);
+        bool selected = matcher.SelectsLine(LineText.Of(read, matcher, options.LineTerminator, testsAlone, startsSearch));
+        previousMatched = selected != matcher.InvertsMatch;
+        return selected;
+    }
+
+    private IEnumerable<SearchEvent> Take(ReadLine read, SearchEvent line, bool selected, bool testsOneByOne)
+    {
+        if (passedOver.IsAhead && (!selected || LimitReached))
+        {
+            position = read.End;
+            return PassOver(line, selected);
+        }
+
         if (LimitReached)
         {
             return AcceptAfterLimit(read, line, selected, testsOneByOne);
@@ -65,18 +118,40 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
         return selected ? AcceptMatch(line, testsOneByOne) : AcceptNonmatch(line);
     }
 
-    /// <summary>Tells that every line of a buffer was taken. A memory-mapped file is one buffer.</summary>
-    /// <param name="end">The offset after the last of them.</param>
-    internal void EndBuffer(long end)
+    // Under -v with --stop-on-nonmatch: the matching line, and what -m leaves of the lines before it, are not reported.
+    private IEnumerable<SearchEvent> PassOver(SearchEvent line, bool selected)
     {
-        position = end;
-        inverted.EndBuffer();
+        if (selected)
+        {
+            passedOver.Hold(line, afterRemaining);
+        }
+        else
+        {
+            passedOver.Pass();
+            Remember(line);
+        }
+
+        return [];
     }
 
-    /// <summary>ripgrep's position when the search ends at the line taken last.</summary>
-    internal long Locate() => FollowsInverted ? inverted.Locate() : position;
+    // Past -m's limit under -v, ripgrep reports the lines before the next match as context before it, and that line itself.
+    private IEnumerable<SearchEvent> AwaitMatch(ReadLine read, SearchEvent line, bool selected)
+    {
+        Remember(line);
+        if (selected)
+        {
+            return [];
+        }
 
-    private static long EndOf(SearchEvent line) => line.ByteOffset + line.Line.Length;
+        Finished = true;
+        return inverted.IsFollowedInBuffer(read) ? TakeContextBefore().SelectMany(context => Report(context, mayBreak: true)) : [];
+    }
+
+    private void FinishOrAwaitMatch()
+    {
+        awaitsMatchPastLimit = options.BeforeContext > 0 && FollowsInverted && !sawMatchPastLimit;
+        Finished = !awaitsMatchPastLimit;
+    }
 
     private IEnumerable<SearchEvent> AcceptAfterLimit(ReadLine read, SearchEvent line, bool selected, bool testsOneByOne)
     {
@@ -88,7 +163,8 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
 
         // Testing one line at a time, ripgrep no longer looks for matches here.
         bool isMatch = selected && !testsOneByOne;
-        foreach (SearchEvent found in Report(isMatch ? line with { Kind = SearchEventKind.Match } : line))
+        sawMatchPastLimit |= !selected;
+        foreach (SearchEvent found in Report(isMatch ? line with { Kind = SearchEventKind.Match } : line, mayBreak: isMatch))
         {
             yield return found;
         }
@@ -99,18 +175,22 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
     private void CountAfterLimit(bool testsOneByOne)
     {
         afterRemaining--;
-        Finished = options.StopOnNonmatch || (afterRemaining == 0 && !testsOneByOne);
+        Finished = options.StopOnNonmatch;
+        if (!Finished && afterRemaining == 0 && !testsOneByOne)
+        {
+            FinishOrAwaitMatch();
+        }
     }
 
     private IEnumerable<SearchEvent> AcceptMatch(SearchEvent line, bool testsOneByOne)
     {
-        foreach (SearchEvent found in TakeContextBefore().SelectMany(Report))
+        foreach (SearchEvent found in TakeContextBefore().SelectMany(context => Report(context, mayBreak: true)))
         {
             yield return found;
         }
 
         position = EndOf(line);
-        foreach (SearchEvent found in Report(line with { Kind = SearchEventKind.Match }))
+        foreach (SearchEvent found in Report(line with { Kind = SearchEventKind.Match }, mayBreak: true))
         {
             yield return found;
         }
@@ -131,10 +211,14 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
         matchCount++;
         sawMatch = true;
         afterRemaining = options.Passthru ? long.MaxValue : options.AfterContext;
+        passedOver.Select();
         if (LimitReached)
         {
             inverted.ReachLimit();
-            Finished = afterRemaining == 0 && !testsOneByOne;
+            if (afterRemaining == 0 && !testsOneByOne && !passedOver.IsAhead)
+            {
+                FinishOrAwaitMatch();
+            }
         }
     }
 
@@ -142,7 +226,7 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
     {
         if (options.Passthru || afterRemaining > 0)
         {
-            foreach (SearchEvent found in Report(line))
+            foreach (SearchEvent found in Report(line, mayBreak: false))
             {
                 yield return found;
             }
@@ -166,14 +250,16 @@ internal sealed class LineSelection(RipgrepMatcher matcher, SearcherOptions opti
         }
     }
 
-    private IEnumerable<SearchEvent> Report(SearchEvent line)
+    // ripgrep puts no break before a line of context after a match, also where it passed over the line between them.
+    private IEnumerable<SearchEvent> Report(SearchEvent line, bool mayBreak)
     {
-        if (ContextEnabled && lastReported > 0 && line.LineNumber > lastReported + 1)
+        bool followsGap = ContextEnabled && lastReported > 0 && line.LineNumber > lastReported + 1;
+        if (followsGap && mayBreak)
         {
             yield return SearchEvent.ContextBreak;
         }
 
-        yield return line;
+        yield return followsGap && !mayBreak ? line with { FollowsGapWithoutBreak = true } : line;
         lastReported = line.LineNumber;
         keptFrom = EndOf(line);
     }

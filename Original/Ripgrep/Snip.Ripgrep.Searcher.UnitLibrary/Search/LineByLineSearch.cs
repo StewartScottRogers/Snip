@@ -35,10 +35,19 @@ internal sealed class LineByLineSearch
                 yield return found;
             }
         }
+
+        foreach (SearchEvent found in EndMappedBuffer())
+        {
+            yield return found;
+        }
     }
 
     /// <summary>How far ripgrep says it has searched.</summary>
-    internal long Locate() => hasReadEverything ? reader.SearchedEnd : selection.Locate();
+    internal long Locate() => hasReadEverything && !selection.AwaitsMatch ? reader.SearchedEnd : selection.Locate();
+
+    // A mapped file's one buffer ends where the file does.
+    private IEnumerable<SearchEvent> EndMappedBuffer() =>
+        mappedLength is long length && !selection.Finished ? selection.EndBuffer(length) : [];
 
     private IEnumerable<SearchEvent> FoundBinary()
     {
@@ -66,7 +75,10 @@ internal sealed class LineByLineSearch
 
         if (mappedLength is null)
         {
-            selection.EndBuffer(reader.LinesEnd);
+            foreach (SearchEvent found in selection.EndBuffer(reader.LinesEnd))
+            {
+                yield return found;
+            }
         }
     }
 }

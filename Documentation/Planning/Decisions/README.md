@@ -415,3 +415,4 @@ as one line.
 | [0522](ADR-0522-the-command-catalogue-makes-a-command-when-more-than-its-name-is-asked-of-it.md) | The command catalogue makes a command when more than its name is asked of it | Accepted | 2026-12-27 |
 | [0525](ADR-0525-snip-json-reads-zone-files-and-tz-strings-for-local-time-on-linux-and-macos.md) | snip json reads zone files and TZ strings for local time on Linux and macOS | Accepted | 2026-12-27 |
 | [0527](ADR-0527-snip-csv-reads-pythonioencoding-as-python-and-csvkit-each-do.md) | snip csv reads PYTHONIOENCODING as Python and csvkit each do | Accepted | 2026-12-27 |
+| [0519](ADR-0519-snip-search-s-printer-looks-for-matches-with-the-buffer-before-a-line-in-view.md) | snip search's printer looks for matches with the buffer before a line in view, as ripgrep's does | Accepted | 2026-12-27 |

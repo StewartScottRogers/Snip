@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-479]
-touches: [Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary/Flags/RipgrepInputAndSearchFlags.cs, Original/Ripgrep/Snip.Ripgrep.Options.UnitTests/Flags/RipgrepFlagParsingTests.cs, Documentation/Planning/Decisions/ADR-0078-ripgrep-no-unicode-folds-case-for-ascii-letters-only.md, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary/Flags/RipgrepInputAndSearchFlags.cs, Original/Ripgrep/Snip.Ripgrep.Options.UnitTests/Flags/RipgrepFlagParsingTests.cs, Documentation/Planning/Decisions/ADR-0078-ripgrep-no-unicode-folds-case-for-ascii-letters-only.md, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Searching/PrintedMatchFinder.cs, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Searching/MatchReporter.cs, Original/Ripgrep/Snip.Ripgrep.Printer.UnitLibrary/Standard/SearchedLine.cs, Original/Ripgrep/Snip.Ripgrep.Printer.UnitLibrary/Standard/StandardLineWriter.cs, Documentation/Planning/Decisions/ADR-0340-snip-search-follows-ripgrep-s-buffer-and-position-to-count-the-bytes-searched.md, Documentation/Planning/Decisions/ADR-0519-snip-search-s-printer-looks-for-matches-with-the-buffer-before-a-line-in-view.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-23
 completed:
@@ -62,6 +62,8 @@ Found in BL-485:
 - 2026-12-24: Item 8 was wider than written: `--crlf '^$'` also printed every line of a Windows file, because the text of a line kept its carriage return. Found and fixed with it: `-x -w` and `-w -x` heeded the first, where the last one wins (`touches` widened to the options).
 - 2026-12-24: Items 4, 15 and 16 give rg's bytes too. `touches` names ADR-0078 for the new name of `AsciiRewriter`.
 - 2026-12-24: Items 3, 6, 7 and 9 to 14 are far from ordinary use, and by ADR-0395 each is noted in `KnownDifferences.txt` and not a task. The part of the line there about `--crlf` is gone; the first criterion stays open for those items.
+- 2026-12-27: Stewart asked for the deferred work. Items 3, 6, 7, 9, 10, 11 and 14 now give rg's bytes (ADR-0519); `touches` widened to the match finder, the reporter, two printer files and the ADRs (no task in Doing names them).
+- 2026-12-27: Left, each with its reason in `KnownDifferences.txt`: item 12 (.NET 10's `Process` gives no way to hand a program a larger pipe) and item 13 (.NET strings hold no bytes that are not UTF-8). Also left there: `--crlf -U -P` with `\s\z`, and corners of `--null-data` without `-U`, of `--crlf` on LF files and of `-v -m` that comparisons with generated command lines showed. So the first criterion stays open.
 
 ## Log
 
@@ -72,3 +74,4 @@ Found in BL-485:
 - 2026-12-24: Doing -> Deferred. Items 4, 8, 15 and 16 are done and pushed (f38cb82d). Items 3, 6, 7 and 9 to 14 are far from ordinary use and noted in KnownDifferences.txt by ADR-0395, so the first criterion stays open. Revisit only if a user reports one.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
 - 2026-12-27: Backlog -> Doing. Criteria at claim: edc03e87 6fca4f83 db405df1.
+- 2026-12-27: Doing -> Deferred. Items 3, 6, 7, 9, 10, 11 and 14 give rg's bytes. Items 12, 13 and a few corners cannot be or were not done and are listed in KnownDifferences.txt, so the first criterion stays open.

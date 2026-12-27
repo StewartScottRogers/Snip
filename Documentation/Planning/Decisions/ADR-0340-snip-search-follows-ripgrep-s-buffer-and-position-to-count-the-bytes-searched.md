@@ -38,7 +38,7 @@ rg 16.0.0 (Windows x64), and explained by `line_buffer.rs`, `glue.rs` and `core.
 ## Consequences
 
 - Of 29,624 command lines over 56 files, 283 differ from rg only in this number, all with `-v --stop-on-nonmatch`, where rg passes over the first
-  matching line instead of stopping there, and prints other lines too (BL-755).
+  matching line instead of stopping there, and prints other lines too (BL-755; it passes over it since, ADR-0519).
 - Also right now, because they depend on the same things: which lines are printed before a NUL byte is found in a file with context, in
   UTF-16 and in standard input; `-E` with an encoding other than UTF-8 on a file with a UTF-8 mark; context after `-m` with `-P`,
   which rg never prints as matches; and the separator before the binary file message of a mapped file.

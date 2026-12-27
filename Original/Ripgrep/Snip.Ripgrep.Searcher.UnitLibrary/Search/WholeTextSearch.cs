@@ -219,6 +219,9 @@ internal sealed class WholeTextSearch(RipgrepMatcher matcher, SearcherOptions op
         }
     }
 
+    // Past -m's limit ripgrep looks for no more matches under -v, and reports lines with one among those without.
+    private bool MayHoldMatches(SearchEventKind kind) => matcher.InvertsMatch && kind == SearchEventKind.Match && LimitReached;
+
     private IEnumerable<SearchEvent> Report(SearchEventKind kind, TextSpan lines)
     {
         if (ContextEnabled && hasReported && reportedTo < lines.Start)
@@ -237,6 +240,6 @@ internal sealed class WholeTextSearch(RipgrepMatcher matcher, SearcherOptions op
 
         int start = text.ByteOffset(lines.Start);
         int end = text.ByteOffset(lines.End);
-        yield return new SearchEvent(kind, lineNumber, start, text.Bytes[start..end]) { WholeText = text.Bytes };
+        yield return new SearchEvent(kind, lineNumber, start, text.Bytes[start..end]) { WholeText = text.Bytes, MayHoldMatches = MayHoldMatches(kind) };
     }
 }
