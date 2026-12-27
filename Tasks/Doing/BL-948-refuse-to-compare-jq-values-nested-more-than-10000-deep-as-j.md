@@ -38,3 +38,4 @@ still answers): `Equality check too deep` for `==` and `!=`, `Comparison too dee
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: b2d4234c 575a49a4 42df619c 820b28fd.
