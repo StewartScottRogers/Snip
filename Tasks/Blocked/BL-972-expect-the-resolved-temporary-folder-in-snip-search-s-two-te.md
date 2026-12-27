@@ -47,3 +47,4 @@ Both build the expected path from `RipgrepFixture.Root`, which starts at `Path.G
 - 2026-12-26: Backlog -> Doing. Criteria at claim: fbddfde5 53fc3ea0.
 - 2026-12-26: Doing -> Blocked. The fix is in and passes on Windows and Linux; it waits for a passed macOS 'Build and test' job (GitHub's runners), and for Stewart to approve the pinned rg on the macOS Integration runner so that its text can be measured there.
 - 2026-12-27: Blocked -> Doing. Criteria at claim: fbddfde5 53fc3ea0.
+- 2026-12-27: Doing -> Blocked. Stewart approved the pinned rg on macOS (2026-12-27) and it is pushed (d8fad863); waits for a macOS Integration run to print what rg says
