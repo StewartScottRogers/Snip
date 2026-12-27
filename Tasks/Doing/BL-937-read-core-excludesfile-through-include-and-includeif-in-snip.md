@@ -43,3 +43,4 @@ There are two causes. `GitGlobalExcludesFile.Locate` (`Snip.Ignore`) finds the e
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 8a7c5151 c38e15e2 ebc7e01d a5ce72dc.
