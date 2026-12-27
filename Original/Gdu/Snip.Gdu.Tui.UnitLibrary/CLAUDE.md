@@ -38,6 +38,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | `Actions/Deletion/` | Deleting and emptying the marked items or the selected one: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204, ADR-0316), and with `--db` the database (`StartedDeletion`) and what changed since it was stored (`StoredItemCheck`, ADR-0328) |
 | `Actions/Launching/` | The shell, opening an item, and Ctrl+Z (ADR-0312) |
 | `Actions/Marking/` | Marking items (space) and printing their paths after quitting (p) |
+| `Actions/ItemInfo/` | The box about the selected item (i) and the keys the listing keeps while it is shown |
 | `Actions/Filtering/` | The input lines of the name and type filters (ADR-0318); which items are left is `Listing/ListingFilters` |
 | `Actions/Viewing/` | The file viewer (ADR-0313): the page, the lines held, the disk (`IViewedFiles`), `Compressed/` and `Wrapping/` |
 | `Devices/` | The disk screen: its keys (`DiskScreen`), order and selection (`DiskBrowser`), table (`DiskTableView`) and the progress of a disk's scan |

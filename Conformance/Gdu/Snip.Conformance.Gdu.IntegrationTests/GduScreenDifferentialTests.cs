@@ -319,7 +319,6 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     [DataRow("BL-543", "/", "Name:")]
     [DataRow("BL-543", "T", "Type:")]
-    [DataRow("BL-544", "i", "Item info")]
     public async Task Key_NotYetPorted_IsInconclusiveUntilItsTaskIsDone(string task, string key, string text)
     {
         await using GduScreens screens = await StartAsync("t");

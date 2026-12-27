@@ -288,3 +288,4 @@ csv: with an unknown encoding in PYTHONIOENCODING snip csv writes the LookupErro
 fuzzy: --spinner with a prepended format character alone, such as U+0600, is refused as invalid, where fzf draws it (BL-303)
 data: -i dkvpx with a comment prefix of one byte that is not UTF-8, such as \xff, reads every line as data, where mlr leaves out lines that start with the character of the same number, such as U+00FF (BL-623)
 disk: y does not copy a path that holds a control character, where gdu copies it as it is, since a line break pasted into a shell runs what follows (ADR-0532, BL-542)
+snip disk: in the Item info box (i), the paths under Hard-linked files are shown as they are, as names are everywhere else; gdu reads a tview colour tag in them, such as [red], as a tag (BL-544)
