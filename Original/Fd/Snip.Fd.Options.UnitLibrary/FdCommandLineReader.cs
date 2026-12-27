@@ -40,13 +40,13 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
     /// <summary>
     /// Refuses what clap checks once every argument is read: two arguments fd refuses together, and
     /// <c>--batch-size</c> with neither <c>--exec</c> nor <c>--exec-batch</c> (fd accepts it beside <c>--exec</c>, and alone
-    /// beside <c>-q</c>, <c>-1</c> or <c>--max-results</c>, which refuse <c>--exec-batch</c>).
+    /// beside <c>-l</c>, and beside <c>-q</c>, <c>-1</c> or <c>--max-results</c>, which refuse <c>--exec-batch</c>).
     /// </summary>
     private void ValidateTogether()
     {
         bool lacksExecBatch = IsGiven(FdOptionCatalogue.BatchSizeUsage) && !IsGiven(FdOptionCatalogue.ExecBatchUsage);
         RefuseConflict(lacksExecBatch);
-        if (lacksExecBatch && !IsGiven(FdOptionCatalogue.ExecUsage) && !FdOptionCatalogue.LimitUsages.Any(IsGiven))
+        if (lacksExecBatch && !_options.ListDetails && !IsGiven(FdOptionCatalogue.ExecUsage) && !FdOptionCatalogue.LimitUsages.Any(IsGiven))
         {
             throw FdUsageErrors.RequiredMissing(
                 FdOptionCatalogue.ExecBatchUsage,
@@ -208,9 +208,9 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
     }
 
-    private void ForgetReplaced(FdOptionSpec? spec)
+    private void ForgetReplaced(FdOptionSpec spec)
     {
-        string? replaced = spec?.Replaces;
+        string? replaced = spec.Replaces;
         if (replaced is not null)
         {
             _used.Remove(replaced);
@@ -269,7 +269,8 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
     {
         if (suggestion.Value is string token)
         {
-            ForgetReplaced(FdOptionCatalogue.FindLong(suggestion.Key, unix));
+            // Every option clap lists is ported, so it is found.
+            ForgetReplaced(FdOptionCatalogue.FindLong(suggestion.Key, unix)!);
             _used.Use(token, movesOnRepeat: false);
         }
         else if (FdOptionCatalogue.FindLong(suggestion.Key, unix)?.Undoes is string undone)
@@ -278,14 +279,6 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
     }
 
-    private FdCommandLineException UnknownShort(char name)
-    {
-        if (!FdOptionCatalogue.IsUpstreamShort(name, unix))
-        {
-            return FdUsageErrors.UnknownArgument("-" + name, null, FdUsedArguments.DefaultUsageLine(programName));
-        }
-
-        CheckWhatStandsBefore();
-        return FdUsageErrors.NotYetPorted("-" + name);
-    }
+    // Every short name fd knows is ported, so any other is unknown.
+    private FdCommandLineException UnknownShort(char name) => FdUsageErrors.UnknownArgument("-" + name, null, FdUsedArguments.DefaultUsageLine(programName));
 }

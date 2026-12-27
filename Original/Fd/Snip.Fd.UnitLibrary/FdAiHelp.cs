@@ -121,15 +121,22 @@ internal static class FdAiHelp
           arguments (one placeholder at most, never the program itself, else exit 2); a long list
           is split to keep within the platform's command-line limit. Refused beside `-x` (exit 2).
         - `--batch-size <size>`: the most results per `-X` run; 0 (the default) for no limit.
+        - `-l`, `--list-details`: list the results with `ls -l -h -d` instead of printing them, coloured as `--color` says (`gls` if it is
+          there on macOS, else its own `ls`). On Windows GNU `ls` must be installed, else exit 1. `ls` is only
+          taken from a directory `PATH` gives in full (or Windows' own), never from the current or the searched one. A long list is split
+          as for `-X`, and `--batch-size` applies. Refused beside `-a`, `-0`, `--format`, `-x`, `-X`, `-q`, `-1` and `--max-results`
+          (exit 2). The MCP server does not run it.
+        - `--hyperlink[=auto|always|never]` (alias `--hyper`): link each printed result to its `file://` address (the terminal's OSC 8
+          sequence); `auto`, which a bare `--hyperlink` means, links only coloured output; `never` is the default. The address holds the
+          host name on Linux and macOS, and every byte of the path but ASCII letters, digits and `/:-._~` percent-encoded. It does nothing
+          with `-x`, `-X` or `-l`.
         - `-h`: print fd's summary of its options; `--help`: print fd's full help; `-V`, `--version`: print
           `fd 10.5.2`. Exit code 0, and nothing is searched or run. The first of them on the command line
           wins and nothing after it is read; an invalid option before it is an error (exit 2). The help wraps
           at the terminal's width, else at `COLUMNS`, and never wider than 98 columns. It is fd's own text, so it
           also describes the options below.
 
-        Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
-        fd", even when help is asked for after it: `-l`, `--list-details`, `--hyperlink`.
-        Not yet ported either, and not in fd's help: `--gen-completions`.
+        Not yet ported, and not in fd's help: `--gen-completions`, refused with exit code 2 and "not yet ported from fd".
 
         Exit codes:
         - 0: the search ran, whether or not anything matched (but see `-q`).

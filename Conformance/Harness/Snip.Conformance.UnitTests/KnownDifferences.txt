@@ -270,3 +270,4 @@ find: with more matches than --max-results or -1 lets through, snip keeps the fi
 find: a letter past U+FFFF that a class names, such as [𐐀], keeps its case where fd ignores it (BL-935)
 find: under -C/--base-directory a -x or -X program given by a relative path is started by its full path, so a script's $0 is that, where fd passes it as typed (ADR-0502, BL-932)
 find: -x and -X under a --base-directory whose path is not UTF-8 are refused, where fd starts them there (ADR-0502, BL-932)
+find: -l takes ls only from a directory PATH gives in full, where fd would run one that a relative entry of PATH finds (ADR-0505, BL-933)

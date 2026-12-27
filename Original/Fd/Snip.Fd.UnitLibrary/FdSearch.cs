@@ -8,6 +8,7 @@ using Snip.Fd.Output;
 using Snip.Globset;
 using Snip.Ignore;
 using Snip.Output;
+using Snip.ProgramStart;
 using Snip.RustRegex;
 using Snip.StandardStreams;
 using Snip.UserSettings;
@@ -31,6 +32,8 @@ namespace Snip.Fd;
 /// command's output is written whole when it ends, and the directory each command starts in, <see langword="null"/> for the process's own.
 /// </param>
 /// <param name="colourStatusReader">Reads what the result colours need of an entry; null for the platform's own.</param>
+/// <param name="programs">The system to find <c>-l</c>'s <c>ls</c> on; null for this process's.</param>
+/// <param name="readHostName">Reads the host name a <c>--hyperlink</c> address holds; null for what fd reads.</param>
 internal sealed class FdSearch(
     IWalkFileSystem walkFileSystem,
     IIgnoreFileSystem ignoreFileSystem,
@@ -40,7 +43,9 @@ internal sealed class FdSearch(
     Func<string, string?> readEnvironmentVariable,
     Func<bool> outputIsTerminal,
     Func<Stream, Stream, bool, string?, IFdCommandLauncher> createLauncher,
-    IFdFileStatusReader? colourStatusReader = null)
+    IFdFileStatusReader? colourStatusReader = null,
+    ProgramFileSystem? programs = null,
+    Func<string>? readHostName = null)
 {
     /// <summary>fd's exit code for an error that stops the search.</summary>
     internal const int ErrorExitCode = 1;
@@ -52,6 +57,10 @@ internal sealed class FdSearch(
     internal const string LsColorsVariable = "LS_COLORS";
 
     private readonly IFdFileStatusReader statusReader = colourStatusReader ?? FdWalkedEntryForColour.StatusReaderForCurrentPlatform;
+
+    private readonly ProgramFileSystem programFiles = programs ?? FdPathFiles.Programs;
+
+    private readonly Func<string> hostName = readHostName ?? FdHostName.Read;
 
     /// <summary>Creates a search whose commands run as real child processes, reading the process's own environment and console.</summary>
     /// <param name="walkFileSystem">Where to walk.</param>
@@ -99,7 +108,8 @@ internal sealed class FdSearch(
             return TemplateErrorExitCode;
         }
 
-        string? directory = options.BaseDirectory is string given ? EnterBaseDirectory(given, workingDirectory, commands.Count > 0, invocation.Error) : workingDirectory;
+        bool runsCommands = commands.Count > 0 || options.ListDetails;
+        string? directory = options.BaseDirectory is string given ? EnterBaseDirectory(given, workingDirectory, runsCommands, invocation.Error) : workingDirectory;
         return directory is null
             ? ErrorExitCode
             : await CheckAndSearchAsync(options, commands, directory, invocation).ConfigureAwait(false);
@@ -113,37 +123,25 @@ internal sealed class FdSearch(
         return directory;
     }
 
+    // In fd's order: that there is a search path, then that the pattern is no path, then the path separator.
+    private static string? DescribeRefusalBeforeTheFilter(FdOptions options, List<string> roots, string workingDirectory, string? separator) =>
+        roots.Count == 0
+            ? "[fd error]: No valid search paths given.\n"
+            : FdPatternRefusals.DescribePath(options, workingDirectory, OperatingSystem.IsWindows()) ?? FdPathSeparator.DescribeRefusal(separator, OperatingSystem.IsWindows());
+
     /// <summary>Checks the search paths and the rest of the command line, in fd's order, and then searches.</summary>
     private async Task<int> CheckAndSearchAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, string workingDirectory, SnipInvocation invocation)
     {
         List<string> roots = FdSearchRoots.Resolve(options, workingDirectory, invocation.Error);
-        if (roots.Count == 0)
-        {
-            invocation.Error.Write("[fd error]: No valid search paths given.\n");
-            return ErrorExitCode;
-        }
-
-        if (FdPatternRefusals.DescribePath(options, workingDirectory, OperatingSystem.IsWindows()) is string pathRefusal)
-        {
-            invocation.Error.Write(pathRefusal);
-            return ErrorExitCode;
-        }
-
         string? separator = FdPathSeparator.Choose(options.PathSeparator, readEnvironmentVariable, OperatingSystem.IsWindows());
-        if (FdPathSeparator.DescribeRefusal(separator, OperatingSystem.IsWindows()) is string refusal)
+        if (DescribeRefusalBeforeTheFilter(options, roots, workingDirectory, separator) is string refusal)
         {
             invocation.Error.Write(refusal);
             return ErrorExitCode;
         }
 
-        EntryFilter filter;
-        try
+        if (BuildFilter(options, invocation.Error, out FdListCommand? list) is not EntryFilter filter)
         {
-            filter = FdFilterBuilder.Build(options, clock, OperatingSystem.IsWindows());
-        }
-        catch (FormatException exception)
-        {
-            invocation.Error.Write(DescribeError(exception));
             return ErrorExitCode;
         }
 
@@ -153,14 +151,51 @@ internal sealed class FdSearch(
             return ErrorExitCode;
         }
 
-        return await SearchAsync(options, roots, commands, separator, filter, exclusions, workingDirectory, invocation).ConfigureAwait(false);
+        return await SearchAsync(options, roots, CommandsToRun(commands, list), list, separator, filter, exclusions, workingDirectory, invocation).ConfigureAwait(false);
     }
+
+    private const string MissingListProgramError = "[fd error]: 'fd --list-details' is not supported on Windows unless GNU 'ls' is installed.\n";
+
+    // -l stands for an --exec-batch of its own, beside which fd takes no other.
+    private static IReadOnlyList<FdCommandTemplate> CommandsToRun(IReadOnlyList<FdCommandTemplate> commands, FdListCommand? list) =>
+        list is null ? commands : [list.Template];
+
+    /// <summary>Builds the entry filter and, for <c>-l</c>, the command that lists, or writes why the search cannot start and gives <see langword="null"/>.</summary>
+    private EntryFilter? BuildFilter(FdOptions options, TextWriter error, out FdListCommand? list)
+    {
+        FdListCommand? found = null;
+        EntryFilter? filter = null;
+        string? refusal = null;
+        try
+        {
+            filter = FdFilterBuilder.Build(options, clock, OperatingSystem.IsWindows(), () => found = FindListCommand(options));
+        }
+        catch (FormatException exception)
+        {
+            refusal = DescribeError(exception);
+        }
+
+        // fd looks for ls before it reads the patterns, so a missing ls is reported instead of a bad pattern.
+        refusal = IsMissingOnWindows(found) ? MissingListProgramError : refusal;
+        error.Write(refusal);
+        list = found;
+        return refusal is null ? filter : null;
+    }
+
+    private FdListCommand? FindListCommand(FdOptions options) =>
+        options.ListDetails ? FdListCommand.For(programFiles, OperatingSystem.IsMacOS(), IsColoured(options.Color)) : null;
+
+    // Elsewhere fd takes ls to be there, and says it was not found only when there is something to list.
+    private bool IsMissingOnWindows(FdListCommand? list) => programFiles.IsWindows && list is { IsFound: false };
+
+    private bool IsColoured(ColorChoice choice) => new ColorDecision(ReadVariableUnlessEmpty, outputIsTerminal).UseColor(choice);
 
     /// <summary>Walks the roots and prints what passes, or runs the commands on it, once the command line has passed every check.</summary>
     private async Task<int> SearchAsync(
         FdOptions options,
         IReadOnlyList<string> roots,
         IReadOnlyList<FdCommandTemplate> commands,
+        FdListCommand? list,
         string? separator,
         EntryFilter filter,
         FdEntryExclusions exclusions,
@@ -185,17 +220,23 @@ internal sealed class FdSearch(
         };
         FdResultVisitor visitor = createVisitor(runsCommands
             ? (entry, _) => matches.Enqueue(PathForCommands(entry.Path, settings))
-            : ChooseReportOfAMatch(options, settings, invocation.Output));
+            : ChooseReportOfAMatch(options, settings, workingDirectory, invocation.Output));
         DirectoryWalker walker = new(walk, walkFileSystem, ignoreFiles);
         await WalkEachRootAsync(walker, roots, workingDirectory, visitor, exclusions, invocation.Cancellation).ConfigureAwait(false);
         return runsCommands
-            ? await RunCommandsAsync(options, commands, [.. matches], separator, options.BaseDirectory is null ? null : workingDirectory, invocation).ConfigureAwait(false)
+            ? await RunCommandsAsync(options, commands, list, [.. matches], separator, options.BaseDirectory is null ? null : workingDirectory, invocation).ConfigureAwait(false)
             : ExitCodeOfAPrintingSearch(options.Quiet, visitor.ResultCount);
     }
 
-    private Action<WalkEntry, WalkEntry> ChooseReportOfAMatch(FdOptions options, FdOutputSettings settings, TextWriter output) =>
+    private Action<WalkEntry, WalkEntry> ChooseReportOfAMatch(FdOptions options, FdOutputSettings settings, string workingDirectory, TextWriter output) =>
         options.Quiet ? (_, _) => { }
-    : CreatePrinter(options.Color, settings, output);
+    : CreatePrinter(options.Color, settings, ChooseHyperlink(options, workingDirectory), output);
+
+    // auto links the results where they are coloured, --format's too.
+    private FdHyperlink? ChooseHyperlink(FdOptions options, string workingDirectory) =>
+        options.Hyperlink == FdWhen.Always || (options.Hyperlink == FdWhen.Auto && IsColoured(options.Color))
+            ? new FdHyperlink(workingDirectory, hostName(), OperatingSystem.IsWindows())
+            : null;
 
     // Only -q makes finding nothing an error.
     private static int ExitCodeOfAPrintingSearch(bool quiet, ulong resultCount) => quiet && resultCount == 0 ? ErrorExitCode : 0;
@@ -268,7 +309,7 @@ internal sealed class FdSearch(
     /// Prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it; what
     /// <c>--format</c> prints never is.
     /// </summary>
-    private Action<WalkEntry, WalkEntry> CreatePrinter(ColorChoice color, FdOutputSettings settings, TextWriter output)
+    private Action<WalkEntry, WalkEntry> CreatePrinter(ColorChoice color, FdOutputSettings settings, FdHyperlink? hyperlink, TextWriter output)
     {
         FdColourTable? colours = settings.Format is null ? ChooseColours(color) : null;
         FdResultFormatter formatter = new(settings, colours);
@@ -281,7 +322,7 @@ internal sealed class FdSearch(
         {
             string path = writesBytes ? entry.Path : FdShownPath.Of(entry.Path, OperatingSystem.IsWindows());
             string? style = colours?.StyleFor(new FdWalkedEntryForColour(read, statusReader, walkFileSystem));
-            PathBytesOutput.Write(output, formatter.FormatResult(path, entry.IsDirectory, style));
+            PathBytesOutput.Write(output, formatter.FormatResult(path, entry.IsDirectory, style, hyperlink?.UrlFor(entry.Path)));
         }
     }
 
@@ -299,7 +340,7 @@ internal sealed class FdSearch(
     /// not set, when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for colour; otherwise none.
     /// </summary>
     private FdColourTable? ChooseColours(ColorChoice choice) =>
-        new ColorDecision(ReadVariableUnlessEmpty, outputIsTerminal).UseColor(choice)
+        IsColoured(choice)
             ? FdColourTable.FromLsColors(readEnvironmentVariable(LsColorsVariable))
             : null;
 
@@ -312,7 +353,7 @@ internal sealed class FdSearch(
             ? [.. options.ExecCommands.Select(FdCommandTemplate.ForEachResult)]
             : [.. options.ExecBatchCommands.Select(FdCommandTemplate.ForBatch)];
 
-    private async Task<int> RunCommandsAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, IReadOnlyList<string> paths, string? separator, string? childDirectory, SnipInvocation invocation)
+    private async Task<int> RunCommandsAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, FdListCommand? list, IReadOnlyList<string> paths, string? separator, string? childDirectory, SnipInvocation invocation)
     {
         // One lock for the launcher's and the runner's writes to standard error.
         TextWriter error = TextWriter.Synchronized(invocation.Error);
@@ -324,7 +365,8 @@ internal sealed class FdSearch(
             return await runner.RunForEachResultAsync(commands, paths, threads, invocation.Cancellation).ConfigureAwait(false);
         }
 
-        FdExecRunner batchRunner = new(CreateLauncherFor(invocation, error, false, childDirectory), expander, error);
+        IFdCommandLauncher launcher = CreateLauncherFor(invocation, error, false, childDirectory);
+        FdExecRunner batchRunner = new(list?.Through(launcher) ?? launcher, expander, error);
         int batchSize = (int)Math.Min(options.BatchSize, int.MaxValue);
         return await batchRunner.RunBatchesAsync(commands, paths, batchSize, invocation.Cancellation).ConfigureAwait(false);
     }

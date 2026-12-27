@@ -55,6 +55,8 @@ internal static class FdOptionCatalogue
     private const string AbsolutePathUsage = "--absolute-path";
     private const string ListDetailsUsage = "--list-details";
     private const string MaxBufferTimeUsage = "--max-buffer-time <MAX_BUFFER_TIME>";
+    private const string HyperlinkUsage = "--hyperlink[=<when>]";
+    private const string Print0Usage = "--print0";
 
     /// <summary>The usage token of <c>-q</c>/<c>--quiet</c>.</summary>
     public const string QuietUsage = "--quiet";
@@ -89,11 +91,19 @@ internal static class FdOptionCatalogue
         (ExecBatchUsage, QuietUsage),
         (ExecBatchUsage, MaxResultsUsage),
         (ExecBatchUsage, OneResultUsage),
+        (ListDetailsUsage, AbsolutePathUsage),
+        (ListDetailsUsage, Print0Usage),
+        (ListDetailsUsage, FormatUsage),
+        (ListDetailsUsage, ExecUsage),
+        (ListDetailsUsage, ExecBatchUsage),
+        (ListDetailsUsage, QuietUsage),
+        (ListDetailsUsage, MaxResultsUsage),
+        (ListDetailsUsage, OneResultUsage),
     ];
 
     /// <summary>
-    /// What clap lists for an argument that conflicts with a limiting option: for <c>-x</c> or <c>-X</c> both of them, the
-    /// given one first, and <c>--list-details</c>, given or not (measured); for any other, itself.
+    /// What clap lists for an argument that conflicts with a limiting option: for <c>-x</c>, <c>-X</c> or <c>-l</c> all three of them,
+    /// the given one first (measured); for any other, itself.
     /// </summary>
     /// <param name="usageToken">The conflicting argument's usage token.</param>
     /// <returns>The usage tokens to list.</returns>
@@ -101,6 +111,7 @@ internal static class FdOptionCatalogue
     {
         ExecUsage => [ExecUsage, ExecBatchUsage, ListDetailsUsage],
         ExecBatchUsage => [ExecBatchUsage, ExecUsage, ListDetailsUsage],
+        ListDetailsUsage => [ListDetailsUsage, ExecUsage, ExecBatchUsage],
         _ => [usageToken],
     };
 
@@ -133,7 +144,9 @@ internal static class FdOptionCatalogue
         new("relative-path", '\0', FdOptionKind.Flag, "--relative-path", (o, _, _) => o with { AbsolutePath = false }) { Undoes = AbsolutePathUsage },
         new("base-directory", 'C', FdOptionKind.SingleValue, BaseDirectoryUsage, (o, v, _) => o with { BaseDirectory = RequirePath(v[0], BaseDirectoryUsage) }),
         new("search-path", '\0', FdOptionKind.AppendedValue, SearchPathUsage, (o, v, _) => o with { SearchPaths = [.. o.SearchPaths, RequirePath(v[0], SearchPathUsage)] }),
-        new("print0", '0', FdOptionKind.Flag, "--print0", (o, _, _) => o with { NullSeparator = true }),
+        new("print0", '0', FdOptionKind.Flag, Print0Usage, (o, _, _) => o with { NullSeparator = true }),
+        new("list-details", 'l', FdOptionKind.Flag, ListDetailsUsage, (o, _, _) => o with { ListDetails = true }),
+        new("hyperlink", '\0', FdOptionKind.OptionalAttachedValue, HyperlinkUsage, (o, v, _) => o with { Hyperlink = v.Count == 0 ? FdWhen.Auto : WhenValueParser.Parse(v[0], HyperlinkUsage) }),
         new("show-errors", '\0', FdOptionKind.Flag, "--show-errors", (o, _, _) => o with { ShowErrors = true }),
         new("one-file-system", '\0', FdOptionKind.Flag, "--one-file-system", (o, _, _) => o with { OneFileSystem = true }),
         new("quiet", 'q', FdOptionKind.Flag, QuietUsage, (o, _, _) => o with { Quiet = true }),
@@ -183,7 +196,7 @@ internal static class FdOptionCatalogue
         new("fixed-strings", FixedStringsUsage), new("literal", FixedStringsUsage), new("exact", ExactUsage),
         new("and", AndUsage), new("absolute-path", AbsolutePathUsage), new("relative-path", null),
         new("list-details", ListDetailsUsage), new("follow", FollowUsage), new("dereference", FollowUsage),
-        new("no-follow", null), new("full-path", FullPathUsage), new("print0", "--print0"),
+        new("no-follow", null), new("full-path", FullPathUsage), new("print0", Print0Usage),
         new("max-depth", DepthUsage), new("maxdepth", DepthUsage), new("min-depth", MinDepthUsage),
         new("mindepth", MinDepthUsage), new("exact-depth", ExactDepthUsage),
         new("exclude", ExcludeUsage), new("prune", PruneUsage), new("type", TypeUsage),
@@ -193,8 +206,8 @@ internal static class FdOptionCatalogue
         new("changed-before", ChangedBeforeUsage), new("change-older-than", ChangedBeforeUsage),
         new("older", ChangedBeforeUsage), new("owner", OwnerValueParser.OwnerUsage), new("format", FormatUsage),
         new("exec", ExecUsage), new("exec-batch", ExecBatchUsage), new("batch-size", BatchSizeUsage),
-        new("ignore-file", IgnoreFileUsage), new("color", ColorValueParser.ColorUsage), new("hyperlink", "--hyperlink[=<when>]"),
-        new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", IgnoreContainUsage),
+        new("ignore-file", IgnoreFileUsage), new("color", ColorValueParser.ColorUsage), new("hyperlink", HyperlinkUsage),
+        new("hyper", HyperlinkUsage), new("ignore-contain", IgnoreContainUsage),
         new("threads", ThreadsUsage), new("max-buffer-time", null), new("max-results", MaxResultsUsage),
         new("quiet", QuietUsage), new("has-results", QuietUsage), new("show-errors", "--show-errors"),
         new("base-directory", BaseDirectoryUsage), new("path-separator", PathSeparatorUsage),
@@ -241,7 +254,7 @@ internal static class FdOptionCatalogue
     /// <param name="unix">Whether fd was built for Unix; otherwise <c>-o</c> is not found.</param>
     /// <returns>The option, or <see langword="null"/>.</returns>
     public static FdOptionSpec? FindShort(char name, bool unix) =>
-        Slice.FirstOrDefault(spec => spec.Short == name && IsUpstreamShort(name, unix));
+        Slice.FirstOrDefault(spec => spec.Short == name && (unix || name != UnixOnlyShortName));
 
     /// <summary>The long names fd knows on the platform named.</summary>
     /// <param name="unix">Whether fd was built for Unix.</param>
@@ -249,10 +262,4 @@ internal static class FdOptionCatalogue
     public static IEnumerable<KeyValuePair<string, string?>> LongNamesFor(bool unix) =>
         UpstreamLongNames.Where(pair => unix || pair.Key != UnixOnlyLongName);
 
-    /// <summary>Whether fd knows the short name on the platform named.</summary>
-    /// <param name="name">The short name.</param>
-    /// <param name="unix">Whether fd was built for Unix.</param>
-    /// <returns><see langword="true"/> when fd accepts it.</returns>
-    public static bool IsUpstreamShort(char name, bool unix) =>
-        UpstreamShortNames.Contains(name) && (unix || name != UnixOnlyShortName);
 }

@@ -215,7 +215,7 @@ Measured on 2026-12-27 (BL-931) with fd 10.5.2 on Windows.
 
 - **Refused together** (exit 2): `-q` with `--max-results`, even `--max-results 0` (but not with `-1`); `-x` or `-X` with any of `-q`, `-1`
   and `--max-results`. When the limiting option comes first, clap's list of what it cannot be used with names both `--exec` and
-  `--exec-batch`, the given one first, and `--list-details`, given or not.
+  `--exec-batch`, the given one first, and `--list-details`, given or not; `--list-details` is refused likewise.
 - **`--batch-size`** alone is refused, except beside `-q`, `-1` or `--max-results`.
 - **Which results** fd keeps under a limit follows its threads' walk order and changes from run to run; `snip find` keeps the first in name order.
 ## Where the search starts
@@ -238,6 +238,22 @@ Measured on 2026-12-27 (BL-932) with fd 10.5.2 on Windows x64 and Linux x64, not
 - **`snip find`** never changes its process's working directory, which may be a program's that used the .NET API (ADR-0502). It gives a
   command the program's full path, so a script's `$0` is that rather than `./tool`, and it refuses `-x` and `-X` where the base
   directory's path is not UTF-8, which .NET cannot start a program in.
+
+## Long listing and hyperlinks
+
+Measured on 2026-12-27 (BL-933) with fd 10.5.2 on Windows x64; the choice of `ls` elsewhere is read from fd's `main.rs`.
+
+| Option | Effect |
+|---|---|
+| `-l`, `--list-details` | Runs `ls -l -h -d --color=always` or `--color=never` on the results, as `--exec-batch` does: paths keep `./`, `--batch-size` applies, nothing is run when nothing matched. On macOS it is `gls`, else `ls -l -h -d`, with `-G` for colour. |
+| `--hyperlink[=auto\|always\|never]` (`--hyper`) | Each printed result, `--format`'s too, is wrapped in `ESC ] 8 ; ; <address> ESC \` and `ESC ] 8 ; ; ESC \`. Without a value it is `auto`: only where results are coloured. `never` by default. |
+
+- **Refused beside `-l`** (exit 2): `-a`, `-0`, `--format`, `-x`, `-X`, `-q`, `-1` and `--max-results`. `--batch-size` alone is taken.
+- **Without GNU `ls` on Windows** it is `[fd error]: 'fd --list-details' is not supported on Windows unless GNU 'ls' is installed.`, exit
+  1, after the search paths, path separator and time values are checked and before the patterns are.
+- **The address** is `file://`, the host's name (on Windows `/`), then the result's path joined to the working directory, a leading `.`
+  taken off and `..` kept. Every byte but ASCII letters, digits and `/:-._~` is `%XX`; on Windows `\` is `/`.
+- **`snip find`** takes `ls` only from a directory `PATH` gives in full (ADR-0505).
 
 ## Size
 

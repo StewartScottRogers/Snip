@@ -253,9 +253,8 @@ public sealed class FdCommandLineParserTests
     }
 
     [TestMethod]
-    [DataRow("--list-details", new[] { "--list-details" })]
-    [DataRow("--hyperlink", new[] { "--hyperlink" })]
-    [DataRow("-l", new[] { "-Hl" })]
+    [DataRow("--gen-completions", new[] { "--gen-completions" })]
+    [DataRow("--gen-completions", new[] { "-H", "--gen-completions=bash" })]
     public void Parse_UnportedFdOption_ReportsNotYetPorted(string shown, string[] arguments)
     {
         AssertError($"snip find: option '{shown}' is not yet ported from fd.\n", 2, arguments);

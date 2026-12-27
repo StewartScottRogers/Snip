@@ -15,8 +15,9 @@ public sealed class FdResultFormatter(FdOutputSettings settings, FdColourTable? 
     /// <param name="path">The result's path as the walk produced it: the search path joined with the entry's relative path.</param>
     /// <param name="isDirectory">Whether the result is a directory.</param>
     /// <param name="nameStyle">The SGR parameters its name is painted with when results are coloured, or <see langword="null"/> for a plain name.</param>
+    /// <param name="url">The address the result links to (<c>--hyperlink</c>), or <see langword="null"/> for no link.</param>
     /// <returns>The text fd prints for the result, terminator included.</returns>
-    public string FormatResult(string path, bool isDirectory, string? nameStyle = null)
+    public string FormatResult(string path, bool isDirectory, string? nameStyle = null, string? url = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         string shown = settings.StripCurrentDirectoryPrefix
@@ -27,6 +28,11 @@ public sealed class FdResultFormatter(FdOutputSettings settings, FdColourTable? 
             : colours is null
                 ? FormatPath(shown, isDirectory)
                 : FormatColouredPath(shown, isDirectory, nameStyle, colours.DirectoryStyle);
+        if (url is not null)
+        {
+            body = $"\x1b]8;;{url}\x1b\\{body}\x1b]8;;\x1b\\";
+        }
+
         return body + (settings.NullSeparator ? "\0" : "\n");
     }
 

@@ -112,6 +112,15 @@ public sealed record FdOptions
     /// <summary><c>-0</c>/<c>--print0</c>: each result ends in NUL instead of a newline.</summary>
     public bool NullSeparator { get; init; }
 
+    /// <summary><c>-l</c>/<c>--list-details</c>: the results are listed by <c>ls</c> instead of printed.</summary>
+    public bool ListDetails { get; init; }
+
+    /// <summary>
+    /// <c>--hyperlink</c> and its alias <c>--hyper</c>: whether each printed result links to its <c>file://</c> address; the last one
+    /// given wins, and without a value it is <see cref="FdWhen.Auto"/>, where coloured results do. <see cref="FdWhen.Never"/> when not given.
+    /// </summary>
+    public FdWhen Hyperlink { get; init; } = FdWhen.Never;
+
     /// <summary><c>-g</c>/<c>--glob</c>: the patterns are globs, not regular expressions; <c>--regex</c> undoes it, and the last of them given wins.</summary>
     public bool Glob { get; init; }
 
