@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Gdu/Snip.Gdu.Report.UnitLibrary/Json, Original/Gdu/Snip.Gdu.Report.UnitTests/Json, Original/Gdu/Snip.Gdu.Options.UnitLibrary/GduYamlDecoder.cs, Original/Gdu/Snip.Gdu.Options.UnitTests/GduConfigLoaderTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduExportDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0477-snip-disk-converts-a-float-to-an-integer-as-gdu-does-on-the-processor-it-runs-on.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-27
 ---
 # BL-906 — Read a size past 64 bits in snip disk -f as gdu does on arm64
 
@@ -22,7 +22,7 @@ First gdu comparison on a Mac (BL-869): Integration run 51605342217 at c11390b7,
 
 ## Acceptance criteria
 
-- [ ] The row passes on macOS arm64 or its difference is in `KnownDifferences.txt` with the reason, and it still passes on x64.
+- [x] The row passes on macOS arm64 or its difference is in `KnownDifferences.txt` with the reason, and it still passes on x64.
 - [x] NaN, infinity where it can be read, negative values and other options that convert a float are looked at too.
 - [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
 
@@ -47,3 +47,5 @@ First gdu comparison on a Mac (BL-869): Integration run 51605342217 at c11390b7,
 - 2026-12-26: Deferred -> Backlog. Raised to Normal: its row fails in the macOS Integration job (run 52030907530), so the published results show a failure.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: e6c45848 77ec7c04 8374a2f7.
 - 2026-12-26: Doing -> Blocked. Code done; only the macOS arm64 criterion is open: the coordinating session or anyone who reads the macOS Integration job of a run with this change can close it.
+- 2026-12-27: Blocked -> Doing. Criteria at claim: e6c45848 77ec7c04 8374a2f7.
+- 2026-12-27: Doing -> Done. The 1e19 rows of Import_CraftedExport_MatchesGdu passed on macOS in Integration run 52066171464 at df1094e7; Windows and Linux passed too
