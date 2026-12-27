@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests, Shared/Walk, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Documentation/Product/Upstreams/Ripgrep.md]
+touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests, Shared/Walk, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Documentation/Product/Upstreams/Ripgrep.md, Hosts/Snip/Snip.Console, Hosts/Snip/Snip.Console.UnitTests, Conformance/Harness/Snip.Conformance.IntegrationTests/NotUtf8ArgumentRefusalTests.cs]
 requirement: none
 created: 2026-12-25
 completed:
@@ -26,6 +26,8 @@ Measured on Linux in BL-964, against rg 16.0.0, with `bad` + `FF` holding `1111`
 
 ADR-0447 has the rule `snip duplicates` keeps: a name that could be another file's is left out with a warning. `Shared/UnixPaths` reads names, arguments and the working directory by
 their bytes (ADR-0297, ADR-0423). `Snip.Walk` lists folders for `snip find`, `snip search` and `snip fuzzy`: if it must change, file that as its own task first, as the board asks.
+
+Since BL-967 (ADR-0468) the `snip` executable refuses `search` with an argument or working folder that is not UTF-8. To search such a root, add `search` to `CommandsReadingByBytes` in `Hosts/Snip/Snip.Console/UnreadableNames.cs` once every file is opened by bytes, and change the `search` rows of its tests and of `NotUtf8ArgumentRefusalTests`.
 
 ## Acceptance criteria
 

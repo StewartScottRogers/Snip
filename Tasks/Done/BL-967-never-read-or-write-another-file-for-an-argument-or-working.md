@@ -5,10 +5,10 @@ priority: High
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Hosts/Snip/Snip.Console, Hosts/Snip/Snip.Console.UnitTests, Shared/UnixPaths, Original/Gdu/Snip.Gdu.UnitLibrary]
+touches: [Hosts/Snip/Snip.Console, Hosts/Snip/Snip.Console.UnitTests, Shared/UnixPaths, Original/Gdu/Snip.Gdu.UnitLibrary, Original/Gdu/Snip.Gdu.UnitTests, Conformance/Harness/Snip.Conformance.IntegrationTests/NotUtf8ArgumentRefusalTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerPrepipeDifferentialTests.cs, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-25
-completed:
+completed: 2026-12-26
 ---
 # BL-967 — Never read or write another file for an argument or working folder that is not UTF-8 in snip data, disk, view, json and csv
 
@@ -32,15 +32,21 @@ UTF-8, and a working folder that is not, unless the command reads them by their 
 
 ## Acceptance criteria
 
-- [ ] Tests on Linux pin each case above, for an argument and for a working folder: the second file is neither read nor written, and the command reads the first or says why not and exits with an error.
-- [ ] A test on Linux pins that a file really named with U+FFFD is still read by `snip view`, `snip json`, `snip csv` and `snip data`.
-- [ ] `snip list` and `snip disk` still read a path given by its bytes, as ADR-0423 says.
-- [ ] A line in `KnownDifferences.txt` says what is still not as the upstreams do.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] Tests on Linux pin each case above, for an argument and for a working folder: the second file is neither read nor written, and the command reads the first or says why not and exits with an error.
+- [x] A test on Linux pins that a file really named with U+FFFD is still read by `snip view`, `snip json`, `snip csv` and `snip data`.
+- [x] `snip list` and `snip disk` still read a path given by its bytes, as ADR-0423 says.
+- [x] A line in `KnownDifferences.txt` says what is still not as the upstreams do.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
+
+- Delivered as ADR-0468: the executable refuses (exit 2) an argument or working folder that is not UTF-8, except for `disk`, `find`, `list` and `duplicates`; `disk` checks its own file options. `search` and `fuzzy` are refused too.
+- `touches` widened: the Linux tests spawn `snip`, so they are Integration tests (Harness project); one comment of a Miller Integration test no longer said what happens; ADR and `KnownDifferences.txt`.
+- Run on Linux in a .NET SDK container: the new tests and the Miller prepipe case. The gdu and Miller differential tests against the upstreams were not run here.
+- Filed: BL-973 (names read from a list file), BL-974 (.NET API and MCP working folder). BL-969 got a note.
 
 ## Log
 
 - 2026-12-25: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 3becf6b5 8a8fab61 d568f3d6 04cd9a78 45a3a303.
+- 2026-12-26: Doing -> Done. snip refuses an argument or working folder that is not UTF-8 unless the command reads by bytes (ADR-0468).
