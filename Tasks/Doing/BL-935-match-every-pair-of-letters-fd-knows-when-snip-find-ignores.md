@@ -37,3 +37,4 @@ Measure fd itself, on Linux too: its regex crate may be of another version than 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 9885ba80 b79267b9 db405df1.
