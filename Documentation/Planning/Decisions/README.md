@@ -374,6 +374,7 @@ as one line.
 | [0455](ADR-0455-snip-data-loses-whole-batches-at-an-error-in-its-input.md) | snip data loses whole batches at an error in its input, and reads on, as mlr does | Accepted | 2026-12-26 |
 | [0454](ADR-0454-snip-disk-and-snip-find-write-the-bytes-of-a-name-that-is-not-utf-8.md) | snip disk and snip find write the bytes of a name that is not UTF-8 | Accepted | 2026-12-26 |
 | [0461](ADR-0461-snip-data-lets-go-of-a-commands-pipe-only-when-the-pipe-has-no-room.md) | snip data lets go of a command's pipe only when the pipe has no room | Accepted | 2026-12-26 |
+| [0471](ADR-0471-snip-data-looks-for-a-placeholder-s-number-through-the-whole-handle-table.md) | snip data looks for a placeholder's number through the whole of a command's handle table | Accepted | 2026-12-26 |
 | [0458](ADR-0458-go-regular-expressions-find-a-match-before-they-note-groups-and-threads-share-what-they-noted.md) | Go regular expressions find a match before they note groups, and threads share what they noted | Accepted | 2026-12-26 |
 | [0456](ADR-0456-snip-search-looks-for-a-long-list-of-plain-texts-with-an-automaton-read-backward.md) | snip search looks for a long list of plain texts with an automaton read backward | Accepted | 2026-12-26 |
 | [0469](ADR-0469-snip-find-hands-x-the-bytes-of-a-name-that-is-not-utf-8-through-sh.md) | snip find hands -x and -X the bytes of a name that is not UTF-8 through sh | Accepted | 2026-12-26 |
