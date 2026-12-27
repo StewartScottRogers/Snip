@@ -37,3 +37,4 @@ Snip.Ignore and the ports then have to pass the option: file that as its own tas
 - 2026-12-21: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 8c82223c 5c874ee3 c83c5726.
