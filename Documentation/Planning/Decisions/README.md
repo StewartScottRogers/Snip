@@ -406,3 +406,4 @@ as one line.
 | [0505](ADR-0505-snip-find-takes-the-ls-of-list-details-only-from-a-directory-path-gives-in-full.md) | snip find takes the ls of -l only from a directory PATH gives in full | Accepted | 2026-12-27 |
 | [0506](ADR-0506-a-program-snip-find-starts-is-given-snips-terminal-where-fds-sees-one.md) | A program snip find starts is given snip's terminal where fd's sees one | Accepted | 2026-12-27 |
 | [0508](ADR-0508-snip-data-waits-for-no-thread-of-the-pool-while-a-command-runs.md) | snip data waits for no thread of the pool while a command runs | Accepted | 2026-12-27 |
+| [0513](ADR-0513-snip-data-holds-each-command-it-starts-on-windows-in-a-job-object-and-stops-the-job.md) | snip data holds each command it starts on Windows in a job object, and stops the job | Accepted | 2026-12-27 |
