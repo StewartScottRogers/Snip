@@ -28,7 +28,7 @@ internal sealed class EzaGitRepositories(Func<string, string?> readEnvironmentVa
 {
     private readonly List<(string[] Argument, string Top, GitRepositoryStatus? Status)> repositories = [];
     private readonly EzaRealPaths realPaths = new(windows);
-    private readonly EzaGitUserFiles userFiles = new(readEnvironmentVariable);
+    private readonly GitUserFileSearch userFiles = new(readEnvironmentVariable, windows, readsGitVariables: true);
     private readonly StringComparison pathComparison = windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     /// <summary>Reads the repository a FILE argument is in, when it is in one not yet read.</summary>

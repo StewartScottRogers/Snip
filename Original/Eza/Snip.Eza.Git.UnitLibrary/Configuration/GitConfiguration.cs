@@ -1,5 +1,6 @@
 using System.Globalization;
 using Snip.Eza.Git.Files;
+using Snip.Eza.Metadata.Reading;
 
 namespace Snip.Eza.Git.Configuration;
 
@@ -14,19 +15,28 @@ internal sealed class GitConfiguration
     private static readonly HashSet<string> OnValues = new(["true", "yes", "on"], StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> OffValues = new(["", "false", "no", "off"], StringComparer.OrdinalIgnoreCase);
     private readonly List<GitConfigurationEntry> entries = [];
+    private readonly string? home;
     private int fileCount;
 
-    private GitConfiguration()
-    {
-    }
+    private GitConfiguration(string? home) => this.home = home;
 
-    /// <summary>Reads files and those they include; a missing one is passed over.</summary>
+    /// <summary>
+    /// Reads files and those they include. As in eza, a path that holds no readable regular file is passed over: nothing, a
+    /// directory, a pipe, a device or a file that may not be read.
+    /// </summary>
     /// <param name="paths">The files' full paths, the first overridden by the next.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="InvalidDataException">A file is malformed, or they nest more than ten deep or are more than a hundred.</exception>
-    public static GitConfiguration Read(params IEnumerable<string> paths)
+    public static GitConfiguration Read(params IEnumerable<string> paths) => ReadFromHome(null, paths);
+
+    /// <summary>As <see cref="Read"/>, and an included path that starts with <c>~/</c> starts in the home directory.</summary>
+    /// <param name="home">The home directory, or <see langword="null"/> when it is not known.</param>
+    /// <param name="paths">The files' full paths, the first overridden by the next.</param>
+    /// <returns>The settings.</returns>
+    /// <exception cref="InvalidDataException">As for <see cref="Read"/>.</exception>
+    public static GitConfiguration ReadFromHome(string? home, IEnumerable<string> paths)
     {
-        GitConfiguration configuration = new();
+        GitConfiguration configuration = new(home);
         foreach (string path in paths)
         {
             configuration.AddFile(path, depth: 0);
@@ -34,6 +44,13 @@ internal sealed class GitConfiguration
 
         return configuration;
     }
+
+    /// <summary>Returns a path of a setting with a leading <c>~</c> replaced by the home directory.</summary>
+    /// <param name="path">The path as written.</param>
+    /// <param name="home">The home directory, or <see langword="null"/> when it is not known.</param>
+    /// <returns>The path.</returns>
+    public static string ExpandHome(string path, string? home) =>
+        home is not null && (path == "~" || path.StartsWith("~/", StringComparison.Ordinal)) ? home + path[1..] : path;
 
     /// <summary>Returns a setting's last value.</summary>
     /// <param name="section">The section's name in lower case.</param>
@@ -70,9 +87,22 @@ internal sealed class GitConfiguration
             : throw new InvalidDataException($"The git setting {entry.Section}.{entry.Name} is neither true nor false.");
     }
 
-    private static string? IncludedBy(GitConfigurationEntry entry, string path) =>
+    private static string ReadOrEmpty(string path)
+    {
+        try
+        {
+            string? text = SystemRegularFile.Exists(path) ? GitFileReader.ReadSmallText(path) : null;
+            return text ?? string.Empty;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
+    }
+
+    private string? IncludedBy(GitConfigurationEntry entry, string path) =>
         entry.Section == "include" && entry.Name == "path" && entry.Value is string included
-            ? GitPathInRepository.Resolve(Path.GetDirectoryName(path)!, included)
+            ? GitPathInRepository.Resolve(Path.GetDirectoryName(path)!, ExpandHome(included, home))
             : null;
 
     private void AddFile(string path, int depth)
@@ -83,7 +113,7 @@ internal sealed class GitConfiguration
             throw new InvalidDataException($"Git configuration files nest more than {MaximumIncludeDepth} deep or are more than {MaximumFileCount}.");
         }
 
-        foreach (GitConfigurationEntry entry in GitConfigurationParser.Parse(GitFileReader.ReadSmallText(path) ?? string.Empty))
+        foreach (GitConfigurationEntry entry in GitConfigurationParser.Parse(ReadOrEmpty(path)))
         {
             entries.Add(entry);
             if (IncludedBy(entry, path) is string includedPath)

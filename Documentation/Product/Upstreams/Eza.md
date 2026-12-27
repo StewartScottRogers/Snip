@@ -172,6 +172,35 @@ From the man page, checked against the binary where noted. Each `EZA_` variable 
 | `EZA_STDIN_SEPARATOR` | Separator for file names read from standard input (measured above). |
 | `EZA_CONFIG_DIR` | Where the configuration and theme files are read (default `$XDG_CONFIG_HOME/eza` or `$HOME/.config/eza`). |
 
+### git's configuration and global excludes file
+
+Measured on Linux and Windows (2026-12-26, BL-908), each place naming its own excludes file, for `--git-ignore`, `--git` and
+`--code`; `--git-repos` uses the files of `--git`. Snip reads the same places (ADR-0466). "Home" is `HOME` on Linux; on Windows
+it is the first of `HOME`, `HOMEDRIVE`+`HOMEPATH` and `USERPROFILE` that has the file.
+
+| File, the last to set something winning | Linux | Windows |
+|---|---|---|
+| system | `/etc/gitconfig` | `Git\config` in `PROGRAMDATA`, then over it `etc\gitconfig`, or else `mingw64\etc\gitconfig`, of the Git whose `git.exe` or `git.cmd` is on `PATH` |
+| `git/config` | in `XDG_CONFIG_HOME` when it is set (empty: nowhere), else in `.config` of the home | the first of: in `XDG_CONFIG_HOME`, `APPDATA`, `LOCALAPPDATA`, `.config` of each home |
+| user | `.gitconfig` of the home | the same |
+| repository | `.git/config` | the same |
+
+`core.excludesFile` is read as git reads it (quotes, comments, `include`, a leading `~/`, relative to the working tree).
+Any setting counts, an empty one or one that names nothing too; only without one is `git/ignore` read, beside `git/config`
+above (on Windows the first that exists).
+
+| Variable | `--git-ignore`, `--git` | `--code` |
+|---|---|---|
+| `GIT_CONFIG_GLOBAL` | when not empty, replaces the user's `.gitconfig`, not `git/config` | not read |
+| `GIT_CONFIG_SYSTEM` | replaces `/etc/gitconfig` (Windows: the Git's `etc\gitconfig`); empty means no such file on Linux, not set on Windows | not read |
+| `GIT_CONFIG_NOSYSTEM` | `true`, `yes`, `on` or a number but 0 drops that file; `PROGRAMDATA`'s stays | not read |
+| `GIT_CONFIG`, `GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS` | not read | not read |
+
+- A configuration file that is a directory, `/dev/null`, a link to `/dev/zero` or unreadable counts as absent, and the
+  `--git` column stays. eza waits for ever at a named pipe.
+- A malformed one means git opens no repository: no column, and nothing is ignored, not even by `.gitignore`, `--code` included.
+- Not measured: macOS.
+
 ## Port plan
 
 The part libraries already in `Original/Eza/`, plus an options library, one task each:

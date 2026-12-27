@@ -40,7 +40,12 @@ internal sealed class CodeFixture : IEntryMetadataReader, IDisposable
 
     /// <summary>Makes the root a git repository.</summary>
     /// <returns>This fixture.</returns>
-    public CodeFixture Repository() => File(".git/HEAD", "ref: refs/heads/main\n");
+    public CodeFixture Repository()
+    {
+        Directory.CreateDirectory(PathOf(".git/objects"));
+        Directory.CreateDirectory(PathOf(".git/refs"));
+        return File(".git/HEAD", "ref: refs/heads/main\n");
+    }
 
     public string? ReadEnvironmentVariable(string name) => Environment.GetValueOrDefault(name);
 

@@ -49,6 +49,16 @@ public sealed class EzaDifferentialTests
         .AddFile("src/skip.c", "x\n")
         .AddFile("src/x.lua", "x\n");
 
+    // A repository that is also its user's home directory, so that git's configuration can be named without a full path.
+    private static readonly FixtureTreeBuilder UserConfigurationTree = new FixtureTreeBuilder()
+        .AddFile(".git/HEAD", "ref: refs/heads/main\n")
+        .AddDirectory(".git/objects")
+        .AddDirectory(".git/refs")
+        .AddFile(".gitconfig", "[core]\n\texcludesFile = \"user ignore\" # the user's\n")
+        .AddFile("user ignore", "*.rs\n")
+        .AddFile("a.rs", "fn main() {}\n")
+        .AddFile("b.py", "x = 1\n");
+
     // Added to the tree as a symbolic link each: to a file in a directory, a directory, nothing, and a loop.
     private static readonly (string Path, string Target)[] SymbolicLinks =
         [("links/file", "../src/main.rs"), ("links/directory", "../src/"), ("links/broken", "no/such file"), ("links/loop", "loop")];
@@ -326,6 +336,16 @@ public sealed class EzaDifferentialTests
     [DataRow("-l", "--no-time", "--git-repos-no-status", "-T", "-h", ".")]
     public async Task Git_ShowsStatusAndRepositories_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(new EzaRun { Tree = SourceTree }, arguments);
+
+    [TestMethod]
+    [DataRow("HOME", ".", "-1", "--git-ignore", ".")]
+    [DataRow("HOME", ".", "-l", "--no-time", "--git", ".")]
+    [DataRow("HOME", ".", "--code", ".")]
+    [DataRow("GIT_CONFIG_GLOBAL", ".gitconfig", "-1", "--git-ignore", ".")]
+    [DataRow("GIT_CONFIG_GLOBAL", ".gitconfig", "-l", "--no-time", "--git", ".")]
+    [DataRow("GIT_CONFIG_GLOBAL", ".gitconfig", "--code", ".")]
+    public async Task Git_UserConfigurationThatAVariableNames_MatchesEza(string variable, string value, params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { Tree = UserConfigurationTree, Environment = { [variable] = value } }, arguments);
 
     [TestMethod]
     public async Task OverrideGit_RemovesTheColumns_MatchesEza() =>

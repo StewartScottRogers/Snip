@@ -108,6 +108,40 @@ public sealed class GitConfigurationTests
         Assert.ThrowsExactly<InvalidDataException>(() => Read(repository, "config"));
     }
 
+    [TestMethod]
+    public void Read_DirectoryMissingOrHeldFile_CountsAsEmpty()
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteGitFile("held", "[core]\nignorecase = true\n");
+        using FileStream held = new(Path.Combine(repository.GitDirectory, "held"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        foreach (string name in new[] { "held", "missing", "." })
+        {
+            Assert.IsNull(Read(repository, name).Find("core", string.Empty, "ignorecase"), name);
+        }
+    }
+
+    [TestMethod]
+    public void ReadFromHome_IncludeStartingWithATilde_StartsInTheHomeDirectory()
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteGitFile("config", "[include]\npath = ~/more\n");
+        repository.WriteGitFile("more", "[core]\nignorecase = true\n");
+
+        GitConfiguration configuration = GitConfiguration.ReadFromHome(repository.GitDirectory, [Path.Combine(repository.GitDirectory, "config")]);
+
+        Assert.IsTrue(configuration.IsOn("core", "ignorecase", defaultValue: false));
+    }
+
+    [TestMethod]
+    [DataRow("~", "/h", "/h")]
+    [DataRow("~/a", "/h", "/h/a")]
+    [DataRow("~a", "/h", "~a")]
+    [DataRow("a/~", "/h", "a/~")]
+    [DataRow("~/a", null, "~/a")]
+    public void ExpandHome_OnlyALeadingTildeAloneOrBeforeASlash_IsTheHomeDirectory(string path, string? home, string expected) =>
+        Assert.AreEqual(expected, GitConfiguration.ExpandHome(path, home));
+
     private static GitConfiguration Read(TemporaryGitRepository repository, string name) =>
         GitConfiguration.Read(Path.Combine(repository.GitDirectory, name));
 }

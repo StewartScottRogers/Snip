@@ -23,7 +23,6 @@ public static class GitGlobalExcludesFile
     /// look. The path comes from the first <c>excludesFile</c> setting in these files, and is otherwise
     /// <c>git/ignore</c> of the configuration directory:
     /// <list type="number">
-    /// <item><paramref name="repositoryConfiguration"/>, which ripgrep and fd do not have;</item>
     /// <item>the one <c>GIT_CONFIG_GLOBAL</c> names;</item>
     /// <item><c>~/.gitconfig</c>;</item>
     /// <item><c>git/config</c> of the configuration directory;</item>
@@ -48,7 +47,6 @@ public static class GitGlobalExcludesFile
     /// Which upstream releases to follow for a <c>~</c> in the path. By default, as in fd 10.5.2, every one becomes the
     /// home directory. In ripgrep 16.0.0 only a leading one that ends the path or stands before a separator does.
     /// </param>
-    /// <param name="repositoryConfiguration">The repository's own configuration file, for eza, which reads it first; null for none.</param>
     public static string? Locate(
         IIgnoreFileSystem fileSystem,
         string workingDirectory,
@@ -56,8 +54,7 @@ public static class GitGlobalExcludesFile
         string? xdgConfigHome,
         string? gitConfigGlobal = null,
         string? gitConfigSystem = null,
-        GlobRules rules = GlobRules.BeforeRipgrep16,
-        string? repositoryConfiguration = null)
+        GlobRules rules = GlobRules.BeforeRipgrep16)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(workingDirectory);
@@ -66,7 +63,6 @@ public static class GitGlobalExcludesFile
         string? configuration = NullWhenEmpty(xdgConfigHome) ?? Within(home, ".config");
         (string? Path, Func<string, byte[]?> Read)[] configurationFiles =
         [
-            (repositoryConfiguration, fileSystem.ReadFile),
             (NullWhenEmpty(gitConfigGlobal), fileSystem.ReadNamedFile),
             (Within(home, ".gitconfig"), fileSystem.ReadFile),
             (Within(configuration, "git/config"), fileSystem.ReadFile),

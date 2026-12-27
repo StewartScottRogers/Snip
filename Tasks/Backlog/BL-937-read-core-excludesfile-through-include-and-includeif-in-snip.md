@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Eza/Snip.Eza.Git.UnitLibrary, Original/Eza/Snip.Eza.Git.UnitTests, Original/Eza/Snip.Eza.UnitLibrary/Listing/EzaGitUserFiles.cs, Original/Eza/Snip.Eza.Code.UnitLibrary/Walking/GitIgnoredPaths.cs, Original/Eza/Snip.Eza.UnitTests, Original/Eza/Snip.Eza.Code.UnitTests, Conformance/Eza/Snip.Conformance.Eza.IntegrationTests, Documentation/Planning/Decisions/ADR-0326-snip-list-reads-a-strangers-git-folder-as-eza-does-within-bounds.md]
+touches: [Original/Eza/Snip.Eza.Git.UnitLibrary, Original/Eza/Snip.Eza.Git.UnitTests, Original/Eza/Snip.Eza.Code.UnitLibrary/Walking/GitIgnoredPaths.cs, Original/Eza/Snip.Eza.UnitTests, Original/Eza/Snip.Eza.Code.UnitTests, Conformance/Eza/Snip.Conformance.Eza.IntegrationTests, Documentation/Planning/Decisions/ADR-0326-snip-list-reads-a-strangers-git-folder-as-eza-does-within-bounds.md]
 requirement: none
 created: 2026-12-24
 completed:
@@ -37,6 +37,8 @@ There are two causes. `GitGlobalExcludesFile.Locate` (`Snip.Ignore`) finds the e
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the changed libraries.
 
 ## Notes
+
+- 2026-12-26, from BL-908: `include` is now followed (rows 1 and 2); the excludes file is found by `GitUserFileSearch` in `Snip.Eza.Git`, not `Locate`, and `EzaGitUserFiles` is gone. `includeIf` is left.
 
 ## Log
 

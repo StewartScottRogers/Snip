@@ -80,10 +80,41 @@ public sealed class GitIgnoredPathsTests
     {
         using CodeFixture fixture = new CodeFixture().Repository().File("home/mine", "a.py\n").File("home/.config/git/ignore", "b.rs\n");
         fixture.File(".git/config", "[core]\n\texcludesFile = ~/mine\n");
-        fixture.Environment["USERPROFILE"] = fixture.PathOf("home");
+        fixture.Environment["HOME"] = fixture.PathOf("home");
 
         Assert.IsTrue(IsIgnored(fixture, "a.py", windows));
         Assert.IsFalse(IsIgnored(fixture, "b.rs", windows));
+    }
+
+    [TestMethod]
+    public void IsIgnored_HomeNamedByUserProfileAlone_IsFoundOnWindowsOnly()
+    {
+        using CodeFixture fixture = new CodeFixture().Repository().File("home/.config/git/ignore", "b.rs\n");
+        fixture.Environment["USERPROFILE"] = fixture.PathOf("home");
+
+        Assert.IsTrue(IsIgnored(fixture, "b.rs", windows: true));
+        Assert.IsFalse(IsIgnored(fixture, "b.rs", windows: false));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void IsIgnored_GitConfigGlobal_IsNotHeeded(bool windows)
+    {
+        using CodeFixture fixture = new CodeFixture().Repository()
+            .File("mine", "a.py\n").File("global", "[core]\n\texcludesFile = ../mine\n");
+        fixture.Environment["GIT_CONFIG_GLOBAL"] = fixture.PathOf("global");
+
+        Assert.IsFalse(IsIgnored(fixture, "a.py", windows));
+    }
+
+    [TestMethod]
+    public void Open_MalformedUserConfiguration_IsNull()
+    {
+        using CodeFixture fixture = new CodeFixture().Repository().File("home/.gitconfig", "[core\n").File(".gitignore", "a.py\n");
+        fixture.Environment["HOME"] = fixture.PathOf("home");
+
+        Assert.IsNull(GitIgnoredPaths.Open(fixture.Root, fixture.ReadEnvironmentVariable, windows: false));
     }
 
     [TestMethod]
