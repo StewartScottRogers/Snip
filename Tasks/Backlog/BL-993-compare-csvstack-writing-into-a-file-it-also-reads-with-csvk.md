@@ -1,5 +1,5 @@
 ---
-id: BL-992
+id: BL-993
 title: Compare csvstack writing into a file it also reads with csvkit
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-27
 completed:
 ---
-# BL-992 — Compare csvstack writing into a file it also reads with csvkit
+# BL-993 — Compare csvstack writing into a file it also reads with csvkit
 
 ## Goal
 
