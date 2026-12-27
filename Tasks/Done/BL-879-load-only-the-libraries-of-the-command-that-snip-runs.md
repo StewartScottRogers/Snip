@@ -8,7 +8,7 @@ depends-on: []
 touches: [CommandLine/Composition/Snip.Composition.UnitLibrary, CommandLine/Composition/Snip.Composition.UnitTests, Documentation/Planning/Decisions/ADR-0522-the-command-catalogue-makes-a-command-when-more-than-its-name-is-asked-of-it.md, Documentation/Planning/Decisions/README.md, .claude/skills/new-project/SKILL.md]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-27
 ---
 # BL-879 — Load only the libraries of the command that snip runs
 
@@ -43,3 +43,4 @@ Found in BL-868. `CommandCatalogue.All` makes every command, so each run loads t
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 0b78dccb e00aa4bd.
+- 2026-12-27: Doing -> Done. A run loads one command's libraries: snip data 61 to 31 of snip's assemblies (ADR-0522).
