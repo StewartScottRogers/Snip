@@ -38,3 +38,4 @@ Measured with eza 0.23.5 in BL-887 (never read its source, ADR-0003). `EzaListed
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
+- 2026-12-26: Backlog -> Doing. Criteria at claim: a01efef4 8374a2f7.
