@@ -7,4 +7,4 @@ namespace Snip.Csvkit.Sqlite.Writing;
 /// 1.6): a table's largest rowid on the page, or an index's next entry whole. The last page of a level has none, so its is
 /// not read.
 /// </param>
-internal readonly record struct SqliteTreeNode(uint Page, byte[] Separator);
+internal readonly record struct SqliteTreeNode(uint Page, SqliteCell Separator);

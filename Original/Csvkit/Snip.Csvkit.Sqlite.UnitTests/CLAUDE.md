@@ -11,3 +11,4 @@ Follow the root CLAUDE.md and `Snip.Csvkit.Sqlite.UnitLibrary/CLAUDE.md`. Keep t
 - Expected values cite a section of fileformat2.html; a message the page does not give says "observed" (sqlite3 3.50.4).
 - `Writing/MemorySqliteFileStore` is the file seam: `Before["Move"]` runs, and may throw, before that step.
 - `Writing/IndexTreeWalker` reads index b-trees, which the library never does, and checks their shape.
+- `Writing/PointerMapWalker` walks every tree and chain and checks each pointer-map entry and where the roots are (1.8).

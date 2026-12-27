@@ -20,22 +20,42 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
     // 1.6: every interior page but a root has two keys or more, so three children.
     private const int FewestChildren = 3;
 
+    private readonly Queue<uint> reservedRootPages = new();
+
+    /// <summary>
+    /// Takes the root pages of the next trees before any other page: with a pointer map every root comes before every
+    /// other page (1.8). The schema table's, page 1, is not among them.
+    /// </summary>
+    /// <param name="count">How many trees will be written.</param>
+    /// <returns>The largest root page, which the header then names (1.3.12); 1 with no trees.</returns>
+    internal uint ReserveRootPages(int count)
+    {
+        uint largest = 1;
+        for (int tree = 0; tree < count; tree++)
+        {
+            largest = pages.AllocateRoot();
+            reservedRootPages.Enqueue(largest);
+        }
+
+        return largest;
+    }
+
     /// <summary>Writes a table's rows, given in rowid order.</summary>
     /// <param name="rows">Each row's rowid and record.</param>
     /// <param name="isSchemaTable">Whether this is <c>sqlite_schema</c>, whose root is page 1, behind the database header.</param>
     /// <returns>The root page.</returns>
     internal uint WriteTable(IEnumerable<(long RowId, byte[] Record)> rows, bool isSchemaTable = false)
     {
-        SqliteTreeRoot root = isSchemaTable ? new(1, pages.UsableSize - SqliteDatabaseHeader.Length) : new(null, pages.UsableSize);
+        SqliteTreeRoot root = isSchemaTable ? new(1, pages.UsableSize - SqliteDatabaseHeader.Length) : NextRoot();
         List<SqliteTreeNode> leaves = [];
         SqlitePageCells leaf = new(pages.UsableSize);
         long lastRowId = 0;
         foreach ((long rowId, byte[] record) in rows)
         {
-            byte[] cell = [.. SqliteVarintEncoder.Encode(record.Length), .. SqliteVarintEncoder.Encode(rowId), .. SpillPayload(record, SqlitePayload.LargestLocalInTableLeaf(pages.UsableSize))];
+            SqliteCell cell = CellOf([.. SqliteVarintEncoder.Encode(record.Length), .. SqliteVarintEncoder.Encode(rowId)], record, SqlitePayload.LargestLocalInTableLeaf(pages.UsableSize));
             if (!leaf.TryAdd(cell))
             {
-                leaves.Add(new SqliteTreeNode(WriteNew(TableLeaf, leaf.Cells), SqliteVarintEncoder.Encode(lastRowId)));
+                leaves.Add(new SqliteTreeNode(WriteNew(TableLeaf, leaf.Cells), new SqliteCell(SqliteVarintEncoder.Encode(lastRowId))));
                 leaf = new SqlitePageCells(pages.UsableSize);
                 leaf.TryAdd(cell);
             }
@@ -59,7 +79,7 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
         for (int index = 0; index < records.Count; index++)
         {
             byte[] record = records[index];
-            byte[] cell = [.. SqliteVarintEncoder.Encode(record.Length), .. SpillPayload(record, SqlitePayload.LargestLocalInIndex(pages.UsableSize))];
+            SqliteCell cell = CellOf(SqliteVarintEncoder.Encode(record.Length), record, SqlitePayload.LargestLocalInIndex(pages.UsableSize));
             if (leaf.TryAdd(cell))
             {
                 continue;
@@ -68,7 +88,7 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
             // The entry that does not fit parts this leaf from the next one. The last entry of all must be on a leaf, or
             // there would be none to its right, so the entry before it does instead.
             bool isLast = index == records.Count - 1;
-            byte[] separator = isLast ? leaf.RemoveLast() : cell;
+            SqliteCell separator = isLast ? leaf.RemoveLast() : cell;
             leaves.Add(new SqliteTreeNode(WriteNew(IndexLeaf, leaf.Cells), separator));
             leaf = new SqlitePageCells(pages.UsableSize);
             if (isLast)
@@ -77,14 +97,25 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
             }
         }
 
-        return WriteAbove(leaves, leaf, new SqliteTreeRoot(null, pages.UsableSize), IndexLeaf, IndexInterior);
+        return WriteAbove(leaves, leaf, NextRoot(), IndexLeaf, IndexInterior);
     }
 
-    /// <summary>The part of a payload its cell holds, then, when that is not all, the first page of the overflow chain with the rest.</summary>
-    private byte[] SpillPayload(byte[] payload, int largestLocal)
+    private SqliteTreeRoot NextRoot() => new(reservedRootPages.TryDequeue(out uint page) ? page : null, pages.UsableSize);
+
+    /// <summary>
+    /// A cell: its lengths, the part of the payload it holds, then, when that is not all, the first page of the overflow
+    /// chain with the rest.
+    /// </summary>
+    private SqliteCell CellOf(byte[] lengths, byte[] payload, int largestLocal)
     {
         int local = SqlitePayload.LocalLength(payload.Length, pages.UsableSize, largestLocal);
-        return local == payload.Length ? payload : [.. payload.AsSpan(0, local), .. BigEndian(pages.WriteOverflow(payload.AsSpan(local)))];
+        if (local == payload.Length)
+        {
+            return new SqliteCell([.. lengths, .. payload]);
+        }
+
+        uint overflowPage = pages.WriteOverflow(payload.AsSpan(local));
+        return new SqliteCell([.. lengths, .. payload.AsSpan(0, local), .. BigEndian(overflowPage)], overflowPage);
     }
 
     /// <summary>Writes the last leaf and what goes over the leaves; a tree of one leaf that fits the root page is that page.</summary>
@@ -95,7 +126,7 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
             return WriteRoot(root, leafType, lastLeaf.Cells, null);
         }
 
-        List<SqliteTreeNode> level = [.. leaves, new SqliteTreeNode(WriteNew(leafType, lastLeaf.Cells), [])];
+        List<SqliteTreeNode> level = [.. leaves, new SqliteTreeNode(WriteNew(leafType, lastLeaf.Cells), default)];
         while (KeysThatFit(level, 0, root.Capacity) < level.Count - 1)
         {
             level = WriteLevel(level, interiorType);
@@ -134,7 +165,7 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
         int keys = 0;
         while (start + keys < children.Count - 1)
         {
-            length += PointerAndChildLength + children[start + keys].Separator.Length;
+            length += PointerAndChildLength + children[start + keys].Separator.Bytes.Length;
             if (length > capacity)
             {
                 break;
@@ -146,17 +177,17 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
         return keys;
     }
 
-    private static byte[][] InteriorCells(List<SqliteTreeNode> children, int start, int keys) =>
-        [.. children.Skip(start).Take(keys).Select(child => (byte[])[.. BigEndian(child.Page), .. child.Separator])];
+    private static SqliteCell[] InteriorCells(List<SqliteTreeNode> children, int start, int keys) =>
+        [.. children.Skip(start).Take(keys).Select(child => new SqliteCell([.. BigEndian(child.Page), .. child.Separator.Bytes], child.Separator.OverflowPage))];
 
-    private uint WriteRoot(SqliteTreeRoot root, byte type, IReadOnlyList<byte[]> cells, uint? rightmostChild)
+    private uint WriteRoot(SqliteTreeRoot root, byte type, IReadOnlyList<SqliteCell> cells, uint? rightmostChild)
     {
         uint number = root.Page ?? pages.Allocate();
         pages.WriteTreePage(number, type, cells, rightmostChild);
         return number;
     }
 
-    private uint WriteNew(byte type, IReadOnlyList<byte[]> cells, uint? rightmostChild = null)
+    private uint WriteNew(byte type, IReadOnlyList<SqliteCell> cells, uint? rightmostChild = null)
     {
         uint number = pages.Allocate();
         pages.WriteTreePage(number, type, cells, rightmostChild);

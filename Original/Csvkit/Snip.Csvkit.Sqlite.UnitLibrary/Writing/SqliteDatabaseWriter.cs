@@ -24,8 +24,10 @@ internal static class SqliteDatabaseWriter
     internal static void Write(SqlCatalogue catalogue, SqliteKeptObjects kept, SqliteFileSettings settings, Stream file)
     {
         Encoding textEncoding = settings.TextEncoding;
-        SqlitePageWriter pages = new(file, settings.PageSize, settings.PageSize - settings.ReservedBytes);
+        bool hasPointerMap = settings.AutoVacuum != SqliteAutoVacuum.None;
+        SqlitePageWriter pages = new(file, settings.PageSize, settings.PageSize - settings.ReservedBytes, hasPointerMap);
         SqliteTreeWriter trees = new(pages);
+        uint largestRootPage = hasPointerMap ? trees.ReserveRootPages(TreeCount(catalogue, kept)) : 0;
 
         // Page 1 is written last: only then are the root pages its rows name known.
         List<(long RowId, byte[] Record)> schemaRows = [];
@@ -45,7 +47,8 @@ internal static class SqliteDatabaseWriter
         }
 
         trees.WriteTable(schemaRows, isSchemaTable: true);
-        pages.WriteDatabaseHeader(settings.ToNextHeader(pages.PageCount));
+        pages.WritePointerMap();
+        pages.WriteDatabaseHeader(settings.ToNextHeader(pages.PageCount, largestRootPage));
 
         void Add(SqliteSchemaEntry entry, Func<uint> writeTree) =>
             schemaRows.Add((schemaRows.Count + 1, SchemaRecord(entry, writeTree, textEncoding)));
@@ -71,6 +74,10 @@ internal static class SqliteDatabaseWriter
             throw new SqlException($"cannot write {entry.Type} {entry.Name}: {error.Message}", error);
         }
     }
+
+    // The b-trees WriteTree and the statistics write, the schema table's apart.
+    private static int TreeCount(SqlCatalogue catalogue, SqliteKeptObjects kept) =>
+        catalogue.MainObjects.Count(schemaObject => schemaObject is SqlSchemaTable or SqlSchemaIndex) + kept.Statistics.Count;
 
     // 2.6: a view or trigger has no b-tree, and its root page is 0.
     private static uint WriteTree(SqliteTreeWriter trees, SqlSchemaObject schemaObject, Encoding textEncoding) => schemaObject switch

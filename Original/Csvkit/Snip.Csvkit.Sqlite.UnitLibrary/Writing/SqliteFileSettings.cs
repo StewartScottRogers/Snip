@@ -19,6 +19,9 @@ internal sealed record SqliteFileSettings
     /// <summary>The bytes at each page's end left to extensions (1.3.4); macOS's own SQLite sets some aside.</summary>
     internal byte ReservedBytes { get; init; }
 
+    /// <summary><c>PRAGMA auto_vacuum</c> (1.3.12).</summary>
+    internal SqliteAutoVacuum AutoVacuum { get; init; }
+
     /// <summary>How many times the file has been changed (1.3.6).</summary>
     internal uint ChangeCounter { get; init; }
 
@@ -54,6 +57,7 @@ internal sealed record SqliteFileSettings
         {
             PageSize = pageSize == 1 ? 65536 : pageSize,
             ReservedBytes = header[20],
+            AutoVacuum = AutoVacuumOf(header),
             ChangeCounter = BinaryPrimitives.ReadUInt32BigEndian(header[24..]),
             SchemaCookie = BinaryPrimitives.ReadUInt32BigEndian(header[40..]),
             CacheSize = BinaryPrimitives.ReadUInt32BigEndian(header[48..]),
@@ -68,7 +72,8 @@ internal sealed record SqliteFileSettings
     /// that a connection that has the old file's pages or schema in memory reads them again.
     /// </summary>
     /// <param name="pageCount">How many pages the file has.</param>
-    internal byte[] ToNextHeader(uint pageCount)
+    /// <param name="largestRootPage">With auto-vacuum, the largest root page; without, 0.</param>
+    internal byte[] ToNextHeader(uint pageCount, uint largestRootPage = 0)
     {
         byte[] header = new byte[SqliteDatabaseHeader.Length];
         "SQLite format 3\0"u8.CopyTo(header);
@@ -86,12 +91,25 @@ internal sealed record SqliteFileSettings
         WriteUInt32(header, 40, unchecked(SchemaCookie + 1));
         WriteUInt32(header, 44, 4);
         WriteUInt32(header, 48, CacheSize);
+        WriteUInt32(header, 52, largestRootPage);
         WriteUInt32(header, 56, TextEncodingNumber);
         WriteUInt32(header, 60, UserVersion);
+        WriteUInt32(header, 64, AutoVacuum == SqliteAutoVacuum.Incremental ? 1u : 0);
         WriteUInt32(header, 68, ApplicationId);
         WriteUInt32(header, 92, changeCounter);
         WriteUInt32(header, 96, WriterVersion);
         return header;
+    }
+
+    // 1.3.12: offset 52 is not zero with either kind of auto-vacuum, and offset 64 says which.
+    private static SqliteAutoVacuum AutoVacuumOf(ReadOnlySpan<byte> header)
+    {
+        if (BinaryPrimitives.ReadUInt32BigEndian(header[52..]) == 0)
+        {
+            return SqliteAutoVacuum.None;
+        }
+
+        return BinaryPrimitives.ReadUInt32BigEndian(header[64..]) == 0 ? SqliteAutoVacuum.Full : SqliteAutoVacuum.Incremental;
     }
 
     private static void WriteUInt32(byte[] header, int offset, uint value) => BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(offset), value);
