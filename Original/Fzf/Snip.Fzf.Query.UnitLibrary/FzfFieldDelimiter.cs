@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Fzf.Query;
 
@@ -25,7 +26,7 @@ public sealed class FzfFieldDelimiter
     /// <summary>Gets a value indicating whether fields are split AWK-style.</summary>
     public bool IsAwk => this.Literal is null && this.Pattern is null;
 
-    /// <summary>Reads a <c>--delimiter</c> value as fzf's <c>delimiterRegexp</c> does: <c>\t</c> is a tab; one character, text with no regular expression metacharacter, or an invalid expression is literal; anything else is a regular expression.</summary>
+    /// <summary>Reads a <c>--delimiter</c> value as fzf's <c>delimiterRegexp</c> does: <c>\t</c> is a tab; one character, text with no regular expression metacharacter, or an expression Go refuses is literal; anything else is a regular expression in the syntax of Go, which is matched as Go matches it.</summary>
     /// <param name="value">The option's value, or <see langword="null"/> when the option is not given.</param>
     /// <returns>The delimiter.</returns>
     public static FzfFieldDelimiter FromOption(string? value)
@@ -43,7 +44,7 @@ public sealed class FzfFieldDelimiter
 
         try
         {
-            return new FzfFieldDelimiter(null, new Regex(text, RegexOptions.CultureInvariant));
+            return new FzfFieldDelimiter(null, new CompiledGoRegex(text, GoRegexVersion.Go127));
         }
         catch (ArgumentException)
         {

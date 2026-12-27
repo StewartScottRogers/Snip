@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Snip.Fzf.Algorithm.UnitLibrary\Snip.Fzf.Algorithm.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Options.UnitLibrary\Snip.Fzf.Options.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\GoRegex\Snip.GoRegex.UnitLibrary\Snip.GoRegex.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

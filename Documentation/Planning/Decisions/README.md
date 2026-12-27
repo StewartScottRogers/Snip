@@ -388,3 +388,4 @@ as one line.
 | [0478](ADR-0478-a-changed-jq-array-or-object-shares-what-did-not-change-with-the-one-it-came-from.md) | A changed jq array or object shares what did not change with the one it came from | Accepted | 2026-12-26 |
 | [0480](ADR-0480-through-the-net-api-no-command-starts-a-program-whose-end-it-could-not-see-while-the-caller-ignores-sigchld.md) | Through the .NET API no command starts a program whose end it could not see while the caller ignores SIGCHLD | Accepted | 2026-12-26 |
 | [0485](ADR-0485-the-snip-executable-writes-a-windows-console-as-utf-16-with-writeconsolew.md) | The snip executable writes a Windows console as UTF-16 with WriteConsoleW | Accepted | 2026-12-26 |
+| [0484](ADR-0484-snip-fuzzy-reads-a-delimiter-expression-as-go-does-with-the-shared-go-machine.md) | snip fuzzy reads a --delimiter expression as Go does, with the shared Go machine | Accepted | 2026-12-26 |
