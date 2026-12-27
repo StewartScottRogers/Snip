@@ -5,11 +5,11 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-513]
-touches: [Conformance/Csvkit/Snip.Conformance.Csvkit.IntegrationTests, Conformance/Duff/Snip.Conformance.Duff.IntegrationTests]
+touches: [Conformance/Csvkit/Snip.Conformance.Csvkit.IntegrationTests, Conformance/Duff/Snip.Conformance.Duff.IntegrationTests, Documentation/Product/Upstreams/Duff.md]
 lane: no
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-27
 ---
 # BL-520 — Add differential cases for csvsql, sql2csv, csvpy and duff's untested options
 
@@ -23,12 +23,18 @@ Every csvkit tool, and every duff option that needs no terminal, has at least on
 
 ## Acceptance criteria
 
-- [ ] csvsql, sql2csv and csvpy each have a differential test class in Conformance/Csvkit, and `Test-CsvkitAndDuff.ps1` exits 0 with them.
-- [ ] duff's `-H`, `-L`, `-P`, `-p`, `-l` and `-q` each have a differential case in Conformance/Duff, and the same run passes them.
+- [x] csvsql, sql2csv and csvpy each have a differential test class in Conformance/Csvkit, and `Test-CsvkitAndDuff.ps1` exits 0 with them.
+- [x] duff's `-H`, `-L`, `-P`, `-p`, `-l` and `-q` each have a differential case in Conformance/Duff, and the same run passes them.
 
 ## Notes
+
+- 2026-12-27: `Test-CsvkitAndDuff.ps1` exited 0: Csvkit 174 passed, Duff 106 passed, none skipped. Every new case matched the upstream, so no port code changed.
+- csvpy is compared only where no Python shell starts (ADR-0153). The database `csvsql` writes is read back with `sql2csv`, not compared byte for byte.
+- The duff link cases make their links in a process runner of their own, so the harness is unchanged.
+- duff 0.5.2 passes over a link to a directory without a word under every option; `Duff.md` said otherwise and is corrected (added to `touches`).
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 8bcb57c3 c3fb96ae.
+- 2026-12-27: Doing -> Done. Differential cases added for csvsql, sql2csv, csvpy and duff's -H, -L, -P, -p, -l and -q; all match in the container

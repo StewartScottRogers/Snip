@@ -11,7 +11,7 @@ namespace Snip.Conformance.Duff;
 /// 0.5.2 built from its source tag. duff lists files in the order it meets them, and a recursive walk meets them in
 /// directory order, which differs between file systems; so every case names its files as operands in a fixed order,
 /// and each directory a recursive case walks holds a single file. The fixture holds no links, so its answer is the
-/// same on every platform.
+/// same on every platform; <see cref="DuffLinkDifferentialTests" /> has the cases that need links.
 /// </remarks>
 [TestClass]
 [TestCategory("Integration")]
@@ -21,6 +21,7 @@ public sealed class DuffDifferentialTests
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
 
     // same.txt, copy.txt, nested/inner.txt and hidden/.secret.txt hold the same bytes; other.txt differs;
+    // big-one and big-copy are the same 9002 bytes, and big-other differs from them only after the first 4096;
     // empty-one and empty-two are both empty.
     private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder()
         .AddFile("same.txt", "duplicate content\n")
@@ -29,7 +30,10 @@ public sealed class DuffDifferentialTests
         .AddFile("nested/inner.txt", "duplicate content\n")
         .AddFile("hidden/.secret.txt", "duplicate content\n")
         .AddFile("empty-one", string.Empty)
-        .AddFile("empty-two", string.Empty);
+        .AddFile("empty-two", string.Empty)
+        .AddFile("big-one", new string('x', 9000) + "a\n")
+        .AddFile("big-copy", new string('x', 9000) + "a\n")
+        .AddFile("big-other", new string('x', 9000) + "b\n");
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -141,6 +145,42 @@ public sealed class DuffDifferentialTests
     [TestMethod]
     public async Task MissingFile_WarnsAndCarriesOn_MatchesDuff() =>
         await AssertMatchesDuffAsync("same.txt", "no-such-file", "copy.txt");
+
+    [TestMethod]
+    [DataRow("0")]
+    [DataRow("1")]
+    [DataRow("9002")]
+    [DataRow("100000")]
+    public async Task SampleLimit_ChangesNoCluster_MatchesDuff(string limit) =>
+        await AssertMatchesDuffAsync("-l", limit, "big-one", "big-copy", "big-other", "same.txt", "copy.txt");
+
+    [TestMethod]
+    [DataRow("nope")]
+    [DataRow("12abc")]
+    [DataRow("")]
+    [DataRow("-1")]
+    [DataRow("99999999999999999999999")]
+    public async Task SampleLimit_AnOddValue_MatchesDuff(string limit) =>
+        await AssertMatchesDuffAsync("-l", limit, "big-one", "big-copy", "big-other");
+
+    [TestMethod]
+    public async Task SampleLimit_MissingArgument_IsAUsageError_MatchesDuff() => await AssertMatchesDuffAsync("-l");
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task Quiet_SuppressesWarnings_MatchesDuff(bool quiet) =>
+        await AssertMatchesDuffAsync(quiet
+            ? ["-q", "same.txt", "no-such-file", "nested", "copy.txt"]
+            : ["same.txt", "no-such-file", "nested", "copy.txt"]);
+
+    [TestMethod]
+    [DataRow("-l", "nope")]
+    [DataRow("-d", "crc32")]
+    [DataRow("-t", "-f%d")]
+    [DataRow("-x", "-r")]
+    public async Task Quiet_AgainstOtherDiagnostics_MatchesDuff(string option, string value) =>
+        await AssertMatchesDuffAsync("-q", option, value, "same.txt", "copy.txt");
 
     private Task AssertMatchesDuffAsync(params string[] arguments) => AssertMatchesDuffAsync(string.Empty, arguments);
 
