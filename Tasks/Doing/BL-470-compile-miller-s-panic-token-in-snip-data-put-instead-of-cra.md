@@ -33,3 +33,4 @@ The lexer and parser know Miller's `%%%panic%%%` token (node type `Panic`), but 
 - 2026-12-21: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
+- 2026-12-27: Backlog -> Doing. Criteria at claim: cb4f4fb7 6dd363ff 7126d4c3.
