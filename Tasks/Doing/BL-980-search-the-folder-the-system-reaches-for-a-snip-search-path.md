@@ -32,3 +32,4 @@ Measured the same way: `snip list`, `snip duplicates` and `snip disk` already an
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: a0787bb5.
