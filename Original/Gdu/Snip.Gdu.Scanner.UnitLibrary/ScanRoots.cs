@@ -45,7 +45,7 @@ public sealed class ScanRoots
         return new ScanRoots(entries, null);
     }
 
-    /// <summary>Finds the file systems mounted below roots, which <c>--no-cross</c> leaves out.</summary>
+    /// <summary>Finds the mounts below roots, which <c>--no-cross</c> leaves out: those not known to be of the root's own device.</summary>
     /// <param name="fullPaths">The roots' absolute paths.</param>
     /// <param name="fileSystem">The file system to look in.</param>
     /// <returns>Each mount point's absolute path.</returns>
@@ -53,8 +53,15 @@ public sealed class ScanRoots
     {
         ArgumentNullException.ThrowIfNull(fullPaths);
         ArgumentNullException.ThrowIfNull(fileSystem);
-        return [.. fileSystem.GetMountPoints().Where(mount => fullPaths.Any(root => IsNested(mount, root, fileSystem.DirectorySeparator)))];
+        IReadOnlyDictionary<string, ulong> mounted = fileSystem.GetMountedDeviceNumbers();
+        (string Path, ulong? Device)[] roots = [.. fullPaths.Select(root => (root, FollowedEntry(root, fileSystem)?.Device))];
+        return [.. fileSystem.GetMountPoints().Where(mount => roots.Any(root =>
+            IsNested(mount, root.Path, fileSystem.DirectorySeparator) && !IsMountOf(mount, root.Device, mounted)))];
     }
+
+    // gdu scans a directory of the root's own file system bound to a place below it, as its mount table tells the two are one.
+    private static bool IsMountOf(string mountPoint, ulong? device, IReadOnlyDictionary<string, ulong> mounted) =>
+        mounted.TryGetValue(mountPoint, out ulong number) && number == device;
 
     /// <summary>Tells whether a path lies strictly inside another.</summary>
     /// <param name="inner">The path that may be inside.</param>

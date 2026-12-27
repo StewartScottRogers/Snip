@@ -1,4 +1,4 @@
-using System.Globalization;
+using Snip.Gdu.Scanner.Unix;
 
 namespace Snip.Gdu.Report.Devices;
 
@@ -51,19 +51,8 @@ internal static class LinuxMountTable
 
         // gdu undoes the kernel's escape of a space alone, and only in the mount point.
         string mountPoint = fields[4].Replace(@"\040", " ", StringComparison.Ordinal);
-        MountEntry mount = new(fields[separator + 2], mountPoint, fields[separator + 1]) { FileSystemNumber = NumberOf(fields[2]) };
+        MountEntry mount = new(fields[separator + 2], mountPoint, fields[separator + 1]) { FileSystemNumber = LinuxMountNumbers.NumberOf(fields[2]) };
         return new Row(fields[0], fields[1], mount);
-    }
-
-    // The table has major:minor, and a file's status the two in one number (Go's unix.Mkdev).
-    private static ulong? NumberOf(string field)
-    {
-        string[] parts = field.Split(':');
-        return parts.Length == 2
-            && uint.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out uint major)
-            && uint.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out uint minor)
-            ? ((ulong)(major & 0xFFFFF000) << 32) | ((ulong)(major & 0xFFF) << 8) | ((ulong)(minor & 0xFFFFFF00) << 12) | (minor & 0xFF)
-            : null;
     }
 
     private static Row? ParentOf(Row row, Dictionary<string, Row> byId) =>

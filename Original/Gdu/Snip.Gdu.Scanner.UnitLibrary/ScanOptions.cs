@@ -13,8 +13,11 @@ public sealed record ScanOptions
     /// <summary>Gets how many directories are read at once (<c>--max-cores</c>); outside 1 to the processor count it means the processor count.</summary>
     public int MaxCores { get; init; } = Environment.ProcessorCount;
 
-    /// <summary>Gets a value indicating whether file systems mounted below a root are left out (<c>--no-cross</c>).</summary>
+    /// <summary>Gets a value indicating whether file systems mounted below a root, and directories on another device than their parent, are left out (<c>--no-cross</c>).</summary>
     public bool NoCross { get; init; }
+
+    /// <summary>Gets a value indicating whether a directory on another device than the one that holds it is left out, mounted or not (a btrfs subvolume), as <see cref="NoCross"/> also does; alone, without looking for mount points.</summary>
+    public bool LeaveOutOtherDevices { get; init; }
 
     /// <summary>Gets the absolute paths of directories left out besides those of <see cref="NoCross"/>: what is mounted below a disk chosen from <c>--show-disks</c>.</summary>
     public IReadOnlyList<string> LeftOutMountPoints { get; init; } = [];

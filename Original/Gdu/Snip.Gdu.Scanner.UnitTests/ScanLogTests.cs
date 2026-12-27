@@ -12,6 +12,8 @@ public sealed class ScanLogTests
 
         public void DirectoryIgnored(string fullPath) => Lines.Add("directory " + fullPath);
 
+        public void DirectoryOnAnotherDeviceIgnored(string fullPath) => Lines.Add("device " + fullPath);
+
         public void FileIgnoredByName(string name) => Lines.Add("file " + name);
 
         public void ReadFailed(string fullPath, string error) => Lines.Add($"unread {fullPath}: {error}");

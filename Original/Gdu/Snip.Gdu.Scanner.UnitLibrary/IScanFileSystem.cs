@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Snip.Gdu.Scanner.Windows;
 
 namespace Snip.Gdu.Scanner;
@@ -43,4 +44,8 @@ public interface IScanFileSystem
     /// <summary>Lists the absolute paths where file systems are mounted.</summary>
     /// <returns>The mount points.</returns>
     IReadOnlyList<string> GetMountPoints();
+
+    /// <summary>Tells the device mounted on each mount point, as the system's mount table has it, without asking the mount.</summary>
+    /// <returns>Device numbers by mount point; none where the system does not say, as on Windows and macOS.</returns>
+    IReadOnlyDictionary<string, ulong> GetMountedDeviceNumbers() => ReadOnlyDictionary<string, ulong>.Empty;
 }

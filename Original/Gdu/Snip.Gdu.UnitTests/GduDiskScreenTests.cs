@@ -79,6 +79,19 @@ public sealed class GduDiskScreenTests
         Assert.IsFalse(written.Contains("▏/.h", StringComparison.Ordinal));
     }
 
+    /// <summary>gdu asks each directory of a chosen disk for its device under --no-cross, mounted or not (a btrfs subvolume).</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Run_ChosenDiskWithADirectoryOnAnotherDevice_LeavesItOutUnderNoCross(bool noCross)
+    {
+        machine.Disk.OnDevice("/work/t", 1).OnDevice("/work/t/.h", 2);
+
+        string written = noCross ? Choose("q", "-d", "-x", "t") : Choose("q", "-d", "t");
+
+        Assert.AreNotEqual(noCross, written.Contains("▏/.h", StringComparison.Ordinal));
+    }
+
     /// <summary>A disk unmounted since it was listed is scanned all the same, and nothing is found.</summary>
     [TestMethod]
     public void Run_ChosenDiskIsGone_ListsNothing()

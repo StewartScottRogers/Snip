@@ -5,6 +5,14 @@ namespace Snip.Gdu.Scanner;
 public sealed class IScanFileSystemTests
 {
     [TestMethod]
+    public void GetMountedDeviceNumbers_NotOverridden_GivesNone()
+    {
+        IScanFileSystem disk = new NestedDirectories(1);
+
+        Assert.IsEmpty(disk.GetMountedDeviceNumbers());
+    }
+
+    [TestMethod]
     public void ReadLinkText_RegularFile_IsNull()
     {
         string directory = Directory.CreateTempSubdirectory("snip-gdu-link-").FullName;
