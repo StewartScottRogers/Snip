@@ -103,7 +103,7 @@ public sealed partial class GduSharedExtentsDifferentialTests
         Assert.AreEqual(
             string.Join('\n', expected.Select(usage => $"{usage.Key} {string.Join(' ', answers.Keys.Select(source => $"{source}:{usage.Value}"))}")),
             string.Join('\n', paths.Select(path => $"{path} {string.Join(' ', answers.Select(answer => $"{answer.Key}:{answer.Value.GetValueOrDefault(path, "not listed")}"))}")),
-            "exclusive+shared KiB");
+            $"exclusive+shared KiB\n{await DescribeExtentsAsync(tree.Root)}");
     }
 
     private static string SnipExecutablePath => Path.Combine(AppContext.BaseDirectory, "snip");
@@ -111,7 +111,8 @@ public sealed partial class GduSharedExtentsDifferentialTests
     private static string? FindGdu() => UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
 
     // btrfs keeps an extent whole as long as any file uses a part of it, so there the original of a changed clone still shares
-    // all of it. XFS counts the users of each block. For APFS only what does not depend on this is expected.
+    // all of it, which is all of the file because ClonedFiles.Write makes one extent. XFS counts the users of each block. For
+    // APFS only what does not depend on this is expected.
     private static SortedDictionary<string, string> ExpectedUsages(ClonedTree tree)
     {
         SortedDictionary<string, string> usages = new(StringComparer.Ordinal)
@@ -204,7 +205,7 @@ public sealed partial class GduSharedExtentsDifferentialTests
             string path = Path.Combine(directory, name);
             await File.WriteAllBytesAsync(path, [], TestContext.CancellationToken);
             await RunToolAsync("chattr", ["+c", path], root);
-            ClonedFiles.Write(path);
+            ClonedFiles.Fill(path);
         }
 
         ClonedFiles.Clone(Path.Combine(directory, "original"), Path.Combine(directory, "clone"));
