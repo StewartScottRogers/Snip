@@ -4,8 +4,10 @@ using Snip.Jq.Json.Values;
 namespace Snip.Jq.Evaluator.Paths;
 
 /// <summary>
-/// jq-1.8.2's <c>jv_set</c>: a copy of a value with one key set, null growing into an object or array as the key
-/// asks, an array padded with nulls, and a slice of an array replaced by another array.
+/// jq-1.8.2's <c>jv_set</c>: a changed copy of a value with one key set, null growing into an object or array as the
+/// key asks, an array padded with nulls, and a slice of an array replaced by another array. The value set is never
+/// changed; a long array or large object shares with its copy what did not change (<see cref="JqArray.With"/>,
+/// <see cref="JqObject.With"/>).
 /// </summary>
 internal static class JqValueSetting
 {
@@ -29,8 +31,8 @@ internal static class JqValueSetting
 
     private static Func<JqValue, JqValue> PrepareMember(JqValue target, JqString name) => target switch
     {
-        JqObject members => member => SetMember(members, name.Value, member),
-        JqNull => member => SetMember(null, name.Value, member),
+        JqObject members => member => members.With(name.Value, member),
+        JqNull => member => new JqObject([new(name.Value, member)]),
         _ => throw Unsettable(target, name),
     };
 
@@ -41,8 +43,9 @@ internal static class JqValueSetting
             throw Unsettable(target, key);
         }
 
-        int index = ElementIndex(target is JqArray array ? array.Elements.Count : 0, key.Value);
-        return member => SetElement(Elements(target), index, member);
+        JqArray array = target as JqArray ?? new JqArray([]);
+        int index = ElementIndex(array.Elements.Count, key.Value);
+        return member => array.With(index, member);
     }
 
     private static int ElementIndex(int count, double position)
@@ -73,19 +76,6 @@ internal static class JqValueSetting
         JqString => throw new JqError("Cannot update string slices"),
         _ => throw Unsettable(target, slice),
     };
-
-    private static JqObject SetMember(JqObject? target, string name, JqValue member)
-    {
-        IEnumerable<KeyValuePair<string, JqValue>> members = target is null ? [] : JqObjects.Members(target);
-        return new JqObject(members.Append(new(name, member)));
-    }
-
-    private static JqArray SetElement(List<JqValue> elements, int index, JqValue value)
-    {
-        elements.AddRange(Enumerable.Repeat(JqValue.Null, Math.Max(0, index + 1 - elements.Count)));
-        elements[index] = value;
-        return new JqArray(elements);
-    }
 
     private static JqArray ReplaceSlice(List<JqValue> elements, JqObject slice, JqValue member)
     {
