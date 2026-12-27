@@ -44,3 +44,4 @@ BL-640 lets raw bytes 80 to 9F through (ADR-0420). `FieldTextStyle` writes such 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 34a3ba1a 5ad2682f 9f082914 cf8885f6 45a3a303 4ee1942c.
