@@ -38,3 +38,4 @@ in. `IgnoreDirectory.OpenRoot` (`Shared/Ignore/Snip.Ignore.UnitLibrary`) resolve
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 79a2011f 8bf5493a 8374a2f7.
