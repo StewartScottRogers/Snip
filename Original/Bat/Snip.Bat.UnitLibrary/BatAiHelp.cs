@@ -66,6 +66,8 @@ internal static class BatAiHelp
           `--no-custom-assets` uses the built-in ones only and builds nothing.
         - `snip view cache --clear`: delete `snip-assets.bin`, and nothing else, from the cache directory (`--target <dir>`); bat's own
           cache files are never read, written or deleted. `snip view cache` alone, `-h` or `--help` print its help.
+        - Where the working directory has a file or folder named `cache`, there is no `cache` subcommand, as in bat: `cache` is then
+          a FILE, and `snip view cache --clear` is an error. Run the subcommand from another directory.
 
         Not yet ported (exit 2, "not yet ported from bat"): `snip view cache --build --acknowledgements`.
         At a terminal `--pager=builtin` gives the same answer; elsewhere it prints without a pager.

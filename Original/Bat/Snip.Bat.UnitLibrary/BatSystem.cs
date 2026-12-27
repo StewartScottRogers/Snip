@@ -67,6 +67,10 @@ internal sealed record BatSystem(
     /// <summary>Gets the cache directory: <c>BAT_CACHE_PATH</c>, else the default.</summary>
     public string CacheDirectory => ReadVariable("BAT_CACHE_PATH") ?? DefaultCacheDirectory;
 
+    /// <summary>Gets a value indicating whether <c>cache</c> is bat's subcommand: it is not one where the working directory has a file
+    /// or folder of that name, which <c>cache</c> then names (bat's clap_app.rs, measured).</summary>
+    public bool HasCacheSubcommand => !Files.Exists("cache");
+
     /// <summary>Gets the config file: <c>BAT_CONFIG_PATH</c>, else <c>config</c> in the config directory.</summary>
     public string ConfigFile => ReadVariable("BAT_CONFIG_PATH") ?? Path.Combine(ConfigDirectory, "config");
 

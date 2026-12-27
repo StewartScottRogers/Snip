@@ -1,3 +1,4 @@
+using System.Globalization;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -71,6 +72,83 @@ public sealed partial class BatCommandTests
         BatRunResult result = new BatTestSystem().Run("cache", "--build", "--acknowledgements");
 
         Assert.AreEqual(new BatRunResult(2, string.Empty, "snip view: cache --build --acknowledgements is not yet ported from bat.\n"), result);
+    }
+
+    [TestMethod]
+    [DataRow("cache", "I am cache\n", DisplayName = "cache")]
+    [DataRow("cache cache", "I am cache\nI am cache\n", DisplayName = "cache cache")]
+    [DataRow("cache -n", "   1 I am cache\n", DisplayName = "cache -n")]
+    public void Run_CacheWithAFileNamedCache_PrintsTheFile(string arguments, string expected)
+    {
+        BatTestSystem system = new();
+        system.Files["cache"] = "I am cache\n"u8.ToArray();
+
+        Assert.AreEqual(new BatRunResult(0, expected, string.Empty), system.Run(arguments.Split(' ')));
+    }
+
+    [TestMethod]
+    [DataRow("--clear", "  tip: a similar argument exists: '--color'\n\nUsage: {0} --color <when> <FILE>...\n")]
+    [DataRow("--build", "  tip: to pass '--build' as a value, use '-- --build'\n\nUsage: {0} <FILE>...\n")]
+    public void Run_CacheOptionWithAFileNamedCache_IsUnexpectedAndLeavesTheCache(string option, string rest)
+    {
+        BatTestSystem system = new();
+        system.Files["cache"] = "I am cache\n"u8.ToArray();
+        string error = $"error: unexpected argument '{option}' found\n\n" + string.Format(CultureInfo.InvariantCulture, rest, BatCommand.ProgramName);
+
+        BatRunResult result = system.Run("cache", option);
+
+        Assert.AreEqual(new BatRunResult(2, string.Empty, error), result);
+    }
+
+    [TestMethod]
+    public void Run_CacheWithAFolderNamedCache_ReportsReadingIt()
+    {
+        BatSystem system = new BatTestSystem().ToSystem() with { Files = new FolderNamedCache() };
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = new BatCommand(system).Run(new SnipInvocation(["cache"], TextReader.Null, output, error, CancellationToken.None));
+
+        Assert.AreEqual((1, string.Empty, BatRunResult.ErrorPrefix + "'cache': Access is denied. (os error 5)\n"), (exitCode, output.ToString(), error.ToString()));
+    }
+
+    [TestMethod]
+    public void Run_CacheClearWithAFolderNamedCache_IsUnexpected()
+    {
+        BatSystem system = new BatTestSystem().ToSystem() with { Files = new FolderNamedCache() };
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = new BatCommand(system).Run(new SnipInvocation(["cache", "--clear"], TextReader.Null, output, error, CancellationToken.None));
+
+        Assert.AreEqual((2, string.Empty), (exitCode, output.ToString()));
+        StringAssert.StartsWith(error.ToString(), "error: unexpected argument '--clear' found\n");
+    }
+
+    [TestMethod]
+    [DataRow(false, true, DisplayName = "no entry named cache")]
+    [DataRow(true, false, DisplayName = "an entry named cache")]
+    public void Run_LongHelp_NotesTheCacheSubcommandOnlyWhereThereIsOne(bool entry, bool noted)
+    {
+        BatTestSystem system = new();
+        if (entry)
+        {
+            system.Files["cache"] = [];
+        }
+
+        BatRunResult result = system.Run("--paging=never", "--help");
+
+        Assert.AreEqual(noted, result.Output.Contains("You can use 'bat cache'", StringComparison.Ordinal));
+        StringAssert.EndsWith(result.Output, noted ? "for more\ninformation\n" : "  -V, --version\n          Print version\n");
+    }
+
+    private sealed class FolderNamedCache : IBatFiles
+    {
+        public BatFileContents Read(string path) => new(null, $"'{path}': Access is denied. (os error 5)");
+
+        public long? Size(string path) => null;
+
+        public bool Exists(string path) => path == "cache";
     }
 
     [TestMethod]

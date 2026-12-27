@@ -21,7 +21,7 @@ internal static class BatWindowsArguments
             bool optionsHaveEnded = arguments.Contains("--");
             if (argument.Pattern is string pattern)
             {
-                arguments.AddRange(WildcardSearch.Find(pattern, files).Select((path, index) => AsFile(path, optionsHaveEnded, before + index == 0)));
+                arguments.AddRange(WildcardSearch.Find(pattern, files).Select(path => AsFile(path, optionsHaveEnded)));
             }
 
             if (arguments.Count == before)
@@ -33,10 +33,11 @@ internal static class BatWindowsArguments
         return arguments;
     }
 
-    // Unlike bat, which takes a file named --pager=x for the option, - for standard input and cache for the subcommand.
-    private static string AsFile(string path, bool optionsHaveEnded, bool isFirst)
+    // Unlike bat, which takes a file named --pager=x for the option and - for standard input. A match named cache is never the
+    // subcommand: there is none where such a file is.
+    private static string AsFile(string path, bool optionsHaveEnded)
     {
-        bool isRead = path == "-" || (path.StartsWith('-') && !optionsHaveEnded) || (path == "cache" && isFirst);
+        bool isRead = path == "-" || (path.StartsWith('-') && !optionsHaveEnded);
         return isRead ? @".\" + path : path;
     }
 }

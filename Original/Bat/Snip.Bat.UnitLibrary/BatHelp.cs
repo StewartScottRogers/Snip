@@ -17,7 +17,7 @@ internal sealed class BatHelp(BatSystem system, SnipInvocation invocation, Termi
     /// <param name="options">The parsed options; bat reads <c>--color</c> here, not <c>-f</c>.</param>
     public void Print(BatOptions options)
     {
-        string text = options.ShortHelp ? BatInformationTexts.ShortHelp : BatInformationTexts.LongHelp;
+        string text = options.ShortHelp ? BatInformationTexts.ShortHelp : BatInformationTexts.LongHelp(system.HasCacheSubcommand);
         bool coloured = options.Color == BatWhen.Always || (terminal.IsOutput && options.Color != BatWhen.Never); // Whatever NO_COLOR says (measured).
         string themeName = themes.SelectName(options, isThemeUsed: coloured);
         BatAssets assets = BatAssets.Load(system, !options.NoCustomAssets, invocation.Error);

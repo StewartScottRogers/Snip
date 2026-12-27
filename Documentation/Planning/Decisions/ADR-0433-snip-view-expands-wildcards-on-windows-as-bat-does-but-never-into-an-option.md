@@ -21,7 +21,7 @@ options and prints the rest with line numbers. A file named `--pager=x` in a fol
 3. **Quotes come from the raw command line**, which is split as `wild` does it. `WindowsCommandLine`, which reads it, moved from the Miller port to
    `Shared/ProgramStart`, since two ports need it.
 4. **A match is always a file.** One that starts with `-` gets `.\` in front unless `--` stands before it. So does one named `-`, which means
-   standard input, and one named `cache` in the first place, which means the subcommand. This differs from bat on purpose.
+   standard input. This differs from bat on purpose. A match named `cache` keeps its name: the file is there, so there is no `cache` subcommand, as in bat (BL-848).
 5. **Devices are not searched.** A pattern below `\\.\` stays as it is, because opening what it finds, such as a pipe of another program, can do something.
 
 ## Consequences
