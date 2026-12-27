@@ -12,6 +12,9 @@ public sealed record NameSettings(bool ShowIcons, uint IconSpacing, bool Classif
     /// <summary>Gets whether <c>--short-nix</c> abbreviates Nix store hashes (<see cref="NixStoreName"/>).</summary>
     public bool ShortNix { get; init; }
 
+    /// <summary>Gets whether standard output is a terminal, where C1 controls are escaped as C0 controls are (ADR-0415).</summary>
+    public bool OutputIsTerminal { get; init; }
+
     /// <summary>Gets eza's settings with no name option given: no icon, one space of icon spacing, no mark, quoting on, no hyperlink, no absolute path.</summary>
     public static NameSettings Default { get; } = new(false, 1, false, true, false, AbsoluteMode.Off);
 }

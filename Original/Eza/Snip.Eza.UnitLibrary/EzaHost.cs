@@ -34,6 +34,9 @@ internal sealed record EzaHost(
     Func<Func<string, EntryKind, EntryMetadata>, IEzaDirectorySource> Directories,
     bool Windows)
 {
+    /// <summary>Gets whether the invocation's standard error is a terminal, where messages show control characters as text (ADR-0415).</summary>
+    public Func<SnipInvocation, bool> ErrorIsTerminal { get; init; } = EzaConsole.ErrorIsTerminal;
+
     /// <summary>Gets what reads a run's arguments again with each byte that is not UTF-8 kept, or gives them back as they are (ADR-0423).</summary>
     public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = ProcessArguments.WithBytesKept;
 

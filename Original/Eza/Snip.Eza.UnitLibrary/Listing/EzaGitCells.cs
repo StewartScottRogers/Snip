@@ -15,7 +15,8 @@ namespace Snip.Eza.Listing;
 /// <c>master</c> <c>Gm</c> and any other, or a detached HEAD, <c>Go</c>. Every <c>-</c> is <c>xx</c>.
 /// </summary>
 /// <param name="colours">The colours, or <see langword="null"/> when colouring is off.</param>
-internal sealed class EzaGitCells(ColourScheme? colours)
+/// <param name="outputIsTerminal">Whether standard output is a terminal, where a branch's C1 controls are written as escapes.</param>
+internal sealed class EzaGitCells(ColourScheme? colours, bool outputIsTerminal = false)
 {
     private const string PunctuationKey = "xx";
 
@@ -89,8 +90,12 @@ internal sealed class EzaGitCells(ColourScheme? colours)
     /// <summary>Paints a directory's <c>--git-repos-no-status</c> cell: its branch alone.</summary>
     /// <param name="summary">The directory's summary.</param>
     /// <returns>The cell.</returns>
-    public GridCell Branch(GitRepositorySummary summary) =>
-        new(StyleOf(BranchKeys[summary.BranchKind]).Paint(summary.BranchText), NameWidth.Of(summary.BranchText));
+    public GridCell Branch(GitRepositorySummary summary)
+    {
+        // git takes a C1 control in a branch name; a terminal can take it for a command (ADR-0415).
+        string branch = outputIsTerminal ? ControlCharacters.Escape(summary.BranchText, true) : summary.BranchText;
+        return new GridCell(StyleOf(BranchKeys[summary.BranchKind]).Paint(branch), NameWidth.Of(branch));
+    }
 
     private AnsiStyle StyleOf(string key)
     {

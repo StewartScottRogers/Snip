@@ -1,4 +1,5 @@
 using System.Globalization;
+using Snip.Eza.Render.Names;
 
 namespace Snip.Eza.Listing;
 
@@ -11,7 +12,8 @@ namespace Snip.Eza.Listing;
 /// </summary>
 /// <param name="error">Standard error.</param>
 /// <param name="windows">Whether the error numbers are Windows' or Unix's.</param>
-internal sealed class EzaReadFailures(TextWriter error, bool windows)
+/// <param name="errorIsTerminal">Whether standard error is a terminal, where a path's control characters are written as escapes (ADR-0415).</param>
+internal sealed class EzaReadFailures(TextWriter error, bool windows, bool errorIsTerminal = false)
 {
     /// <summary>The depth to leave to when the listing ends: above the arguments, whose depth is 0.</summary>
     public const int AboveArguments = -1;
@@ -24,7 +26,8 @@ internal sealed class EzaReadFailures(TextWriter error, bool windows)
     /// <param name="failure">Why it could not be read.</param>
     public void Report(string path, int depth, Exception failure)
     {
-        string shown = EzaPathText.Shown(path, windows);
+        string text = EzaPathText.Shown(path, windows);
+        string shown = errorIsTerminal ? ControlCharacters.Escape(text, true) : text;
         if (failure is not UnauthorizedAccessException)
         {
             error.Write($"{shown}: {EzaFileError.Describe(failure, windows)}\n");

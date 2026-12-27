@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Eza.Listing;
 using Snip.Eza.Options;
+using Snip.Eza.Render.Names;
 using Snip.Eza.Settings;
 
 namespace Snip.Eza;
@@ -52,7 +53,7 @@ public sealed class EzaCommand : ISnipCommand
         EzaOptionsParseResult parsed = EzaOptionsParser.Parse(invocation.Arguments, ProgramName, host.ReadEnvironmentVariable, host.Windows);
         if (parsed.Options is not { } options)
         {
-            invocation.Error.Write(parsed.ErrorText);
+            invocation.Error.Write(ForStandardError(parsed.ErrorText!, invocation));
             return parsed.ExitCode;
         }
 
@@ -70,7 +71,7 @@ public sealed class EzaCommand : ISnipCommand
         EzaSettingsResult built = new EzaSettingsBuilder(host, host.OutputIsTerminal(invocation), host.TerminalWidth(invocation)).Build(options);
         if (built.Settings is not { } settings)
         {
-            invocation.Error.Write(built.ErrorText);
+            invocation.Error.Write(ForStandardError(built.ErrorText!, invocation));
             return built.ExitCode;
         }
 
@@ -85,6 +86,12 @@ public sealed class EzaCommand : ISnipCommand
 
         return new EzaListingWriter(settings, host, invocation).Write(paths);
     }
+
+    // A usage error quotes arguments and variables, which a glob fills with file names (ADR-0415). Its line feeds stay.
+    private string ForStandardError(string message, SnipInvocation invocation) =>
+        host.ErrorIsTerminal(invocation)
+            ? string.Join('\n', message.Split('\n').Select(line => ControlCharacters.Escape(line, true)))
+            : message;
 
     // Only the FILE arguments: every other argument is text to eza too.
     private IReadOnlyList<string> FilesByTheirBytes(IReadOnlyList<string> files, IReadOnlyList<string> arguments)

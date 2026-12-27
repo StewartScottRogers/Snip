@@ -24,6 +24,12 @@ internal static class EzaConsole
     public static bool OutputIsTerminal(SnipInvocation invocation) =>
         ReferenceEquals(invocation.Output, Console.Out) && !Console.IsOutputRedirected;
 
+    /// <summary>Returns whether standard error is a terminal.</summary>
+    /// <param name="invocation">The invocation.</param>
+    /// <returns><see langword="true"/> when the invocation writes errors to the process's console error stream and it is not redirected.</returns>
+    public static bool ErrorIsTerminal(SnipInvocation invocation) =>
+        ReferenceEquals(invocation.Error, Console.Error) && !Console.IsErrorRedirected;
+
     /// <summary>Returns the terminal's width.</summary>
     /// <param name="invocation">The invocation.</param>
     /// <returns>The terminal's width when the output is a terminal, otherwise <see langword="null"/>.</returns>

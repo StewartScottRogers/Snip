@@ -82,6 +82,9 @@ internal sealed class EzaFixture : IDisposable
     /// <summary>Gets or sets whether standard output is a terminal.</summary>
     public bool OutputIsTerminal { get; set; }
 
+    /// <summary>Gets or sets whether standard error is a terminal.</summary>
+    public bool ErrorIsTerminal { get; set; }
+
     /// <summary>Gets or sets the terminal's width.</summary>
     public ulong? TerminalWidth { get; set; }
 
@@ -150,6 +153,7 @@ internal sealed class EzaFixture : IDisposable
         metadataOf => new FailingDirectorySource(this, EzaHost.Process.Directories(metadataOf)),
         Windows)
     {
+        ErrorIsTerminal = _ => ErrorIsTerminal,
         KeepArgumentBytes = arguments => KeepArgumentBytes(arguments),
     };
 

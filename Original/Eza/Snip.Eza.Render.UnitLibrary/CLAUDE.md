@@ -15,3 +15,5 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Every colour and layout byte is measured (the few exceptions are named in the ADRs) from the pinned eza 0.23.5 binary (Windows x64, and the Linux x86_64
   release under WSL for Unix-only columns), never from eza's source (EUPL-1.2). ADR-0054, 0055, 0061, 0068, 0071,
   0076, 0077 and 0334 (control characters in names) record what was measured.
+- At a terminal (`NameSettings.OutputIsTerminal`, never "there are colours") C1 controls are escaped too (ADR-0415). Text from
+  the disk or an argument that reaches standard output by a new path goes through `ControlCharacters`.

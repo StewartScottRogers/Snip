@@ -15,8 +15,8 @@ namespace Snip.Eza.Render.Names;
 /// hyperlink holds the name alone: the style before it is reset first and the painted name sits inside
 /// the link. The <c>-F</c> mark comes last, uncoloured. Under <c>--short-nix</c> an abbreviated hash is painted in the hash
 /// style, and each part between hashes is quoted by itself (<c>3n4gpgvp…'-sp ace'</c>). A control character is written as an
-/// escape in its own style (<c>ESC[1;34mdESC[0mESC[31m\u{1b}ESC[1;34mxESC[0m</c>), inside the quotes and the hyperlink, and the
-/// width counts the escape as printed.
+/// escape in its own style (<c>ESC[1;34mdESC[0mESC[31m\u{1b}ESC[1;34mxESC[0m</c>), in a FILE's parent too, inside the quotes and the hyperlink, and the
+/// width counts the escape as printed. At a terminal the C1 controls are escaped with them (ADR-0415).
 /// </remarks>
 public static class NameCell
 {
@@ -34,13 +34,9 @@ public static class NameCell
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(nameStyle);
         AnsiStyle punctuation = punctuationStyle ?? AnsiStyle.Plain;
-        (string Text, AnsiStyle Style)[] before =
-        [
-            .. Span(entry.Branches, punctuation),
-            .. Span(IconAndSpacing(entry, settings), IconStyle(nameStyle)),
-            .. Span(entry.Parent, parentStyle ?? AnsiStyle.Plain),
-        ];
-        (string Text, AnsiStyle Style)[] name = Spans(DisplayedPath(entry, settings.Absolute), settings, nameStyle, punctuation, escapeStyle ?? AnsiStyle.Plain);
+        AnsiStyle escape = escapeStyle ?? AnsiStyle.Plain;
+        (string Text, AnsiStyle Style)[] before = Before(entry, settings, nameStyle, punctuation, parentStyle ?? AnsiStyle.Plain, escape);
+        (string Text, AnsiStyle Style)[] name = Spans(DisplayedPath(entry, settings.Absolute), settings, nameStyle, punctuation, escape);
         GridCell cell = settings.Hyperlink && entry.ResolvedPath is { } linked
             ? Linked(PaintedSpans.Join(before), PaintedSpans.Join(name), linked)
             : PaintedSpans.Join([.. before, .. name]);
@@ -57,8 +53,16 @@ public static class NameCell
     /// <returns>Each part's text and style, in order; one part without a hash or a control character.</returns>
     internal static (string Text, AnsiStyle Style)[] Spans(string name, NameSettings settings, AnsiStyle nameStyle, AnsiStyle hashStyle, AnsiStyle escapeStyle) =>
         settings.ShortNix
-            ? [.. NixStoreName.Split(name).SelectMany(part => part.IsHash ? [(part.Text, hashStyle)] : ControlCharacters.Spans(NameQuoting.QuoteUnescaped(part.Text, settings.Quote), nameStyle, escapeStyle))]
-            : [.. ControlCharacters.Spans(NameQuoting.QuoteUnescaped(name, settings.Quote), nameStyle, escapeStyle)];
+            ? [.. NixStoreName.Split(name).SelectMany(part => part.IsHash ? [(part.Text, hashStyle)] : ControlCharacters.Spans(NameQuoting.QuoteUnescaped(part.Text, settings.Quote), nameStyle, escapeStyle, settings.OutputIsTerminal))]
+            : [.. ControlCharacters.Spans(NameQuoting.QuoteUnescaped(name, settings.Quote), nameStyle, escapeStyle, settings.OutputIsTerminal)];
+
+    // What stands before the name: a tree's branches, the icon and a FILE's parent.
+    private static (string Text, AnsiStyle Style)[] Before(EntryName entry, NameSettings settings, AnsiStyle nameStyle, AnsiStyle punctuation, AnsiStyle parent, AnsiStyle escape) =>
+    [
+        .. Span(entry.Branches, punctuation),
+        .. Span(IconAndSpacing(entry, settings), IconStyle(nameStyle)),
+        .. ControlCharacters.Spans(entry.Parent, parent, escape, settings.OutputIsTerminal),
+    ];
 
     private static string Mark(EntryName entry, NameSettings settings) =>
         settings.Classify ? ClassifyMark.For(entry.ClassifyKind, entry.IsExecutable) : string.Empty;
