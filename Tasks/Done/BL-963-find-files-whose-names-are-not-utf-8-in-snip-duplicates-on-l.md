@@ -8,7 +8,7 @@ depends-on: [BL-744]
 touches: [Original/Duff/Snip.Duff.UnitLibrary, Original/Duff/Snip.Duff.UnitTests, Original/Duff/Snip.Duff.Verification.UnitLibrary/ControlCharacterText.cs, Original/Duff/Snip.Duff.Verification.UnitTests/ControlCharacterTextTests.cs, Conformance/Duff/Snip.Conformance.Duff.IntegrationTests, Documentation/Product/Upstreams/Duff.md]
 requirement: none
 created: 2026-12-25
-completed:
+completed: 2026-12-26
 ---
 # BL-963 — Find files whose names are not UTF-8 in snip duplicates on Linux and macOS
 
@@ -28,15 +28,20 @@ With `ok`, `d/bad` + `FF` and `d/c1` + `9B` + `31m` all holding the same text, `
 
 ## Acceptance criteria
 
-- [ ] Differential tests, run by `Test-CsvkitAndDuff.ps1`, match duff's bytes for a name with `FF` and one with `9B`: found by `-r`, given as an argument, read from standard input, with `-e`, `-0`, and in a warning about a missing file.
-- [ ] A differential test on Linux pins a directory that holds both `bad` + `FF` and a file named `bad` + U+FFFD with other content: no duplicate is reported.
-- [ ] A unit test pins that a byte 80 to 9F is text at a terminal, and that half a surrogate pair in a name on Windows is unchanged.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
-- [ ] `Documentation/Product/Upstreams/Duff.md` says how names that are not UTF-8 are read and written.
+- [x] Differential tests, run by `Test-CsvkitAndDuff.ps1`, match duff's bytes for a name with `FF` and one with `9B`: found by `-r`, given as an argument, read from standard input, with `-e`, `-0`, and in a warning about a missing file.
+- [x] A differential test on Linux pins a directory that holds both `bad` + `FF` and a file named `bad` + U+FFFD with other content: no duplicate is reported.
+- [x] A unit test pins that a byte 80 to 9F is text at a terminal, and that half a surrogate pair in a name on Windows is unchanged.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] `Documentation/Product/Upstreams/Duff.md` says how names that are not UTF-8 are read and written.
 
 ## Notes
+
+- `touches` widened (no other task in Doing names these): `Snip.Duff.Verification.UnitLibrary` (`ClusterReport` writes names through a delegate), `Shared/StandardStreams` (`PathBytesOutput.TakesBytes`), ADR-0467 with its index row, and `KnownDifferences.txt`.
+- ADR-0467: the .NET API, the MCP server, Windows half pairs and a given name with a real U+FFFD are still left out, where duff lists the last.
+- `Test-CsvkitAndDuff.ps1 -Filter FullyQualifiedName~Duff`: 70 passed, 0 skipped.
 
 ## Log
 
 - 2026-12-25: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 80623a0c 87e2785e 68b9450f 45a3a303 37375918.
+- 2026-12-26: Doing -> Done. snip duplicates compares and lists names that are not UTF-8 by their bytes on Linux and macOS (ADR-0467); differential tests 70 passed against duff 0.5.2; gates pass for the three libraries changed.
