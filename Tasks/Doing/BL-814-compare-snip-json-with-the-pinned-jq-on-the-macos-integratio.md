@@ -47,3 +47,4 @@ BL-595 measured jq's macOS date answers on a runner and corrected snip, and the 
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 3f5bffdf df882947.
 - 2026-12-26: Doing -> Blocked. The work is on work/dark-factory; both criteria wait for a macOS Integration job (GitHub's runners) to run a commit that holds it.
 - 2026-12-26: Blocked -> Backlog. macOS has run it; only the unit test and document updates for criterion 2 are left
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 3f5bffdf df882947.
