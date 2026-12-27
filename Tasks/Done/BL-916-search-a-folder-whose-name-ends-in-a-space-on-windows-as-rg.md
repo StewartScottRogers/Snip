@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Selecting, Original/Ripgrep/Snip.Ripgrep.UnitTests, Shared/Walk/Snip.Walk.UnitLibrary, Shared/Walk/Snip.Walk.UnitTests, Original/Eza/Snip.Eza.Tree.UnitLibrary/FileSystemDirectorySource.cs, Original/Eza/Snip.Eza.Tree.UnitTests, Original/Eza/Snip.Eza.UnitLibrary/Listing, Original/Eza/Snip.Eza.UnitTests]
+touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Selecting, Original/Ripgrep/Snip.Ripgrep.UnitTests, Shared/Walk/Snip.Walk.UnitLibrary, Shared/Walk/Snip.Walk.UnitTests, Original/Eza/Snip.Eza.Tree.UnitLibrary/FileSystemDirectorySource.cs, Original/Eza/Snip.Eza.Tree.UnitTests, Original/Eza/Snip.Eza.UnitLibrary/Listing, Original/Eza/Snip.Eza.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/RipgrepPathFiles.cs, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests/RipgrepExactNameDifferentialTests.cs, Conformance/Eza/Snip.Conformance.Eza.IntegrationTests/EzaExactNameDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0397-snip-find-opens-each-walked-entry-by-the-name-its-folder-lists-on-windows.md, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-26
 ---
 # BL-916 — Search and list a folder whose name ends in a space on Windows as rg and eza do
 
@@ -42,14 +42,22 @@ The sizes and times of `a.` and `b␠` are the neighbour's in eza and in snip, a
 
 ## Acceptance criteria
 
-- [ ] A differential test on Windows compares each row above with the pinned rg.
-- [ ] A unit test in the changed library covers a folder whose name ends in a space.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
-- [ ] A differential test on Windows compares each `snip list` row above with the pinned eza.
+- [x] A differential test on Windows compares each row above with the pinned rg.
+- [x] A unit test in the changed library covers a folder whose name ends in a space.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
+- [x] A differential test on Windows compares each `snip list` row above with the pinned eza.
 
 ## Notes
+
+- `touches` widened for `RipgrepPathFiles.cs` (which lists folders), the two new differential test files, ADR-0397's last line and
+  `KnownDifferences.txt`. No other task in Doing named them.
+- Measured with the pinned rg: it opens a walked file, and reads its times, by the plain path (`b␠` shows the text of `b`), and takes only
+  its length from the folder's listing. It reads the ignore files of a root `e␠` from `e␠`.
+- The `snip list` rows of the table already matched eza before this task (`FileSystemDirectorySource.EnumeratedPath`, tested by
+  `EnumeratedPath_OnWindows_KeepsTheSpacesAndDotsWindowsWouldDrop`); only the differential test was added for them.
 
 ## Log
 
 - 2026-12-24: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: d618bd8f cc576833 8374a2f7 56b830c5.
+- 2026-12-26: Doing -> Done. snip search lists and searches a folder ending in a space as rg does and reads its ignore files; snip list already matched eza. Differential tests added for both.
