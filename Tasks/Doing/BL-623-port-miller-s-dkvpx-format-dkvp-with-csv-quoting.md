@@ -35,3 +35,4 @@ Measured: `"x,y"="a,b",z=3,"q""r"="1"` reads as three fields, `1` a number; a fi
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: ce722d7c 0935f28f 960668a0.
