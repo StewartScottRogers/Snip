@@ -278,6 +278,11 @@ public sealed class DslPutMeasuredTests
     [DataRow("$y = NF", "a=1,b=2,c=hello,y=3\na=3,b=,c=world,y=3\na=5,b=x7,c=abc,y=3\n", "", 0)]
     [DataRow("$y = typeof($nosuch[1])", "a=1,b=2,c=hello,y=absent\na=3,b=,c=world,y=absent\na=5,b=x7,c=abc,y=absent\n", "", 0)]
     [DataRow("@* = {\"s\": $a}; $y = @s", "a=1,b=2,c=hello,y=1\na=3,b=,c=world,y=3\na=5,b=x7,c=abc,y=5\n", "", 0)]
+    [DataRow("$x = true || %%%panic%%%", "a=1,b=2,c=hello,x=true\na=3,b=,c=world,x=true\na=5,b=x7,c=abc,x=true\n", "", 0)]
+    [DataRow("$x = false && %%%panic%%%; $y = 1 ?? %%%panic%%% ??? %%%panic%%%", "a=1,b=2,c=hello,x=false,y=1\na=3,b=,c=world,x=false,y=1\na=5,b=x7,c=abc,x=false,y=1\n", "", 0)]
+    [DataRow("$x = true ? 1 : %%%panic%%%; if (false) { $y = %%%panic%%% }", "a=1,b=2,c=hello,x=1\na=3,b=,c=world,x=1\na=5,b=x7,c=abc,x=1\n", "", 0)]
+    [DataRow("%%%panic%%% = 1", "", "mlr: Panic is not valid on the left-hand side of an assignment\n", 1)]
+    [DataRow("unset %%%panic%%%", "", "mlr: Panic is not valid for unset statement\n", 1)]
     public void MatchesMlr(string program, string expectedOutput, string expectedError, int expectedExitCode)
     {
         (string output, string error, int exitCode) = DslRun.Run(["put", program]);
@@ -285,5 +290,21 @@ public sealed class DslPutMeasuredTests
         Assert.AreEqual(expectedOutput, output, program);
         Assert.AreEqual(expectedError, error, program);
         Assert.AreEqual(expectedExitCode, exitCode, program);
+    }
+
+    [TestMethod]
+    [DataRow("end { print false || %%%panic%%% }")]
+    [DataRow("end { print \"before\"; print %%%panic%%% || true }")]
+    [DataRow("$x = NR == 2 ? %%%panic%%% : 1")]
+    [DataRow("NR == 1 || %%%panic%%%")]
+    [DataRow("%%%panic%%%")]
+    [DataRow("func f() { return %%%panic%%% } $y = f()")]
+    public void StopsWithMlrsPanicLineWhenThePanicTokenIsEvaluated(string program)
+    {
+        (string output, string error, int exitCode) = DslRun.Run(["put", program]);
+
+        Assert.AreEqual(string.Empty, output, program);
+        Assert.AreEqual("panic: Internal coding error detected at file leaves.go line 740: Panic token was evaluated, not short-circuited.\n", error, program);
+        Assert.AreEqual(2, exitCode, program);
     }
 }

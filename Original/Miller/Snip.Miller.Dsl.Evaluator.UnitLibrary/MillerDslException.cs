@@ -42,7 +42,7 @@ public sealed class MillerDslException : Exception
     /// </summary>
     public bool WritesEarlierOutput { get; init; }
 
-    /// <summary>Gets the exit code: 1, as mlr 6.24.0 ends, unless snip stops for something it has not ported yet (2, ADR-0168).</summary>
+    /// <summary>Gets the exit code: 1, as mlr 6.24.0 ends; 2 where mlr panics, or where snip stops for something it has not ported yet (ADR-0168).</summary>
     public int ExitCode { get; init; } = 1;
 
     /// <summary>Makes the exception for one of Miller's own <c>mlr: </c> lines.</summary>
