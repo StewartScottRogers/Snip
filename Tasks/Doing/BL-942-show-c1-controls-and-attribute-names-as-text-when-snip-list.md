@@ -41,3 +41,4 @@ Unchanged: the address of `--hyperlink`, which is percent-encoded, and format an
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 366dcf55 75917993 7c5d7046 95d812d6 45a3a303 4ee1942c.
