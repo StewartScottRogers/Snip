@@ -238,6 +238,28 @@ public sealed class EzaGitTests
         Assert.EndsWith("\n        ├── x.txt\n        └── y.log\n", tree.Run("--git-ignore", "-T", "-I", "repos|x.log|staged.txt", tree.Root).Output);
     }
 
+    [TestMethod]
+    [DataRow(false, "include")]
+    [DataRow(false, "includeIf \"gitdir:{root}/r/\"")]
+    [DataRow(false, "includeIf \"gitdir/i:{root}/R/\"")]
+    [DataRow(false, "includeIf \"onbranch:main\"")]
+    [DataRow(true, "include")]
+    [DataRow(true, "includeIf \"gitdir/i:{root}/R/.git\"")]
+    public void Run_GitWithAnExcludesFileNamedByAnIncludedFile_IgnoresWhatItNames(bool inRepository, string section)
+    {
+        using GitTree tree = new();
+        string home = Directory.CreateDirectory(tree.PathOf("home")).FullName;
+        tree.Environment["HOME"] = home;
+        File.WriteAllText(Path.Join(home, "excludes"), "new.txt\n");
+        File.WriteAllText(Path.Join(home, "work"), "[core]\n\texcludesFile = ~/excludes\n");
+        string configuration = inRepository ? tree.PathOf("r", ".git", "config") : Path.Join(home, ".gitconfig");
+        string root = tree.Root.Replace('\\', '/');
+        File.AppendAllText(configuration, $"\n[{section.Replace("{root}", root, StringComparison.Ordinal)}]\n\tpath = {tree.PathOf("home", "work").Replace('\\', '/')}\n");
+
+        Assert.Contains("\n-I new.txt\n", tree.Long("--git", tree.PathOf("r")).Output);
+        Assert.AreEqual((0, "clean.txt\nempty\nmod.txt\nstaged.txt\nsub\n", string.Empty), tree.Run("--git-ignore", "-1", tree.PathOf("r")));
+    }
+
     /// <summary>
     /// <c>r</c>, a repository with every common status; <c>repos</c>, one of each kind of repository; and <c>plain</c>, in none.
     /// </summary>

@@ -128,9 +128,56 @@ public sealed class GitConfigurationTests
         repository.WriteGitFile("config", "[include]\npath = ~/more\n");
         repository.WriteGitFile("more", "[core]\nignorecase = true\n");
 
-        GitConfiguration configuration = GitConfiguration.ReadFromHome(repository.GitDirectory, [Path.Combine(repository.GitDirectory, "config")]);
+        GitConfiguration configuration = GitConfiguration.ReadFor(null, repository.GitDirectory, [Path.Combine(repository.GitDirectory, "config")]);
 
         Assert.IsTrue(configuration.IsOn("core", "ignorecase", defaultValue: false));
+    }
+
+    [TestMethod]
+    [DataRow("[include \"x\"]\npath = more\n", false)]
+    [DataRow("[other]\npath = more\n", false)]
+    [DataRow("[includeIf \"onbranch:main\"]\npath = more\n", true)]
+    [DataRow("[includeIf \"onbranch:other\"]\npath = more\n", false)]
+    [DataRow("[includeIf]\npath = more\n", false)]
+    [DataRow("[includeif.onbranch]\npath = more\n", false)]
+    [DataRow("[includeIf \"onbranch:main\"]\npath\npath =\npath = missing\npath = more\n", true)]
+    [DataRow("[includeIf \"onbranch:main\"]\npath = outer\n", true)]
+    public void ReadFor_IncludeSections_FollowsThoseEzaFollows(string text, bool included)
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteGitFile("HEAD", "ref: refs/heads/main\n");
+        repository.WriteGitFile("config", text);
+        repository.WriteGitFile("outer", "[includeIf \"onbranch:main\"]\npath = more\n");
+        repository.WriteGitFile("more", "[core]\nignorecase = true\n");
+
+        GitConfiguration configuration = GitConfiguration.ReadFor(repository.Location, null, [Path.Combine(repository.GitDirectory, "config")]);
+
+        Assert.AreEqual(included, configuration.IsOn("core", "ignorecase", defaultValue: false));
+    }
+
+    [TestMethod]
+    public void ReadFor_MalformedFile_ThrowsOnlyWhenItsConditionHolds()
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteGitFile("HEAD", "ref: refs/heads/main\n");
+        repository.WriteGitFile("more", "[junk\n");
+        repository.WriteGitFile("config", "[includeIf \"onbranch:other\"]\npath = more\n");
+        string[] files = [Path.Combine(repository.GitDirectory, "config")];
+
+        Assert.IsNull(GitConfiguration.ReadFor(repository.Location, null, files).Find("core", string.Empty, "ignorecase"));
+        repository.WriteGitFile("config", "[includeIf \"onbranch:main\"]\npath = more\n");
+        Assert.ThrowsExactly<InvalidDataException>(() => GitConfiguration.ReadFor(repository.Location, null, files));
+    }
+
+    [TestMethod]
+    public void ReadFor_IncludeIfInALoop_Throws()
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteGitFile("HEAD", "ref: refs/heads/main\n");
+        repository.WriteGitFile("config", "[includeIf \"onbranch:main\"]\npath = config\n");
+
+        Assert.ThrowsExactly<InvalidDataException>(
+            () => GitConfiguration.ReadFor(repository.Location, null, [Path.Combine(repository.GitDirectory, "config")]));
     }
 
     [TestMethod]

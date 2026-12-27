@@ -31,6 +31,16 @@ folder itself. On Windows names take the case they have on disk. A repository an
 that starts with the argument it was read for, as both were typed, or that leads into its working tree. A link that leads nowhere has a
 status only when its path starts with the argument and passes through no other link; as an argument it finds a repository on Windows alone.
 
+**Included files** (`GitConfiguration`, `GitIncludeCondition`; BL-937, measured on Windows)
+- `include.path`, with no subsection, and `includeIf.<condition>.path` when the condition holds, in the user's and the
+  repository's configuration alike. An included file counts against the bounds below, and is read only when included.
+- `gitdir:` and `gitdir/i:` match the git directory, with links followed and names as they stand on disk. `./` starts in the
+  folder of the file, `~/` in the home directory (neither escaped), another relative pattern at any depth, and a final `/` adds
+  `**`. On Windows only a pattern with a drive letter is not relative. `*`, `?` and a class never match `/`.
+- `onbranch:` matches the branch `HEAD` names, by the same rules; a detached `HEAD` is on none.
+- Any other condition never holds. snip does not know the named classes such as `[[:upper:]]`, which eza does, and takes a
+  pattern of more than 4,096 characters as never matching.
+
 **Bounds, where snip does not follow eza**
 - Only regular files are read, through `SystemRegularFile`. eza waits for ever on a named pipe in place of `config`, the index or
   a `.gitignore`; snip takes one there as unreadable.
@@ -45,5 +55,5 @@ status only when its path starts with the argument and passes through no other l
 - An object's bytes must give its id, a pack must match its index and the index its checksum, as in eza.
 - On Linux .NET cannot open a file or folder whose name is not UTF-8: a tracked one is `--` even when it changed.
 - An index path that starts with `/` makes the index damaged; eza accepts it.
-- `packed-refs` that is junk gives `- -`, where eza shows `+ -`; `includeIf` is not read.
+- `packed-refs` that is junk gives `- -`, where eza shows `+ -`.
 - This replaces ADR-0065's last consequence: a corrupt object prints `- -`.
