@@ -40,3 +40,4 @@ Not part of this task, and still a line in `KnownDifferences.txt`: an empty `TZ`
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 81b10527 363f147f a3feec61 45a3a303.
