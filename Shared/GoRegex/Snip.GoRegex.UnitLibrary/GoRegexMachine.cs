@@ -7,17 +7,21 @@ namespace Snip.GoRegex;
 /// at a time, the preferred ones first (a Pike machine). It takes time in proportion to the text and to the program,
 /// whatever the pattern, and the leftmost match by the first choices wins.
 /// </summary>
+/// <remarks>
+/// Most of what is tried matches nothing, and a large pattern can have thousands of groups. So a program with many groups runs
+/// without noting where they are first, and a second time, from where the match found starts, to note them.
+/// </remarks>
 /// <param name="program">The program.</param>
 internal sealed class GoRegexMachine(GoRegexProgram program)
 {
     private const int NoRune = -1;
 
-    private readonly Stack<int[]> _spareCaptures = new();
-    private readonly Stack<PendingStep> _pending = new();
+    private readonly Stack<Thread> _pending = new();
     private readonly int[] _captures = new int[2 * program.GroupCount];
     private ThreadList _running = new(program.Instructions.Length);
     private ThreadList _following = new(program.Instructions.Length);
     private bool _matched;
+    private GoRegexInstruction[] _instructions = program.Instructions;
 
     /// <summary>Finds the first match that starts at a position or after it.</summary>
     /// <param name="text">The whole text.</param>
@@ -25,6 +29,24 @@ internal sealed class GoRegexMachine(GoRegexProgram program)
     /// <returns>Where each group starts and ends, two entries a group and -1 for one that took no part, valid until the next call; empty when nothing matches.</returns>
     public ReadOnlySpan<int> Match(ReadOnlySpan<char> text, int position)
     {
+        if (program.InstructionsWithoutNotes is GoRegexInstruction[] withoutNotes)
+        {
+            Run(withoutNotes, text, position);
+            if (!_matched)
+            {
+                return [];
+            }
+
+            position = _captures[0];
+        }
+
+        Run(program.Instructions, text, position);
+        return _matched ? _captures : [];
+    }
+
+    private void Run(GoRegexInstruction[] instructions, ReadOnlySpan<char> text, int position)
+    {
+        _instructions = instructions;
         _matched = false;
         while (Skip(text, ref position))
         {
@@ -43,8 +65,6 @@ internal sealed class GoRegexMachine(GoRegexProgram program)
 
             position += length;
         }
-
-        return _matched ? _captures : [];
     }
 
     /// <summary>Tells whether there is more to do, moving to the next place a match can start when no thread runs.</summary>
@@ -55,6 +75,8 @@ internal sealed class GoRegexMachine(GoRegexProgram program)
             return true;
         }
 
+        // The steps reached from the last place, none of which could go on, count as new at the next one and in the next run.
+        _running.Clear();
         if (_matched || (program.IsAnchored && position > 0))
         {
             return false;
@@ -67,11 +89,8 @@ internal sealed class GoRegexMachine(GoRegexProgram program)
 
     private void Start(ReadOnlySpan<char> text, int position, int rune)
     {
-        int[] captures = SpareCaptures();
-        Array.Fill(captures, -1);
-        captures[0] = position;
-        Follow(_running, program.Start, captures, new(position, position == 0 ? NoRune : text[position - 1], rune));
-        _spareCaptures.Push(captures);
+        Thread start = new(program.Start, position, GoRegexCaptures.None);
+        Follow(_running, start, new(position, position == 0 ? NoRune : text[position - 1], rune));
     }
 
     private void Advance(ReadOnlySpan<char> text, int position, int rune, int length)
@@ -79,96 +98,73 @@ internal sealed class GoRegexMachine(GoRegexProgram program)
         Place next = new(position + length, rune, RuneAt(text, position + length).Rune);
         for (int index = 0; index < _running.Count; index++)
         {
-            (int step, int[]? captures) = _running[index];
-            if (captures is null)
-            {
-                continue;
-            }
-
-            GoRegexInstruction instruction = program.Instructions[step];
+            Thread thread = _running[index];
+            ref readonly GoRegexInstruction instruction = ref _instructions[thread.Step];
             if (instruction.Operation == GoRegexOperation.Match)
             {
-                Accept(captures, position);
-                Drop(index);
+                Accept(thread, position);
                 break;
             }
 
-            if (instruction.Set.Contains(rune))
-            {
-                Follow(_following, instruction.Next, captures, next);
-            }
-
-            _spareCaptures.Push(captures);
+            Follow(_following, thread with { Step = instruction.Next }, next);
         }
 
         _running.Clear();
     }
 
-    private void Accept(int[] captures, int position)
+    private void Accept(Thread thread, int position)
     {
-        captures.CopyTo(_captures, 0);
+        thread.Captures.CopyTo(_captures);
+        _captures[0] = thread.Start;
         _captures[1] = position;
         _matched = true;
     }
 
-    /// <summary>Ends the thread that matched and those less preferred.</summary>
-    private void Drop(int from)
+    /// <summary>Adds a thread for each step that takes the next code point or matches and can be reached from a thread's step without taking one (Go's <c>add</c>), on a stack of its own, as a long pattern reaches deep.</summary>
+    private void Follow(ThreadList threads, Thread thread, Place place)
     {
-        for (int index = from; index < _running.Count; index++)
+        _pending.Push(thread);
+        while (_pending.TryPop(out Thread pending))
         {
-            if (_running[index].Captures is int[] captures)
-            {
-                _spareCaptures.Push(captures);
-            }
+            Explore(threads, pending, place);
         }
     }
 
-    /// <summary>Adds a thread for each step that takes a code point or matches and can be reached from a step without taking one (Go's <c>add</c>), on a stack of its own, as a long pattern reaches deep.</summary>
-    private void Follow(ThreadList threads, int step, int[] captures, Place place)
+    private void Explore(ThreadList threads, Thread thread, Place place)
     {
-        _pending.Push(new(step, NoRune, 0));
-        while (_pending.TryPop(out PendingStep pending))
+        (int step, int start, GoRegexCaptures captures) = thread;
+        while (step != 0 && threads.Reach(step))
         {
-            if (pending.Slot == NoRune)
-            {
-                Explore(threads, pending.Step, captures, place);
-            }
-            else
-            {
-                captures[pending.Slot] = pending.Position;
-            }
-        }
-    }
-
-    private void Explore(ThreadList threads, int step, int[] captures, Place place)
-    {
-        while (step != 0 && threads.TryAdd(step))
-        {
-            GoRegexInstruction instruction = program.Instructions[step];
+            ref readonly GoRegexInstruction instruction = ref _instructions[step];
             if (instruction.Operation is GoRegexOperation.Take or GoRegexOperation.Match)
             {
-                int[] own = SpareCaptures();
-                captures.CopyTo(own, 0);
-                threads.SetCaptures(own);
+                AddIfItCanGoOn(threads, instruction, new(step, start, captures), place);
                 return;
             }
 
-            step = Pass(instruction, captures, place);
+            step = Pass(instruction, start, ref captures, place);
+        }
+    }
+
+    private static void AddIfItCanGoOn(ThreadList threads, in GoRegexInstruction instruction, Thread thread, Place place)
+    {
+        if (instruction.Operation == GoRegexOperation.Match || instruction.Set.Contains(place.After))
+        {
+            threads.Add(thread);
         }
     }
 
     /// <summary>Goes through a step that takes no code point.</summary>
     /// <returns>The step after it, or 0 where an assertion does not hold.</returns>
-    private int Pass(GoRegexInstruction instruction, int[] captures, Place place)
+    private int Pass(in GoRegexInstruction instruction, int start, ref GoRegexCaptures captures, Place place)
     {
         switch (instruction.Operation)
         {
             case GoRegexOperation.Choose:
-                _pending.Push(new(instruction.Argument, NoRune, 0));
+                _pending.Push(new(instruction.Argument, start, captures));
                 return instruction.Next;
             case GoRegexOperation.Capture:
-                _pending.Push(new(0, instruction.Argument, captures[instruction.Argument]));
-                captures[instruction.Argument] = place.Position;
+                captures = captures.With(instruction.Argument, place.Position, _captures.Length);
                 return instruction.Next;
             case GoRegexOperation.Assert:
                 return place.Holds((GoRegexAssertion)instruction.Argument) ? instruction.Next : 0;
@@ -176,8 +172,6 @@ internal sealed class GoRegexMachine(GoRegexProgram program)
                 return instruction.Next;
         }
     }
-
-    private int[] SpareCaptures() => _spareCaptures.TryPop(out int[]? spare) ? spare : new int[_captures.Length];
 
     /// <summary>Reads the code point at a position; a lone surrogate reads as U+FFFD, as Go reads a byte that is not UTF-8.</summary>
     private static (int Rune, int Length) RuneAt(ReadOnlySpan<char> text, int position)
@@ -196,8 +190,8 @@ internal sealed class GoRegexMachine(GoRegexProgram program)
         return (rune.Value, length);
     }
 
-    /// <summary>A step to explore, or a capture slot to put back once all that follows from it is explored.</summary>
-    private readonly record struct PendingStep(int Step, int Slot, int Position);
+    /// <summary>A way through the program that has come to a step, with where its match starts and the other positions it noted.</summary>
+    private readonly record struct Thread(int Step, int Start, GoRegexCaptures Captures);
 
     /// <summary>A place between two code points, -1 where the text ends.</summary>
     private readonly record struct Place(int Position, int Before, int After)
@@ -215,34 +209,36 @@ internal sealed class GoRegexMachine(GoRegexProgram program)
         private static bool IsWord(int rune) => rune == '_' || (rune <= char.MaxValue && char.IsAsciiLetterOrDigit((char)rune));
     }
 
-    /// <summary>The threads at one place in the text, most preferred first, no two at the same step (Go's sparse <c>queue</c>).</summary>
+    /// <summary>The threads at one place in the text, most preferred first, and the steps reached there, none of them twice (Go's <c>queue</c>).</summary>
     private sealed class ThreadList(int stepCount)
     {
-        private readonly int[] _indexOfStep = new int[stepCount];
-        private readonly (int Step, int[]? Captures)[] _threads = new (int Step, int[]? Captures)[stepCount];
+        private readonly long[] _reachedIn = new long[stepCount];
+        private readonly Thread[] _threads = new Thread[stepCount];
+        private long _place = 1;
 
         public int Count { get; private set; }
 
-        public (int Step, int[]? Captures) this[int index] => _threads[index];
+        public Thread this[int index] => _threads[index];
 
-        /// <summary>Notes a step as reached, without a thread.</summary>
+        /// <summary>Notes a step as reached.</summary>
         /// <returns>Whether it had not been reached yet.</returns>
-        public bool TryAdd(int step)
+        public bool Reach(int step)
         {
-            int index = _indexOfStep[step];
-            if (index < Count && _threads[index].Step == step)
+            if (_reachedIn[step] == _place)
             {
                 return false;
             }
 
-            _indexOfStep[step] = Count;
-            _threads[Count++] = (step, null);
+            _reachedIn[step] = _place;
             return true;
         }
 
-        /// <summary>Gives the step noted last a thread.</summary>
-        public void SetCaptures(int[] captures) => _threads[Count - 1].Captures = captures;
+        public void Add(Thread thread) => _threads[Count++] = thread;
 
-        public void Clear() => Count = 0;
+        public void Clear()
+        {
+            Count = 0;
+            _place++;
+        }
     }
 }
