@@ -31,3 +31,4 @@ Found in BL-949, and not changed by it. Measured on 2026-12-26 with a Release bu
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: c2b86b7d 3685ed6b a5ce72dc.
