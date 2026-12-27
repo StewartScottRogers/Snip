@@ -381,3 +381,4 @@ as one line.
 | [0466](ADR-0466-snip-list-finds-git-s-files-where-eza-does.md) | snip list finds git's configuration where eza does, not where ripgrep does | Accepted | 2026-12-26 |
 | [0474](ADR-0474-snip-find-passes-a-commands-output-to-the-processs-own-streams-byte-for-byte.md) | snip find passes a command's output to the process's own streams byte for byte | Accepted | 2026-12-26 |
 | [0475](ADR-0475-jq-walks-into-values-run-on-a-heap-stack-and-stop-at-jqs-depth-limit.md) | jq's walks into values run on a heap stack and stop at jq's depth limit | Accepted | 2026-12-26 |
+| [0477](ADR-0477-snip-disk-converts-a-float-to-an-integer-as-gdu-does-on-the-processor-it-runs-on.md) | snip disk converts a float to an integer as gdu does on the processor it runs on | Accepted | 2026-12-26 |

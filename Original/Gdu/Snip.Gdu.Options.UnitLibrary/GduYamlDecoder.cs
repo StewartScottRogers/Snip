@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 
 namespace Snip.Gdu.Options;
 
@@ -63,7 +64,7 @@ internal static class GduYamlDecoder
 
     /// <summary>
     /// yaml.v3's decoding into a Go int: an <c>!!int</c> that fits, or an <c>!!float</c> no greater
-    /// than the largest int, truncated (<c>1.5</c> is 1) as Go's conversion on amd64 does.
+    /// than the largest int, truncated (<c>1.5</c> is 1) as Go's conversion does on the processor it runs on.
     /// </summary>
     private static bool TryDecodeInt(GduYamlScalar scalar, out long number)
     {
@@ -80,10 +81,16 @@ internal static class GduYamlDecoder
             return false;
         }
 
-        // amd64 turns a float too large for an int64 (2^63 itself passes the check above) into its smallest value.
-        number = real >= TwoToThe63 ? long.MinValue : (long)real;
+        number = TruncateFloat(real, RuntimeInformation.ProcessArchitecture);
         return true;
     }
+
+    /// <summary>
+    /// Go's conversion of a float no greater than the largest int to an int64. 2^63 itself passes that
+    /// check: arm64 gives the largest int64 for it, and x64 the smallest.
+    /// </summary>
+    internal static long TruncateFloat(double real, Architecture architecture) =>
+        architecture != Architecture.Arm64 && real >= TwoToThe63 ? long.MinValue : (long)real;
 
     // yaml.v3 leaves a null out of a []string.
     private static string? DecodeList(GduYamlSequence sequence, out GduSettingValue value)
