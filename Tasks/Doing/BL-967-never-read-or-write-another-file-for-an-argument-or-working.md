@@ -43,3 +43,4 @@ UTF-8, and a working folder that is not, unless the command reads them by their 
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 3becf6b5 8a8fab61 d568f3d6 04cd9a78 45a3a303.
