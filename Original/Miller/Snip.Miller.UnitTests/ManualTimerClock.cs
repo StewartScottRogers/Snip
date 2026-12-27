@@ -24,6 +24,9 @@ internal sealed class ManualTimerClock : TimeProvider
         this.goOff!();
     }
 
+    /// <summary>Runs the callback as a real timer may: after it was stopped, because it was already on its way.</summary>
+    public void GoOffLate() => this.goOff!();
+
     private static TimeSpan? Running(TimeSpan dueTime) => dueTime == Timeout.InfiniteTimeSpan ? null : dueTime;
 
     private sealed class Timer(ManualTimerClock clock) : ITimer
