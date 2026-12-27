@@ -1,5 +1,5 @@
 ---
-id: BL-973
+id: BL-975
 title: Never rewrite another file for a name that is not UTF-8 in a --files list or -s argument file of snip data
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-26
 completed:
 ---
-# BL-973 — Never rewrite another file for a name that is not UTF-8 in a --files list or -s argument file of snip data
+# BL-975 — Never rewrite another file for a name that is not UTF-8 in a --files list or -s argument file of snip data
 
 ## Goal
 

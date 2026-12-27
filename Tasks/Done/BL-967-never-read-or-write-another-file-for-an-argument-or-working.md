@@ -43,7 +43,7 @@ UTF-8, and a working folder that is not, unless the command reads them by their 
 - Delivered as ADR-0468: the executable refuses (exit 2) an argument or working folder that is not UTF-8, except for `disk`, `find`, `list` and `duplicates`; `disk` checks its own file options. `search` and `fuzzy` are refused too.
 - `touches` widened: the Linux tests spawn `snip`, so they are Integration tests (Harness project); one comment of a Miller Integration test no longer said what happens; ADR and `KnownDifferences.txt`.
 - Run on Linux in a .NET SDK container: the new tests and the Miller prepipe case. The gdu and Miller differential tests against the upstreams were not run here.
-- Filed: BL-973 (names read from a list file), BL-974 (.NET API and MCP working folder). BL-969 got a note.
+- Filed: BL-975 (names read from a list file), BL-974 (.NET API and MCP working folder). BL-969 got a note.
 
 ## Log
 
