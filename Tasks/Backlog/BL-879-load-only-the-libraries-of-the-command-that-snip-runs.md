@@ -31,3 +31,4 @@ Found in BL-868. `CommandCatalogue.All` makes every command, so each run loads t
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
