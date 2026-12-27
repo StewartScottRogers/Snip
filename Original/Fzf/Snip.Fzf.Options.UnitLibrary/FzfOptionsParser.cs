@@ -56,7 +56,7 @@ public static class FzfOptionsParser
             prefix = $"${DefaultOptionsVariable}: ";
             options = FzfArgumentReader.Apply(options, SplitWords(readEnvironmentVariable(DefaultOptionsVariable) ?? string.Empty), directoryExists);
             prefix = string.Empty;
-            return new FzfOptionsParseResult(FzfSignChecks.Check(FzfArgumentReader.Apply(options, arguments, directoryExists)), null);
+            return new FzfOptionsParseResult(FzfCombinedOptionChecks.Check(FzfArgumentReader.Apply(options, arguments, directoryExists)), null);
         }
         catch (FzfOptionsException error)
         {

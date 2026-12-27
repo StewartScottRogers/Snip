@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
 
@@ -6,11 +7,16 @@ namespace Snip.Fzf.Options;
 /// <summary>
 /// The terminal columns text takes, as fzf's uniseg counts them for its signs: each grapheme cluster
 /// counts as its first visible character, two for East Asian wide and fullwidth characters and emoji
-/// shown as pictures, none for control, combining and format characters, one for the rest.
+/// shown as pictures, none for control, combining and format characters and the line and paragraph
+/// separators, one for the rest.
 /// </summary>
 public static class FzfDisplayWidth
 {
     private const int EmojiPresentationSelector = 0xFE0F;
+
+    private static readonly FrozenSet<UnicodeCategory> ZeroWidthCategories = FrozenSet.Create(
+        UnicodeCategory.Control, UnicodeCategory.NonSpacingMark, UnicodeCategory.EnclosingMark, UnicodeCategory.Format,
+        UnicodeCategory.LineSeparator, UnicodeCategory.ParagraphSeparator);
 
     private static readonly (int First, int Last)[] WideRanges =
     [
@@ -53,8 +59,7 @@ public static class FzfDisplayWidth
 
     private static int OfRune(Rune rune)
     {
-        UnicodeCategory category = Rune.GetUnicodeCategory(rune);
-        if (category is UnicodeCategory.Control or UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.Format)
+        if (ZeroWidthCategories.Contains(Rune.GetUnicodeCategory(rune)))
         {
             return 0;
         }

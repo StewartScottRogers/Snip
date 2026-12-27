@@ -45,9 +45,26 @@ internal static class FzfArgumentReader
             throw new FzfOptionsException($"unknown option: {name}");
         }
 
-        return equals < 0
-            ? ApplyWithoutAttachedValue(options, spec, arguments, directoryExists, ref index)
-            : ApplyAttachedValue(options, spec, name, argument[(equals + 1)..]);
+        if (equals < 0)
+        {
+            return ApplyWithoutAttachedValue(options, spec, arguments, directoryExists, ref index);
+        }
+
+        string value = argument[(equals + 1)..];
+        return spec.Kind == FzfValueKind.ValueList
+            ? ApplyAttachedDirectory(options, spec, value, arguments, directoryExists, ref index)
+            : ApplyAttachedValue(options, spec, name, value);
+    }
+
+    /// <summary>
+    /// Applies <c>--walker-root=DIR</c>: as fzf does, DIR is taken whether or not it exists, and the following
+    /// arguments that name directories are taken with it.
+    /// </summary>
+    private static FzfOptions ApplyAttachedDirectory(FzfOptions options, FzfOptionSpec spec, string directory, IReadOnlyList<string> arguments, Func<string, bool> directoryExists, ref int index)
+    {
+        List<string> following = FollowingDirectories(arguments, index, directoryExists);
+        index += following.Count;
+        return spec.Apply(options, string.Join('\n', following.Prepend(directory)));
     }
 
     private static FzfOptions ApplyShortWithAttachedValue(FzfOptions options, string argument)
@@ -110,12 +127,18 @@ internal static class FzfArgumentReader
 
     private static string TakeDirectories(IReadOnlyList<string> arguments, int index, string missingMessage, Func<string, bool> directoryExists)
     {
-        List<string> values = [];
+        List<string> values = FollowingDirectories(arguments, index, directoryExists);
+        return values.Count > 0 ? string.Join('\n', values) : throw new FzfOptionsException(missingMessage);
+    }
+
+    private static List<string> FollowingDirectories(IReadOnlyList<string> arguments, int index, Func<string, bool> directoryExists)
+    {
+        List<string> directories = [];
         for (int i = index + 1; i < arguments.Count && directoryExists(arguments[i]); i++)
         {
-            values.Add(arguments[i]);
+            directories.Add(arguments[i]);
         }
 
-        return values.Count > 0 ? string.Join('\n', values) : throw new FzfOptionsException(missingMessage);
+        return directories;
     }
 }

@@ -47,7 +47,6 @@ public sealed class BorderInfoWalkerTypedTests
     [DataRow("left", B.Left)]
     [DataRow("right", B.Right)]
     [DataRow("line", B.Line)]
-    [DataRow("inline", B.Inline)]
     [DataRow("none", B.None)]
     public void From_BorderName_IsItsStyle(string name, B style)
     {
@@ -59,6 +58,17 @@ public sealed class BorderInfoWalkerTypedTests
         Assert.AreEqual(style, styles.HeaderLines);
         Assert.AreEqual(style, styles.Footer);
         Assert.AreEqual(B.Undefined, styles.List);
+    }
+
+    [TestMethod]
+    public void From_InlineBorderName_IsTheInlineStyleOfHeaderAndFooterSections()
+    {
+        // fzf allows inline for these three sections only.
+        FzfBorderStyles styles = BordersOf("--header-border=inline", "--header-lines-border", "inline", "--footer-border=inline");
+
+        Assert.AreEqual(B.Inline, styles.Header);
+        Assert.AreEqual(B.Inline, styles.HeaderLines);
+        Assert.AreEqual(B.Inline, styles.Footer);
     }
 
     [TestMethod]
