@@ -119,12 +119,6 @@ public static class Sql2csvTool
 
         string encoding = EncodingOf(values);
         CsvkitInputFile file = CsvkitInputFile.Open(values.GetAttribute("input_path") as string, encoding, streams.Input, environment.OpenFile);
-        if (file.IsStandardInput)
-        {
-            // sys.stdin.reconfigure looks the codec up (cli.py line 276).
-            PythonCodecs.Decode([], encoding);
-        }
-
         return string.Concat(file.Lines);
     }
 

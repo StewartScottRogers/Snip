@@ -12,9 +12,9 @@ namespace Snip.Csvkit.Arguments.Input;
 /// </summary>
 public sealed class CsvkitInputFile
 {
-    private readonly Func<IEnumerable<string>> readLines;
+    private readonly Func<CsvkitInputFile, IEnumerable<string>> readLines;
 
-    private CsvkitInputFile(string? path, Func<IEnumerable<string>> readLines)
+    private CsvkitInputFile(string? path, Func<CsvkitInputFile, IEnumerable<string>> readLines)
     {
         Path = path;
         this.readLines = readLines;
@@ -27,6 +27,12 @@ public sealed class CsvkitInputFile
     public bool IsStandardInput => Path is null;
 
     /// <summary>
+    /// Gets the bytes of standard input, as <c>sys.stdin.buffer</c> holds them, once <see cref="Lines"/> has decoded them;
+    /// <see langword="null"/> for a file, before that, or when standard input was given as text.
+    /// </summary>
+    public byte[]? BufferBytes { get; private set; }
+
+    /// <summary>
     /// Gets the lines, each with its <c>\n</c> ending, read when first enumerated. Standard input's lines end
     /// only at <c>\n</c>, as CPython reads <c>sys.stdin</c> on POSIX; a file's <c>\r\n</c> and <c>\r</c> read as <c>\n</c>.
     /// </summary>
@@ -34,13 +40,13 @@ public sealed class CsvkitInputFile
     /// <c>IsADirectoryError</c> off Windows, <c>OSError</c> itself, or <c>ValueError</c> for a name holding NUL), is not in the format of its extension (<c>gzip.BadGzipFile</c>, <c>zlib.error</c>,
     /// <c>_lzma.LZMAError</c>, <c>OSError</c>), is a truncated <c>.gz</c>, <c>.bz2</c> or <c>.xz</c> file (<c>EOFError</c>) or one that holds more than snip can (<c>MemoryError</c>), uses an
     /// xz filter snip does not read yet (<c>NotImplementedError</c>), or the encoding is unknown (<c>LookupError</c>).</exception>
-    /// <exception cref="DecoderFallbackException">The file is not in the encoding (<c>UnicodeDecodeError</c>).</exception>
+    /// <exception cref="DecoderFallbackException">The file or standard input is not in the encoding (<c>UnicodeDecodeError</c>).</exception>
     public IEnumerable<string> Lines => ReadWhenEnumerated();
 
     /// <summary><c>_open_input_file(path)</c>: standard input, or the file at <paramref name="path"/>, opened lazily.</summary>
     /// <param name="path">The <c>FILE</c> operand, or <see langword="null"/>.</param>
-    /// <param name="encoding">The <c>-e</c>/<c>--encoding</c> codec name, which decodes a file; for standard input it is only looked up.</param>
-    /// <param name="standardInput">Standard input, already decoded text.</param>
+    /// <param name="encoding">The <c>-e</c>/<c>--encoding</c> codec name, which decodes the input.</param>
+    /// <param name="standardInput">Standard input, as <see cref="StandardInput"/> takes it.</param>
     /// <param name="openFile">Opens a file for reading.</param>
     /// <returns>The input file.</returns>
     /// <exception cref="PythonException">Standard input with an unknown encoding (<c>LookupError</c>), as
@@ -52,11 +58,27 @@ public sealed class CsvkitInputFile
         ArgumentNullException.ThrowIfNull(openFile);
         if (!string.IsNullOrEmpty(path) && path != "-")
         {
-            return new CsvkitInputFile(path, () => ReadFileLines(path, encoding, openFile));
+            return new CsvkitInputFile(path, _ => ReadFileLines(path, encoding, openFile));
         }
 
         _ = PythonCodecs.Decode([], encoding);
-        return new CsvkitInputFile(null, () => SplitAfterNewlines(standardInput.ReadToEnd()));
+        return StandardInput(standardInput, encoding);
+    }
+
+    /// <summary>
+    /// <c>sys.stdin</c> reconfigured with <c>-e</c> (cli.py line 276), read when first enumerated. A
+    /// <see cref="StreamReader"/> of UTF-8, as the console hands a redirected standard input, is read as its bytes and
+    /// decoded with <paramref name="encoding"/>; any other reader's text was decoded by its owner and is taken as it is
+    /// (ADR-0533). An unknown encoding is found when the bytes are read; <see cref="Open"/> finds it at once.
+    /// </summary>
+    /// <param name="standardInput">Standard input.</param>
+    /// <param name="encoding">The <c>-e</c>/<c>--encoding</c> codec name.</param>
+    /// <returns>The input file.</returns>
+    public static CsvkitInputFile StandardInput(TextReader standardInput, string encoding)
+    {
+        ArgumentNullException.ThrowIfNull(standardInput);
+        ArgumentNullException.ThrowIfNull(encoding);
+        return new CsvkitInputFile(null, file => file.ReadStandardInput(standardInput, encoding));
     }
 
     /// <summary>Python's <c>os.path.splitext(path)[1]</c> on POSIX: the last extension of the last path component, ignoring its leading dots.</summary>
@@ -91,10 +113,23 @@ public sealed class CsvkitInputFile
 
     private IEnumerable<string> ReadWhenEnumerated()
     {
-        foreach (string line in readLines())
+        foreach (string line in readLines(this))
         {
             yield return line;
         }
+    }
+
+    private IReadOnlyList<string> ReadStandardInput(TextReader standardInput, string encoding)
+    {
+        if (standardInput is not StreamReader { CurrentEncoding: UTF8Encoding } reader)
+        {
+            return SplitAfterNewlines(standardInput.ReadToEnd());
+        }
+
+        using MemoryStream buffer = new();
+        reader.BaseStream.CopyTo(buffer);
+        BufferBytes = buffer.ToArray();
+        return SplitAfterNewlines(PythonCodecs.Decode(BufferBytes, encoding));
     }
 
     private static IEnumerable<string> ReadFileLines(string path, string encoding, Func<string, Stream> openFile)

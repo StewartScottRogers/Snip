@@ -248,6 +248,38 @@ public sealed class CsvkitInputFileTests
         Assert.AreEqual("unknown encoding: bogus", error.Message);
     }
 
+    [TestMethod]
+    [DataRow("latin-1", new byte[] { 0x61, 0x0D, 0x0A, 0xE9, 0x00 }, "a\r\n|\u00E9\0")]
+    [DataRow("utf-8-sig", new byte[] { 0xEF, 0xBB, 0xBF, 0x61, 0x0A }, "a\n")]
+    public void Open_Utf8StreamReaderOnStandardInput_DecodesItsBytesAndKeepsThem(string encoding, byte[] bytes, string expected)
+    {
+        using StreamReader standardInput = new(new MemoryStream(bytes), new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false);
+        CsvkitInputFile input = CsvkitInputFile.Open(null, encoding, standardInput, Unopenable);
+
+        Assert.IsNull(input.BufferBytes);
+        Assert.AreEqual(expected, string.Join('|', input.Lines));
+        CollectionAssert.AreEqual(bytes, input.BufferBytes);
+    }
+
+    [TestMethod]
+    public void Open_Utf8StreamReaderWithBytesNotInTheEncoding_RaisesUnicodeDecodeError()
+    {
+        using StreamReader standardInput = new(new MemoryStream([0xE9]), new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false);
+        CsvkitInputFile input = CsvkitInputFile.Open("-", "utf-8", standardInput, Unopenable);
+
+        Assert.ThrowsExactly<DecoderFallbackException>(() => input.Lines.Count());
+    }
+
+    [TestMethod]
+    public void Open_ReaderOfAnotherEncoding_TakesItsTextAsItIs()
+    {
+        using StreamReader standardInput = new(new MemoryStream([0xE9]), Encoding.Latin1);
+        CsvkitInputFile input = CsvkitInputFile.Open(null, "utf-8", standardInput, Unopenable);
+
+        Assert.AreEqual("\u00E9", string.Concat(input.Lines));
+        Assert.IsNull(input.BufferBytes);
+    }
+
     private static string[] ReadLines(string path, byte[] bytes) => [.. CsvkitInputFile.Open(path, "utf-8", TextReader.Null, Files(path, bytes)).Lines];
 
     private static Stream Unopenable(string path) => throw new FileNotFoundException(path);

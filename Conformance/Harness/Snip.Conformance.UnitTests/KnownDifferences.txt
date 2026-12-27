@@ -291,3 +291,5 @@ data: -i dkvpx with a comment prefix of one byte that is not UTF-8, such as \xff
 disk: y does not copy a path that holds a control character, where gdu copies it as it is, since a line break pasted into a shell runs what follows (ADR-0532, BL-542)
 snip disk: in the Item info box (i), the paths under Hard-linked files are shown as they are, as names are everywhere else; gdu reads a tview colour tag in them, such as [red], as a tag (BL-544)
 data: with --errors-json, a fault that mlr finds only as it builds stats1, stats2, step or merge-fields is reported while snip reads the command line, so it comes before an error in a later part of that line (BL-707)
+csv: a byte that is not in the -e encoding late in a large input ends the run with no rows written, where csvkit first writes the rows it had read (BL-992)
+csv: in2csv sniffs piped CSV from its decoded text, where csvkit peeks its bytes, so a UTF-16 standard input is sniffed by snip and not by csvkit (BL-992)

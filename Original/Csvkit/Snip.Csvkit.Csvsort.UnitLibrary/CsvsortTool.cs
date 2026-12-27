@@ -105,7 +105,7 @@ public static class CsvsortTool
             SniffLimit = CsvsortArguments.SniffLimit(values),
         };
         AgateWarnings warnings = new(streams.Error, readerArguments.Header == false);
-        AgateTable table = AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. inputFile.Lines], inputFile.IsStandardInput), options, tester, warnings);
+        AgateTable table = AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. inputFile.Lines], inputFile.IsStandardInput, inputFile.BufferBytes), options, tester, warnings);
         IReadOnlyList<int> key = ColumnIdentifiers.Parse(values.GetAttribute("columns") as string, new ColumnNames([.. table.ColumnNames], isTuple: true), values.GetColumnOffset());
         AgateTable sorted = AgateTableOrdering.OrderBy(table, key, CommonArguments.IsTrue(values.GetAttribute("ignore_case")), CommonArguments.IsTrue(values.GetAttribute("reverse")));
         sorted.WriteCsv(streams.Output, lineNumbers);
