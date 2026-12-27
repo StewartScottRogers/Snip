@@ -43,3 +43,4 @@ mlr prints its own program name there as it was started, so snip prints `snip da
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 5d580fbd 0c0c07f5 19328b6d d006a1c9.
