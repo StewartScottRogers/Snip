@@ -39,3 +39,4 @@ their bytes (ADR-0297, ADR-0423). `Snip.Walk` lists folders for `snip find`, `sn
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 0de599b2 7e5540da e963868f 45a3a303.
