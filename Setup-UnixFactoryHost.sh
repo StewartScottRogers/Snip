@@ -173,12 +173,24 @@ if [ -f "$REPO_DIR/global.json" ]; then
     pinned="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9]*\.[0-9]*\)\..*/\1/p' "$REPO_DIR/global.json" | head -1)"
     [ -n "$pinned" ] && DOTNET_CHANNEL="$pinned"
 fi
-dotnet_has_sdk() { command -v dotnet >/dev/null 2>&1 && dotnet --list-sdks 2>/dev/null | grep -q "^${DOTNET_CHANNEL}\."; }
+# Run in the repository, `dotnet --version` applies global.json's version and rollForward and exits
+# non-zero when no installed SDK satisfies them: an older 10.0 SDK does not. Without a global.json
+# to ask (the clone failed), any SDK of the channel counts.
+dotnet_has_sdk() {
+    command -v dotnet >/dev/null 2>&1 || return 1
+    if [ -f "$REPO_DIR/global.json" ]; then
+        (cd "$REPO_DIR" && dotnet --version >/dev/null 2>&1)
+    else
+        dotnet --list-sdks 2>/dev/null | grep -q "^${DOTNET_CHANNEL}\."
+    fi
+}
 if ! dotnet_has_sdk; then
     say "installing the .NET SDK $DOTNET_CHANNEL into $DOTNET_ROOT ..."
     fetch_to_stdout https://dot.net/v1/dotnet-install.sh > "${TMPDIR:-/tmp}/dotnet-install.$$.sh" \
         && bash "${TMPDIR:-/tmp}/dotnet-install.$$.sh" --channel "$DOTNET_CHANNEL" --install-dir "$DOTNET_ROOT"
     rm -f "${TMPDIR:-/tmp}/dotnet-install.$$.sh"
+    # A dotnet run earlier in this shell may be remembered by its old path.
+    hash -r
     changed
 fi
 
