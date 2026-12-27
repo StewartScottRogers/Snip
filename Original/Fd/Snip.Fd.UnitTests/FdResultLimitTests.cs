@@ -75,8 +75,20 @@ public sealed class FdResultLimitTests
         (int exitCode, string output) = Run("-L -1 gone|x one");
 
         // A link is removed by itself: deleting the whole tree would go into it.
-        Directory.Delete(Path.Join(root, "one", "gone-a"));
-        Directory.Delete(Path.Join(root, "one", "gone-b"));
+        foreach (string name in new[] { "gone-a", "gone-b" })
+        {
+            // Off Windows a link to nothing is a file to .NET, whose Directory.Delete throws for it.
+            string link = Path.Join(root, "one", name);
+            if (OperatingSystem.IsWindows())
+            {
+                Directory.Delete(link);
+            }
+            else
+            {
+                File.Delete(link);
+            }
+        }
+
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual("one/gone-a", output.Replace('\\', '/').TrimEnd('\n'));
     }
