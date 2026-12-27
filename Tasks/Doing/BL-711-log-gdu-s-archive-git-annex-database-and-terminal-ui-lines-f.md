@@ -34,3 +34,4 @@ The task was narrowed on 2026-12-24 (BL-928, ADR-0395) to the one difference her
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 5d0c2831 96de3cbe.
