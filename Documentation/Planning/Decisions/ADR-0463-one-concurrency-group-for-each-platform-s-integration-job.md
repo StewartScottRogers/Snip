@@ -18,6 +18,7 @@ platform in that time.
 - **A publishing job does not replace a newer run's result.** Runs now overlap, and GitHub does not guarantee the order in which
   waiting jobs start. So it reads the platform's file on `gource`, and publishes nothing when the run ID there is higher than its own.
   The push is without force, so a commit made between the read and the push refuses it, and the next try reads again.
+- **A publishing job is skipped when its test job was cancelled.** A replaced job has uploaded nothing.
 - **The publishing jobs have no group.** A group would cancel a waiting one and lose its result; the push without force already
   lets only one commit at a time land.
 - **`gource.yml`'s render pushes with a lease** on the tip it read the carried-over files from. It pushed with `--force`, which
