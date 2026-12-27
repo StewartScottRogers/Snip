@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Snip.DotNetRegex;
 using Snip.Ripgrep.Matcher.Pcre2;
+using Snip.Ripgrep.Matcher.PlainTexts;
 using Snip.RustRegex;
 using Snip.RustRegex.Structure;
 
@@ -10,7 +11,8 @@ namespace Snip.Ripgrep.Matcher;
 /// <summary>
 /// ripgrep's matcher, built from its patterns and search options: each pattern wrapped as <c>(?:...)</c>
 /// and joined with <c>|</c>, read in the regex crate's syntax through <see cref="RustRegexTranslator"/>
-/// (or in PCRE2's under <c>-P</c>, through <see cref="Pcre2Pattern"/>), then compiled as one .NET regular expression.
+/// (or in PCRE2's under <c>-P</c>, through <see cref="Pcre2Pattern"/>), then compiled as one .NET regular expression. A long list of
+/// plain texts is searched for without one, by <see cref="PlainTextSearch"/>.
 /// Line by line, the caller passes each line without its terminator; under <c>-U</c> it passes the whole text.
 /// </summary>
 public sealed class RipgrepMatcher
@@ -21,9 +23,9 @@ public sealed class RipgrepMatcher
     private static readonly Regex ByteFlag = new(@"\(\?[a-zA-Z]*-[a-zA-Z]*u", RegexOptions.CultureInvariant);
 
     // Null when there are no patterns.
-    private readonly Func<SearchedText, TextPattern>? patternFor;
+    private readonly Func<SearchedText, ITextSearch>? patternFor;
 
-    private RipgrepMatcher(Func<SearchedText, TextPattern>? patternFor, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
+    private RipgrepMatcher(Func<SearchedText, ITextSearch>? patternFor, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
     {
         this.patternFor = patternFor;
         InvertsMatch = invertsMatch;
@@ -54,12 +56,18 @@ public sealed class RipgrepMatcher
     /// <summary>Builds the matcher for <paramref name="options"/>.</summary>
     /// <exception cref="RipgrepPatternException">ripgrep refuses the patterns; its error text is on the exception.</exception>
     /// <exception cref="NotSupportedException">A pattern uses a character class construct not yet translated.</exception>
+    /// <exception cref="OperationCanceledException"><see cref="MatcherOptions.Cancellation"/> was cancelled.</exception>
     public static RipgrepMatcher Build(MatcherOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         if (options.Patterns.Count == 0)
         {
             return new RipgrepMatcher(null, options.InvertMatch, searchesAcrossLines: false, testsLinesOneByOne: false);
+        }
+
+        if (PlainTextSearch.CanSearchFor(options))
+        {
+            return BuildForPlainTexts(options);
         }
 
         string joined = Join(options);
@@ -98,6 +106,19 @@ public sealed class RipgrepMatcher
     /// <summary>Whether ripgrep prints <paramref name="line"/>: it matches, or under <c>-v</c> it does not.</summary>
     /// <param name="line">A line without its terminator.</param>
     public bool SelectsLine(SearchedText line) => (patternFor?.Invoke(line).IsMatch(line.Characters) ?? false) != InvertsMatch;
+
+    /// <summary>Builds the matcher for plain texts none of which holds a character that ends a line.</summary>
+    /// <param name="options">The search options.</param>
+    private static RipgrepMatcher BuildForPlainTexts(MatcherOptions options)
+    {
+        bool ignoresCase = IgnoresCase(options);
+        new PatternLimits(() => Join(options), options, ignoresCase).Check();
+        PlainTextSearch search = new(options.Patterns, ignoresCase, options.Cancellation);
+        return new RipgrepMatcher(_ => search, options.InvertMatch, searchesAcrossLines: false, testsLinesOneByOne: false)
+        {
+            MayMatchCarriageReturn = SeesCarriageReturns(options),
+        };
+    }
 
     /// <summary>Builds the matcher for patterns in the regex crate's syntax.</summary>
     /// <param name="joined">The patterns joined as one.</param>
@@ -158,7 +179,7 @@ public sealed class RipgrepMatcher
         try
         {
             translated = RustRegexTranslator.TranslateKeepingWordClasses(joined);
-            limits = new PatternLimits(joined, options, IgnoresCase(options));
+            limits = new PatternLimits(() => joined, options, IgnoresCase(options));
             if (limits.TooDeep is Range span)
             {
                 throw RustPattern.RefuseNesting(span);

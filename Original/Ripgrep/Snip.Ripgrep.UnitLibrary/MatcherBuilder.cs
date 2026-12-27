@@ -18,10 +18,12 @@ internal static class MatcherBuilder
     /// <param name="settings">The parsed settings.</param>
     /// <param name="patterns">The patterns.</param>
     /// <param name="backtrackingLimit">The longest one search may take where .NET can only backtrack.</param>
+    /// <param name="cancellation">Stops the building for a long list of plain texts, and each search with it.</param>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellation"/> was cancelled.</exception>
     /// <exception cref="RipgrepStoppedException">ripgrep refuses the patterns, or they use syntax that is not ported.</exception>
-    public static RipgrepMatcher Build(RipgrepSettings settings, IReadOnlyList<string> patterns, TimeSpan backtrackingLimit)
+    public static RipgrepMatcher Build(RipgrepSettings settings, IReadOnlyList<string> patterns, TimeSpan backtrackingLimit, CancellationToken cancellation)
     {
-        MatcherOptions options = ToOptions(settings, patterns) with { BacktrackingLimit = backtrackingLimit };
+        MatcherOptions options = ToOptions(settings, patterns) with { BacktrackingLimit = backtrackingLimit, Cancellation = cancellation };
         try
         {
             return settings.Engine == RipgrepEngineChoice.Auto ? BuildWithEither(options) : RipgrepMatcher.Build(options);

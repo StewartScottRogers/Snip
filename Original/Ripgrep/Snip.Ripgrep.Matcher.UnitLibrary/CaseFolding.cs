@@ -63,6 +63,31 @@ internal static class CaseFolding
     /// <summary>The letters that have partners, ascending.</summary>
     public static IReadOnlyList<int> Letters { get; } = [.. Partners.Keys.Order()];
 
+    /// <summary>The first form of each character up to U+FFFF. Half a character is itself.</summary>
+    private static readonly Lazy<char[]> FirstForms = new(() => [.. Enumerable.Range(0, char.MaxValue + 1).Select(codePoint => (char)FormsOf(codePoint)[0])]);
+
+    /// <summary>
+    /// Writes every letter of a text in the first of its forms, so that two texts are the same exactly when they match with case ignored. No place in the text
+    /// changes: all forms of a letter take as many characters.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    public static string Fold(string text) => string.Create(text.Length, text, static (folded, original) =>
+    {
+        char[] forms = FirstForms.Value;
+        for (int index = 0; index < folded.Length; index++)
+        {
+            if (char.IsSurrogatePair(original, index))
+            {
+                _ = new Rune(FormsOf(char.ConvertToUtf32(original, index))[0]).EncodeToUtf16(folded[index..]);
+                index++;
+            }
+            else
+            {
+                folded[index] = forms[original[index]];
+            }
+        }
+    });
+
     /// <summary>All forms of a letter, itself too, ascending; of any other character only itself.</summary>
     /// <param name="codePoint">The character.</param>
     public static IReadOnlyList<int> FormsOf(int codePoint) => Partners.TryGetValue(codePoint, out int[]? forms) ? forms : [codePoint];

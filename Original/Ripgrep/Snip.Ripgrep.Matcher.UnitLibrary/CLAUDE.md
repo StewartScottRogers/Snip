@@ -42,3 +42,6 @@ in the expressions must be read there too.
 
 `CompiledPattern` chooses between .NET's two regex engines and the simulation, and bounds the time (ADR-0301). Never take the position of a match from
 `RegexOptions.NonBacktracking` alone: it passes over some. `NamedTerminator` also decides when `-U` searches a file as one text.
+
+`PlainTexts/` searches for 1,000 or more plain texts without an expression (ADR-0456): an Aho-Corasick automaton of the texts written backward, which gives at
+each place the text first in the list, not the longest. It takes no `-w`, `-x`, `-P` or `--no-unicode`. Keep it linear, without recursion, and cancellable: the list can be hostile.
