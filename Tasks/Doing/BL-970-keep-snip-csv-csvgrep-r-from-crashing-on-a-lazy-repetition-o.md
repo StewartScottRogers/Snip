@@ -33,3 +33,4 @@ for `X+?`. If `snip csv` can do the same as it translates, move what both need t
 ## Log
 
 - 2026-12-25: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 4ad4dddf c922b675 db405df1.
