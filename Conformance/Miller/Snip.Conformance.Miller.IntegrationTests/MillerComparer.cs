@@ -33,6 +33,7 @@ internal static class MillerComparer
         .AddFile("prepipe.mlrrc", "prepipe echo x>> ../started.txt\n")
         .AddFile("strings.mlrrc", "infer-none\n")
         .AddFile("noshell.args", "--no-shell -n\n")
+        .AddFile("time.args", "--time -n\n")
         .AddFile("left.yaml", "- a: 1\n  k: {x: 5}\n- a: 3\n  k: ~\n- a: 9\n");
 
     private static readonly Dictionary<string, string?> NeutralEnvironment = new()
@@ -60,6 +61,13 @@ internal static class MillerComparer
     /// <returns>mlr's result, which snip's equals.</returns>
     public static Task<ProcessResult> AssertMatchesAsync(TestContext context, params string[] arguments) =>
         AssertMatchesWithInputAsync(context, string.Empty, arguments);
+
+    /// <summary>Runs the two programs, each with empty standard input, and asserts nothing: for a case whose outputs are compared only in part.</summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>What both produced.</returns>
+    public static Task<DifferentialOutcome> RunBothAsync(TestContext context, params string[] arguments) =>
+        RunCaseAsync(context, new DifferentialCase(["data"], arguments) { Environment = NeutralEnvironment });
 
     /// <summary>Compares the two programs, each with empty standard input, and also the files each leaves in the fixture.</summary>
     /// <param name="context">The running test's context, whose cancellation stops the programs.</param>

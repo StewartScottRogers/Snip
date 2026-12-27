@@ -13,16 +13,12 @@ internal static class MillerUnportedOptions
     private static readonly Func<MillerOptions, string?>[] Checks =
     [
         options => options.Reader.FileInputEncoding == MillerFileInputEncoding.Zstd && !MillerPrepipe.IsAskedForBy(options.Reader) ? "--zstdin" : null,
-        options => options.DslPreloadFileNames.Count > 0 ? "--load and --mload" : null,
-        options => options.NrProgressMod > 0 ? "--nr-progress-mod" : null,
-        options => options.Writer.NoAutoUnsparsify ? "--no-auto-unsparsify" : null,
         options => options.ErrorsJson ? "--errors-json" : null,
-        options => options.PrintElapsedTime ? "--time" : null,
     ];
 
     /// <summary>Names the first flag given that the run does not yet honour.</summary>
     /// <param name="options">The main options.</param>
-    /// <returns>The flag, such as <c>--load</c>, or <see langword="null"/> when every flag given is honoured.</returns>
+    /// <returns>The flag, such as <c>--zstdin</c>, or <see langword="null"/> when every flag given is honoured.</returns>
     public static string? Find(MillerOptions options) => Checks.Select(check => check(options)).FirstOrDefault(flag => flag is not null);
 
     /// <summary>Tells whether <c>snip data</c> answers "not yet ported" when run with a flag: for the flag itself, or for a file format it chooses.</summary>

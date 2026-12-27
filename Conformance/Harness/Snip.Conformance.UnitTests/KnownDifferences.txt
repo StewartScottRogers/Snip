@@ -280,3 +280,4 @@ data: evaluating the DSL's %%%panic%%% token writes the panic's first line and e
 view: a link named cache whose target is missing counts as an entry named cache, so snip view cache reads it as a file where bat runs its cache subcommand (BL-848)
 data: once head is done, seqgen counts 500 more, and 500 more for each verb between them, where mlr's count differs from run to run when verbs stand between (ADR-0511)
 fuzzy: on Windows, a preview whose cancelled cmd or powershell command left a program holding its output shows the next preview at once, where fzf shows none until that program ends (BL-740)
+data: --nr-progress-mod writes a record's line before that record goes down the chain, where mlr writes the lines of a batch of 500 before its second verb sees the first, so they stand otherwise among what later verbs write to standard error (BL-706)

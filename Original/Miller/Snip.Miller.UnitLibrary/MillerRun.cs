@@ -1,3 +1,4 @@
+using System.Globalization;
 using Snip.Command.Abstractions;
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
@@ -34,6 +35,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         ProgramError = settings.ProgramError,
         DirectMessages = system.IsTerminal(invocation.Output) ? new MillerMessageWriter(invocation.Output) : invocation.Output,
     };
+
+    /// <summary>When this run started, on the clock that <c>--time</c> reads.</summary>
+    private readonly long startedAt = system.Clock.GetTimestamp();
 
     /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
     private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get)("MLR_NO_SHELL"));
@@ -176,9 +180,36 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return verbExit;
         }
 
-        return this.OnlyChecks(options)
+        int exitCode = this.OnlyChecks(options)
             ? this.RewriteFiles(options)
             : this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context), segments[^1].Name == "flatten");
+        this.ReportElapsedTime(options, exitCode);
+        return exitCode;
+    }
+
+    /// <summary>
+    /// Writes <c>--time</c>'s line after a chain that ran and succeeded: the seconds and the command line, an argument with a space or a tab in
+    /// single quotes (measured). The runs of <c>-I</c>'s files write none; the run of the whole command line writes one.
+    /// </summary>
+    private void ReportElapsedTime(MillerOptions options, int exitCode)
+    {
+        if (exitCode != 0 || !options.PrintElapsedTime || rewritten is not null)
+        {
+            return;
+        }
+
+        double seconds = system.Clock.GetElapsedTime(this.startedAt).TotalSeconds;
+        string arguments = string.Join(' ', invocation.Arguments.Select(argument => argument.AsSpan().IndexOfAny(' ', '\t') < 0 ? argument : "'" + argument + "'"));
+        invocation.Error.Write(string.Create(CultureInfo.InvariantCulture, $"{seconds:F6} snip data {arguments}\n"));
+    }
+
+    /// <summary>Writes <c>--nr-progress-mod</c>'s line for a record from the input whose number is a multiple of <paramref name="every"/>; none when it is zero.</summary>
+    private void ReportProgress(long every, RecordContext record)
+    {
+        if (every > 0 && record.RecordNumber % every == 0)
+        {
+            invocation.Error.Write(string.Create(CultureInfo.InvariantCulture, $"NR={record.RecordNumber} FNR={record.FileRecordNumber} FILENAME={record.FileName}\n"));
+        }
     }
 
     /// <summary>Tells whether this run builds the verbs only to check them, before each file of <c>-I</c> gets a run of its own.</summary>
@@ -276,7 +307,10 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return writerExit;
         }
 
-        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText, lastVerbIsFlatten), invocation.Cancellation);
+        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText, lastVerbIsFlatten), invocation.Cancellation)
+        {
+            BeforeFirstVerb = record => this.ReportProgress(options.NrProgressMod, record),
+        };
         MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, Clock = system.Clock, StopsAtLostInput = rewritten is not null };
         try
         {

@@ -85,8 +85,10 @@ internal static class MillerAiHelp
           comments included; standard output gets only `put -v` trees and what `tee`, `emit` or `fmtnum` sends there. A run that fails keeps its
           file as it was and stops, exit 1; files before it stay rewritten. `.gz` and `.z` files are compressed again. Refused: no file, `-n`, `--prepipe`,
           `.bz2`, `.zst`, `file://`, folders, JSON that is not UTF-8, and a verb that writes the file itself. A link is replaced by a file.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--load <file>`,
-          `--mload <file> --`, `--nr-progress-mod <n>`, `--no-auto-unsparsify`, `--errors-json`, `--time`, `snip data help auxents`,
+        - `--nr-progress-mod <n>` writes `NR=... FNR=... FILENAME=...` to standard error for every nth record read, none for `seqgen` or `-n`.
+          `--time` ends a run that succeeded with a standard error line: the seconds, then the command line.
+        - `--load <file>`, `--mload <file>... --` and `--no-auto-unsparsify` are accepted and do nothing, as in mlr: no file is read.
+        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--errors-json`, `snip data help auxents`,
           `snip data help terminals` and `snip data help --as-json`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.

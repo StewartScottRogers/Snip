@@ -55,6 +55,9 @@ internal sealed class MillerChain
         this.links.Add(new Link(this, transformers.Count, (record, recordContext) => writer.Emit(record, recordContext)));
     }
 
+    /// <summary>Gets what is told where each record from the input sits, just before the first verb takes it (<c>--nr-progress-mod</c>).</summary>
+    public Action<RecordContext> BeforeFirstVerb { get; init; } = _ => { };
+
     /// <summary>
     /// Gets a value indicating whether a verb of the chain ignores every further record, so that an input without end may
     /// stop. Never past <c>tee</c> or <c>split</c>, whose files get every record.
@@ -118,6 +121,7 @@ internal sealed class MillerChain
     public void Send(MillerMap record, RecordContext recordContext)
     {
         this.context = recordContext;
+        this.BeforeFirstVerb(recordContext);
         this.links[0].Emit(record);
     }
 

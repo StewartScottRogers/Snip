@@ -5,10 +5,10 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-426, BL-705]
-touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerChain.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitTests/MillerChainTests.cs, Original/Miller/Snip.Miller.UnitTests/MillerRunTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerProgressAndTimeDifferentialTests.cs]
+touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerChain.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitTests/MillerChainTests.cs, Original/Miller/Snip.Miller.UnitTests/MillerRunTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerProgressAndTimeDifferentialTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerComparer.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-27
 ---
 # BL-706 — Honour --nr-progress-mod and --time in snip data, and accept --load, --mload and --no-auto-unsparsify
 
@@ -31,12 +31,18 @@ mlr prints its own program name there as it was started, so snip prints `snip da
 
 ## Acceptance criteria
 
-- [ ] `MillerProgressAndTimeDifferentialTests` compares the cases above with mlr.
-- [ ] A unit test with a fake clock pins the `--time` line, and that a failed run prints none.
-- [ ] The five flags are gone from `MillerUnportedOptions`, and `snip --ai-help` no longer lists them as not ported.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.UnitLibrary passes every gate.
+- [x] `MillerProgressAndTimeDifferentialTests` compares the cases above with mlr.
+- [x] A unit test with a fake clock pins the `--time` line, and that a failed run prints none.
+- [x] The five flags are gone from `MillerUnportedOptions`, and `snip --ai-help` no longer lists them as not ported.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.UnitLibrary passes every gate.
 
 ## Notes
+
+- `--load` and `--mload` are accepted and nothing reads their files, so they write and start nothing under any host.
+- `touches` widened: `MillerComparer.cs` got `RunBothAsync` and a `time.args` fixture file for the differential test, and
+  `KnownDifferences.txt` one line on where progress lines stand among later verbs' standard error. No task in Doing named either.
+- `--time`'s command line was also measured: an empty argument and one with only a newline are not quoted.
+- No ADR: the behaviour is mlr's.
 
 ## Log
 
@@ -44,3 +50,4 @@ mlr prints its own program name there as it was started, so snip prints `snip da
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 5d580fbd 0c0c07f5 19328b6d d006a1c9.
+- 2026-12-27: Doing -> Done. Delivered: progress and time lines, and the three flags that do nothing
