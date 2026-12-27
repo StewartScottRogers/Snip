@@ -35,3 +35,4 @@ Not looked into: whether the API can refuse to start a program with a clear mess
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 47e1b451 900bcbaa 6f19691f.
