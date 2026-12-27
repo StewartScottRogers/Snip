@@ -28,7 +28,14 @@ macOS, before deciding whether the test needs a condition or snip is wrong. No M
 
 ## Notes
 
+- Cause: the test, not snip. It mounted on the unresolved temporary path, macOS reaches `/var` through a link, and `-M` looks a mount up by
+  the real path (as measured of eza on Linux; `getfsstat` reports real paths). `-M` is not Linux only: eza's man page says "Linux and Mac only".
+- Fix: `EzaFixture.RealPathOf`, used by every mount test. It also covers the `a.txt` and broken-link mounts, which could match nothing on macOS.
+- Checked on Windows with `TMP` behind a junction: before the fix, only the two rows of this test fail, as in CI; after it, the eza unit tests
+  pass (466 passed, 25 skipped). Nothing is proven on macOS until CI's macOS job runs on the pushed commit.
+
 ## Log
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: ef671fea.
+- 2026-12-27: Doing -> Blocked. Fix is in; needs CI's 'Build and test (macos-latest)' job to pass the eza unit tests on a commit with it (no Mac at hand). An interactive or coordinating session can tick the box from that run.

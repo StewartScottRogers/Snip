@@ -128,8 +128,7 @@ public sealed class EzaNameCellTests
     {
         using EzaFixture fixture = new() { Windows = false };
         AddLinks(fixture);
-        string real = new Tree.FileSystemDirectorySource((_, _) => new EntryMetadata(EntryKind.File, 0)).IdentityOf(fixture.PathOf("src", "sub"));
-        fixture.MountPoints.Add(new MountPoint(real, "disk", "ext4"));
+        fixture.MountPoints.Add(new MountPoint(fixture.RealPathOf("src", "sub"), "disk", "ext4"));
 
         (_, string output, _) = fixture.Run([.. Coloured, .. NameOnly, "-M", "-I", "main.rs", fixture.PathOf("src")]);
 

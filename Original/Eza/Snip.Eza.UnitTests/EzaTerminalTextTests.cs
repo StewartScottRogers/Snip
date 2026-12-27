@@ -80,7 +80,7 @@ public sealed class EzaTerminalTextTests
     public void Run_ControlsInAMountsSourceAndType_AreEscapedAtATerminalAlone(bool isTerminal, string expected)
     {
         using EzaFixture fixture = new() { OutputIsTerminal = isTerminal };
-        fixture.MountPoints.Add(new MountPoint(fixture.PathOf("empty"), "s" + Raw, "t" + Raw));
+        fixture.MountPoints.Add(new MountPoint(fixture.RealPathOf("empty"), "s" + Raw, "t" + Raw));
 
         (_, string output, _) = fixture.Run("-T", "-M", "--color=never", "-L", "1", fixture.Root);
 
