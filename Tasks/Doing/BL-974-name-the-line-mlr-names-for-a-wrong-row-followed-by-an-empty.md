@@ -35,3 +35,4 @@ It blocks the merge of `work/dark-factory` into `master`.
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 2bf44932 9d52a241 45a3a303.
