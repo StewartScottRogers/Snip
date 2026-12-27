@@ -15,6 +15,11 @@ public sealed class MillerTerminalOutputTests
     /// <summary>Names and values whose padding tells whether widths are measured before control characters become text.</summary>
     private const string HostileCsv = "a\u0001,b\n1,2\n\u0001\u0002\u0003,44\n";
 
+    private const string C1 = "k\u0085\u009b\u009d=v\u0085\u009b\u009d,m=1\n";
+
+    /// <summary>A comment line with C0 controls, DEL, a C1 control, a tab and a carriage return.</summary>
+    private const string Comment = "#\u001b]0;t\u0007\u007f\u009b\t\rz\n";
+
     [TestMethod]
     [DataRow("--odkvp", "a=x^[]0;owned^Gy,b^Ac=^?3\n")]
     [DataRow("--ocsv", "a,b^Ac\nx^[]0;owned^Gy,^?3\n")]
@@ -72,8 +77,87 @@ public sealed class MillerTerminalOutputTests
         Assert.AreEqual((0, expectedOutput, expectedError), RunAtTerminal(Hostile, "put", "-q", program));
 
     [TestMethod]
-    public void Run_NidxAtATerminal_KeepsItsCharacters() =>
-        Assert.AreEqual((0, "x\u001b]0;owned\u0007y \u007f3\n", string.Empty), RunAtTerminal(Hostile, "--onidx", "cat"));
+    public void Run_NidxAtATerminal_WritesControlCharactersInValuesAsText() =>
+        Assert.AreEqual((0, "x^[]0;owned^Gy ^?3\n", string.Empty), RunAtTerminal(Hostile, "--onidx", "cat"));
+
+    [TestMethod]
+    [DataRow("--odkvp", "k\\u0085\\u009b\\u009d=v\\u0085\\u009b\\u009d,m=1\n")]
+    [DataRow("--ocsv", "k\\u0085\\u009b\\u009d,m\nv\\u0085\\u009b\\u009d,1\n")]
+    [DataRow("--otsv", "k\\u0085\\u009b\\u009d\tm\nv\\u0085\\u009b\\u009d\t1\n")]
+    [DataRow("--ojsonl", "{\"k\\u0085\\u009b\\u009d\": \"v\\u0085\\u009b\\u009d\", \"m\": 1}\n")]
+    [DataRow("--opprint", "k\\u0085\\u009b\\u009d m\nv\\u0085\\u009b\\u009d 1\n")]
+    [DataRow("--oxtab", "k\\u0085\\u009b\\u009d v\\u0085\\u009b\\u009d\nm 1\n")]
+    [DataRow("--onidx", "v\\u0085\\u009b\\u009d 1\n")]
+    [DataRow("--omd", "| k\\u0085\\u009b\\u009d | m |\n| --- | --- |\n| v\\u0085\\u009b\\u009d | 1 |\n")]
+    public void Run_AtATerminal_WritesC1ControlsInNamesAndValuesAsText(string format, string expected) =>
+        Assert.AreEqual((0, expected, string.Empty), RunAtTerminal(C1, format, "cat"));
+
+    [TestMethod]
+    [DataRow("--odkvp", "k\u0085\u009b\u009d=v\u0085\u009b\u009d,m=1\n")]
+    [DataRow("--ocsv", "k\u0085\u009b\u009d,m\nv\u0085\u009b\u009d,1\n")]
+    [DataRow("--ojsonl", "{\"k\u0085\u009b\u009d\": \"v\u0085\u009b\u009d\", \"m\": 1}\n")]
+    [DataRow("--opprint", "k\u0085\u009b\u009d m\nv\u0085\u009b\u009d 1\n")]
+    [DataRow("--oxtab", "k\u0085\u009b\u009d v\u0085\u009b\u009d\nm 1\n")]
+    [DataRow("--onidx", "v\u0085\u009b\u009d 1\n")]
+    public void Run_PassTerminalEscapesOrNoTerminal_KeepsC1ControlsAndNidxValues(string format, string expected)
+    {
+        Assert.AreEqual((0, expected, string.Empty), RunAtTerminal(C1, "--pass-terminal-escapes", format, "cat"));
+        Assert.AreEqual((0, expected, string.Empty), FakeMillerSystem.RunWith(new FakeMillerSystem(), C1, format, "cat"));
+    }
+
+    [TestMethod]
+    public void Run_PassedCommentsAtATerminal_WriteControlCharactersAsText() =>
+        Assert.AreEqual((0, "#^[]0;t^G^?\\u009b\t\rz\na=1\n", string.Empty), RunAtTerminal(Comment + "a=1\n", "--pass-comments", "cat"));
+
+    [TestMethod]
+    public void Run_PassedCommentsWithPassTerminalEscapesOrNoTerminal_KeepEveryCharacter()
+    {
+        Assert.AreEqual((0, Comment + "a=1\n", string.Empty), RunAtTerminal(Comment + "a=1\n", "--pass-terminal-escapes", "--pass-comments", "cat"));
+        Assert.AreEqual((0, Comment + "a=1\n", string.Empty), FakeMillerSystem.RunWith(new FakeMillerSystem(), Comment + "a=1\n", "--pass-comments", "cat"));
+    }
+
+    [TestMethod]
+    [DataRow(false, "gone\u001b\u009b\r.csv")]
+    [DataRow(true, "gone^[\\u009b^M.csv")]
+    public void Run_MissingFileWithControlCharactersInItsName_WritesThemAsTextOnlyToATerminal(bool errorIsTerminal, string shownName)
+    {
+        FakeMillerSystem system = new() { ErrorIsTerminal = errorIsTerminal };
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "--pass-terminal-escapes", "cat", "gone\u001b\u009b\r.csv");
+
+        Assert.AreEqual((1, string.Empty), (exitCode, output));
+        StringAssert.Contains(error, shownName, StringComparison.Ordinal);
+        Assert.AreEqual(!errorIsTerminal, error.Contains('\u001b', StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow("print $a", "x\u001b\u009b\n", "")]
+    [DataRow("print > stdout, $a", "x\u001b\u009b\n", "")]
+    [DataRow("eprint $a", "", "x\u001b\u009b\n")]
+    [DataRow("tee > stdout, $*", "a=x\u001b\u009b\n", "")]
+    [DataRow("tee > stderr, $*", "", "a=x\u001b\u009b\n")]
+    [DataRow("emit > stdout, $*", "a=x\u001b\u009b\n", "")]
+    [DataRow("emit > stderr, $*", "", "a=x\u001b\u009b\n")]
+    [DataRow("@x = $a; edump", "", "{\n  \"x\": \"x\\u001b\u009b\"\n}\n")]
+    [DataRow("dump {\"d\": $a}", "{\n  \"d\": \"x\\u001b\u009b\"\n}\n", "")]
+    public void Run_DslTextAndRedirectsAtTwoTerminals_KeepTheirCharacters(string program, string expectedOutput, string expectedError)
+    {
+        FakeMillerSystem system = new() { OutputIsTerminal = true, ErrorIsTerminal = true };
+
+        Assert.AreEqual((0, expectedOutput, expectedError), FakeMillerSystem.RunWith(system, "a=x\u001b\u009b\n", "-M", "put", "-q", program));
+    }
+
+    [TestMethod]
+    [DataRow(false, "mlr: unhandled format string \"\u001b\": no leading \"%\"\n")]
+    [DataRow(true, "mlr: unhandled format string \"^[\": no leading \"%\"\n")]
+    public void Run_FmtnumComplaintAboutAFormatFromData_IsTextAtATerminal(bool outputIsTerminal, string expected)
+    {
+        FakeMillerSystem system = new() { OutputIsTerminal = outputIsTerminal };
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, "f=\u001b\n", "-M", "put", "-q", "fmtnum(1, $f)");
+
+        Assert.AreEqual((0, expected, string.Empty), (exitCode, output, error));
+    }
 
     [TestMethod]
     public void Run_YamlAtATerminal_WritesYamlsOwnEscapes() =>
@@ -95,6 +179,7 @@ public sealed class MillerTerminalOutputTests
     [DataRow("--ocsv", "a,b\u0001c\nx\u001b]0;owned\u0007y,\u007f3\n")]
     [DataRow("--ojsonl", "{\"a\": \"x\\u001b]0;owned\\u0007y\", \"b\\u0001c\": \"\u007f3\"}\n")]
     [DataRow("--opprint", "a          b\u0001c\nx\u001b]0;owned\u0007y \u007f3\n")]
+    [DataRow("--onidx", "x\u001b]0;owned\u0007y \u007f3\n")]
     public void Run_PassTerminalEscapesOrNoTerminal_KeepsEveryCharacter(string format, string expected)
     {
         Assert.AreEqual((0, expected, string.Empty), RunAtTerminal(Hostile, "--pass-terminal-escapes", format, "cat"));

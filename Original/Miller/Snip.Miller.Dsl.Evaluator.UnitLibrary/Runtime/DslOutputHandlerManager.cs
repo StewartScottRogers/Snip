@@ -72,7 +72,7 @@ internal sealed class DslOutputHandlerManager
 
         foreach (string failure in failures.Skip(1))
         {
-            this.environment.TextOutput.WriteStandardError(CloseError + failure + "\n");
+            this.environment.TextOutput.WriteErrorMessage(CloseError + failure + "\n");
         }
 
         if (failures.Count > 0)

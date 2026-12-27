@@ -100,13 +100,16 @@ public sealed class MillerCommand : ISnipCommand
 
     private int Run(SnipInvocation given, CancellableCalls calls)
     {
+        MillerSystem surroundings = this.systemForOneRun(calls);
+        TextWriter programError = MillerByteStreams.Output(given.Error, calls);
         SnipInvocation invocation = given with
         {
             Input = calls.Watch(MillerByteStreams.Input(given.Input)),
             Output = MillerByteStreams.Output(given.Output, calls),
-            Error = MillerByteStreams.Output(given.Error, calls),
+
+            // Messages quote names, arguments and data; at a terminal their control characters are text (ADR-0415).
+            Error = surroundings.ErrorIsTerminal(given.Error) ? new MillerMessageWriter(programError) : programError,
         };
-        MillerSystem surroundings = this.systemForOneRun(calls);
         MillerSystem system = surroundings with
         {
             IsTerminal = _ => surroundings.IsTerminal(given.Output),
@@ -130,7 +133,7 @@ public sealed class MillerCommand : ISnipCommand
                 invocation = invocation with { Arguments = arguments.Values };
             }
 
-            return new MillerRun(system, invocation, this.portedVerbs, new MillerRunSettings(floatFormat, errorReasons, runColours, outputColours)).Run();
+            return new MillerRun(system, invocation, this.portedVerbs, new MillerRunSettings(floatFormat, errorReasons, runColours, outputColours, programError)).Run();
         }
         catch (OutputReaderGoneException)
         {

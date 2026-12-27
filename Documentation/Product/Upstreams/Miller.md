@@ -175,12 +175,14 @@ found.
 ### Control characters at a terminal
 
 At a terminal mlr writes C0 controls but tab, line feed and carriage return as `^[`, and DEL as `^?`, in names and values; `--pass-terminal-escapes`
-turns that off (BL-709). It sends the rest as it is, and so does snip today: C1 controls (U+0080 to U+009F), NIDX values, passed comments, messages
-on standard error, and what `print`, `eprint`, `dump` and redirects write.
+turns that off (BL-709). It sends the rest as it is: C1 controls (U+0080 to U+009F), NIDX values, passed comments, messages on standard error,
+and what `print`, `eprint`, `dump` and redirects write.
 
-Decided in ADR-0415, not built yet (BL-941): at a terminal, snip writes C1 controls in names and values as `\u009b` in every format, treats NIDX
-values and passed comments as the values of the other formats, and shows control characters in messages as text. `print`, `eprint`, `dump`, redirects and
-separators stay as in mlr. A pipe and a file always get mlr's bytes.
+At a terminal snip goes further (ADR-0415, BL-941). C1 controls in names and values are `\u009b`, and a raw byte 80 to 9F is `\x9b`. NIDX values
+and passed comments are treated as the values of the other formats, without colours, and `--pass-terminal-escapes` turns all of that off. YAML
+output escapes control characters itself, as mlr's does. Messages, on standard error and `fmtnum`'s complaint about a format on standard output,
+show C0 controls but tab and line feed (a carriage return just before a line feed stays), DEL and C1 in the same notation, whatever the flag says.
+Each stream is asked about by itself. `print`, `eprint`, `dump`, redirects and separators stay as in mlr. A pipe and a file always get mlr's bytes.
 
 ### Options
 

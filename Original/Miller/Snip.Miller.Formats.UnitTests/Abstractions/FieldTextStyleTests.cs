@@ -13,7 +13,8 @@ public sealed class FieldTextStyleTests
     [DataRow("\0\u0001\b\v\f\u000e\u001f", "^@^A^H^K^L^N^_", DisplayName = "other C0 controls")]
     [DataRow("\u007f3", "^?3", DisplayName = "delete")]
     [DataRow("a\tb\r\nc", "a\tb\r\nc", DisplayName = "tab and line ends stay")]
-    [DataRow("\u009b2J\u0085\uFFFD\u00e9\U0001F600", "\u009b2J\u0085\uFFFD\u00e9\U0001F600", DisplayName = "C1 and beyond stay")]
+    [DataRow("\u0080\u0085\u009b2J\u009d\u009f", "\\u0080\\u0085\\u009b2J\\u009d\\u009f", DisplayName = "C1 controls")]
+    [DataRow("\u00a0\uFFFD\u00e9\U0001F600", "\u00a0\uFFFD\u00e9\U0001F600", DisplayName = "everything from U+00A0 stays")]
     [DataRow("^[ plain", "^[ plain", DisplayName = "plain text")]
     [DataRow("", "", DisplayName = "empty")]
     public void NameValueAndWithoutControls_ControlCharactersAsText_WriteThemAsMillerDoes(string text, string expected)

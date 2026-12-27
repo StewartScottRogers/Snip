@@ -75,9 +75,7 @@ What writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`
 
 ## Output to a terminal
 
-`MillerSystem.IsTerminal` says whether a run's standard output is the process's own terminal; never for the .NET API and the MCP
-server. Then the writer at the end of the chain shows control characters in names and values as text (`^[`), unless
-`--pass-terminal-escapes` was given. As in mlr, `print`, `dump`, redirects, NIDX, passed comments, characters from U+0080 and `-I` are not changed.
+`IsTerminal` and `ErrorIsTerminal` of `MillerSystem` are never true for the .NET API or the MCP server. At a terminal, control characters from files are text (ADR-0415): in records (NIDX too) and passed comments unless `--pass-terminal-escapes`; in messages (`MillerMessageWriter`) always. `print`, `eprint` (`ProgramError`), `dump`, redirects, separators and `-I` keep them. A new message goes to `invocation.Error`.
 
 ## Rewriting files (`-I`, ADR-0329)
 

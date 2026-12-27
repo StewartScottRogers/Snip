@@ -39,7 +39,7 @@ readers give their records through `WholeRecordBatches`, which loses the batch i
 Data is hostile: an escape sequence in a field must not reach the terminal. A record writer passes each field name through
 `RecordWriterOptions.FieldText.Name` and each value through `.Value` just before writing it: after the format's own escapes,
 and after measuring its width (mlr pads by the width before the replacement). CSV calls `WithoutControls` before it decides on
-quotes. NIDX and YAML do not, as in mlr. A new writer uses it unless mlr's does not.
+quotes. NIDX calls `WithoutControls`, so it gets no colours. YAML does not use it: its own escapes cover every control character. A new writer uses it.
 
 The same two calls add the colours (`FieldTextStyle.Colours`, ADR-0349), so never measure a width or quote after them. `FieldTextStyle.AwayFromTheTerminal`
 is the style of what does not end the chain: the run's `-C` colours, and control characters as they are.

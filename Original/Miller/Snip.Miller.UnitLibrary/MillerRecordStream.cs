@@ -33,6 +33,9 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
 
     private string? readError;
 
+    /// <summary>Gets the style of the records at the end of the chain, which passed comments take their control characters as text from.</summary>
+    public FieldTextStyle FieldText { get; init; } = FieldTextStyle.Unchanged;
+
     /// <summary>Runs the stream.</summary>
     /// <param name="chain">The verb chain.</param>
     /// <param name="writer">The record writer at its end.</param>
@@ -177,7 +180,7 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         IRecordReader reader = null!;
         reader = MillerRecordReaders.Create(options, jsonList, this.columns, context.FileName, error => this.GoesOnAfterRowError(error, chain, earlyStop, reader, context.RecordNumber));
         long batchSize = Math.Max(1, options.Reader.RecordsPerBatch);
-        using MillerPassedCommentOutput comments = new(output, chain);
+        using MillerPassedCommentOutput comments = new(output, chain) { FieldText = this.FieldText };
         using IEnumerator<MillerMap> records = MillerRecordReaders.Read(reader, input, comments, context.FileName).GetEnumerator();
         while (this.TryRead(records))
         {
