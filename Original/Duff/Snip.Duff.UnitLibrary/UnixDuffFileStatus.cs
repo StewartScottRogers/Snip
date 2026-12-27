@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 
 using Snip.Duff.Grouping;
+using Snip.UnixPaths;
 
 namespace Snip.Duff;
 
@@ -26,7 +27,9 @@ internal static class UnixDuffFileStatus
     /// <summary>Reads <paramref name="path"/>'s status, following a link when <paramref name="followLink"/> is set.</summary>
     public static DuffPathStatus Read(string path, bool followLink)
     {
-        int result = followLink ? Stat(path, out FileStatus status) : LStat(path, out status);
+        // By its bytes: as text, a byte that is not UTF-8 would name another file.
+        byte[] name = PathBytes.NullTerminated(path);
+        int result = followLink ? Stat(name, out FileStatus status) : LStat(name, out status);
         if (result != 0)
         {
             // Read first: looking up the message replaces the saved error. The message is strerror's.
@@ -39,10 +42,10 @@ internal static class UnixDuffFileStatus
     }
 
     [DllImport("libSystem.Native", EntryPoint = "SystemNative_Stat", SetLastError = true)]
-    private static extern int Stat([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out FileStatus status);
+    private static extern int Stat(byte[] path, out FileStatus status);
 
     [DllImport("libSystem.Native", EntryPoint = "SystemNative_LStat", SetLastError = true)]
-    private static extern int LStat([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out FileStatus status);
+    private static extern int LStat(byte[] path, out FileStatus status);
 
     [StructLayout(LayoutKind.Explicit, Size = 256)]
     private struct FileStatus

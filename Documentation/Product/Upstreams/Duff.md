@@ -109,16 +109,22 @@ error quotes, are written as `snip find` writes them (`\x1B`, `\x0A`, `\x9B`). A
 header of `-f` is the user's own text and is never changed. Standard output and standard error are asked about separately: a pipe or a file
 gets duff's bytes.
 
+### Names that are not UTF-8
+
+duff's names are bytes. So are snip's on Linux and macOS (ADR-0467): directories are read, arguments and standard input are taken and files are opened by
+their bytes, and the report and the warnings write them as they came. A file named `bad` + `FF` is so listed like any other, and is never taken for the file
+named `bad` + U+FFFD beside it. At a terminal a byte 80 to 9F is written as `\x9B`, as the control character it can be taken for.
+
 ### Names that could be another file's
 
-duff's names are bytes, so it lists a file named `bad` + `FF` like any other. Until BL-963 is done, snip leaves such a file out, so that it is never
-read or printed as the file named `bad` + U+FFFD beside it, and `-e` cannot name a file that is no copy (ADR-0447). Each gives a warning unless `-q`
-is given, and the exit code stays 0:
+Some files snip leaves out, so that `-e` never names a file that is no copy (ADR-0447). Each gives a warning unless `-q` is given, and the exit code stays 0:
 
-- found by `-r`, a file, or a folder with all it holds: `duff: d/bad\xFF is a name that is not valid Unicode; skipping`. On Windows that goes for a
-  name with half a surrogate pair. A file really named with U+FFFD is found and listed.
-- given as an argument or on standard input, any path that holds U+FFFD, a real one too, because what wrote it may have lost another name:
-  `... is a name that may stand for another file's, because it holds U+FFFD; skipping`. Search the folder above it with `-r` instead.
+- **The .NET API and the MCP server** take only text, where a byte that is not UTF-8 would be U+FFFD. There such a file, or a folder with all it holds, is left
+  out: `duff: d/bad\xFF is a name that is not valid Unicode; skipping`.
+- **On Windows** a name with half a surrogate pair is left out in the same way, at the command line too.
+- **Given as an argument or on standard input, a path that holds U+FFFD** is left out, a real one too, because what wrote it may have lost another name:
+  `... is a name that may stand for another file's, because it holds U+FFFD; skipping`. duff reads it. Search the folder above it with `-r` instead: a name
+  found that way is listed.
 
 ## Exit codes
 

@@ -10,9 +10,12 @@ namespace Snip.Duff;
 /// </summary>
 /// <param name="error">Standard error.</param>
 /// <param name="errorIsTerminal">Whether standard error is a terminal, whatever standard output is.</param>
-internal sealed class DuffMessageWriter(TextWriter error, bool errorIsTerminal)
+/// <param name="namesHoldBytes">Whether a lone surrogate in a name stands for a byte, as off Windows.</param>
+/// <param name="writeText">Writes the line, with the bytes of a name that is not UTF-8 where the writer takes them (ADR-0467).</param>
+internal sealed class DuffMessageWriter(TextWriter error, bool errorIsTerminal, bool namesHoldBytes, Action<TextWriter, string> writeText)
 {
     /// <summary>Writes one line: <c>duff: </c>, the message and a newline.</summary>
     /// <param name="message">The message.</param>
-    public void Warn(string message) => error.Write($"duff: {(errorIsTerminal ? ControlCharacterText.Format(message) : message)}\n");
+    public void Warn(string message) =>
+        writeText(error, $"duff: {(errorIsTerminal ? ControlCharacterText.Format(message, namesHoldBytes) : message)}\n");
 }

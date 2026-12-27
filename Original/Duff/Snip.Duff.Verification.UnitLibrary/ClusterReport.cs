@@ -35,7 +35,10 @@ public sealed class ClusterReport(ClusterReportOptions options, Func<DuffFile, b
         if (options.HeaderFormat.Length > 0)
         {
             byte[] digest = headerUsesDigest ? digestOfFile(cluster[0]) : [];
-            ClusterHeader.Write(output, options.HeaderFormat, cluster.Count, index, cluster[0].Size, digest);
+            // Built first: the format is the user's own, and can hold bytes that are not UTF-8.
+            using StringWriter header = new();
+            ClusterHeader.Write(header, options.HeaderFormat, cluster.Count, index, cluster[0].Size, digest);
+            options.WriteText(output, header.ToString());
             output.Write(Terminator);
         }
 
@@ -47,7 +50,7 @@ public sealed class ClusterReport(ClusterReportOptions options, Func<DuffFile, b
         for (int position = first; position < cluster.Count; position++)
         {
             string path = cluster[position].Path;
-            output.Write(options.ShowControlsAsText ? ControlCharacterText.Format(path) : path);
+            options.WriteText(output, options.ShowControlsAsText ? ControlCharacterText.Format(path, options.NamesHoldBytes) : path);
             output.Write(Terminator);
         }
     }

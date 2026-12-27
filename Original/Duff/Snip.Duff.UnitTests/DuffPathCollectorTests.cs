@@ -170,9 +170,12 @@ public sealed class DuffPathCollectorTests
     private static (IReadOnlyList<DuffFileEntry> Entries, string Error) Collect(IDuffFileSystem fileSystem, DuffOptions options, bool isWindows, params string[] paths)
     {
         using StringWriter error = new();
-        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, new DuffMessageWriter(error, errorIsTerminal: false), isWindows).Collect(paths);
+        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, Messages(error), isWindows, writesBytes: false).Collect(paths);
         return (entries, error.ToString());
     }
+
+    private static DuffMessageWriter Messages(TextWriter error) =>
+        new(error, errorIsTerminal: false, namesHoldBytes: false, (writer, text) => writer.Write(text));
 
     private sealed class UnidentifiedDirectory(FakeDuffFileSystem files) : IDuffFileSystem
     {
