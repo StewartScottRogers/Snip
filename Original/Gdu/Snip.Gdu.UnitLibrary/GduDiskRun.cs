@@ -48,6 +48,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     /// <returns>gdu's exit code, or 2 for an option refused or not yet ported.</returns>
     public int Run(IReadOnlyList<string> arguments)
     {
+        if (GduUnreachableFiles.RefusalOfCommandLine(arguments, environment) is string unreachable)
+        {
+            return Refuse(unreachable);
+        }
+
         GduCommandLineResult parsed = GduCommandLine.Parse(arguments, environment.ConfigFiles);
         if (parsed.Options is not GduOptions options)
         {
@@ -63,6 +68,17 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         if (GduRefusedOptions.AtStart(options) is string refused)
         {
             return GduRefusedOptions.Report(refused, invocation);
+        }
+
+        return RunWithFilesInReach(options, parsed);
+    }
+
+    // A config file can name a relative file too.
+    private int RunWithFilesInReach(GduOptions options, GduCommandLineResult parsed)
+    {
+        if (GduUnreachableFiles.Refusal(options, environment) is string unreachable)
+        {
+            return Refuse(unreachable);
         }
 
         if (options.WriteConfig)
@@ -90,6 +106,12 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private static bool NeedsNoTerminal(GduOptions options) =>
         options.Version || options.OutputFile.Length > 0 || options.NoPrefix || options.NoProgress || options.Summarize || options.Top > 0;
+
+    private int Refuse(string line)
+    {
+        invocation.Error.WriteLine(line);
+        return SnipExitCodes.UsageError;
+    }
 
     // Only what the scan reads by its bytes: .NET opens the files that the other options name, and would reach another one (ADR-0423).
     private GduOptions WithPathsByTheirBytes(GduOptions options, IReadOnlyList<string> arguments)

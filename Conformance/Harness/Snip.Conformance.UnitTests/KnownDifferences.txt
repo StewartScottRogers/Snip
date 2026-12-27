@@ -38,7 +38,7 @@ data: an error that quotes text shows a character Unicode added after 15.0, such
 data: half a surrogate pair on a Windows command line is one U+FFFD, where mlr has one for each of its three bytes (ADR-0420)
 data: at a terminal, --pass-terminal-escapes given as a verb's own flag (put --pass-terminal-escapes) does not turn the replacement of control characters off, where mlr turns it off for the whole run (BL-736)
 data: in a Git Bash window without ConPTY (MSYS=disable_pcon, or an old Git) snip takes its output for a pipe and writes control characters in the data as they are, where mlr writes them as text (BL-734)
-disk: on Linux and macOS a byte that is not UTF-8 in -I or in a file option such as -o, -f, --db or -X is read as U+FFFD (ADR-0423)
+disk: on Linux and macOS a byte that is not UTF-8 in -I is read as U+FFFD (ADR-0423), and a file of -o, -f, --db, -l, -X, -G or --config-file that is not UTF-8, or is relative in a working folder that is not, is refused with exit 2, where gdu reads or writes it (ADR-0468)
 disk: in the terminal UI the help marks each key snip has not ported yet with (not ported), and such a key only says so in the header (ADR-0196, BL-537, BL-539 to BL-545)
 disk: in the terminal UI there is no box while an export is read (BL-549), the question before quitting leaves out gdu's Shift+E line (BL-545), and a termination signal ends the process by the signal where gdu exits 0 (ADR-0196, BL-550)
 disk: in the terminal UI a path or message too long for its line may be broken in another place than gdu breaks it (BL-574)
@@ -245,3 +245,4 @@ find, search, view, json, data, disk: a Windows console window that shows escape
 find: on Linux and macOS a pattern, -g and -e match a name that is not UTF-8 as if each character cut short were U+FFFD, where fd matches its bytes: -e rs finds p, FF, .rs and -g "bad?" does not find bad, FF (ADR-0454)
 search: an --ignore-file pipe given twice under one name is read once and its rules apply, where rg 16.0.0 opens it again, which for a named pipe written once waits for ever (BL-907)
 find: on Linux and macOS, -x and -X start a command that holds a name which is not UTF-8 through /bin/sh, so a program found but not startable is reported in the shell's words, and a variable whose name is no shell name may not reach it (ADR-0469)
+all: on Linux and macOS every command but disk, duplicates, find and list refuses with exit 2 an argument that is not UTF-8, also one that names no file such as a pattern or a value of --arg, and any run in a working folder whose path is not, where the upstreams work by the bytes; when the command line cannot be read by its bytes an argument with U+FFFD is refused by disk, find and list too (ADR-0468)

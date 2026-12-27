@@ -33,7 +33,23 @@ public static class Program
         TextWriter output = Utf8WriterWhenRedirected(System.Console.IsOutputRedirected, ProcessStandardStreams.OpenOutputReportingGoneReader, System.Console.Out);
         TextWriter error = Utf8WriterWhenRedirected(System.Console.IsErrorRedirected, ProcessStandardStreams.OpenError, System.Console.Error);
         SnipInvocation invocation = new(args, input, output, error, CancellationToken.None);
-        return RunWhileOutputIsRead(() => SnipCli.Run(CommandCatalogue.All, invocation));
+        return RunUnlessRefused(UnreadableNames.RefusalInThisProcess(args), error, () => RunWhileOutputIsRead(() => SnipCli.Run(CommandCatalogue.All, invocation)));
+    }
+
+    /// <summary>Runs a command line, or says why it is refused and runs nothing.</summary>
+    /// <param name="refusal">Why it is refused, or <see langword="null"/>.</param>
+    /// <param name="error">Standard error.</param>
+    /// <param name="run">Runs the command and returns its exit code.</param>
+    /// <returns>The command's exit code, or 2 when it was refused.</returns>
+    internal static int RunUnlessRefused(string? refusal, TextWriter error, Func<int> run)
+    {
+        if (refusal is null)
+        {
+            return run();
+        }
+
+        error.WriteLine(refusal);
+        return SnipExitCodes.UsageError;
     }
 
     /// <summary>Tells whether a Windows console is to act on the escape sequences that a command line writes.</summary>
