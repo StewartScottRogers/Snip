@@ -57,4 +57,56 @@ public sealed class MillerTimeZoneTests
 
         Assert.AreEqual(expected, actual);
     }
+
+    [TestMethod]
+    [DataRow("Asia/Kolkata", "IST")]
+    [DataRow("Africa/Abidjan", "GMT")]
+    public void StrftimeLocal_LookupGivesTheAbbreviation_WritesItForPercentZ(string name, string expected)
+    {
+        MillerFunctionContext context = AbbreviatingContext(null);
+
+        MillerValue actual = TimeFunctionCalls.InvokeValue("strftime_local", context, ["i:1500000000", "s:%Z", "s:" + name]);
+
+        Assert.AreEqual(expected, actual.OutputText);
+    }
+
+    [TestMethod]
+    public void StrftimeLocal_LocalZoneAndTzUnset_AsksTheLookupByTheZonesName()
+    {
+        MillerFunctionContext context = AbbreviatingContext(null);
+
+        MillerValue actual = TimeFunctionCalls.InvokeValue("strftime_local", context, ["i:1500000000", "s:%Z", "s:Local"]);
+
+        Assert.AreEqual("MST", actual.OutputText);
+    }
+
+    [TestMethod]
+    public void OffsetAt_AbbreviationFound_PrefersItToTheZonesName()
+    {
+        MillerTimeZone zone = new(new FixedTimeZoneLookup().FindTimeZone("Asia/Tokyo")!, (instant, offset) => $"{instant}/{offset}");
+
+        MillerZoneOffset offset = zone.OffsetAt(7);
+
+        Assert.AreEqual("7/32400", offset.Abbreviation);
+    }
+
+    private static MillerFunctionContext AbbreviatingContext(string? tz) =>
+        new(new PhoenixClock(), new AbbreviatingLookup(), new FakeSystemRunner(), new FakeFileStatusReader()) { TzEnvironmentValue = tz };
+
+    private sealed class PhoenixClock : TimeProvider
+    {
+        public override TimeZoneInfo LocalTimeZone => FixedTimeZoneLookup.Phoenix;
+    }
+
+    private sealed class AbbreviatingLookup : IMillerTimeZoneLookup
+    {
+        public TimeZoneInfo? FindTimeZone(string name) => new FixedTimeZoneLookup().FindTimeZone(name);
+
+        public string? FindAbbreviation(string name, long epochSeconds, long offsetSeconds) => name switch
+        {
+            "Asia/Kolkata" => "IST",
+            "Africa/Abidjan" => "GMT",
+            _ => "MST",
+        };
+    }
 }

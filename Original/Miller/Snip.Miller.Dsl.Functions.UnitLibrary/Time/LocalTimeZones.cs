@@ -18,7 +18,8 @@ internal static class LocalTimeZones
         string? tz = context.TzEnvironmentValue;
         if (tz is null or "Local" or ":Local")
         {
-            return new MillerTimeZone(context.TimeProvider.LocalTimeZone);
+            TimeZoneInfo local = context.TimeProvider.LocalTimeZone;
+            return WithAbbreviations(context, local, local.Id);
         }
 
         return Find(context, tz.StartsWith(':') ? tz[1..] : tz);
@@ -65,6 +66,9 @@ internal static class LocalTimeZones
         }
 
         TimeZoneInfo? zone = context.TimeZones.FindTimeZone(name);
-        return zone is null ? null : new MillerTimeZone(zone);
+        return zone is null ? null : WithAbbreviations(context, zone, name);
     }
+
+    private static MillerTimeZone WithAbbreviations(MillerFunctionContext context, TimeZoneInfo zone, string name) =>
+        new(zone, (epochSeconds, offsetSeconds) => context.TimeZones.FindAbbreviation(name, epochSeconds, offsetSeconds));
 }

@@ -393,3 +393,4 @@ as one line.
 | [0483](ADR-0483-the-rewriting-of-lazy-repetitions-is-shared-and-snip-csv-uses-it.md) | The rewriting of lazy repetitions of what can match no text is shared, and snip csv uses it | Accepted | 2026-12-26 |
 | [0489](ADR-0489-snip-find-walks-the-real-path-of-a-search-path-with-a-parent-component-off-windows.md) | snip find walks the real path of a search path with .. off Windows, and shows it as given | Accepted | 2026-12-26 |
 | [0486](ADR-0486-snip-find-refuses-a-pattern-past-fd-s-size-limit-before-it-is-compiled.md) | snip find refuses a pattern past fd's size limit before it is compiled | Accepted | 2026-12-26 |
+| [0492](ADR-0492-snip-data-reads-a-zone-s-abbreviation-from-its-tz-database-file.md) | snip data reads a zone's abbreviation from its tz database file | Accepted | 2026-12-26 |

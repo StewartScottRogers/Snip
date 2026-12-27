@@ -8,7 +8,8 @@ namespace Snip.Miller.Dsl.Functions.TimeFunctions;
 /// Instants outside the years 1 to 9999 take the zone's answer at the nearest end of that range.
 /// </summary>
 /// <param name="zone">The zone.</param>
-internal sealed class MillerTimeZone(TimeZoneInfo zone)
+/// <param name="findAbbreviation">Gives the tz database's abbreviation at an instant with an offset, or <see langword="null"/> when it cannot tell.</param>
+internal sealed class MillerTimeZone(TimeZoneInfo zone, Func<long, long, string?>? findAbbreviation = null)
 {
     private const long EarliestSeconds = -62_135_596_800;
 
@@ -20,7 +21,7 @@ internal sealed class MillerTimeZone(TimeZoneInfo zone)
     /// <summary>Gives the zone's offset and abbreviation at an instant.</summary>
     /// <param name="epochSeconds">The instant, in seconds since the epoch.</param>
     /// <returns>
-    /// The offset; the abbreviation is the zone's own name when it is one (such as <c>JST</c> or <c>+03</c>),
+    /// The offset; the abbreviation is the tz database's when it is found, else the zone's own name when it is one (such as <c>JST</c> or <c>+03</c>),
     /// otherwise <c>UTC</c> for a zero offset or Go's numeric form, <c>+09</c> or <c>+0530</c>.
     /// </returns>
     public MillerZoneOffset OffsetAt(long epochSeconds)
@@ -28,7 +29,8 @@ internal sealed class MillerTimeZone(TimeZoneInfo zone)
         DateTime instant = DateTime.UnixEpoch.AddSeconds(Math.Clamp(epochSeconds, EarliestSeconds, LatestSeconds));
         long offset = (long)zone.GetUtcOffset(instant).TotalSeconds;
         string name = zone.IsDaylightSavingTime(instant) ? zone.DaylightName : zone.StandardName;
-        return new MillerZoneOffset(offset, IsAbbreviation(name) ? name : NumericAbbreviation(offset));
+        string? found = findAbbreviation?.Invoke(epochSeconds, offset);
+        return new MillerZoneOffset(offset, found ?? (IsAbbreviation(name) ? name : NumericAbbreviation(offset)));
     }
 
     /// <summary>Gives the wall-clock time the zone shows at an instant, and the offset it used.</summary>
