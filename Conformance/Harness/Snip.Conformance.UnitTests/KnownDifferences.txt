@@ -271,3 +271,4 @@ find: a letter past U+FFFF that a class names, such as [𐐀], keeps its case wh
 find: under -C/--base-directory a -x or -X program given by a relative path is started by its full path, so a script's $0 is that, where fd passes it as typed (ADR-0502, BL-932)
 find: -x and -X under a --base-directory whose path is not UTF-8 are refused, where fd starts them there (ADR-0502, BL-932)
 find: -l takes ls only from a directory PATH gives in full, where fd would run one that a relative entry of PATH finds (ADR-0505, BL-933)
+find: a program started by -x or -X is given a pipe, not the file or pipe snip's own output goes to, which fd hands over; only a terminal is handed over (ADR-0506, BL-977)
