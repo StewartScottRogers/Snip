@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Fd/Snip.Fd.UnitTests/FdResultLimitTests.cs]
 requirement: none
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-983 — Fix CI failure in snip find's max-results test of a link to nothing off Windows
 
@@ -22,7 +22,7 @@ From BL-931 (083cdf9f). Run on Linux (SDK 10.0.405 container) it fails with `Dir
 
 ## Acceptance criteria
 
-- [ ] The test passes on Linux, and on CI's Windows, Linux and macOS jobs.
+- [x] The test passes on Linux, and on CI's Windows, Linux and macOS jobs.
 
 ## Notes
 
@@ -30,3 +30,4 @@ From BL-931 (083cdf9f). Run on Linux (SDK 10.0.405 container) it fails with `Dir
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 341dcf8b.
+- 2026-12-27: Doing -> Done. The max-results test removes a link to nothing with File.Delete off Windows and passes on all three systems
