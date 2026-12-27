@@ -30,6 +30,8 @@ Everything here works from any clone, in any folder, on Windows, Linux and macOS
    summaries come after. Keep `Wait-FreeLane.ps1 -Lanes 1,2,3` (the lanes in use) running in the background, which wakes the session when a
    lane is empty, and start it again after each refill. Then read the report fully and run `Clear-Scratch.ps1 -Delete`. Move new Low tasks to `Deferred`,
    and archive `Done` once it holds more than 20.
+   Claim only into a lane whose subagent has reported: a lane is "empty" as soon as its task leaves `Doing`, and `Claim-Lane.ps1`
+   refuses only uncommitted or unpushed work, so it can switch the branch under an agent that is still working.
 5. Start with one lane for every three logical processors and sample the load before adding more. A saturated processor makes
    tests with a time limit fail.
 

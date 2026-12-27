@@ -3,20 +3,32 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Snip.ProgramStart;
 using Snip.SideEffects;
+using Snip.UnixPaths;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
 
 /// <summary>Starts each command as a real child process, its standard output and standard error captured, and a file copied to its standard input when the command names one.</summary>
 // Excluded from coverage (ADR-0008): every line needs a real child process, which only an Integration test may start.
 [ExcludeFromCodeCoverage(Justification = "Needs a real child process; only an Integration test may start one (ADR-0008).")]
-public sealed class SystemChildProcessStarter : IChildProcessStarter
+public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildProcessStarter
 {
+    /// <summary>Creates one that looks for programs as .NET sees this process's disk.</summary>
+    public SystemChildProcessStarter()
+        : this(ProgramFileSystem.OfThisProcess)
+    {
+    }
+
     /// <inheritdoc />
     public IChildProcess Start(ChildProcessCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
         SideEffectGate.ThrowIfProgramRefused(command.Program);
-        ProcessStartInfo startInfo = RipgrepProcessStart.For(command, ProgramFileSystem.OfThisProcess);
+        if (ChildExitSignal.FindWaitRefusal(command.Program) is string refusal)
+        {
+            throw new ChildProcessStartException(refusal) { IsAlwaysAnError = true };
+        }
+
+        ProcessStartInfo startInfo = RipgrepProcessStart.For(command, files);
         startInfo.UseShellExecute = false;
         startInfo.RedirectStandardInput = command.StandardInputPath is not null;
         startInfo.RedirectStandardOutput = true;
@@ -69,12 +81,19 @@ public sealed class SystemChildProcessStarter : IChildProcessStarter
             return buffer.ToArray();
         }
 
+        // A relative path starts at the working directory, whose own name may be any bytes; .NET would read it as another.
+        private static FileStream OpenToRead(string path)
+        {
+            string fullPath = PathFiles.FullPath(path);
+            return !OperatingSystem.IsWindows() && PathBytes.HasByteOutsideUtf8(fullPath) ? UnixFiles.OpenFile(fullPath) : File.OpenRead(path);
+        }
+
         private async Task CopyFileToStandardInputAsync(string path)
         {
             Stream input = process.StandardInput.BaseStream;
             try
             {
-                await using FileStream file = File.OpenRead(path);
+                await using FileStream file = OpenToRead(path);
                 await file.CopyToAsync(input).ConfigureAwait(false);
             }
             catch (IOException)

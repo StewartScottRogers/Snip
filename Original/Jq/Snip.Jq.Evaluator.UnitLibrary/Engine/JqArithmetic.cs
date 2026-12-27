@@ -13,8 +13,8 @@ internal static class JqArithmetic
     {
         [(JqValueKind.Number, JqValueKind.Number)] = (left, right, _) => new JqNumber(Number(left) + Number(right)),
         [(JqValueKind.String, JqValueKind.String)] = (left, right, _) => new JqString(Text(left) + Text(right)),
-        [(JqValueKind.Array, JqValueKind.Array)] = (left, right, _) => new JqArray(Elements(left).Concat(Elements(right))),
-        [(JqValueKind.Object, JqValueKind.Object)] = (left, right, _) => new JqObject(Members((JqObject)left).Concat(Members((JqObject)right))),
+        [(JqValueKind.Array, JqValueKind.Array)] = (left, right, _) => ((JqArray)left).Concat((JqArray)right),
+        [(JqValueKind.Object, JqValueKind.Object)] = (left, right, _) => ((JqObject)left).WithMembersOf((JqObject)right),
     };
 
     private static readonly Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, CancellationToken, JqValue>> Subtractions = new()
@@ -122,11 +122,6 @@ internal static class JqArithmetic
             : new JqNumber((long)Number(left) % divisor);
     }
 
-    private static IEnumerable<KeyValuePair<string, JqValue>> Members(JqObject value)
-    {
-        return value.Keys.Select(key => new KeyValuePair<string, JqValue>(key, Member(value, key)));
-    }
-
     private static JqValue Member(JqObject value, string key)
     {
         value.TryGetValue(key, out JqValue? member);
@@ -150,18 +145,61 @@ internal static class JqArithmetic
     private static bool IsElement(JqValue wanted, IReadOnlyList<JqValue> elements, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
-        return elements.Any(element => JqValueOrder.AreEqual(wanted, element, cancellation));
+        return elements.Any(element => JqValueEquality.AreEqual(wanted, element, cancellation));
     }
 
+    // Both objects merged, the right one winning, and where both hold an object under a key, those merged in the same
+    // way. The merges in progress are kept on a heap stack.
     private static JqObject DeepMerge(JqObject left, JqObject right, CancellationToken cancellation)
     {
-        return new JqObject(Members(left).Concat(right.Keys.Select(key => new KeyValuePair<string, JqValue>(key, MergedMember(left, right, key, cancellation)))));
+        Stack<Merge> open = new([new Merge(left, right, string.Empty)]);
+        while (true)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            Merge merge = open.Peek();
+            if (merge.Next < merge.Right.Count)
+            {
+                MergeNextMember(merge, open);
+                continue;
+            }
+
+            JqObject merged = merge.Left.WithMembersOf(new JqObject(merge.Members));
+            open.Pop();
+            if (open.Count == 0)
+            {
+                return merged;
+            }
+
+            open.Peek().Members.Add(new KeyValuePair<string, JqValue>(merge.Key, merged));
+        }
     }
 
-    private static JqValue MergedMember(JqObject left, JqObject right, string key, CancellationToken cancellation)
+    private static void MergeNextMember(Merge merge, Stack<Merge> open)
     {
-        cancellation.ThrowIfCancellationRequested();
-        JqValue value = Member(right, key);
-        return left.TryGetValue(key, out JqValue? existing) && existing is JqObject a && value is JqObject b ? DeepMerge(a, b, cancellation) : value;
+        string key = merge.Right.Keys[merge.Next++];
+        JqValue value = Member(merge.Right, key);
+        if (merge.Left.TryGetValue(key, out JqValue? existing) && existing is JqObject a && value is JqObject b)
+        {
+            JqDepthLimit.Check(open.Count, "Object merge too deep");
+            open.Push(new Merge(a, b, key));
+        }
+        else
+        {
+            merge.Members.Add(new KeyValuePair<string, JqValue>(key, value));
+        }
+    }
+
+    // One object merge in progress: the key it goes under in the merge around it, and the right members done so far.
+    private sealed class Merge(JqObject left, JqObject right, string key)
+    {
+        public JqObject Left { get; } = left;
+
+        public JqObject Right { get; } = right;
+
+        public string Key { get; } = key;
+
+        public int Next { get; set; }
+
+        public List<KeyValuePair<string, JqValue>> Members { get; } = [];
     }
 }

@@ -64,6 +64,15 @@ public sealed class FzfFieldTextTests
     }
 
     [TestMethod]
+    public void SplitAndStripLastDelimiter_Pattern_LeaveOutAnEmptyMatchWhereThePreviousOneEnded()
+    {
+        FzfPlaceholderDelimiter delimiter = FzfPlaceholderDelimiter.OfPattern(new Regex("b*"));
+
+        CollectionAssert.AreEqual(new[] { string.Empty, "abb", "a" }, FzfFieldText.Split("abba", delimiter).ToArray());
+        Assert.AreEqual("a", FzfFieldText.StripLastDelimiter("abb", delimiter));
+    }
+
+    [TestMethod]
     [DataRow("-1", "c")]
     [DataRow("-3..-2", "a b ")]
     [DataRow("..-2", "a b ")]

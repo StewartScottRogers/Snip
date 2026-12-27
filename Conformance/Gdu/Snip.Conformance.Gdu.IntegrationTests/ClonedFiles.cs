@@ -44,19 +44,28 @@ internal static class ClonedFiles
         }
     }
 
-    /// <summary>Writes a file of <see cref="FileLength"/> bytes without holes to the disk.</summary>
-    /// <param name="path">A file, which need not exist; one that does keeps its attributes.</param>
-    public static void Write(string path) => WriteParts(path, FileMode.OpenOrCreate, (0, FileLength));
+    /// <summary>Writes a new file of <see cref="FileLength"/> bytes without holes to the disk, on Linux in one extent.</summary>
+    /// <remarks>
+    /// btrfs shares an extent as a whole, so an expected size needs a known number of extents. Data alone gets as many as the
+    /// kernel makes: it writes a file in pieces when a sync, of any program, comes between two of them. Space reserved
+    /// beforehand is one extent however the data arrives, as long as the disk has that much free space in one place.
+    /// </remarks>
+    /// <param name="path">The new file.</param>
+    public static void Write(string path) => WriteParts(path, FileMode.CreateNew, OperatingSystem.IsLinux() ? FileLength : 0, (byte)'x', (0, FileLength));
+
+    /// <summary>Writes <see cref="FileLength"/> bytes to a file, in as many extents as the kernel makes.</summary>
+    /// <param name="path">An empty file, which keeps its attributes. Reserved space would keep btrfs from compressing it.</param>
+    public static void Fill(string path) => WriteParts(path, FileMode.Open, 0, (byte)'x', (0, FileLength));
 
     /// <summary>Writes a file of <see cref="FileLength"/> bytes to the disk, of which only the first and last parts are allocated.</summary>
     /// <param name="path">The new file.</param>
     public static void WriteWithHole(string path) =>
-        WriteParts(path, FileMode.CreateNew, (0, PartLength), (FileLength - PartLength, PartLength));
+        WriteParts(path, FileMode.CreateNew, 0, (byte)'x', (0, PartLength), (FileLength - PartLength, PartLength));
 
     /// <summary>Changes <see cref="PartLength"/> bytes of a file on the disk.</summary>
     /// <param name="path">The file.</param>
     /// <param name="offset">Where the changed bytes start.</param>
-    public static void Overwrite(string path, int offset) => WriteParts(path, FileMode.Open, (offset, PartLength));
+    public static void Overwrite(string path, int offset) => WriteParts(path, FileMode.Open, 0, (byte)'y', (offset, PartLength));
 
     /// <summary>Clones a whole file.</summary>
     /// <param name="original">The file.</param>
@@ -98,14 +107,14 @@ internal static class ClonedFiles
     }
 
     // The length is set first, so that no file system allocates more than what is written.
-    private static void WriteParts(string path, FileMode mode, params (int Offset, int Length)[] parts)
+    private static void WriteParts(string path, FileMode mode, long reserved, byte value, params (int Offset, int Length)[] parts)
     {
-        using FileStream file = new(path, mode, FileAccess.Write);
+        using FileStream file = new(path, new FileStreamOptions { Mode = mode, Access = FileAccess.Write, PreallocationSize = reserved });
         file.SetLength(FileLength);
         foreach ((int offset, int length) in parts)
         {
             byte[] content = new byte[length];
-            Array.Fill(content, mode == FileMode.Open ? (byte)'y' : (byte)'x');
+            Array.Fill(content, value);
             file.Position = offset;
             file.Write(content);
         }

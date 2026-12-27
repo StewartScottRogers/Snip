@@ -212,4 +212,13 @@ public sealed class PythonRegexTests
     {
         Assert.AreEqual(expected, PythonRegex.Compile(pattern).IsMatch(text));
     }
+
+    [TestMethod]
+    [DataRow("(?>(?:-*)+?-)x", "ab---cd", false)]
+    [DataRow("(?:-*)+?c", "ab---cd", true)]
+    [DataRow("(?x) (?: -* ) +? c", "ab---cd", true)]
+    public void Compile_LazyRepetitionOfWhatCanMatchNoText_MatchesWithoutFailing(string pattern, string text, bool expected)
+    {
+        Assert.AreEqual(expected, PythonRegex.Compile(pattern).IsMatch(text));
+    }
 }

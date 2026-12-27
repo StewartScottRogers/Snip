@@ -1,4 +1,4 @@
-using System.Text;
+using Snip.UnixPaths;
 
 namespace Snip.Ripgrep.Selecting;
 
@@ -14,7 +14,7 @@ internal static class PathOrder
     public static IComparer<string> ByComponents { get; } = Comparer<string>.Create(ComparePaths);
 
     private static int CompareNames(string? left, string? right) =>
-        Encoding.UTF8.GetBytes(left!).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(right!));
+        PathBytes.Compare(left!, right!);
 
     private static int ComparePaths(string? left, string? right)
     {

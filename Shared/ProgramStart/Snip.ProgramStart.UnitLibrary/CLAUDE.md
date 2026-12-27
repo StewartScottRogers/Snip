@@ -2,15 +2,17 @@
 
 Decides which file a program given by name is, so that a file somebody put in the current directory never runs where the upstream
 would not run it (ADR-0380). It starts nothing itself. `ChildExitSignal` lets an executable of Snip's
-own see its programs end when it was started with `SIGCHLD` ignored (ADR-0417). Shared by the ports that start programs, which may not reference each other
-(ADR-0004).
+own see its programs end when it was started with `SIGCHLD` ignored (ADR-0417), and says why a
+program must not be started in a caller's process that ignores it (ADR-0480). Shared by the ports that start programs, which may not
+reference each other (ADR-0004).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
 ## Rules
 
-- References only the BCL. The caller asks `SideEffectGate` and starts the program.
+- References only the BCL and `Snip.UnixPaths`. The caller asks `SideEffectGate` and starts the program.
 - `ChildExitSignal.StopIgnoring` is the first line of `Main` in `Snip.Console` and `Snip.Mcp`, and is called nowhere else: in the .NET API the process is the caller's.
+- Every start that .NET's `Process` waits for asks `ChildExitSignal.FindWaitRefusal` first: in a process that ignores `SIGCHLD` that wait never returns (ADR-0480).
 - Never give `Process.Start` a bare name that was not first through `ProgramStartName.For`: `CreateProcess` and .NET look in snip's own
   directory and the current directory before `PATH`.
 - `SearchPath` splits `PATH`; `ProgramFileSystem` is the seam: which system, its variables, its directories and what a path is. Every rule is tested for both systems everywhere.
@@ -19,6 +21,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `WindowsCommandLine` reads the command line of the process with its quotes, for the ports that expand wildcards (mlr, bat; ADR-0399, ADR-0433). Only the snip
   executable's arguments come from it: ask first whether the run writes to the process's own output.
 - `RustBatchFileCommandLine` is how Rust's standard library starts a `.bat` or `.cmd` file (fd, bat). Go escapes nothing for `cmd.exe`.
+- `ByteKeepingCommandLine` starts a program on Linux and macOS with arguments that are not UTF-8, through `/bin/sh` (ADR-0469); fd and ripgrep use it.
 
 ## Licence
 

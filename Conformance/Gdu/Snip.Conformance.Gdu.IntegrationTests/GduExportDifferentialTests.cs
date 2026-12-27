@@ -86,6 +86,8 @@ public sealed partial class GduExportDifferentialTests
     [DataRow(1, "{\"name\":\"d\"},{\"name\":\"a\",\"dsize\":1e19},{\"name\":\"b\",\"dsize\":-1e300},{\"name\":\"c\",\"dsize\":9223372036854775807},{\"name\":\"e\",\"dsize\":3}", "")]
     [DataRow(1, "{\"name\":\"d\"},{\"name\":\"a\",\"dsize\":1e19},{\"name\":\"e\",\"dsize\":3}", "-s --no-prefix")]
     [DataRow(1, "{\"name\":\"d\"},{\"name\":\"a\",\"dsize\":9223372036854774784},{\"name\":\"b\",\"dsize\":-9.2e18},{\"name\":\"e\",\"dsize\":3}", "-t 2 --no-prefix")]
+    // Hard links are counted once per inode number, so the total shows how one past 64 bits was read.
+    [DataRow(1, "{\"name\":\"d\"},{\"name\":\"a\",\"ino\":1e20,\"hlnkc\":true,\"dsize\":5},{\"name\":\"b\",\"ino\":18446744073709551615,\"hlnkc\":true,\"dsize\":7},{\"name\":\"c\",\"ino\":18446744073709551616,\"hlnkc\":true,\"dsize\":11},{\"name\":\"e\",\"ino\":9223372036854775808,\"hlnkc\":true,\"dsize\":17}", "-s --no-prefix")]
     public async Task Import_CraftedExport_MatchesGdu(int levels, string deepest, string options)
     {
         string gdu = GduOrInconclusive();

@@ -7,7 +7,7 @@ namespace Snip.Conformance.Ripgrep;
 /// <summary>
 /// Runs <c>snip search</c> and the pinned rg 16.0.0 in a Windows pseudo-console on names with the control characters Windows allows, DEL and C1
 /// (ADR-0452). What is compared is the screen, since the console rewrites the bytes, and its code
-/// page is UTF-8, since snip shows a character that another code page lacks as <c>?</c> (ADR-0141).
+/// page is UTF-8.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]

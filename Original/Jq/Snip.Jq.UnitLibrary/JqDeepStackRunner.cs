@@ -4,8 +4,8 @@ namespace Snip.Jq;
 
 /// <summary>
 /// Runs <c>snip json</c>'s work on a thread of its own with a large stack. The recursion of a jq program runs on the heap
-/// (ADR-0412), but comparing two values, and reading the nodes of a program, recurse on the thread's stack as deep as
-/// the value or the program's text nests; overflowing it kills the whole process, which nothing can catch. A large stack is
+/// (ADR-0412) and so do the walks into two values (ADR-0475), but reading the nodes of a program recurses on the thread's stack as deep as
+/// the program's text nests; overflowing it kills the whole process, which nothing can catch. A large stack is
 /// a safety margin. Only address space is reserved; pages are committed as used.
 /// </summary>
 internal static class JqDeepStackRunner

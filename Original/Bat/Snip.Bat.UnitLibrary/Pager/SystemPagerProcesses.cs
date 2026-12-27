@@ -77,7 +77,8 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
     private static Process? TryStart(string programPath, IReadOnlyList<string> arguments, Action<ProcessStartInfo> prepare)
     {
         SideEffectGate.ThrowIfProgramRefused(programPath);
-        if (PagerProcessStart.For(programPath, arguments, ProgramFileSystem.OfThisProcess) is not ProcessStartInfo start)
+        if (ChildExitSignal.FindWaitRefusal(programPath) is not null
+            || PagerProcessStart.For(programPath, arguments, ProgramFileSystem.OfThisProcess) is not ProcessStartInfo start)
         {
             return null;
         }

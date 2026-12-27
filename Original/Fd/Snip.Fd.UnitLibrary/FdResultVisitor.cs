@@ -17,13 +17,17 @@ internal sealed class FdResultVisitor(
 {
     private readonly bool readsOwner = filter.Owner is not null;
 
+    /// <summary>The root being walked, which says how its paths are shown; as walked until it is set.</summary>
+    public FdWalkedRoot Root { get; set; } = new(string.Empty, string.Empty);
+
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
-        WalkEntry read = reads.LinkTargets && entry.IsLink
-            ? entry with { IsLink = false, FullPath = FinalTarget(entry.FullPath) }
-            : entry;
-        ReportIfMatch(entry, read);
+        WalkEntry shown = entry with { Path = Root.Show(entry.Path) };
+        WalkEntry read = reads.LinkTargets && shown.IsLink
+            ? shown with { IsLink = false, FullPath = FinalTarget(shown.FullPath) }
+            : shown;
+        ReportIfMatch(shown, read);
         return WalkAction.Continue;
     }
 
@@ -34,16 +38,24 @@ internal sealed class FdResultVisitor(
     /// <param name="problem">The problem.</param>
     public void VisitProblem(WalkProblem problem)
     {
+        // From the walked path, which holds no .. for Path.GetFullPath to drop.
         string fullPath = Path.GetFullPath(problem.Path, reads.WorkingDirectory);
-        if (!FdWalkErrorText.IsLinkToNothing(problem, OperatingSystem.IsWindows()) || IsLostByItsPlainPath(problem.Path, fullPath))
+        WalkProblem shown = Shown(problem);
+        if (!FdWalkErrorText.IsLinkToNothing(shown, OperatingSystem.IsWindows()) || IsLostByItsPlainPath(shown.Path, fullPath))
         {
-            reportProblem(problem);
+            reportProblem(shown);
         }
-        else if (problem.Depth >= minimumDepth)
+        else if (shown.Depth >= minimumDepth)
         {
-            VisitLinkToNothing(problem, fullPath);
+            VisitLinkToNothing(shown, fullPath);
         }
     }
+
+    private WalkProblem Shown(WalkProblem problem) => problem with
+    {
+        Path = Root.Show(problem.Path),
+        LoopAncestorPath = problem.LoopAncestorPath is string ancestor ? Root.Show(ancestor) : null,
+    };
 
     // fd looks at such a link once more, by its plain path. Windows then drops a dot or a space from the end of the name, and
     // what fd finds there, if anything, is another entry: the link is an error unless that is a link too (measured).

@@ -1,6 +1,6 @@
 # Snip.GoRegex.UnitLibrary
 
-Go's `regexp` package behind .NET's `Regex` type, for the upstreams written in Go: gdu (Go 1.27) and Miller (Go 1.26).
+Go's `regexp` package behind .NET's `Regex` type, for the upstreams written in Go: gdu and fzf (Go 1.27) and Miller (Go 1.26).
 `CompiledGoRegex` accepts and refuses what Go does, with Go's messages (`GoRegexSyntaxException`), and finds Go's
 leftmost-first match and groups (ADR-0263).
 
@@ -21,4 +21,4 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   Go factors the common start out of alternatives.
 - Translated from Go's `src/regexp` and `src/unicode/tables.go`, under the BSD 3-Clause licence: `Copyright 2009 The Go
   Authors.` Whatever ships this library carries that notice, the three conditions and the disclaimer.
-- A shared layer: a change reaches both ports, so make it its own task. Measure with the pinned gdu or mlr first.
+- A shared layer: a change reaches three ports, so make it its own task. Measure with the pinned gdu, fzf or mlr first.

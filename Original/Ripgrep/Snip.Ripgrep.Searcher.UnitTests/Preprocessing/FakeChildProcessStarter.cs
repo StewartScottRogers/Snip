@@ -9,6 +9,8 @@ internal sealed class FakeChildProcessStarter : IChildProcessStarter
 
     public HashSet<string> Unstartable { get; } = [];
 
+    public ChildProcessStartException? Refusal { get; init; }
+
     public string Output { get; init; } = "output\n";
 
     public string StandardError { get; init; } = string.Empty;
@@ -20,6 +22,11 @@ internal sealed class FakeChildProcessStarter : IChildProcessStarter
     public IChildProcess Start(ChildProcessCommand command)
     {
         Started.Add(command);
+        if (Refusal is not null)
+        {
+            throw Refusal;
+        }
+
         if (Unstartable.Contains(command.Program))
         {
             throw new ChildProcessStartException("No such file or directory (os error 2)");

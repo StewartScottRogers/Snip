@@ -26,5 +26,5 @@ internal sealed class JqBreakableGenerator<T>(JqGenerator<T> body, JqValue token
     }
 
     /// <inheritdoc/>
-    public override bool Recover(JqError error, bool isDownstream) => !isDownstream && JqValueOrder.AreEqual(error.Value, token);
+    public override bool Recover(JqError error, bool isDownstream) => !isDownstream && JqValueEquality.AreEqual(error.Value, token);
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
@@ -51,9 +52,15 @@ public static class RustDebugText
     /// <returns>The strings quoted, separated by commas and in square brackets.</returns>
     public static string QuoteList(IEnumerable<string> texts) => $"[{string.Join(", ", texts.Select(Quote))}]";
 
+    // Off Windows such a half is a byte of a name that is not UTF-8, as PathBytes holds it, and Rust shows the byte.
+    [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+    private static string? ByteEscapeOf(int character) =>
+        !OperatingSystem.IsWindows() && character is >= 0xDC80 and <= 0xDCFF ? "\\x" + (character & 0xFF).ToString("X2", CultureInfo.InvariantCulture) : null;
+
     private static void Append(StringBuilder quoted, int character)
     {
-        if (SimpleEscapes.TryGetValue(character, out string? escaped))
+        string? escaped = SimpleEscapes.GetValueOrDefault(character) ?? ByteEscapeOf(character);
+        if (escaped is not null)
         {
             quoted.Append(escaped);
         }

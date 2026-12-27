@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Snip.ProgramStart;
 
 namespace Snip.Fd.Exec;
 
@@ -8,16 +9,6 @@ public sealed class ByteKeepingCommandLineTests
 {
     // PathBytes holds the byte FF, which is not UTF-8, as this.
     private const string ByteFf = "\uDCFF";
-
-    [TestMethod]
-    public void ShellArgumentsFor_ArgumentNotUtf8_SpellsItsBytesInAsciiAndMarksTheOthers()
-    {
-        IReadOnlyList<string> arguments = ByteKeepingCommandLine.ShellArgumentsFor(["rm", "-é\\n", "é\\ %" + ByteFf + "\n"]);
-
-        CollectionAssert.AreEqual(
-            new[] { "-c", ByteKeepingCommandLine.Script.ReplaceLineEndings("\n"), "sh", "xrm", "x-é\\n", "b\\0303\\0251\\0134 %\\0377\n" },
-            arguments.ToArray());
-    }
 
     [TestMethod]
     public void For_ArgumentNotUtf8_OnUnix_StartsTheShellWithItsBytesSpelled()

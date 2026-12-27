@@ -117,6 +117,13 @@ Snip does the same on standard output. In messages at a terminal it replaces the
 `PATH: IO error for operation on PATH`, in arguments and logs, and in what a `--pre` program wrote (ADR-0452). Standard output and standard
 error are asked about separately. The .NET API and the MCP server get every byte.
 
+## Names that are not UTF-8
+
+Measured on Linux against rg 16.0.0 (ADR-0473). rg searches such a file under its own bytes, writes those bytes in results, `--json`
+(as `bytes`) and hyperlinks, writes U+FFFD in messages, gives `--pre` and `-z` programs the name's bytes, and refuses a pattern,
+`-g`, `--iglob`, `--pre-glob`, `--type-add` or `-r` value that is not UTF-8. `snip search` does the same; `KnownDifferences.txt`
+says what it does not.
+
 ## Exit codes
 
 | Exit | When (measured) |

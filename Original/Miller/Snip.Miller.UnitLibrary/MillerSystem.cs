@@ -47,7 +47,7 @@ internal sealed record MillerSystem(
         return new MillerSystem(
             variables,
             files,
-            new MillerProcesses(variables, files.OpenExisting, calls),
+            new NonUtf8CommandRefusingProcesses(new MillerProcesses(variables, files.OpenExisting, calls), OperatingSystem.IsWindows(), variables.CopyTo),
             new MillerSystemTimeZones(platform),
             TimeProvider.System,
             platform,

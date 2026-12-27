@@ -38,6 +38,39 @@ internal static class FdPathFiles
     public static bool IsDirectory(string path) =>
         IsReadByBytes(path) ? UnixFdPathStatus.OfTarget(path)?.Kind == Output.FdFileKind.Directory : Directory.Exists(path);
 
+    /// <summary>
+    /// Tells whether a search path leads to a directory once every link is followed, as fd asks it (ADR-0479). On Windows
+    /// <see cref="Directory.Exists(string?)"/> says yes for a link to a folder that is not there; off Windows it drops <c>..</c> from the
+    /// text first, so <c>a-file/..</c> would pass.
+    /// </summary>
+    /// <param name="path">The full path.</param>
+    public static bool IsSearchDirectory(string path) => OperatingSystem.IsWindows()
+        ? Directory.Exists(path) && ((File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0 || LeadsToDirectory(path))
+        : UnixFdPathStatus.OfTarget(path)?.Kind == Output.FdFileKind.Directory;
+
+    /// <summary>
+    /// Gives the root <c>snip find -a</c> walks for a search path that is a directory. Off Windows it is the real path, every link
+    /// followed; on Windows the path as Windows reads it, links kept (measured, ADR-0479).
+    /// </summary>
+    /// <param name="workingDirectory">The full path relative search paths start from.</param>
+    /// <param name="path">The search path as given.</param>
+    public static string AbsoluteSearchRoot(string workingDirectory, string path) => OperatingSystem.IsWindows()
+        ? FdSearchRoots.AbsoluteRoot(workingDirectory, path, isWindows: true)
+        : RealUnixPath(Path.Combine(workingDirectory, path)) ?? FdSearchRoots.AbsoluteRoot(workingDirectory, path, isWindows: false);
+
+    /// <summary>Tells whether a link or other reparse point on Windows ends at a directory: a loop of links ends nowhere.</summary>
+    private static bool LeadsToDirectory(string path)
+    {
+        try
+        {
+            return new DirectoryInfo(path).ResolveLinkTarget(returnFinalTarget: true) is not FileSystemInfo target || Directory.Exists(target.FullName);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Tells whether a link is at a full path.</summary>
     /// <param name="path">The path.</param>
     public static bool IsLink(string path) =>

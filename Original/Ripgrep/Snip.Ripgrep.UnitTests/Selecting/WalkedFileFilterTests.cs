@@ -18,6 +18,9 @@ public sealed class WalkedFileFilterTests : IDisposable
 
         Assert.IsFalse(Filter(followsLinks: false).Accepts(link));
         Assert.IsTrue(Filter(followsLinks: true).Accepts(link));
+
+        // A followed link is as long as what it leads to.
+        Assert.IsFalse(Filter(followsLinks: true, maxFileSize: 1).Accepts(link));
     }
 
     [TestMethod]
@@ -109,5 +112,5 @@ public sealed class WalkedFileFilterTests : IDisposable
         new(followsLinks, maxFileSize, null, _ => throw new NotSupportedException(), _ => true, isWindows: true);
 
     private WalkEntry Entry(string path, bool isLink = false) =>
-        new(path, Path.Join(fixture.Root, path), Path.GetFileName(path), 1, FileAttributes.Normal, IsDirectory: false, isLink);
+        new(path, Path.Join(fixture.Root, RipgrepFixture.Native(path)), Path.GetFileName(path), 1, FileAttributes.Normal, IsDirectory: false, isLink);
 }

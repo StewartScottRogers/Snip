@@ -33,6 +33,18 @@ public static class ListedPath
     /// <returns>The path to open; never one to print.</returns>
     public static string OfPlainPath(string path) => OfPlainPath(path, OperatingSystem.IsWindows());
 
+    /// <summary>
+    /// The search root as <c>IgnoreDirectory.OpenRoot</c> must be given it: ending in a separator when it ends in a dot or a space, so
+    /// that Windows reads the ignore files of the folder it lists and not those of <c>e</c> for <c>e␠</c>.
+    /// </summary>
+    /// <param name="root">The root as it was given.</param>
+    /// <returns>The root, with a separator added when it needs one.</returns>
+    public static string OfIgnoreRoot(string root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        return root.EndsWith(' ') || root.EndsWith('.') ? root + Path.DirectorySeparatorChar : root;
+    }
+
     /// <inheritdoc cref="OfEntry(string)"/>
     /// <param name="path">The entry's full path.</param>
     /// <param name="isWindows">Whether the path is one of Windows.</param>

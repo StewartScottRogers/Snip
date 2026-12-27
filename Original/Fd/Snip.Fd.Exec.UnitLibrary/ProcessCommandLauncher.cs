@@ -70,6 +70,11 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
             return failure!;
         }
 
+        if (ChildExitSignal.FindWaitRefusal(commandLine[0]) is string refusal)
+        {
+            return FdCommandOutcome.LaunchFailed(refusal);
+        }
+
         using Process process = new() { StartInfo = start };
         try
         {

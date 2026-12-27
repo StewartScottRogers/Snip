@@ -32,7 +32,7 @@ public static class JqPathEditing
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(value);
-        return SetFrom(root, Keys(path), 0, value, cancellation);
+        return SetFrom(root, Keys(path), value, cancellation);
     }
 
     /// <summary>Gets a copy of a value without the values at some paths; deleting the empty path gives null.</summary>
@@ -48,18 +48,18 @@ public static class JqPathEditing
             throw new JqError("Paths must be specified as an array");
         }
 
-        IReadOnlyList<JqValue>[] sorted = [.. JqSorting.Sort(list, list, cancellation).Elements.Select(PathKeys)];
+        IReadOnlyList<JqValue>[] sorted = [.. JqSorting.Sort(list, list, cancellation).Elements.Select(PathKeys).Select(Limited)];
         if (sorted.Length == 0)
         {
             return root;
         }
 
-        return sorted[0].Count == 0 ? JqValue.Null : DeleteSorted(root, sorted, 0, cancellation);
+        return sorted[0].Count == 0 ? JqValue.Null : DeleteSorted(root, sorted, cancellation);
     }
 
     private static IReadOnlyList<JqValue> Keys(JqValue path)
     {
-        return path is JqArray keys ? keys.Elements : throw new JqError("Path must be specified as an array");
+        return path is JqArray keys ? Limited(keys.Elements) : throw new JqError("Path must be specified as an array");
     }
 
     private static IReadOnlyList<JqValue> PathKeys(JqValue path)
@@ -67,54 +67,94 @@ public static class JqPathEditing
         return path is JqArray keys ? keys.Elements : throw new JqError($"Path must be specified as array, not {JqValueText.KindName(path)}");
     }
 
-    private static JqValue SetFrom(JqValue root, IReadOnlyList<JqValue> path, int index, JqValue value, CancellationToken cancellation)
+    /// <summary>Gets a path's keys, unless there are more of them than jq follows.</summary>
+    private static IReadOnlyList<JqValue> Limited(IReadOnlyList<JqValue> keys)
     {
-        if (index == path.Count)
-        {
-            return value;
-        }
-
-        JqValue key = path[index];
-        JqValue child = JqIndexing.Index(root, key, cancellation);
-        if (key is JqObject)
-        {
-            JqValue slice = SetFrom(child, path, index + 1, value, cancellation);
-            return JqValueSetting.Set(root, key, () => slice);
-        }
-
-        return JqValueSetting.Set(root, key, () => SetFrom(child, path, index + 1, value, cancellation));
+        JqDepthLimit.Check(keys.Count, "Path too deep");
+        return keys;
     }
 
-    private static JqValue DeleteSorted(JqValue root, IReadOnlyList<JqValue>[] paths, int depth, CancellationToken cancellation)
+    // Down the path, checking each key and reading what is under it, then back up, setting each.
+    private static JqValue SetFrom(JqValue root, IReadOnlyList<JqValue> path, JqValue value, CancellationToken cancellation)
     {
-        List<JqValue> wholeKeys = [];
-        for (int first = 0; first < paths.Length;)
+        Stack<Func<JqValue, JqValue>> setters = new();
+        foreach (JqValue key in path)
         {
-            JqValue key = paths[first][depth];
-            int next = first + 1;
-            while (next < paths.Length && JqValueOrder.AreEqual(key, paths[next][depth], cancellation))
-            {
-                next++;
-            }
-
-            if (paths[first].Count == depth + 1)
-            {
-                wholeKeys.Add(key);
-            }
-            else
-            {
-                root = DeleteWithin(root, key, paths[first..next], depth + 1, cancellation);
-            }
-
-            first = next;
+            cancellation.ThrowIfCancellationRequested();
+            JqValue child = JqIndexing.Index(root, key, cancellation);
+            setters.Push(JqValueSetting.Prepare(root, key));
+            root = child;
         }
 
-        return JqKeyDeletion.DeleteKeys(root, wholeKeys);
+        return setters.Aggregate(value, (member, set) =>
+        {
+            cancellation.ThrowIfCancellationRequested();
+            return set(member);
+        });
     }
 
-    private static JqValue DeleteWithin(JqValue root, JqValue key, IReadOnlyList<JqValue>[] paths, int depth, CancellationToken cancellation)
+    // The paths are sorted, so those that start with one key lie together. The values being edited, from the root
+    // down to the one whose keys are being deleted, are kept on a heap stack.
+    private static JqValue DeleteSorted(JqValue root, IReadOnlyList<JqValue>[] paths, CancellationToken cancellation)
     {
-        JqValue child = JqIndexing.Index(root, key, cancellation);
-        return child.Kind == JqValueKind.Null ? root : JqValueSetting.Set(root, key, () => DeleteSorted(child, paths, depth, cancellation));
+        Stack<Deletion> open = new([new Deletion(root, 0, paths.Length, value => value)]);
+        while (true)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            Deletion deletion = open.Peek();
+            if (deletion.Next < deletion.End)
+            {
+                DeleteNextKey(deletion, paths, open, cancellation);
+                continue;
+            }
+
+            open.Pop();
+            JqValue edited = deletion.PutBack(JqKeyDeletion.DeleteKeys(deletion.Value, deletion.WholeKeys));
+            if (open.Count == 0)
+            {
+                return edited;
+            }
+
+            open.Peek().Value = edited;
+        }
+    }
+
+    private static void DeleteNextKey(Deletion deletion, IReadOnlyList<JqValue>[] paths, Stack<Deletion> open, CancellationToken cancellation)
+    {
+        int depth = open.Count - 1;
+        int first = deletion.Next;
+        JqValue key = paths[first][depth];
+        int next = first + 1;
+        while (next < deletion.End && JqValueEquality.AreEqual(key, paths[next][depth], cancellation))
+        {
+            next++;
+        }
+
+        deletion.Next = next;
+        if (paths[first].Count == depth + 1)
+        {
+            deletion.WholeKeys.Add(key);
+            return;
+        }
+
+        JqValue child = JqIndexing.Index(deletion.Value, key, cancellation);
+        if (child.Kind != JqValueKind.Null)
+        {
+            open.Push(new Deletion(child, first, next, JqValueSetting.Prepare(deletion.Value, key)));
+        }
+    }
+
+    // One value being edited: the paths that run through it, the keys to delete from it, and how to put it back.
+    private sealed class Deletion(JqValue value, int first, int end, Func<JqValue, JqValue> putBack)
+    {
+        public JqValue Value { get; set; } = value;
+
+        public int Next { get; set; } = first;
+
+        public int End { get; } = end;
+
+        public Func<JqValue, JqValue> PutBack { get; } = putBack;
+
+        public List<JqValue> WholeKeys { get; } = [];
     }
 }

@@ -20,7 +20,7 @@ internal sealed class JqFirstOutputs<TSource, T>(JqGenerator<TSource> source, Jq
     /// <inheritdoc/>
     public override bool Recover(JqError error, bool isDownstream)
     {
-        stopped = JqValueOrder.AreEqual(error.Value, breakToken);
+        stopped = JqValueEquality.AreEqual(error.Value, breakToken);
         return stopped;
     }
 

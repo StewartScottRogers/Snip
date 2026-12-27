@@ -50,7 +50,8 @@ public sealed class RipgrepCommand : ISnipCommand
         RipgrepErrorWriter error = new(invocation.Error, environment.ErrorIsTerminal(invocation));
         DiskConfigFileReader configReader = new(environment.WorkingDirectory, environment.IsWindows);
         string? configPath = environment.ReadVariable("RIPGREP_CONFIG_PATH");
-        RipgrepParseResult parsed = RipgrepCommandLineParser.Parse(invocation.Arguments, configPath, configReader);
+        IReadOnlyList<string> arguments = environment.KeepArgumentBytes(invocation.Arguments);
+        RipgrepParseResult parsed = RipgrepCommandLineParser.Parse(arguments, configPath, configReader);
         if (parsed.Settings is not RipgrepSettings settings)
         {
             if (parsed.SettingsWithoutPattern is RipgrepSettings incomplete)
@@ -70,6 +71,12 @@ public sealed class RipgrepCommand : ISnipCommand
 
         WriteMessages(parsed, settings, error);
         LogConfig(parsed, configPath, error, environment);
+        if (ByteArguments.Refusal(arguments, settings) is string refusal)
+        {
+            error.WriteLine("rg: " + refusal);
+            return Failed;
+        }
+
         try
         {
             return Run(settings, invocation, error, environment);

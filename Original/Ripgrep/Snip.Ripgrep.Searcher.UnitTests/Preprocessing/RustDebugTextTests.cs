@@ -22,6 +22,10 @@ public sealed class RustDebugTextTests
     public void Quote_HalfASurrogatePair_IsEscaped() => Assert.AreEqual("\"\\u{d83d}x\"", RustDebugText.Quote("\ud83dx"));
 
     [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Quote_ByteOfANameOnUnix_IsWrittenAsTheByte() => Assert.AreEqual("\"a\\xFF\"", RustDebugText.Quote("a\uDCFF"));
+
+    [TestMethod]
     public void QuoteList_SeparatesWithCommas()
     {
         Assert.AreEqual("[]", RustDebugText.QuoteList([]));

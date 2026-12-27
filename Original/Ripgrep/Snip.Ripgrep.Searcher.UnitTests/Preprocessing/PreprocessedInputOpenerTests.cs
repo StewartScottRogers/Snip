@@ -208,6 +208,17 @@ public sealed class PreprocessedInputOpenerTests
     }
 
     [TestMethod]
+    public void Open_DecompressorThatIsNotStarted_ThrowsInsteadOfSearchingTheCompressedBytes()
+    {
+        FakeChildProcessStarter starter = new() { Refusal = new ChildProcessStartException("why") { IsAlwaysAnError = true } };
+        PreprocessedInputOpener opener = Opener(new PreprocessingOptions { SearchZip = true }, starter);
+
+        ChildProcessFailedException error = Assert.ThrowsExactly<ChildProcessFailedException>(() => opener.Open("b.gz"));
+
+        Assert.AreEqual("decompression command could not start: '\"gzip\" \"-d\" \"-c\" \"--\" \"b.gz\"': why", error.Message);
+    }
+
+    [TestMethod]
     public void Constructor_PreprocessorNotOnPathOnWindows_ThrowsRipgrepsMessage()
     {
         // Measured: rg 16.0.0 --pre nosuchprog hello a.txt on Windows prints "rg: nosuchprog: could not find executable in PATH" and exits 2.

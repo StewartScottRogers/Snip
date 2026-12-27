@@ -136,7 +136,7 @@ internal sealed class WalkSteps(
 
         IgnoreDirectory opened = parent?.Ignore is IgnoreDirectory outer
             ? outer.OpenChild(directory.Name)
-            : IgnoreDirectory.OpenRoot(ignoreOptions, ignoreFileSystem, workingDirectory, AsListed(directory.Path));
+            : IgnoreDirectory.OpenRoot(ignoreOptions, ignoreFileSystem, workingDirectory, ListedPath.OfIgnoreRoot(directory.Path));
         foreach (IgnoreFileError error in opened.Errors)
         {
             visitor.VisitIgnoreFileError(error);
@@ -145,8 +145,6 @@ internal sealed class WalkSteps(
         return opened;
     }
 
-    /// <summary>The search root ending in a separator when it ends in a dot or a space, so that Windows reads the ignore files of the folder it lists.</summary>
-    private static string AsListed(string root) => root.EndsWith(' ') || root.EndsWith('.') ? root + Path.DirectorySeparatorChar : root;
 
     /// <summary>
     /// The answer to a file-system question, or null after telling the visitor why there is none, unless

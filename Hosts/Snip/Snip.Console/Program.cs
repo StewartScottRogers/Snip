@@ -24,6 +24,9 @@ public static class Program
     {
         ChildExitSignal.StopIgnoring();
         ProcessStandardStreams.ReplaceConsoleOffWindows();
+
+        // Before the escapes are looked after: that wraps the writers put in place here.
+        WindowsConsoleStreams.WriteAsUtf16();
         if (EscapesActFor(args))
         {
             ProcessStandardStreams.MakeWindowsConsoleActOnEscapes();

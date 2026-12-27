@@ -29,6 +29,11 @@ internal static class UnixCommand
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        if (ChildExitSignal.FindWaitRefusal(fileName) is string refusal)
+        {
+            return new SttyResult(127, string.Empty, refusal);
+        }
+
         try
         {
             using System.Diagnostics.Process process = System.Diagnostics.Process.Start(start)!;

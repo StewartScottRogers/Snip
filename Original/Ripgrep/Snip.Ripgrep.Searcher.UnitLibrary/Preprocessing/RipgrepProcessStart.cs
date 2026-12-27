@@ -25,12 +25,22 @@ internal static class RipgrepProcessStart
     public static ProcessStartInfo For(ChildProcessCommand command, ProgramFileSystem files) =>
         files.IsWindows
             ? OnWindows(command, files)
-            : new ProcessStartInfo(ProgramStartName.For(command.Program, FindOnUnix(command.Program, files), files), command.Arguments);
+            : OnUnix(command, files);
 
     /// <summary>The operating system's error as Rust writes it.</summary>
     /// <param name="error">The error number.</param>
     /// <returns>The exception to throw.</returns>
     public static ChildProcessStartException SystemError(int error) => new($"{new Win32Exception(error).Message} (os error {error})");
+
+    // .NET writes U+FFFD, the name of another file, for a byte that is not UTF-8, so the shell rebuilds such a command line (ADR-0473).
+    private static ProcessStartInfo OnUnix(ChildProcessCommand command, ProgramFileSystem files)
+    {
+        string name = ProgramStartName.For(command.Program, FindOnUnix(command.Program, files), files);
+        IEnumerable<string> commandLine = command.Arguments.Prepend(name);
+        return ByteKeepingCommandLine.IsNeededFor(commandLine)
+            ? new ProcessStartInfo(ByteKeepingCommandLine.Shell, ByteKeepingCommandLine.ShellArgumentsFor(commandLine))
+            : new ProcessStartInfo(name, command.Arguments);
+    }
 
     private static ProcessStartInfo OnWindows(ChildProcessCommand command, ProgramFileSystem files)
     {

@@ -64,7 +64,7 @@ internal sealed record SearchPaths(IReadOnlyList<string> Paths, bool IsImplicit,
     }
 
     private static bool IsDirectory(string path, RipgrepEnvironment environment) =>
-        path != StandardInputPath && Directory.Exists(Path.Combine(environment.WorkingDirectory, path));
+        path != StandardInputPath && RipgrepPathFiles.IsDirectory(Path.Combine(environment.WorkingDirectory, path));
 
     private static SearchPaths ChooseImplicit(RipgrepSettings settings, StandardInput input, Func<bool> inputIsReadable, RipgrepLog? log)
     {
@@ -146,12 +146,12 @@ internal sealed record SearchPaths(IReadOnlyList<string> Paths, bool IsImplicit,
     {
         if (path != StandardInputPath)
         {
-            return InputFile.ReadText(path, environment);
+            return InputFile.ReadPaths(path, environment);
         }
 
         return input.IsConsumed
             ? throw RipgrepStoppedException.FromRipgrep($"error: attempted to read {flag} from stdin: stdin has already been consumed")
-            : input.ReadText();
+            : input.ReadPaths(environment.IsWindows);
     }
 
     private static IEnumerable<string> Lines(string text) =>

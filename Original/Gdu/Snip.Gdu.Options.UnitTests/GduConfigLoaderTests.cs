@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Snip.UserSettings;
 
 namespace Snip.Gdu.Options;
@@ -106,7 +107,6 @@ public sealed class GduConfigLoaderTests
     [DataRow("1e3", 1000L)]
     [DataRow("-1e30", long.MinValue)]
     [DataRow("-.Inf", long.MinValue)]
-    [DataRow("9223372036854775808.0", long.MinValue)]
     [DataRow("-10000000000000000000", long.MinValue)]
     [DataRow("0x1_F", 31L)]
     [DataRow("+0b1", 1L)]
@@ -122,6 +122,27 @@ public sealed class GduConfigLoaderTests
 
         Assert.IsEmpty(messages);
         Assert.AreEqual(expected, options.Top);
+    }
+
+    // Measured: gdu 6.0.0 on x64 and on arm64 (emulated) with each written back by --write-config.
+    [TestMethod]
+    [DataRow(9223372036854775808.0, Architecture.X64, long.MinValue)]
+    [DataRow(9223372036854775808.0, Architecture.Arm64, long.MaxValue)]
+    [DataRow(-1e30, Architecture.X64, long.MinValue)]
+    [DataRow(-1e30, Architecture.Arm64, long.MinValue)]
+    [DataRow(2.9, Architecture.Arm64, 2L)]
+    public void TruncateFloat_ConvertsAsGoDoesOnTheProcessor(double value, Architecture architecture, long expected) =>
+        Assert.AreEqual(expected, GduYamlDecoder.TruncateFloat(value, architecture));
+
+    [TestMethod]
+    public void Load_IntFromAFloatOfTwoToThe63_IsTheProcessorsConversion()
+    {
+        FakeConfigFileSystem files = new();
+        files.Files["c.yaml"] = "top: 9223372036854775808.0\n";
+
+        (GduOptions options, _) = Load(files, "--config-file=c.yaml");
+
+        Assert.AreEqual(RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? long.MaxValue : long.MinValue, options.Top);
     }
 
     [TestMethod]

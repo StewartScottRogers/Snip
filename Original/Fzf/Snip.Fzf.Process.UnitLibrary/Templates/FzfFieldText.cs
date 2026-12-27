@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Fzf.Options;
 
 namespace Snip.Fzf.Process.Templates;
 
@@ -38,7 +39,7 @@ internal static class FzfFieldText
             return text.EndsWith(literal, StringComparison.Ordinal) ? text[..^literal.Length] : text;
         }
 
-        Match? last = delimiter.Pattern?.Matches(text).LastOrDefault();
+        Match? last = delimiter.Pattern is Regex pattern ? FzfDelimiterMatches.FindAll(pattern, text).LastOrDefault() : null;
         return last is not null && last.Index + last.Length == text.Length ? text[..last.Index] : text;
     }
 
@@ -103,7 +104,7 @@ internal static class FzfFieldText
     {
         List<string> parts = [];
         int begin = 0;
-        foreach (Match match in pattern.Matches(text))
+        foreach (Match match in FzfDelimiterMatches.FindAll(pattern, text))
         {
             int end = match.Index + match.Length;
             parts.Add(text[begin..end]);

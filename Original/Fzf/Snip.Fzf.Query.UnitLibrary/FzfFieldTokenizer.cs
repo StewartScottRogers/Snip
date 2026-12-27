@@ -64,7 +64,7 @@ internal static class FzfFieldTokenizer
 
     private static string StripPattern(string text, Regex pattern)
     {
-        Match? last = pattern.Matches(text).LastOrDefault();
+        Match? last = FzfDelimiterMatches.FindAll(pattern, text).LastOrDefault();
         return last is not null && last.Index + last.Length == text.Length ? text[..last.Index] : text;
     }
 
@@ -131,7 +131,7 @@ internal static class FzfFieldTokenizer
     {
         List<string> parts = [];
         int begin = 0;
-        foreach (Match match in pattern.Matches(text))
+        foreach (Match match in FzfDelimiterMatches.FindAll(pattern, text))
         {
             int end = match.Index + match.Length;
             parts.Add(text[begin..end]);

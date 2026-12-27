@@ -1,4 +1,3 @@
-using System.Text;
 using Snip.Ripgrep.Printer.Standard;
 
 namespace Snip.Ripgrep.Printer.Json;
@@ -13,7 +12,7 @@ namespace Snip.Ripgrep.Printer.Json;
 /// <param name="lineTerminator">The byte that ends a line: a line feed, or a NUL under <c>--null-data</c>.</param>
 public sealed class JsonFilePrinter(Stream stream, string path, byte lineTerminator)
 {
-    private readonly byte[] pathBytes = Encoding.UTF8.GetBytes(path);
+    private readonly byte[] pathBytes = PrintedBytes.Of(path);
 
     /// <summary>Gets the bytes of the messages written so far, as ripgrep counts them: without the <c>end</c> message.</summary>
     public long BytesPrinted { get; private set; }

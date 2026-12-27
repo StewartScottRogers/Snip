@@ -41,6 +41,8 @@ internal sealed class JqPathModification(JqValue input, CancellationToken cancel
             {
                 (JqValue Result, List<JqValue>? Deletions) state = taken;
                 taken = (JqValue.Null, null);
+                // builtin.jq sets at [0] + $p, one key more than the path, so its path limit is reached one key sooner.
+                JqDepthLimit.Check(((JqArray)path).Elements.Count + 1, "Path too deep");
                 result = JqPathEditing.SetPath(state.Result, path, updated, cancellation);
                 deletions = state.Deletions;
             },

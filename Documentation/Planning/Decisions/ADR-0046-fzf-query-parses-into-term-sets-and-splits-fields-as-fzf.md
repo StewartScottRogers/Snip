@@ -28,7 +28,7 @@ Measured with the pinned fzf 0.76.0 (`-f`), beyond Fzf.md's Filter mode table: `
 - A `--delimiter` is a regular expression when it is longer than one rune, holds one of Go's `QuoteMeta`
   metacharacters and compiles with .NET's `Regex`; otherwise it is literal. Go's RE2 and .NET differ in
   syntax at the edges (a pattern only one of them accepts is a regular expression in one and literal in the
-  other); BCL only, so .NET's engine decides.
+  other); BCL only, so .NET's engine decides. ADR-0484 replaced it with Go's syntax and matching.
 - Field prefix lengths and match positions count runes (Unicode scalar values), as fzf's do.
 - `--nth` ranges are Snip.Fzf.Options' `FzfFieldRange` (a missing bound is open); an open range resolves to
   the same fields fzf's `rangeEllipsis` does.

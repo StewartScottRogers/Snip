@@ -12,7 +12,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `RowFilter`: `FilteringCSVReader` from `csvkit/grep.py` with `header=False`.
 - `MatchFile`: `-f`, opened as argparse's `FileType('r')` would, read as UTF-8 (ADR-0120).
 - `PythonRegex` and `PythonRegexTranslation`: CPython 3.14's `re` parser checks and a
-  translation to .NET (ADR-0120). Gaps left are BL-261.
+  translation to .NET (ADR-0120). Gaps left are BL-261. `Compile` passes the translation through
+  `LazyRepetitionRewriter` (`Shared/DotNetRegex`), without which .NET can throw while matching (ADR-0483).
 
 ## Licence
 

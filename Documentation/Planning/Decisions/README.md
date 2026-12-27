@@ -380,3 +380,15 @@ as one line.
 | [0469](ADR-0469-snip-find-hands-x-the-bytes-of-a-name-that-is-not-utf-8-through-sh.md) | snip find hands -x and -X the bytes of a name that is not UTF-8 through sh | Accepted | 2026-12-26 |
 | [0466](ADR-0466-snip-list-finds-git-s-files-where-eza-does.md) | snip list finds git's configuration where eza does, not where ripgrep does | Accepted | 2026-12-26 |
 | [0474](ADR-0474-snip-find-passes-a-commands-output-to-the-processs-own-streams-byte-for-byte.md) | snip find passes a command's output to the process's own streams byte for byte | Accepted | 2026-12-26 |
+| [0475](ADR-0475-jq-walks-into-values-run-on-a-heap-stack-and-stop-at-jqs-depth-limit.md) | jq's walks into values run on a heap stack and stop at jq's depth limit | Accepted | 2026-12-26 |
+| [0477](ADR-0477-snip-disk-converts-a-float-to-an-integer-as-gdu-does-on-the-processor-it-runs-on.md) | snip disk converts a float to an integer as gdu does on the processor it runs on | Accepted | 2026-12-26 |
+| [0473](ADR-0473-snip-search-reads-writes-and-passes-on-the-bytes-of-a-name-that-is-not-utf-8.md) | snip search reads, writes and passes on the bytes of a name that is not UTF-8 | Accepted | 2026-12-26 |
+| [0479](ADR-0479-snip-find-a-walks-a-search-path-s-real-path-off-windows-and-follows-links-to-tell-a-directory.md) | snip find -a walks a search path's real path off Windows, and follows links to tell a directory | Accepted | 2026-12-26 |
+| [0481](ADR-0481-snip-data-refuses-a-name-or-command-read-from-a-file-that-is-not-utf-8.md) | snip data refuses a name or command that is not UTF-8 when it was read from a file | Accepted | 2026-12-26 |
+| [0478](ADR-0478-a-changed-jq-array-or-object-shares-what-did-not-change-with-the-one-it-came-from.md) | A changed jq array or object shares what did not change with the one it came from | Accepted | 2026-12-26 |
+| [0480](ADR-0480-through-the-net-api-no-command-starts-a-program-whose-end-it-could-not-see-while-the-caller-ignores-sigchld.md) | Through the .NET API no command starts a program whose end it could not see while the caller ignores SIGCHLD | Accepted | 2026-12-26 |
+| [0485](ADR-0485-the-snip-executable-writes-a-windows-console-as-utf-16-with-writeconsolew.md) | The snip executable writes a Windows console as UTF-16 with WriteConsoleW | Accepted | 2026-12-26 |
+| [0484](ADR-0484-snip-fuzzy-reads-a-delimiter-expression-as-go-does-with-the-shared-go-machine.md) | snip fuzzy reads a --delimiter expression as Go does, with the shared Go machine | Accepted | 2026-12-26 |
+| [0490](ADR-0490-adding-a-short-array-or-object-to-a-long-one-shares-the-long-one-s-members.md) | Adding a short jq array or object to a long one shares the long one's members | Accepted | 2026-12-26 |
+| [0483](ADR-0483-the-rewriting-of-lazy-repetitions-is-shared-and-snip-csv-uses-it.md) | The rewriting of lazy repetitions of what can match no text is shared, and snip csv uses it | Accepted | 2026-12-26 |
+| [0489](ADR-0489-snip-find-walks-the-real-path-of-a-search-path-with-a-parent-component-off-windows.md) | snip find walks the real path of a search path with .. off Windows, and shows it as given | Accepted | 2026-12-26 |

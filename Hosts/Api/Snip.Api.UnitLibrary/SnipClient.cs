@@ -8,6 +8,11 @@ namespace Snip.Api;
 public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
 {
     /// <summary>Runs one command line, such as <c>["find", "-e", "json"]</c>, on the calling thread, and returns when it has ended.</summary>
+    /// <remarks>
+    /// On Linux and macOS, in a process that ignores <c>SIGCHLD</c>, a command does not start a program it would have to wait for
+    /// with <c>System.Diagnostics.Process</c>, which would never return: it answers as for a program that cannot be started. The
+    /// setting is left as it is (ADR-0480).
+    /// </remarks>
     /// <param name="arguments">The arguments after <c>snip</c>.</param>
     /// <param name="standardInput">Text given to the command as standard input.</param>
     /// <param name="cancellationToken">

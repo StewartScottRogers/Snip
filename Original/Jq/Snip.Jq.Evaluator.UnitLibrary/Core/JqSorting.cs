@@ -23,7 +23,7 @@ internal static class JqSorting
         JqValue? groupKey = null;
         foreach ((JqValue value, JqValue key) in SortedPairs(values, keys, cancellation))
         {
-            if (groupKey is null || !JqValueOrder.AreEqual(groupKey, key, cancellation))
+            if (groupKey is null || !JqValueEquality.AreEqual(groupKey, key, cancellation))
             {
                 AddGroup(groups, group);
                 group = [];
@@ -44,7 +44,7 @@ internal static class JqSorting
         JqValue? keptKey = null;
         foreach ((JqValue value, JqValue key) in SortedPairs(values, keys, cancellation))
         {
-            if (keptKey is null || !JqValueOrder.AreEqual(keptKey, key, cancellation))
+            if (keptKey is null || !JqValueEquality.AreEqual(keptKey, key, cancellation))
             {
                 kept.Add(value);
                 keptKey = key;

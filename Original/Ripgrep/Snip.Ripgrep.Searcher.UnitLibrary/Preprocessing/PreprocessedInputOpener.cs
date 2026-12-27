@@ -100,6 +100,10 @@ public sealed class PreprocessedInputOpener
         {
             return new ChildProcessInput(starter.Start(command), string.Empty);
         }
+        catch (ChildProcessStartException exception) when (exception.IsAlwaysAnError)
+        {
+            throw new ChildProcessFailedException($"decompression command could not start: '{command.ToRustDebugString()}': {exception.Message}");
+        }
         catch (ChildProcessStartException exception)
         {
             reportDebugMessage(new PreprocessingDebugMessage(
