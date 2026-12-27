@@ -30,3 +30,4 @@ Found by BL-450, which moved the pin to 10.0.405. `dotnet_has_sdk` accepts any S
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 83844501 94542a31.
