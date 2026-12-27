@@ -61,6 +61,14 @@ public sealed class RecordListSinkTests
     }
 
     [TestMethod]
+    public void WantsNoMoreRecords_SinkThatCannotTell_IsFalse()
+    {
+        IRecordSink sink = new RecordListSink();
+
+        Assert.IsFalse(sink.WantsNoMoreRecords);
+    }
+
+    [TestMethod]
     public void Emit_Null_Throws()
     {
         RecordListSink sink = new();

@@ -9,6 +9,12 @@ public interface IRecordSink
     /// </summary>
     CancellationToken Cancellation => CancellationToken.None;
 
+    /// <summary>
+    /// Gets a value indicating whether the run wants no more records from a verb that makes its own stream (<c>seqgen</c>), which looks after
+    /// each one it emits and then ends its stream (ADR-0511). A sink that cannot tell wants them all.
+    /// </summary>
+    bool WantsNoMoreRecords => false;
+
     /// <summary>Receives one emitted record, whose context is that of the record or end of stream the transformer is being given.</summary>
     /// <param name="record">The record; the sink owns it from now on.</param>
     void Emit(MillerMap record);

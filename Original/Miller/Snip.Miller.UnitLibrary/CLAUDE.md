@@ -25,16 +25,16 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked, then the writer.
 - `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). `MillerVerbCatalogue` reads such a library's own list, so a ported verb changes nothing here.
 - On Windows `MillerCommand` expands the arguments as mlr.exe does, for the executable only (ADR-0399).
-- A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
+- A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer`, which can stop it (ADR-0511). `MillerChain` passes on the context a verb emits a record with (ADR-0240).
 - `skip-trivial-records` sets `Reader.SkipTrivialRecords` as it is built. `join` copies the value then.
 - `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
 - mlr has one type inference for the whole program, so `-S`, `-A` and `-O` also count among the flags of `join`, `tee`, `split`, `put` and `filter` (except `put -S`), for the verbs before them too; the last flag wins, `.mlrrc` first, then the main flags, then the verbs in order. `MillerRun` keeps the inference in force in the main options' `TypeInference` as it builds the verbs. Everything that infers a type from text takes `MillerTypeInferrer.For(options)`, never `MillerValue.InferFromText`: the readers, `VerbSurroundings.InferType` and `MillerFunctionContext.InferType`. DSL number literals, `fmtnum` results and YAML input do not follow the flags, as in mlr.
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerHeldText` (ADR-0446).
   - `--igen` opens no input and ignores `-n`. Once `head` wants no more it stops after the batch; other inputs 10,000 records on, or not at all
     (`MillerEarlyStop`, ADR-0345).
-  - An input that fails to open or read stops only that input; a row of the wrong length, its batch (ADR-0455). The last error is printed at the end.
+  - An input that fails to open or read stops only that input; a row of the wrong length, its batch (ADR-0455). The last error prints at the end.
   - `MillerInputOpener` opens every input, the main ones and join's left file: `file://` names, decompression by flag or by the end of the
-    name (`MillerInputDecompression`), and what snip refuses (network and zstd input). New ways to read an input go there.
+    name (`MillerInputDecompression`), and what snip refuses (network and zstd input). New ways to read input go there.
     Decompression streams. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
     `--prepipe` and `--prepipex` replace all of that: `MillerPrepipe` builds the command, asks `SideEffectGate` and stops what still runs (ADR-0321, ADR-0451).

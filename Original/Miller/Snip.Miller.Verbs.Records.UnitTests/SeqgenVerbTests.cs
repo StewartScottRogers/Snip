@@ -67,5 +67,29 @@ public sealed class SeqgenVerbTests
         Assert.AreEqual($"mlr seqgen: option \"{flag}\" missing argument(s)\n", new VerbTestRun(SeqgenVerb.Entry).Parse(flag).StandardError);
 
     [TestMethod]
+    public void EndOfStream_SinkWantsNoMore_EndsTheStreamAtTheLastCounterEmitted()
+    {
+        StoppingSink sink = new(2);
+        SeqgenTransformer transformer = new("i", MillerValue.FromInt(1), _ => false, counter => counter);
+
+        transformer.EndOfStream(new RecordContext { RecordNumber = 0, FileRecordNumber = 0, FileName = "(stdin)", FileNumber = 0 }, sink);
+
+        Assert.AreEqual((2, 2L), (sink.Emitted, sink.Ended?.RecordNumber));
+    }
+
+    [TestMethod]
     public void Entry_IgnoresInput() => Assert.IsTrue(SeqgenVerb.Entry.IgnoresInput);
+
+    private sealed class StoppingSink(int wanted) : IRecordSink
+    {
+        public int Emitted { get; private set; }
+
+        public RecordContext? Ended { get; private set; }
+
+        public bool WantsNoMoreRecords => this.Emitted == wanted;
+
+        public void Emit(MillerMap record) => this.Emitted++;
+
+        public void EndStreamAs(RecordContext context) => this.Ended = context;
+    }
 }

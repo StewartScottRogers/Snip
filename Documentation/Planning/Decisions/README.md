@@ -407,3 +407,4 @@ as one line.
 | [0506](ADR-0506-a-program-snip-find-starts-is-given-snips-terminal-where-fds-sees-one.md) | A program snip find starts is given snip's terminal where fd's sees one | Accepted | 2026-12-27 |
 | [0508](ADR-0508-snip-data-waits-for-no-thread-of-the-pool-while-a-command-runs.md) | snip data waits for no thread of the pool while a command runs | Accepted | 2026-12-27 |
 | [0513](ADR-0513-snip-data-holds-each-command-it-starts-on-windows-in-a-job-object-and-stops-the-job.md) | snip data holds each command it starts on Windows in a job object, and stops the job | Accepted | 2026-12-27 |
+| [0511](ADR-0511-seqgen-stops-a-batch-after-head-is-done-and-one-more-for-each-verb-between.md) | seqgen stops a batch after head is done, and one more for each verb between | Accepted | 2026-12-27 |
