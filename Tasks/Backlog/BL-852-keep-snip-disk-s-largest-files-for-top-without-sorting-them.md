@@ -32,3 +32,4 @@ Found while doing BL-670. `TopFileList.Add` sorts the whole kept list again for 
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
