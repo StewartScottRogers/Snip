@@ -4,13 +4,14 @@ using Snip.StandardStreams;
 namespace Snip.Fd;
 
 /// <summary>
-/// A write-only stream that decodes the bytes written to it as UTF-8 and writes the text to a
-/// <see cref="TextWriter"/>, so a child process's output reaches every host's writer (ADR-0025).
-/// A sequence split across two writes is decoded whole once its last byte arrives.
-/// Once the program reading the writer has gone the text is dropped, so that the commands still to come run, as fd runs them.
+/// A write-only stream that carries a child process's output to a host's writer (ADR-0025). Where the writer is over a stream of this
+/// process, the bytes go to that stream as they are (ADR-0474). Otherwise they are decoded as UTF-8 and the text is written to the
+/// writer, a sequence split across two writes being decoded whole once its last byte arrives.
+/// Once the program reading the output has gone what is written is dropped, so that the commands still to come run, as fd runs them.
 /// </summary>
-/// <param name="writer">Where the decoded text goes.</param>
-internal sealed class TextWriterByteStream(TextWriter writer) : Stream
+/// <param name="writer">The run's standard output or error.</param>
+/// <param name="processStream">The stream of this process under <paramref name="writer"/>, or <see langword="null"/> when only text can be given to it.</param>
+internal sealed class TextWriterByteStream(TextWriter writer, Stream? processStream = null) : Stream
 {
     private readonly Decoder decoder = new UTF8Encoding(false).GetDecoder();
 
@@ -51,15 +52,28 @@ internal sealed class TextWriterByteStream(TextWriter writer) : Stream
     /// <inheritdoc/>
     public override void Write(ReadOnlySpan<byte> buffer)
     {
-        char[] text = new char[decoder.GetCharCount(buffer, false)];
-        _ = decoder.GetChars(buffer, text, false);
         try
         {
-            writer.Write(text);
+            if (processStream is null)
+            {
+                WriteDecoded(buffer);
+            }
+            else
+            {
+                writer.Flush();
+                processStream.Write(buffer);
+            }
         }
         catch (OutputReaderGoneException)
         {
             // Nobody is left to read it.
         }
+    }
+
+    private void WriteDecoded(ReadOnlySpan<byte> buffer)
+    {
+        char[] text = new char[decoder.GetCharCount(buffer, false)];
+        _ = decoder.GetChars(buffer, text, false);
+        writer.Write(text);
     }
 }

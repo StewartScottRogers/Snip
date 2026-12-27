@@ -27,7 +27,7 @@ namespace Snip.Fd;
 /// <param name="readEnvironmentVariable">Reads an environment variable (<c>NO_COLOR</c>, <c>LS_COLORS</c>, <c>MSYSTEM</c>), or <see langword="null"/> when it is not set.</param>
 /// <param name="outputIsTerminal">Returns whether standard output is an interactive terminal.</param>
 /// <param name="createLauncher">
-/// Creates the launcher that runs each command, given standard output, standard error and whether each
+/// Creates the launcher that runs each command, given the streams its standard output and error go to and whether each
 /// command's output is written whole when it ends.
 /// </param>
 /// <param name="colourStatusReader">Reads what the result colours need of an entry; null for the platform's own.</param>
@@ -39,7 +39,7 @@ internal sealed class FdSearch(
     TimeProvider clock,
     Func<string, string?> readEnvironmentVariable,
     Func<bool> outputIsTerminal,
-    Func<TextWriter, TextWriter, bool, IFdCommandLauncher> createLauncher,
+    Func<Stream, Stream, bool, IFdCommandLauncher> createLauncher,
     IFdFileStatusReader? colourStatusReader = null)
 {
     /// <summary>fd's exit code for an error that stops the search.</summary>
@@ -68,16 +68,13 @@ internal sealed class FdSearch(
     /// <returns><see langword="true"/> when standard output is not redirected.</returns>
     internal static bool StandardOutputIsTerminal() => !Console.IsOutputRedirected;
 
-    /// <summary>
-    /// Creates a launcher that starts each command as a real child process, its output and errors decoded
-    /// as UTF-8 onto the host's writers (ADR-0025).
-    /// </summary>
+    /// <summary>Creates a launcher that starts each command as a real child process (ADR-0025).</summary>
     /// <param name="output">Where each command's standard output goes.</param>
     /// <param name="error">Where each command's standard error goes.</param>
     /// <param name="writeEachCommandWhole">Whether each command's output is held until it ends.</param>
     /// <returns>The launcher.</returns>
-    internal static IFdCommandLauncher LaunchProcesses(TextWriter output, TextWriter error, bool writeEachCommandWhole) =>
-        new ProcessCommandLauncher(new TextWriterByteStream(output), new TextWriterByteStream(error), writeEachCommandWhole, FdPathFiles.Programs);
+    internal static IFdCommandLauncher LaunchProcesses(Stream output, Stream error, bool writeEachCommandWhole) =>
+        new ProcessCommandLauncher(output, error, writeEachCommandWhole, FdPathFiles.Programs);
 
     /// <summary>Runs the search.</summary>
     /// <param name="options">The parsed command line.</param>
@@ -237,14 +234,26 @@ internal sealed class FdSearch(
         if (options.ExecCommands.Count > 0)
         {
             int threads = (int)Math.Min(options.Threads ?? (ulong)Environment.ProcessorCount, int.MaxValue);
-            FdExecRunner runner = new(createLauncher(invocation.Output, error, threads > 1), expander, error);
+            FdExecRunner runner = new(CreateLauncherFor(invocation, error, threads > 1), expander, error);
             return await runner.RunForEachResultAsync(commands, paths, threads, invocation.Cancellation).ConfigureAwait(false);
         }
 
-        FdExecRunner batchRunner = new(createLauncher(invocation.Output, error, false), expander, error);
+        FdExecRunner batchRunner = new(CreateLauncherFor(invocation, error, false), expander, error);
         int batchSize = (int)Math.Min(options.BatchSize, int.MaxValue);
         return await batchRunner.RunBatchesAsync(commands, paths, batchSize, invocation.Cancellation).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Creates the launcher of one run's commands, whose output reaches the process's own standard output and error byte for byte and any
+    /// other writer as text (ADR-0474).
+    /// </summary>
+    /// <param name="invocation">The run, whose writers say which streams of the process there are.</param>
+    /// <param name="error">The run's standard error behind the lock its other writers share.</param>
+    /// <param name="writeEachCommandWhole">Whether each command's output is held until it ends.</param>
+    private IFdCommandLauncher CreateLauncherFor(SnipInvocation invocation, TextWriter error, bool writeEachCommandWhole) => createLauncher(
+        new TextWriterByteStream(invocation.Output, ProcessStandardStreams.FindStreamOf(invocation.Output)),
+        new TextWriterByteStream(error, ProcessStandardStreams.FindStreamOf(invocation.Error)),
+        writeEachCommandWhole);
 
     /// <summary>
     /// fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps,

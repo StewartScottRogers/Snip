@@ -50,6 +50,25 @@ public sealed class FdExecWiringTests
     }
 
     [TestMethod]
+    [DataRow("-x")]
+    [DataRow("-X")]
+    public void Run_WithACommandForACallersOwnWriters_GivesThemTextForWhatItWrites(string option)
+    {
+        RecordingLauncher launcher = new(FdCommandOutcome.Exited(0));
+        using StringWriter output = new();
+        using StringWriter error = new();
+        FdSearch search = new(new DiskWalkFileSystem(listsAsRust: true), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System, _ => null, () => false, launcher.Create);
+        FdCommand command = new(search, () => root);
+
+        _ = command.Run(new SnipInvocation(["-e", "txt", option, "echo"], TextReader.Null, output, error, CancellationToken.None));
+        launcher.Output.Write([0x61, 0xFF]);
+        launcher.Error.Write([0xFE, 0x62]);
+
+        Assert.AreEqual("a\uFFFD", output.ToString());
+        Assert.AreEqual("\uFFFDb", error.ToString());
+    }
+
+    [TestMethod]
     public void Run_WithExecAndOneThread_PassesOutputThroughAsItArrives()
     {
         RecordingLauncher launcher = new(FdCommandOutcome.Exited(0));
@@ -275,7 +294,7 @@ public sealed class FdExecWiringTests
     [TestMethod]
     public void LaunchProcesses_CreatesAProcessLauncher()
     {
-        IFdCommandLauncher launcher = FdSearch.LaunchProcesses(TextWriter.Null, TextWriter.Null, true);
+        IFdCommandLauncher launcher = FdSearch.LaunchProcesses(Stream.Null, Stream.Null, true);
 
         Assert.IsInstanceOfType<ProcessCommandLauncher>(launcher);
     }
@@ -301,8 +320,13 @@ public sealed class FdExecWiringTests
 
         public string[] CommandLines() => [.. launched.Select(commandLine => string.Join(' ', commandLine))];
 
-        public IFdCommandLauncher Create(TextWriter output, TextWriter error, bool writeEachCommandWhole)
+        public Stream Output { get; private set; } = Stream.Null;
+
+        public Stream Error { get; private set; } = Stream.Null;
+
+        public IFdCommandLauncher Create(Stream output, Stream error, bool writeEachCommandWhole)
         {
+            (Output, Error) = (output, error);
             WritesEachCommandWhole = writeEachCommandWhole;
             return this;
         }

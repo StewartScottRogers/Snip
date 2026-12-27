@@ -378,3 +378,4 @@ as one line.
 | [0456](ADR-0456-snip-search-looks-for-a-long-list-of-plain-texts-with-an-automaton-read-backward.md) | snip search looks for a long list of plain texts with an automaton read backward | Accepted | 2026-12-26 |
 | [0469](ADR-0469-snip-find-hands-x-the-bytes-of-a-name-that-is-not-utf-8-through-sh.md) | snip find hands -x and -X the bytes of a name that is not UTF-8 through sh | Accepted | 2026-12-26 |
 | [0466](ADR-0466-snip-list-finds-git-s-files-where-eza-does.md) | snip list finds git's configuration where eza does, not where ripgrep does | Accepted | 2026-12-26 |
+| [0474](ADR-0474-snip-find-passes-a-commands-output-to-the-processs-own-streams-byte-for-byte.md) | snip find passes a command's output to the process's own streams byte for byte | Accepted | 2026-12-26 |
