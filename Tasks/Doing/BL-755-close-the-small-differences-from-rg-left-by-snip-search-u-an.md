@@ -71,3 +71,4 @@ Found in BL-485:
 - 2026-12-24: Backlog -> Doing. Criteria at claim: edc03e87 6fca4f83 db405df1.
 - 2026-12-24: Doing -> Deferred. Items 4, 8, 15 and 16 are done and pushed (f38cb82d). Items 3, 6, 7 and 9 to 14 are far from ordinary use and noted in KnownDifferences.txt by ADR-0395, so the first criterion stays open. Revisit only if a user reports one.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
+- 2026-12-27: Backlog -> Doing. Criteria at claim: edc03e87 6fca4f83 db405df1.
