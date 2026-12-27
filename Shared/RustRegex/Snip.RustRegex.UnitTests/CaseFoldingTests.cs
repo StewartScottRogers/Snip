@@ -1,4 +1,4 @@
-namespace Snip.Ripgrep.Matcher;
+namespace Snip.RustRegex;
 
 /// <summary>Pins the letters that are one when case is ignored, as measured with rg 16.0.0 for every code point.</summary>
 [TestClass]

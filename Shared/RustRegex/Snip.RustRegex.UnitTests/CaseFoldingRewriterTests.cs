@@ -1,13 +1,11 @@
 using System.Text.RegularExpressions;
 
-namespace Snip.Ripgrep.Matcher;
+namespace Snip.RustRegex;
 
-/// <summary>The texts found are those rg 16.0.0 finds, measured with it.</summary>
+/// <summary>How an expression that ignores case is written so that it finds what the regex crate finds.</summary>
 [TestClass]
 public sealed class CaseFoldingRewriterTests
 {
-    private const string Letters = "k K \u212A s S \u017F \u03C3 \u03C2 \u03A3 \u01C5 \u01C6 \u0138 \u0345 1";
-
     [TestMethod]
     [DataRow("a1", "[\\u0041\\u0061]1")]
     [DataRow("\\u0073", "[\\u0053\\u0073\\u017F]")]
@@ -38,24 +36,21 @@ public sealed class CaseFoldingRewriterTests
         Assert.AreEqual(expected, CaseFoldingRewriter.Rewrite(expression, RegexOptions.None));
 
     [TestMethod]
-    [DataRow("s", "sS\u017F")]
-    [DataRow("\\x{17f}", "sS\u017F")]
-    [DataRow("\u03C2", "\u03C3\u03C2\u03A3")]
-    [DataRow("[j-l]", "kK\u212A")]
-    [DataRow("[^j-l\\s]", "sS\u017F\u03C3\u03C2\u03A3\u01C5\u01C6\u0138\u03451")]
-    [DataRow("[^[^\u03C3]]", "\u03C3\u03C2\u03A3")]
-    [DataRow("\\p{Lu}", "kK\u212AsS\u017F\u03C3\u03C2\u03A3\u01C5\u01C6\u0345")]
-    [DataRow("[^\\p{Lu}\\s]", "\u01381")]
-    [DataRow("[^\\P{Lu}k]", "sS\u017F\u03C3\u03C2\u03A3\u01C5\u01C6\u0345")]
-    [DataRow("\\p{Lt}", "\u01C5\u01C6")]
-    [DataRow("[[:upper:]]", "kK\u212AsS\u017F")]
-    [DataRow("(?-i)s", "s")]
-    [DataRow("(?-i:s)|k", "kK\u212As")]
-    [DataRow("(?:s|)+", "sS\u017F")]
-    public void FindMatches_Insensitive_FindsWhatRgFinds(string pattern, string expected)
-    {
-        IReadOnlyList<MatchSpan> matches = RipgrepMatcher.Build(new MatcherOptions { Patterns = [pattern], Case = CaseMode.Insensitive }).FindMatches(Letters);
+    [DataRow("\\uD801\\uDC00", "\\uD801[\\uDC00\\uDC28]")]
+    [DataRow("(?:\\uD801\\uDC28)+", "(?:\\uD801[\\uDC00\\uDC28])+")]
+    [DataRow("\\uD83D\\uDE00a", "\\uD83D[\\uDE00][\\u0041\\u0061]")]
+    [DataRow("\\uD801a\\uDC00\\.", "\\uD801[\\u0041\\u0061]\\uDC00\\.")]
+    [DataRow("\\uD801", "\\uD801")]
+    public void Rewrite_FoldingPairs_WritesAllFormsOfALetterPastUffff(string expression, string expected) =>
+        Assert.AreEqual(expected, CaseFoldingRewriter.Rewrite(expression, RegexOptions.IgnoreCase, foldsPairs: true));
 
-        Assert.AreEqual(expected, string.Concat(matches.Select(match => Letters.Substring(match.Index, match.Length))));
+    [TestMethod]
+    public void Rewrite_NegatedPropertyInAClass_LeavesOutTheFormsOfItsLetters()
+    {
+        Regex letters = new(CaseFoldingRewriter.Rewrite("[\\P{Lu}]", RegexOptions.IgnoreCase));
+
+        Assert.IsFalse(letters.IsMatch("sS\u017F"));
+        Assert.IsTrue(letters.IsMatch("1"));
+        Assert.IsTrue(letters.IsMatch("\u0138"));
     }
 }

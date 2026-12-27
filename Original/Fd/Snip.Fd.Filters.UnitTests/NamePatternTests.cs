@@ -315,4 +315,22 @@ public sealed class NamePatternTests
     [Timeout(10_000, CooperativeCancellation = true)]
     public void IsMatch_WordStartAfterWhatWouldBacktrackWithoutEnd_AnswersInTime() =>
         Assert.IsFalse(NamePattern.Create(@"\b{start}(a|a)*c", PatternSyntax.Regex, CaseMode.Smart).IsMatch(new string('a', 200)));
+
+    // Expected answers are fd 10.5.2's, whose case folding knows pairs that .NET's does not.
+    [TestMethod]
+    [DataRow("s", CaseMode.Smart, "b\u017F", true)]
+    [DataRow("\u03C3", CaseMode.Smart, "d\u03C2", true)]
+    [DataRow("\u00B5", CaseMode.Smart, "j\u03BC", true)]
+    [DataRow("(?i)\u03A3", CaseMode.Smart, "d\u03C2", true)]
+    [DataRow(@"(?i)^\w\p{Lu}$", CaseMode.Smart, "a\u0138", false)]
+    [DataRow(@"(?i)^\w\p{Lu}$", CaseMode.Smart, "aA", true)]
+    [DataRow("\u2170|s", CaseMode.Smart, "\u2160r", true)]
+    [DataRow("\u2160|s", CaseMode.Smart, "\u2170t", false)]
+    [DataRow("\U00010400", CaseMode.Insensitive, "v\U00010428", true)]
+    [DataRow("\U00010428", CaseMode.Smart, "v\U00010400", true)]
+    [DataRow("\U00010400", CaseMode.Smart, "v\U00010428", false)]
+    [DataRow("\U00010428+$", CaseMode.Insensitive, "v\U00010400\U00010428", true)]
+    [DataRow("(?-i)s", CaseMode.Insensitive, "b\u017F", false)]
+    public void IsMatch_LetterWithMoreFormsThanDotNetKnows_FindsThemAllWhenCaseIsIgnored(string pattern, CaseMode mode, string name, bool expected) =>
+        Assert.AreEqual(expected, NamePattern.Create(pattern, PatternSyntax.Regex, mode).IsMatch(name));
 }

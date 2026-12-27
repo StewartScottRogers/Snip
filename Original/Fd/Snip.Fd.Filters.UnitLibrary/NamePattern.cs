@@ -124,8 +124,8 @@ public sealed class NamePattern
 
     private static bool IsUppercaseAt(string text, int index) => Rune.TryGetRuneAt(text, index, out Rune character) && IsUppercase(character);
 
+    // None of the others comes before the first range, so most characters are told apart without a look through the ranges.
     private static bool IsUppercase(Rune character) =>
-        // None of the others comes before the first range, so most characters are told apart without a look through the ranges.
         Rune.IsUpper(character) || (character.Value >= OtherUppercase[0].First && OtherUppercase.Any(range => character.Value >= range.First && character.Value <= range.Last));
 
     private static int SkipNonLiteral(string pattern, int index)
@@ -271,9 +271,15 @@ public sealed class NamePattern
         }
 
         RegexOptions options = RegexOptions.CultureInvariant | RegexOptions.Singleline | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+        string expression = translated.ToString();
         try
         {
-            return new NamePattern(pattern, Compile(translated.ToString(), options));
+            // Parsed as translated first, so that an error's offset is one in the translation, and only a valid expression is rewritten.
+            _ = new Regex(expression, options);
+
+            // .NET's own case folding leaves 50 pairs of letters out, so all forms of each letter are written into the expression instead.
+            string folded = CaseFoldingRewriter.Rewrite(expression, options, foldsPairs: true);
+            return new NamePattern(pattern, Compile(folded, options & ~RegexOptions.IgnoreCase));
         }
         catch (RegexParseException exception)
         {

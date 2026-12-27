@@ -1,4 +1,4 @@
-namespace Snip.Ripgrep.Matcher;
+namespace Snip.RustRegex;
 
 [TestClass]
 public sealed class ClassSubtractionTests

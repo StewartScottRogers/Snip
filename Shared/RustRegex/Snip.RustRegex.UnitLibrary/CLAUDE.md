@@ -21,6 +21,9 @@ and nothing may call itself once per nested part before `TooDeep` is known to be
 A caller asks `RustPattern.FindNestingRefusal` after `Translate` and before compiling: the crate names an error of syntax before one of depth (ADR-0373).
 `PatternExcerpt` shows the pattern in an error, on one line or several.
 
+`CaseFolding` is the table of the letters that are one when case is ignored, and `CaseFoldingRewriter` writes it into an expression, which is then compiled without
+`IgnoreCase` (ADR-0034, ADR-0501); `ClassSubtraction` takes characters out of a class. All three were `Snip.Ripgrep.Matcher`'s.
+
 `Simulation/` finds the matches of a translated expression that repeats what can match no text, such as `(?:a|)+`, which .NET matches otherwise than the
 regex crate or fails on (ADR-0385). `snip find` also gives it what .NET's linear engine refuses (ADR-0495). It reads the .NET expression through
 `PatternAtomReader`, so a new construct in the translated expressions must be read there too.

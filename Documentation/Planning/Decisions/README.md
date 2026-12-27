@@ -401,3 +401,4 @@ as one line.
 | [0494](ADR-0494-snip-search-resolves-a-path-up-to-its-last-parent-component.md) | snip search resolves a search path up to its last .. off Windows, and shows it as given | Accepted | 2026-12-26 |
 | [0496](ADR-0496-snip-find-leaves-out-excluded-entries-in-its-own-visitor-and-reads-each-ignore-file-once.md) | snip find leaves out -E and --ignore-contain entries in its own visitor, and reads each --ignore-file once | Accepted | 2026-12-26 |
 | [0500](ADR-0500-snip-find-keeps-the-first-results-in-name-order-under-a-limit-and-ignores-max-buffer-time.md) | snip find keeps the first results in name order under a limit, and only checks --max-buffer-time | Accepted | 2026-12-27 |
+| [0501](ADR-0501-snip-find-ignores-case-with-the-table-of-letters-snip-search-has.md) | snip find ignores case with the table of letters snip search has | Accepted | 2026-12-27 |

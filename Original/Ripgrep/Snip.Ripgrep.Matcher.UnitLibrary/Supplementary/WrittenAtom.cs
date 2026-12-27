@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Snip.DotNetRegex;
+using Snip.RustRegex;
 using Snip.RustRegex.Structure;
 
 namespace Snip.Ripgrep.Matcher.Supplementary;

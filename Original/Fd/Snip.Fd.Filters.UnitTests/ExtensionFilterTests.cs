@@ -13,6 +13,9 @@ public sealed class ExtensionFilterTests
     [DataRow("rs", "rs", false)]
     [DataRow("rs", "main.rsx", false)]
     [DataRow("rs", "dir.rs", true)]
+    [DataRow("s", "b.\u017F", true)]
+    [DataRow("\u03A3", "c.\u03C2", true)]
+    [DataRow("\U00010400", "w.\U00010428", true)]
     public void IsMatch_OneExtension_MatchesNameEndingInDotExtension(string extension, string name, bool expected)
     {
         Assert.AreEqual(expected, new ExtensionFilter([extension]).IsMatch(name));

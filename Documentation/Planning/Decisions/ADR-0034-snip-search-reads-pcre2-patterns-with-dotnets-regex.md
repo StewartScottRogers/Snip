@@ -36,7 +36,7 @@ with `|`, and wrapped for `-w` or `-x`.
 **What .NET cannot match as PCRE2 does is refused, never approximated**, in the form of ripgrep's own error:
 `rg: PCRE2: error compiling pattern at offset N: snip search does not support ...`, with exit code 2.
 
-**Which letters are one when case is ignored comes from a table, `CaseFolding`, for the default engine too.** .NET's regular expressions leave out 50
+**Which letters are one when case is ignored comes from a table, `CaseFolding`, for the default engine too.** It is in `Shared/RustRegex`, for `snip find` uses it too (ADR-0501). .NET's regular expressions leave out 50
 pairs that rg 16.0.0 folds, such as `s` and `ſ`, `σ` and `ς` or `µ` and `μ`, and its other case functions depend on `InvariantGlobalization`, with which
 snip is built, and on the computer's ICU. The table was measured with rg for every code point: 2,938 letters in 1,454 groups, the same with both engines.
 

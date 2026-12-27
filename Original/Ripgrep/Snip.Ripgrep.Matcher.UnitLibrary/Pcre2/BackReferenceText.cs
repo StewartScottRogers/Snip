@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.RustRegex;
 
 namespace Snip.Ripgrep.Matcher.Pcre2;
 

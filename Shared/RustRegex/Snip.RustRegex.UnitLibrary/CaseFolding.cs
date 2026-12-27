@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text;
 
-namespace Snip.Ripgrep.Matcher;
+namespace Snip.RustRegex;
 
 /// <summary>
 /// Which letters rg 16.0.0 finds for one another when case is ignored: the simple case folding of Unicode 16. It is a table because .NET's own
 /// folding leaves some out, such as <c>ſ</c> for <c>s</c>, and depends on <c>InvariantGlobalization</c> and on the computer's ICU.
 /// </summary>
-internal static class CaseFolding
+public static class CaseFolding
 {
     /// <summary>
     /// The characters that are uppercase but no uppercase letters: Roman numerals, and letters in circles and squares.
