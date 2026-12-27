@@ -74,11 +74,80 @@ public sealed class JqInputsTests
     }
 
     [TestMethod]
-    public void SplitLines_KeepsEachLineFeed()
+    public void Next_FileOnWindows_ReadsInTextModeEvenWithBinary()
     {
-        string[] lines = [.. JqInputs.SplitLines("a\n\nb"u8.ToArray()).Select(line => Encoding.UTF8.GetString(line.Span))];
+        FakeJqFiles files = new FakeJqFiles().WithFile("f", "a\r\nb\u001ac\n");
 
-        CollectionAssert.AreEqual(new[] { "a\n", "\n", "b" }, lines);
+        CollectionAssert.AreEqual(new[] { "a", "b" }, ReadAll(Inputs(["f"], string.Empty, windows: true, binary: true, files)));
+    }
+
+    /// <summary>The parts a long line is read in never cut a character in two.</summary>
+    [TestMethod]
+    public void Next_LongStandardInputLine_IsReadWhole()
+    {
+        string line = new string('a', 4095) + "\ud83d\ude00" + new string('b', 9000);
+
+        CollectionAssert.AreEqual(new[] { line, "c" }, ReadAll(Inputs([], line + "\nc\n", windows: false, binary: false)));
+    }
+
+    [TestMethod]
+    public void Next_FileThatFailsPartWay_ReportsItAndCountsIt()
+    {
+        FakeJqFiles files = new FakeJqFiles().WithInputStream("f", new FailingAfterStream("a\n"u8.ToArray()));
+        List<string> errors = [];
+        using JqInputs inputs = new(["f"], RawLines, new StringReader(string.Empty), JqRunner.System(files, false, []), false, errors.Add);
+
+        CollectionAssert.AreEqual(new[] { "a" }, ReadAll(inputs));
+        Assert.AreEqual(1, inputs.Failures);
+        CollectionAssert.AreEqual(new[] { "jq: error: Permission denied\n" }, errors);
+    }
+
+    /// <summary><c>--stream</c> over a named file takes what it is asked for and no more, so the file is never held whole.</summary>
+    [TestMethod]
+    public void Run_StreamOfANamedFile_ReadsOnlyAsFarAsAskedAndClosesIt()
+    {
+        using MemoryStream file = new(Encoding.UTF8.GetBytes("[" + string.Concat(Enumerable.Repeat("1,", 500_000)) + "1]"));
+        long read = 0;
+        FakeJqFiles files = new FakeJqFiles().WithInputStream("big", new ReadCountingStream(file, count => read += count));
+
+        (int exitCode, string output, string error) = JqRunner.Run(["-nc", "--stream", "first(inputs)", "big"], files: files);
+
+        Assert.AreEqual((0, "[[0],1]\n", string.Empty), (exitCode, output, error));
+        Assert.IsLessThanOrEqualTo(65536L, read);
+        Assert.IsFalse(file.CanRead);
+    }
+
+    /// <summary>jq counts a line when it has read its end, which of a long line comes after its first values.</summary>
+    [TestMethod]
+    public void Run_ValueEarlyInALongLine_IsOnTheLineBeforeItsEnd()
+    {
+        FakeJqFiles files = new FakeJqFiles().WithFile("f", "1" + new string(' ', 9000) + "\n2\n");
+
+        (_, string output, _) = JqRunner.Run(["-c", "input_line_number", "f"], files: files);
+
+        Assert.AreEqual("0\n2\n", output);
+    }
+
+    private sealed class ReadCountingStream(Stream content, Action<int> counted) : MemoryStream
+    {
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int read = content.Read(buffer, offset, count);
+            counted(read);
+            return read;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            content.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class FailingAfterStream(byte[] content) : MemoryStream(content)
+    {
+        public override int Read(byte[] buffer, int offset, int count) =>
+            Position < Length ? base.Read(buffer, offset, count) : throw new IOException("The device is not ready.");
     }
 
     private static JqInputs Inputs(string[] files, string standardInput, bool windows, bool binary, FakeJqFiles? disk = null)

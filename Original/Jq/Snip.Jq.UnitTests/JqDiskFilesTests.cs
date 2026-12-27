@@ -34,10 +34,11 @@ public sealed class JqDiskFilesTests
         using CancellableCalls calls = new(cancelling.Token);
         JqDiskFiles files = new(windows: false, calls);
 
-        Assert.AreEqual("[1]", Encoding.UTF8.GetString(files.ReadInput(path).Bytes!));
-        Assert.AreEqual("No such file or directory", files.ReadInput(Path.Combine(directory, "missing")).OpenFailure);
+        Assert.AreEqual("[1]", ReadInput(files, path));
+        Assert.AreEqual("[1]", Encoding.UTF8.GetString(files.Load(path).Bytes!));
+        Assert.AreEqual("No such file or directory", files.OpenInput(Path.Combine(directory, "missing")).OpenFailure);
         cancelling.Cancel();
-        Assert.ThrowsExactly<OperationCanceledException>(() => files.ReadInput(path));
+        Assert.ThrowsExactly<OperationCanceledException>(() => files.OpenInput(path));
     }
 
     [TestMethod]
@@ -79,20 +80,47 @@ public sealed class JqDiskFilesTests
     [TestMethod]
     [DataRow(true, "Permission denied", "Permission denied")]
     [DataRow(false, "It's a directory", "Is a directory")]
-    public void LoadAndReadInput_Directory_CannotBeOpened(bool windows, string loadReason, string inputReason)
+    public void LoadAndOpenInput_Directory_CannotBeOpened(bool windows, string loadReason, string inputReason)
     {
         JqDiskFiles files = new(windows, Calls);
 
         Assert.AreEqual(loadReason, files.Load(directory).OpenFailure);
-        Assert.AreEqual(inputReason, files.ReadInput(directory).OpenFailure);
+        Assert.AreEqual(inputReason, files.OpenInput(directory).OpenFailure);
     }
 
     [TestMethod]
-    public void ReadInput_File_ReadsIt()
+    public void OpenInput_File_GivesTheBytesAsTheyAreEvenOnWindows()
     {
-        string path = WriteFile("a.json", "1"u8.ToArray());
+        string path = WriteFile("a.json", "1\r\n"u8.ToArray());
 
-        Assert.AreEqual("1", Encoding.UTF8.GetString(new JqDiskFiles(windows: false, Calls).ReadInput(path).Bytes!));
+        Assert.AreEqual("1\r\n", ReadInput(new JqDiskFiles(windows: true, Calls), path));
+    }
+
+    /// <summary>What a writer adds after the opening is read too: the file was not read whole, and the writer was not refused.</summary>
+    [TestMethod]
+    public void OpenInput_FileWrittenToAfterwards_ReadsWhatWasAdded()
+    {
+        string path = WriteFile("a.json", "1\n"u8.ToArray());
+        using FileStream writer = new(path, FileMode.Append, FileAccess.Write, FileShare.Read);
+
+        JqInputFile input = new JqDiskFiles(windows: false, Calls).OpenInput(path);
+        writer.Write("2\n"u8);
+        writer.Flush();
+
+        using StreamReader reader = new(input.Content!);
+        Assert.AreEqual("1\n2\n", reader.ReadToEnd());
+    }
+
+    [TestMethod]
+    public void OpenInput_EmptyPath_IsNoSuchFileOrDirectory()
+    {
+        Assert.AreEqual("No such file or directory", new JqDiskFiles(windows: false, Calls).OpenInput(string.Empty).OpenFailure);
+    }
+
+    private static string ReadInput(JqDiskFiles files, string path)
+    {
+        using StreamReader reader = new(files.OpenInput(path).Content!);
+        return reader.ReadToEnd();
     }
 
     [TestMethod]

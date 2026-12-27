@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -67,7 +68,15 @@ public sealed partial class RipgrepLogDifferentialTests
     [DataRow("--debug", "-g", "{x", "hello")]
     [DataRow("--debug", "-tnosuch", "hello")]
     [DataRow("--debug", "-E", "nosuch", "hello")]
-    public async Task Log_WithoutASearch_MatchesRg(params string[] arguments) => await AssertLogMatchesAsync(new RipgrepRun(arguments), inOrder: true);
+    public async Task Log_WithoutASearch_MatchesRg(params string[] arguments)
+    {
+        if (arguments is [.., "--version"] && RuntimeInformation.OSArchitecture != Architecture.X64)
+        {
+            Assert.Inconclusive("rg names the processor features of its own build, and snip those of x64: see KnownDifferences.txt.");
+        }
+
+        await AssertLogMatchesAsync(new RipgrepRun(arguments), inOrder: true);
+    }
 
     [TestMethod]
     [DataRow("ripgreprc", "--debug", "hello", "src")]

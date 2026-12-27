@@ -6,7 +6,8 @@ namespace Snip.Conformance.Csvkit;
 public sealed class CsvstatDifferentialTests
 {
     private static readonly CsvkitToolComparer Comparer = new("csvstat", new FixtureTreeBuilder()
-        .AddFile("people.csv", "id,name,score\n1,Ann,9.5\n2,\"Bob, Jr\",7\n3,Zoë,\n"));
+        .AddFile("people.csv", "id,name,score\n1,Ann,9.5\n2,\"Bob, Jr\",7\n3,Zoë,\n")
+        .AddFile("sales.csv", "n,v\na,24000\nb,500\n"));
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -32,6 +33,13 @@ public sealed class CsvstatDifferentialTests
     [TestMethod]
     public async Task DecimalFormat_FormatsNumbers_MatchesCsvkit() =>
         await Comparer.AssertMatchesAsync(TestContext, "-c", "score", "--sum", "--decimal-format", "%.1f", "people.csv");
+
+    // csvstat's format_decimal strips trailing zeroes from whatever the format gives, so %d loses those of 24500.
+    [TestMethod]
+    [DataRow(new[] { "-G" }, DisplayName = "245 without grouping")]
+    [DataRow(new string[0], DisplayName = "24,5 with grouping")]
+    public async Task DecimalFormatWithoutDecimalPoint_StripsTrailingZeroes_MatchesCsvkit(string[] grouping) =>
+        await Comparer.AssertMatchesAsync(TestContext, ["-c", "v", "--sum", "--decimal-format", "%d", .. grouping, "sales.csv"]);
 
     [TestMethod]
     public async Task TwoOperations_IsAUsageError_MatchesCsvkit() =>

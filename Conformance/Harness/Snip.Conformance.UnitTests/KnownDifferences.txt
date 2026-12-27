@@ -88,6 +88,7 @@ csv: in csvsql --query, ON or USING without a join before a word that cannot fol
 csv: in csvsql --query about 1 REAL in 20,000 written as text, and printf('%.16g'), ends in another last digit than SQLite's (ADR-0167, BL-436)
 fuzzy: double, curly, dotted and dashed underlines are drawn as plain ones, and underline colours and OSC 8 links in a preview or an --ansi line are left out (BL-442)
 fuzzy: after a reload with --id-nth, focus is raised also when the cursor is on an item with the same key, where fzf raises none (BL-462)
+search: --version names the x64 processor features (SSE2, AVX2) on every processor, where rg on ARM names its own (BL-972)
 fuzzy: a long search does not show its progress in the counter, as in 12/100000 (40%) (BL-463)
 fuzzy: with --with-nth, a candidate that is not valid UTF-8 is printed with U+FFFD, where fzf prints the bytes it read; without it both print U+FFFD (BL-465)
 fuzzy: --history is opened when the finder starts and not while the options are read, so -f neither creates the file nor refuses a bad path, another bad option can be named first, the message lacks the name of its source, and --history-size in FZF_DEFAULT_OPTS holds for a --history on the command line (BL-471)
@@ -273,3 +274,4 @@ find: -x and -X under a --base-directory whose path is not UTF-8 are refused, wh
 find: -l takes ls only from a directory PATH gives in full, where fd would run one that a relative entry of PATH finds (ADR-0505, BL-933)
 find: a program started by -x or -X is given a pipe, not the file or pipe snip's own output goes to, which fd hands over; only a terminal is handed over (ADR-0506, BL-977)
 data: when join -s reads a left file that ends in an error, snip always ends before the second record of the main input, where mlr may first have counted it in NR (BL-984)
+csv: a warning from agate on standard error, as for a one-column file whose delimiter cannot be sniffed, names agate/table/from_csv.py where csvkit names the full path of its installed copy (BL-986)

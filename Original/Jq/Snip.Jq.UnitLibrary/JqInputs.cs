@@ -10,11 +10,13 @@ namespace Snip.Jq;
 /// <summary>
 /// jq-1.8.2's input state (<c>jq_util_input_*</c> in <c>src/util.c</c>): the input files in order (<c>-</c> and
 /// no file at all being standard input), read a line at a time, with the name and line count of the one being read
-/// and the number of files that could not be opened. Both the main loop and <c>input</c>/<c>inputs</c> read from it.
+/// and the number of files that could not be opened or read. Both the main loop and <c>input</c>/<c>inputs</c> read from
+/// it. A file is read as the values are asked for, in jq's own pieces (<see cref="JqInputPieces"/>), never whole.
 /// </summary>
-internal sealed class JqInputs : IJqInputSource
+internal sealed class JqInputs : IJqInputSource, IDisposable
 {
-    private const byte EndOfFile = 0x1A;
+    private const int FileBlockLength = 65536;
+    private const int StandardInputBlockLength = 4096;
     private const string StandardInputName = "-";
 
     private readonly JqInputReader reader;
@@ -23,6 +25,7 @@ internal sealed class JqInputs : IJqInputSource
     private readonly JqSystem system;
     private readonly bool standardInputInTextMode;
     private readonly Action<string> writeError;
+    private Stream? openFile;
 
     /// <summary>Initializes a new instance of the <see cref="JqInputs"/> class.</summary>
     /// <param name="files">The input files; empty reads standard input.</param>
@@ -48,7 +51,7 @@ internal sealed class JqInputs : IJqInputSource
     /// <summary>Gets the number of lines read so far from the file being read.</summary>
     public int CurrentLine { get; private set; }
 
-    /// <summary>Gets the number of input files that could not be opened.</summary>
+    /// <summary>Gets the number of input files that could not be opened or read to their end.</summary>
     public int Failures { get; private set; }
 
     /// <summary>Gets where reading is, as jq's error messages give it: <c>file:line</c>, or <c>&lt;unknown&gt;</c> before the first file.</summary>
@@ -72,19 +75,8 @@ internal sealed class JqInputs : IJqInputSource
         return value is not null;
     }
 
-    /// <summary>Splits bytes into lines, each ending in its LF but the last.</summary>
-    /// <param name="bytes">The bytes.</param>
-    /// <returns>The lines.</returns>
-    internal static IEnumerable<ReadOnlyMemory<byte>> SplitLines(ReadOnlyMemory<byte> bytes)
-    {
-        while (bytes.Length > 0)
-        {
-            int end = bytes.Span.IndexOf((byte)'\n');
-            int length = end < 0 ? bytes.Length : end + 1;
-            yield return bytes[..length];
-            bytes = bytes[length..];
-        }
-    }
+    /// <summary>Closes the input file being read, when the run ends before its end.</summary>
+    public void Dispose() => openFile?.Dispose();
 
     private IEnumerable<ReadOnlyMemory<byte>> Chunks()
     {
@@ -93,52 +85,69 @@ internal sealed class JqInputs : IJqInputSource
             bool fromStandardInput = file == StandardInputName;
             CurrentLine = 0;
             CurrentFileName = new JqString(fromStandardInput ? "<stdin>" : file);
-            foreach (ReadOnlyMemory<byte> line in fromStandardInput ? StandardInputLines() : FileLines(file))
+            foreach (ReadOnlyMemory<byte> piece in fromStandardInput ? StandardInputPieces() : FilePieces(file))
             {
-                CurrentLine += line.Span[^1] == (byte)'\n' ? 1 : 0;
-                yield return line;
+                CurrentLine += piece.Span[^1] == (byte)'\n' ? 1 : 0;
+                yield return piece;
             }
         }
     }
 
-    private IEnumerable<ReadOnlyMemory<byte>> FileLines(string file)
+    private IEnumerable<ReadOnlyMemory<byte>> StandardInputPieces() => Pieces(StandardInputBlocks(), standardInputInTextMode);
+
+    private static IEnumerable<ReadOnlyMemory<byte>> Pieces(IEnumerable<ReadOnlyMemory<byte>> blocks, bool textMode) =>
+        JqInputPieces.Cut(textMode ? JqTextModeInput.TranslateBlocks(blocks) : blocks);
+
+    /// <summary>A file's pieces. Input files are read in text mode on Windows, <c>-b</c> or not.</summary>
+    private IEnumerable<ReadOnlyMemory<byte>> FilePieces(string file)
     {
-        JqModuleFileContent content = system.Files.ReadInput(file);
-        if (content.Bytes is null)
+        JqInputFile input = system.Files.OpenInput(file);
+        if (input.Content is null)
         {
-            writeError($"jq: error: Could not open file {file}: {content.OpenFailure}\n");
+            writeError($"jq: error: Could not open file {file}: {input.OpenFailure}\n");
             Failures++;
             return [];
         }
 
-        return SplitLines(content.Bytes);
+        openFile = input.Content;
+        return Pieces(FileBlocks(input.Content), system.Windows);
     }
 
-    private IEnumerable<ReadOnlyMemory<byte>> StandardInputLines()
+    private IEnumerable<ReadOnlyMemory<byte>> FileBlocks(Stream content)
     {
-        foreach (byte[] line in StandardInputTextLines())
+        using (content)
         {
-            bool ended = standardInputInTextMode && line.Contains(EndOfFile);
-            byte[] bytes = standardInputInTextMode ? JqTextModeInput.Translate(line) : line;
-            if (bytes.Length > 0)
+            byte[] block = new byte[FileBlockLength];
+            for (int length = ReadBlock(content, block); length > 0; length = ReadBlock(content, block))
             {
-                yield return bytes;
-            }
-
-            if (ended)
-            {
-                yield break;
+                yield return block.AsMemory(0, length);
             }
         }
     }
 
-    private IEnumerable<byte[]> StandardInputTextLines()
+    /// <summary>Reads more of a file; a failure to is reported, counted and taken as the file's end.</summary>
+    private int ReadBlock(Stream content, byte[] block)
+    {
+        try
+        {
+            return content.Read(block, 0, block.Length);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            writeError($"jq: error: {JqDiskFiles.Reason(exception)}\n");
+            Failures++;
+            return 0;
+        }
+    }
+
+    /// <summary>Standard input, a line at a time so that each is read as it arrives, and a long line in parts.</summary>
+    private IEnumerable<ReadOnlyMemory<byte>> StandardInputBlocks()
     {
         StringBuilder line = new();
         for (int next = standardInput.Read(); next >= 0; next = standardInput.Read())
         {
             line.Append((char)next);
-            if (next == '\n')
+            if (next == '\n' || (line.Length >= StandardInputBlockLength && !char.IsHighSurrogate((char)next)))
             {
                 yield return Encoding.UTF8.GetBytes(line.ToString());
                 line.Clear();

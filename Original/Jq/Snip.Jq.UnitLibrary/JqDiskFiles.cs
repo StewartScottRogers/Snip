@@ -26,7 +26,24 @@ internal sealed class JqDiskFiles(bool windows, CancellableCalls calls) : IJqFil
     public JqModuleFileContent Load(string path) => ReadFile(path, windows ? "Permission denied" : "It's a directory");
 
     /// <inheritdoc/>
-    public JqModuleFileContent ReadInput(string path) => ReadFile(path, windows ? "Permission denied" : "Is a directory");
+    public JqInputFile OpenInput(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            return new JqInputFile(null, windows ? "Permission denied" : "Is a directory");
+        }
+
+        try
+        {
+            // Shared with writers, as the C library's fopen shares a file: a log still being written can be read.
+            // The path may name a pipe, whose other end can keep both the opening and a read waiting.
+            return new JqInputFile(calls.Own(calls.Call(() => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))), null);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return new JqInputFile(null, Reason(exception));
+        }
+    }
 
     /// <inheritdoc/>
     JqModuleFileContent IJqModuleFiles.Read(string path) => Load(path);

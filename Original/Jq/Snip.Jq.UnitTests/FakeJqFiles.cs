@@ -10,6 +10,7 @@ internal sealed class FakeJqFiles : IJqFiles
     public const string WorkingDirectory = "/work";
 
     private readonly Dictionary<string, byte[]> files = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Stream> streams = new(StringComparer.Ordinal);
     private readonly HashSet<string> directories = new(StringComparer.Ordinal);
 
     public FakeJqFiles WithFile(string path, string text)
@@ -21,6 +22,12 @@ internal sealed class FakeJqFiles : IJqFiles
     public FakeJqFiles WithFile(string path, byte[] bytes)
     {
         files[path] = bytes;
+        return this;
+    }
+
+    public FakeJqFiles WithInputStream(string path, Stream content)
+    {
+        streams[path] = content;
         return this;
     }
 
@@ -36,7 +43,16 @@ internal sealed class FakeJqFiles : IJqFiles
 
     public JqModuleFileContent Load(string path) => Read(path, "It's a directory");
 
-    public JqModuleFileContent ReadInput(string path) => Read(path, "Is a directory");
+    public JqInputFile OpenInput(string path)
+    {
+        if (streams.TryGetValue(path, out Stream? stream))
+        {
+            return new JqInputFile(stream, null);
+        }
+
+        JqModuleFileContent content = Read(path, "Is a directory");
+        return content.Bytes is null ? new JqInputFile(null, content.OpenFailure) : new JqInputFile(new MemoryStream(content.Bytes), null);
+    }
 
     JqModuleFileContent IJqModuleFiles.Read(string path) => Load(path);
 
