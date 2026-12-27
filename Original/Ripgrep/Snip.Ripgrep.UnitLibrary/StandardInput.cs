@@ -14,11 +14,17 @@ internal sealed class StandardInput(TextReader reader)
         reader is StreamReader { BaseStream: Stream bytes } ? bytes : new Utf8ReaderStream(reader);
 
     /// <summary>Reads all of it as UTF-8, and marks it as consumed.</summary>
-    public string ReadText()
+    public string ReadText() => Encoding.UTF8.GetString(ReadBytes());
+
+    /// <summary>Reads all of it as a list of paths, each path's bytes kept, and marks it as consumed.</summary>
+    /// <param name="isWindows">Whether the paths are Windows', which are text.</param>
+    public string ReadPaths(bool isWindows) => RipgrepPathFiles.PathTextOf(ReadBytes(), isWindows);
+
+    private byte[] ReadBytes()
     {
         IsConsumed = true;
         using MemoryStream bytes = new();
         Open().CopyTo(bytes);
-        return Encoding.UTF8.GetString(bytes.GetBuffer(), 0, (int)bytes.Length);
+        return bytes.ToArray();
     }
 }

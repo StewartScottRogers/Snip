@@ -2,6 +2,7 @@ using Snip.Command.Abstractions;
 using Snip.Ignore;
 using Snip.Ripgrep.Searcher.Preprocessing;
 using Snip.Ripgrep.Searcher.Search;
+using Snip.UnixPaths;
 using Snip.UserSettings;
 using Snip.Walk;
 
@@ -45,12 +46,15 @@ internal sealed record RipgrepEnvironment(
     /// <summary>The most bytes of a file that are searched as one text under <c>-U</c> (ADR-0301).</summary>
     public int WholeTextLimit { get; init; } = SearcherOptions.LongestText;
 
+    /// <summary>Reads the arguments again by their bytes, which need not be UTF-8 on Linux and macOS (ADR-0473).</summary>
+    public Func<IReadOnlyList<string>, IReadOnlyList<string>> KeepArgumentBytes { get; init; } = ProcessArguments.WithBytesKept;
+
     /// <summary>Finds the home directory of the user's account, for when no variable names one; null when there is none.</summary>
     public Func<string?> FindAccountHome { get; init; } = AccountHomeDirectory.Find;
 
     /// <summary>The real machine this process runs on.</summary>
     public static RipgrepEnvironment ForThisMachine() => new(
-        Environment.CurrentDirectory,
+        PathFiles.WorkingDirectory(),
         UserSettingsGate.ReadVariable,
         OperatingSystem.IsWindows(),
         Environment.ProcessorCount,
@@ -59,10 +63,10 @@ internal sealed record RipgrepEnvironment(
         invocation => IsReadable(invocation.Input, Console.In, ProcessFiles.StandardInputIsReadable),
         invocation => invocation.Output is StreamWriter ? ProcessFiles.FindStandardOutputFile() : null,
         ProcessFiles.IsRegularFile,
-        new DiskWalkFileSystem(),
-        new DiskIgnoreFileSystem(),
+        RipgrepPathFiles.WalkedDisk,
+        RipgrepPathFiles.IgnoreFiles,
         ExecutableResolver.ForCurrentProcess(),
-        new SystemChildProcessStarter());
+        new SystemChildProcessStarter(RipgrepPathFiles.Programs));
 
     /// <summary>Whether <paramref name="output"/> is the console's own standard output or error and that is not redirected.</summary>
     /// <param name="output">The run's standard output or error.</param>

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Snip.Ripgrep.Logging;
 using Snip.Ripgrep.Searching;
 using Snip.Walk;
@@ -36,7 +35,7 @@ internal sealed class WalkedFileFilter(bool followsLinks, ulong? maxFileSize, Fi
         {
             log.Write(LogSource.TooLarge, string.Create(CultureInfo.InvariantCulture, $"ignoring {shownPath}: {length} bytes"));
         }
-        else if (!Directory.Exists(entry.FullPath))
+        else if (!RipgrepPathFiles.IsDirectory(entry.FullPath))
         {
             // rg goes on with its Rust values for the file's type and metadata, times included (ADR-0322).
             log.Write(LogSource.NotAFile, $"ignoring {shownPath}: failed to pass haystack filter");
@@ -58,7 +57,7 @@ internal sealed class WalkedFileFilter(bool followsLinks, ulong? maxFileSize, Fi
 
     // Only a link that is not followed has a length: a named pipe or a device has none.
     private long LengthOfOther(WalkEntry entry) =>
-        isWindows || followsLinks || new FileInfo(entry.FullPath).LinkTarget is not string target ? 0 : Encoding.UTF8.GetByteCount(target);
+        isWindows || followsLinks ? 0 : RipgrepPathFiles.LinkTextLength(entry.FullPath);
 
     // A file that cannot be asked about is searched, so that the search reports why it cannot be read.
     private static bool Ask(Func<bool> question)

@@ -1,8 +1,15 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
+using Snip.UnixPaths;
+
 namespace Snip.Ripgrep.Printer.Standard;
 
 /// <summary>Finds the absolute path a hyperlink points at, as rg 16.0.0 does for <c>{path}</c>.</summary>
 public static class HyperlinkTarget
 {
+    // The longest path the system resolves; realpath writes no more.
+    private const int LongestUnixPath = 4096;
+
     /// <summary>
     /// The absolute form of a printed path. On Windows it is made absolute against the working directory without touching the
     /// file system (rg's <c>std::path::absolute</c>). Elsewhere it is canonicalized (rg's <c>canonicalize</c>): the path must exist,
@@ -14,9 +21,25 @@ public static class HyperlinkTarget
     public static string? Resolve(string path, bool isWindows)
     {
         ArgumentNullException.ThrowIfNull(path);
-        string full = Path.GetFullPath(path);
-        return isWindows ? full : Canonical(full);
+        string full = PathFiles.FullPath(path);
+        return isWindows ? full : CanonicalOnThisSystem(full);
     }
+
+    // Linux and macOS have rg's canonicalize as realpath, which takes and gives a path's bytes. The walk of the links stands in on Windows.
+    [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+    private static string? CanonicalOnThisSystem(string full)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return Canonical(full);
+        }
+
+        byte[] real = new byte[LongestUnixPath];
+        return ResolvePath(PathBytes.NullTerminated(full), real) == 0 ? null : PathBytes.TextOf(real.AsSpan(0, Array.IndexOf(real, (byte)0)));
+    }
+
+    [DllImport("libc", EntryPoint = "realpath")]
+    private static extern nint ResolvePath(byte[] path, [Out] byte[] resolved);
 
     private static string? Canonical(string full)
     {

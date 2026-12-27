@@ -88,7 +88,7 @@ internal sealed class HaystackWalk(
 
     private void PassRoot(string path)
     {
-        if (!Directory.Exists(Path.Combine(environment.WorkingDirectory, path)))
+        if (!RipgrepPathFiles.IsDirectory(Path.Combine(environment.WorkingDirectory, path)))
         {
             ignoreRules.PassFile();
         }

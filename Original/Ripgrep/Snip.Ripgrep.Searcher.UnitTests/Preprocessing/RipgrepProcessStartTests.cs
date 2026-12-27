@@ -113,6 +113,15 @@ public sealed class RipgrepProcessStartTests
     public void For_NothingToRunOnUnix_GivesTheSystemsError(string program, string existing, int error) =>
         AssertRefused($"{new Win32Exception(error).Message} (os error {error})", program, OnUnix("/text:/usr/bin", existing.Split(',')));
 
+    [TestMethod]
+    public void For_ArgumentNotUtf8OnUnix_StartsTheShellWithItsBytesSpelled()
+    {
+        ProcessStartInfo start = RipgrepProcessStart.For(new ChildProcessCommand("cat", ["bad\uDCFF"], null), OnUnix("/usr/bin", ["/usr/bin/cat"]));
+
+        Assert.AreEqual("/bin/sh", start.FileName);
+        Assert.AreEqual("bbad\\0377", start.ArgumentList[^1]);
+    }
+
     private static void AssertRefused(string message, string program, ProgramFileSystem files, params string[] arguments)
     {
         ChildProcessStartException exception = Assert.ThrowsExactly<ChildProcessStartException>(

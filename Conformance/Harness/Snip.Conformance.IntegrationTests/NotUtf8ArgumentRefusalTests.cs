@@ -38,7 +38,6 @@ public sealed class NotUtf8ArgumentRefusalTests
     [DataRow("json . \"$f\"", "argument 2 after 'json'")]
     [DataRow("json -n --slurpfile x \"$f\" '$x'", "argument 4 after 'json'")]
     [DataRow("csv csvcut -c 1 \"$f\"", "argument 4 after 'csv'")]
-    [DataRow("search two \"$f\"", "argument 2 after 'search'")]
     [DataRow("disk -npo \"$f\" e", "the file of --output-file")]
     [DataRow("disk -n --log-file=\"$f\" e", "the file of --log-file")]
     public async Task Snip_ArgumentThatIsNotUtf8_IsRefusedAndTheOtherFileLeftAlone(string arguments, string reason) =>
@@ -68,9 +67,11 @@ public sealed class NotUtf8ArgumentRefusalTests
         StringAssert.Contains(output, "two");
     }
 
-    // list and disk open a path they are given by its bytes (ADR-0423): the file that is not UTF-8 holds 12 bytes.
+    // list, disk and search open a path they are given by its bytes (ADR-0423, ADR-0473): the file that is not UTF-8 holds 12 bytes.
     [TestMethod]
     [DataRow("list -l \"$f\"")]
+    [DataRow("search one \"$f\"")]
+    [DataRow("search one .", true)]
     [DataRow("disk -np --show-apparent-size \"$g\"")]
     [DataRow("disk -np \"$g\"")]
     [DataRow("disk -npo - \"$g\"")]

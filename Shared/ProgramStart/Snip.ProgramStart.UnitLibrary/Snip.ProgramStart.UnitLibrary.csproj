@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.ProgramStart.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\UnixPaths\Snip.UnixPaths.UnitLibrary\Snip.UnixPaths.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

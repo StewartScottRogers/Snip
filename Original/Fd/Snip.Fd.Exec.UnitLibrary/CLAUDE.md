@@ -12,7 +12,7 @@ both (ADR-0213).
 ## Names that are not UTF-8
 
 `Process.Start` writes U+FFFD, the name of another file, for a byte that is not UTF-8. Off Windows such a command line goes through
-`ByteKeepingCommandLine` (ADR-0469). Never hand `Process.Start` a text that `PathBytes` holds bytes in.
+`ByteKeepingCommandLine` of `Snip.ProgramStart` (ADR-0469). Never hand `Process.Start` a text that `PathBytes` holds bytes in.
 
 ## Which program runs
 

@@ -2,14 +2,14 @@ using System.Globalization;
 using System.Text;
 using Snip.UnixPaths;
 
-namespace Snip.Fd.Exec;
+namespace Snip.ProgramStart;
 
 /// <summary>
-/// Hands a program on Linux and macOS arguments that are not UTF-8 (ADR-0469). .NET can only start a program with UTF-8 text, and writes
+/// Hands a program on Linux and macOS arguments that are not UTF-8 (ADR-0469, ADR-0473). .NET can only start a program with UTF-8 text, and writes
 /// U+FFFD, the name of another file, for every other byte. So <c>/bin/sh</c> is started with each such argument spelled in ASCII; it
 /// turns the spelling back into the bytes and replaces itself with the program.
 /// </summary>
-internal static class ByteKeepingCommandLine
+public static class ByteKeepingCommandLine
 {
     /// <summary>The shell that rebuilds the arguments.</summary>
     public const string Shell = "/bin/sh";

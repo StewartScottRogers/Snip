@@ -9,7 +9,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Rules
 
-- References only the BCL. The caller asks `SideEffectGate` and starts the program.
+- References only the BCL and `Snip.UnixPaths`. The caller asks `SideEffectGate` and starts the program.
 - `ChildExitSignal.StopIgnoring` is the first line of `Main` in `Snip.Console` and `Snip.Mcp`, and is called nowhere else: in the .NET API the process is the caller's.
 - Never give `Process.Start` a bare name that was not first through `ProgramStartName.For`: `CreateProcess` and .NET look in snip's own
   directory and the current directory before `PATH`.
@@ -19,6 +19,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `WindowsCommandLine` reads the command line of the process with its quotes, for the ports that expand wildcards (mlr, bat; ADR-0399, ADR-0433). Only the snip
   executable's arguments come from it: ask first whether the run writes to the process's own output.
 - `RustBatchFileCommandLine` is how Rust's standard library starts a `.bat` or `.cmd` file (fd, bat). Go escapes nothing for `cmd.exe`.
+- `ByteKeepingCommandLine` starts a program on Linux and macOS with arguments that are not UTF-8, through `/bin/sh` (ADR-0469); fd and ripgrep use it.
 
 ## Licence
 

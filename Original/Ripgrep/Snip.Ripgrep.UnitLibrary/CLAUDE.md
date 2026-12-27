@@ -24,6 +24,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Read the machine only through `RipgrepEnvironment`; tests replace it (`RipgrepFixture`).
 - Pin an expected text only after running the pinned rg.exe, with standard input redirected from nothing.
 
+## Names that are not UTF-8 (ADR-0473)
+
+Off Windows a path holds such a byte as `PathBytes` does. Never give it to a .NET file function: ask `RipgrepPathFiles`.
+
 ## Licence and attribution
 
 ripgrep is dual-licensed `Unlicense OR MIT`, confirmed from `COPYING`, `UNLICENSE`, `LICENSE-MIT` and `Cargo.toml` (`license = "Unlicense OR MIT"`) at tag 16.0.0 (ADR-0003). Snip takes it under MIT, the same licence as Snip's own code, so **ripgrep's source may be read and translated** to C#; the pinned 16.0.0 binary, not the source, decides the correct output and exit codes (ADR-0002). Evidence and the measured inventory are in `Documentation/Product/Upstreams/Ripgrep.md`.

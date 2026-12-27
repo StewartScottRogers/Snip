@@ -14,8 +14,8 @@ internal static class UnreadableNames
     private const string LeavesOutForItself = "duplicates";
 
     // These open by their bytes the paths they are given and the working directory, and say themselves what else they cannot read
-    // (ADR-0423, ADR-0454).
-    private static readonly string[] CommandsReadingByBytes = ["disk", "find", "list"];
+    // (ADR-0423, ADR-0454, ADR-0473).
+    private static readonly string[] CommandsReadingByBytes = ["disk", "find", "list", "search"];
 
     /// <summary>Gives why a command line of the running process is refused, or <see langword="null"/> when its command may run.</summary>
     /// <param name="args">The arguments of <c>snip</c>.</param>

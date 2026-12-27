@@ -21,20 +21,7 @@ internal static class HaystackSort
         return (sort.Reverse ? timed.OrderByDescending(entry => entry.Time) : timed.OrderBy(entry => entry.Time)).Select(entry => entry.File);
     }
 
-    private static DateTime? TimeOf(Haystack file, RipgrepSortKey key)
-    {
-        if (!File.Exists(file.FullPath))
-        {
-            return null;
-        }
-
-        return key switch
-        {
-            RipgrepSortKey.Modified => File.GetLastWriteTimeUtc(file.FullPath),
-            RipgrepSortKey.Accessed => File.GetLastAccessTimeUtc(file.FullPath),
-            _ => File.GetCreationTimeUtc(file.FullPath),
-        };
-    }
+    private static DateTime? TimeOf(Haystack file, RipgrepSortKey key) => RipgrepPathFiles.TimeOf(file.FullPath, key);
 
     /// <summary>A file and what it is sorted by.</summary>
     /// <param name="File">The file.</param>

@@ -13,7 +13,6 @@ public sealed class UnreadableNamesTests
     [DataRow("data")]
     [DataRow("fuzzy")]
     [DataRow("json")]
-    [DataRow("search")]
     [DataRow("view")]
     public void Refusal_ArgumentThatIsNotUtf8_NamesTheCommandAndTheArgument(string command)
     {
@@ -32,6 +31,7 @@ public sealed class UnreadableNamesTests
     [DataRow("disk")]
     [DataRow("find")]
     [DataRow("list")]
+    [DataRow("search")]
     public void Refusal_CommandThatReadsByBytes_Runs(string command) =>
         Assert.IsNull(RefusalOf([command, "d/bad\uFFFD"], WithByteForEachReplacement, "/e/bad" + ByteFf));
 

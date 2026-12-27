@@ -15,6 +15,10 @@ public sealed class HaystackSortTests
     }
 
     [TestMethod]
+    public void ByName_NameNotUtf8_SortsByItsBytes() =>
+        Assert.IsGreaterThan(0, PathOrder.ByName.Compare("bad\uDCFF", "bad\uFFFD"));
+
+    [TestMethod]
     public void Sort_ReversedPaths_ComparesNameByName()
     {
         char separator = Path.DirectorySeparatorChar;

@@ -14,7 +14,7 @@ internal sealed class DiskConfigFileReader(string workingDirectory, bool isWindo
         errorText = string.Empty;
         try
         {
-            contents = File.ReadAllText(Path.Combine(workingDirectory, path));
+            contents = RipgrepPathFiles.ReadPathText(Path.Combine(workingDirectory, path));
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

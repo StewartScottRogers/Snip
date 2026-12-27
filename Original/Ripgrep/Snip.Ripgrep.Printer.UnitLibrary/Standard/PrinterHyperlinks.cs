@@ -1,4 +1,3 @@
-using System.Text;
 using Snip.Ripgrep.Printer.Colours;
 
 namespace Snip.Ripgrep.Printer.Standard;
@@ -46,7 +45,7 @@ public sealed class PrinterHyperlinks(HyperlinkFormat format, string host, strin
         if (encoded?.Path != path)
         {
             string? absolute = absolutePath(path);
-            encoded = new EncodedPath(path, absolute is null ? null : HyperlinkPath.Encode(Encoding.UTF8.GetBytes(absolute), isWindows));
+            encoded = new EncodedPath(path, absolute is null ? null : HyperlinkPath.Encode(PrintedBytes.Of(absolute), isWindows));
             last = encoded;
         }
 

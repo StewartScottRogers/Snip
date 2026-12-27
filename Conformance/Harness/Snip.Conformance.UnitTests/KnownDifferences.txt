@@ -251,3 +251,4 @@ list: on Linux, --git, --git-ignore and --code where a git configuration file, t
 list: on Linux, --git where ~/.gitconfig is a link to itself - eza shows no column and ignores nothing, snip reads the repository without that file (BL-908)
 list: on Windows with no git on PATH, the system's gitconfig of an installed Git is not looked for, so snip does not heed its settings (ADR-0466, BL-908)
 search: with -P, an empty match on an empty line is a match to --column, --vimgrep, -r and --json, as in ^$, where rg finds none there (ADR-0034)
+search: on Linux and macOS a glob, type or ignore rule takes a byte of a name that is not UTF-8 for U+FFFD, so ? matches it as one character and a rule that names U+FFFD hides it too; and an environment variable such as RIPGREP_CONFIG_PATH or HOME that is not UTF-8 is read as U+FFFD, and so is one in a separator option such as --field-match-separator (ADR-0473)

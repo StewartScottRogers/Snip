@@ -382,3 +382,4 @@ as one line.
 | [0474](ADR-0474-snip-find-passes-a-commands-output-to-the-processs-own-streams-byte-for-byte.md) | snip find passes a command's output to the process's own streams byte for byte | Accepted | 2026-12-26 |
 | [0475](ADR-0475-jq-walks-into-values-run-on-a-heap-stack-and-stop-at-jqs-depth-limit.md) | jq's walks into values run on a heap stack and stop at jq's depth limit | Accepted | 2026-12-26 |
 | [0477](ADR-0477-snip-disk-converts-a-float-to-an-integer-as-gdu-does-on-the-processor-it-runs-on.md) | snip disk converts a float to an integer as gdu does on the processor it runs on | Accepted | 2026-12-26 |
+| [0473](ADR-0473-snip-search-reads-writes-and-passes-on-the-bytes-of-a-name-that-is-not-utf-8.md) | snip search reads, writes and passes on the bytes of a name that is not UTF-8 | Accepted | 2026-12-26 |

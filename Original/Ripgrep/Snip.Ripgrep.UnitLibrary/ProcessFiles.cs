@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
+using Snip.UnixPaths;
 using Snip.Walk;
 
 namespace Snip.Ripgrep;
@@ -52,7 +53,7 @@ internal static class ProcessFiles
     /// <summary>Whether <paramref name="path"/> leads to a regular file. On Windows every file in a directory is one.</summary>
     /// <param name="path">The full path.</param>
     public static bool IsRegularFile(string path) =>
-        OperatingSystem.IsWindows() || DescribePath(path, out FileStatus status) != 0 || (status.Mode & TypeMask) == RegularFile;
+        OperatingSystem.IsWindows() || DescribePath(PathBytes.NullTerminated(path), out FileStatus status) != 0 || (status.Mode & TypeMask) == RegularFile;
 
     [DllImport("kernel32.dll", ExactSpelling = true)]
     private static extern nint GetStdHandle(int which);
@@ -68,7 +69,7 @@ internal static class ProcessFiles
     private static extern int DescribeOpenFile(nint descriptor, out FileStatus status);
 
     [DllImport("libSystem.Native", EntryPoint = "SystemNative_Stat")]
-    private static extern int DescribePath([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out FileStatus status);
+    private static extern int DescribePath(byte[] path, out FileStatus status);
 
     /// <summary>Windows' <c>BY_HANDLE_FILE_INFORMATION</c>.</summary>
     [StructLayout(LayoutKind.Explicit, Size = 52)]

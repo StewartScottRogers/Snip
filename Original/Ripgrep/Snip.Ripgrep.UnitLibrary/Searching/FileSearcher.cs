@@ -146,6 +146,5 @@ internal sealed class FileSearcher(
 
     /// <summary>Opens a file to read from its start, whoever else has it open.</summary>
     /// <param name="fullPath">The file.</param>
-    internal static FileStream OpenFile(string fullPath) =>
-        new(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0, FileOptions.SequentialScan);
+    internal static FileStream OpenFile(string fullPath) => RipgrepPathFiles.Open(fullPath);
 }
