@@ -39,6 +39,11 @@ public static class LeadingDotPattern
             _ = NamePattern.Create(pattern, PatternSyntax.Regex, CaseMode.Sensitive);
             return true;
         }
+        catch (RegexSizeException)
+        {
+            // fd looks at the pattern's parts before it compiles them, so one that is too large is still looked at.
+            return true;
+        }
         catch (FormatException)
         {
             return false;

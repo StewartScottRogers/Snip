@@ -215,6 +215,28 @@ public sealed class RustCompiledSizeTests
     }
 
     [TestMethod]
+    public void Exceeds_PatternWithTooManyRangesToRead_IsPastAnyLimit()
+    {
+        RustPattern read = RustPattern.Read("a", Flags);
+
+        Assert.IsFalse(RustCompiledSize.Exceeds(read, ulong.MaxValue, "\n", countsCaptures: true));
+        Assert.IsTrue(RustCompiledSize.Exceeds(read with { HasTooManyRanges = true }, ulong.MaxValue, "\n", countsCaptures: true));
+    }
+
+    [TestMethod]
+    public void Exceeds_CapturesNotCounted_TakeNothing()
+    {
+        RustNode root = RustPattern.Read("(a){11}", Flags).Root;
+        RustNode bare = RustPattern.Read("a{11}", Flags).Root;
+        ulong size = 208 + (11 * 32);
+
+        Assert.IsTrue(RustCompiledSize.Exceeds(root, size, "\n"));
+        Assert.IsFalse(RustCompiledSize.Exceeds(root, size, "\n", countsCaptures: false));
+        Assert.IsFalse(RustCompiledSize.Exceeds(bare, size, "\n"));
+        Assert.IsTrue(RustCompiledSize.Exceeds(root, size - 1, "\n", countsCaptures: false));
+    }
+
+    [TestMethod]
     public void Exceeds_CharactersThatEndALine_AreNotCounted()
     {
         RustNode root = RustPattern.Read("\\s$", Flags).Root;

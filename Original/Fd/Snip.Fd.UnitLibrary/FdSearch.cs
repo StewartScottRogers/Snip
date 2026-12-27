@@ -275,6 +275,7 @@ internal sealed class FdSearch(
     {
         RegexSyntaxException syntax => FdRegexErrorText.Describe(invalid.Pattern, syntax),
         RegexEngineException engine => FdRegexErrorText.Describe(invalid.Pattern, engine.ParseError, engine.PatternOffset),
+        RegexSizeException size => FdRegexErrorText.Describe(size),
         GlobSyntaxException glob => $"[fd error]: {FdGlobErrorText.Describe(invalid.Pattern, glob)}\n",
         _ => null,
     };

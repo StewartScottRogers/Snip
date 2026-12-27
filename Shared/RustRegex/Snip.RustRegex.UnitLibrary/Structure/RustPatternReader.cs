@@ -83,6 +83,21 @@ internal sealed class RustPatternReader(string pattern, RustSyntaxFlags flags)
 
     private void OpenNext()
     {
+        int start = index;
+        // Only a group that starts with "(?" has a name or flags; matching each plain one would take most of the time deep nesting takes.
+        if (index + 1 < pattern.Length && pattern[index + 1] == '?')
+        {
+            OpenSpecial();
+            return;
+        }
+
+        index++;
+        Open(start, isCapture: true, flags);
+    }
+
+    /// <summary>Reads what starts with <c>(?</c>: a group with a name or flags, or flags that stand alone.</summary>
+    private void OpenSpecial()
+    {
         Match opening = GroupOpening.Match(pattern, index);
         int start = index;
         index += opening.Length;
@@ -95,8 +110,13 @@ internal sealed class RustPatternReader(string pattern, RustSyntaxFlags flags)
             return;
         }
 
+        Open(start, !opening.Groups["end"].Success, before);
+    }
+
+    private void Open(int start, bool isCapture, RustSyntaxFlags before)
+    {
         outer.Push(group);
-        group = new OpenGroup(start, index, !opening.Groups["end"].Success, before);
+        group = new OpenGroup(start, index, isCapture, before);
     }
 
     /// <summary>Ends the group, when there is one.</summary>
@@ -106,6 +126,15 @@ internal sealed class RustPatternReader(string pattern, RustSyntaxFlags flags)
         if (outer.Count == 0)
         {
             unbalanced ??= new RegexFault("unopened group", end, 1);
+            return;
+        }
+
+        // A group inside more than the limit and one more cannot be the part refused, nor change which it is: the groups around it are
+        // too many without it. It is left out, so that a pattern nested very deep takes little time.
+        if (outer.Count > RustPattern.NestingLimit + 1)
+        {
+            flags = group.FlagsBefore;
+            group = outer.Pop();
             return;
         }
 

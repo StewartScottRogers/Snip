@@ -33,24 +33,39 @@ public sealed class RustCompiledSize
 
     private readonly double limit;
     private readonly string removed;
+    private readonly int captureSize;
 
     // By reference: a pattern often holds one class many times, and comparing sets takes as long as measuring one.
     private readonly Dictionary<CharacterSet, Size> sets = new(ReferenceEqualityComparer.Instance);
 
-    private RustCompiledSize(double limit, string removed)
+    private RustCompiledSize(double limit, string removed, bool countsCaptures)
     {
         this.limit = limit;
         this.removed = removed;
+        captureSize = countsCaptures ? 2 * StateSize : 0;
     }
 
     /// <summary>Whether a pattern takes more than a limit. What is past it is not looked at.</summary>
     /// <param name="root">The pattern.</param>
     /// <param name="limit">The most bytes it may take.</param>
     /// <param name="removed">Characters that are taken out of every class, as ripgrep does with those that end a line.</param>
-    public static bool Exceeds(RustNode root, ulong limit, string removed)
+    /// <param name="countsCaptures">Whether a capture group takes states of its own: it does in ripgrep, and takes nothing in fd.</param>
+    public static bool Exceeds(RustNode root, ulong limit, string removed, bool countsCaptures = true)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return !IsSearchedAsTexts(root) && new RustCompiledSize(limit, removed).IsPastLimit(Frame + new RustCompiledSize(limit, removed).Measure(root));
+        RustCompiledSize compiled = new(limit, removed, countsCaptures);
+        return !IsSearchedAsTexts(root) && compiled.IsPastLimit(Frame + compiled.Measure(root));
+    }
+
+    /// <summary>Whether a pattern as read takes more than a limit. One whose classes held too many ranges to be read to its end does.</summary>
+    /// <param name="pattern">The pattern as read.</param>
+    /// <param name="limit">The most bytes it may take.</param>
+    /// <param name="removed">Characters that are taken out of every class.</param>
+    /// <param name="countsCaptures">Whether a capture group takes states of its own.</param>
+    public static bool Exceeds(RustPattern pattern, ulong limit, string removed, bool countsCaptures)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        return pattern.HasTooManyRanges || Exceeds(pattern.Root, limit, removed, countsCaptures);
     }
 
     /// <summary>The texts a pattern matches are looked for by themselves when there are few or, without anything else in the pattern, very many.</summary>
@@ -86,7 +101,7 @@ public sealed class RustCompiledSize
         RustConcatenation => MeasureAll(node.Parts),
         RustAlternation => MeasureAlternation(node.Parts),
         RustRepetition repetition => MeasureRepetition(repetition),
-        RustCapture => Measure(node.Parts[0]) + new Size(2 * StateSize, 0),
+        RustCapture => Measure(node.Parts[0]) + new Size(captureSize, 0),
         _ => MeasureLeaf(node),
     };
 

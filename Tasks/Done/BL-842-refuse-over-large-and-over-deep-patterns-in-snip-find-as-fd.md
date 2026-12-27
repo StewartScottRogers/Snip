@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-485]
-touches: [Original/Fd/Snip.Fd.Filters.UnitLibrary, Original/Fd/Snip.Fd.Filters.UnitTests, Original/Fd/Snip.Fd.UnitTests]
+touches: [Original/Fd/Snip.Fd.Filters.UnitLibrary, Original/Fd/Snip.Fd.Filters.UnitTests, Original/Fd/Snip.Fd.UnitTests, Original/Fd/Snip.Fd.UnitLibrary/FdSearch.cs, Original/Fd/Snip.Fd.UnitLibrary/FdRegexErrorText.cs, Shared/RustRegex/Snip.RustRegex.UnitLibrary, Shared/RustRegex/Snip.RustRegex.UnitTests]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-26
 ---
 # BL-842 — Refuse over-large and over-deep patterns in snip find as fd does
 
@@ -27,15 +27,19 @@ flags fd reads a pattern with first (`-i`, smart case, `.` and line feeds, `--an
 
 ## Acceptance criteria
 
-- [ ] The command lines in Context give fd 10.5.2's stderr and exit code in unit tests.
-- [ ] A pattern refused is not passed to .NET, and refusing `((a{1000}){1000}){1000}` and 100,000 nested groups takes less than a second in a unit test.
-- [ ] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
+- [x] The command lines in Context give fd 10.5.2's stderr and exit code in unit tests.
+- [x] A pattern refused is not passed to .NET, and refusing `((a{1000}){1000}){1000}` and 100,000 nested groups takes less than a second in a unit test.
+- [x] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
 
 ## Notes
 
 - BL-871 did the depth (ADR-0373): `NamePattern` refuses it before .NET compiles, in fd's words. The size remains.
+- Size done (ADR-0486). `touches` widened: the refusal's text is written in Snip.Fd.UnitLibrary; RustCompiledSize had to leave captures out for fd, and RustPatternReader was made quicker for the 1-second criterion. No task in Doing named them.
+- A pattern past the limit is not given to .NET, so a syntax error only .NET finds in it (such as an unclosed group) is not named: the size is. fd names the syntax first; noted only.
+- Found, noted only in KnownDifferences.txt: near the limit the estimate can differ from fd; `a(?` is refused with another reason than fd's.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-26: Backlog -> Doing. Criteria at claim: 2021dbbe 110ea467 db405df1.
+- 2026-12-26: Doing -> Done. snip find refuses a pattern past fd's size limit in fd's words before .NET is given it (ADR-0486).

@@ -66,7 +66,7 @@ public sealed class NamePattern
     /// <param name="syntax">How to read it.</param>
     /// <param name="caseMode">How to compare letter case.</param>
     /// <returns>The compiled pattern.</returns>
-    /// <exception cref="FormatException">The pattern is not valid: a <see cref="RegexSyntaxException"/> when the regex crate refuses it, a <see cref="RegexEngineException"/> when .NET refuses its translation, a <see cref="GlobSyntaxException"/> for a glob.</exception>
+    /// <exception cref="FormatException">The pattern is not valid: a <see cref="RegexSyntaxException"/> when the regex crate refuses it, a <see cref="RegexSizeException"/> when it would be too large, a <see cref="RegexEngineException"/> when .NET refuses its translation, a <see cref="GlobSyntaxException"/> for a glob.</exception>
     public static NamePattern Create(string pattern, PatternSyntax syntax, CaseMode caseMode)
     {
         ArgumentNullException.ThrowIfNull(pattern);
@@ -125,7 +125,8 @@ public sealed class NamePattern
     private static bool IsUppercaseAt(string text, int index) => Rune.TryGetRuneAt(text, index, out Rune character) && IsUppercase(character);
 
     private static bool IsUppercase(Rune character) =>
-        Rune.IsUpper(character) || OtherUppercase.Any(range => character.Value >= range.First && character.Value <= range.Last);
+        // None of the others comes before the first range, so most characters are told apart without a look through the ranges.
+        Rune.IsUpper(character) || (character.Value >= OtherUppercase[0].First && OtherUppercase.Any(range => character.Value >= range.First && character.Value <= range.Last));
 
     private static int SkipNonLiteral(string pattern, int index)
     {
@@ -236,6 +237,17 @@ public sealed class NamePattern
         return end < 0 ? glob.Length : end;
     }
 
+    /// <summary>
+    /// Whether the regex crate would compile the pattern past its limit, worked out from its parts with the flags fd reads it with (ADR-0486).
+    /// </summary>
+    private static bool IsTooLarge(string rustExpression, bool ignoreCase)
+    {
+        RustSyntaxFlags flags = new(ignoreCase, IsMultiline: false, IsDotAll: true, IsExtended: false, IsUnicode: true);
+        RustPattern read = RustPattern.Read(rustExpression, flags);
+        return RustCompiledSize.Exceeds(read, RegexSizeException.SizeLimit, string.Empty, countsCaptures: false);
+    }
+
+
     private static NamePattern CreateRegex(string pattern, string rustExpression, bool ignoreCase)
     {
         TranslationBuffer translated;
@@ -248,9 +260,15 @@ public sealed class NamePattern
             throw new FormatException(exception.Message, exception);
         }
 
+        // As fd does: the translator's errors of syntax first, then of depth, then of size, all before .NET is given anything.
         if (RustPattern.FindNestingRefusal(rustExpression) is RegexSyntaxException tooDeep)
         {
             throw tooDeep;
+        }
+
+        if (IsTooLarge(rustExpression, ignoreCase))
+        {
+            throw new RegexSizeException();
         }
 
         RegexOptions options = RegexOptions.CultureInvariant | RegexOptions.Singleline | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);

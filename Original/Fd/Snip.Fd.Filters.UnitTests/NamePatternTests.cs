@@ -294,6 +294,7 @@ public sealed class NamePatternTests
     [DataRow("\\x{zz}a", false)]
     [DataRow("\\x", false)]
     [DataRow("\\", false)]
+    [DataRow("\u4e2d", false)]
     public void HasUppercaseLiteral_CountsOnlyLiteralUppercaseLetters(string pattern, bool expected)
     {
         Assert.AreEqual(expected, NamePattern.HasUppercaseLiteral(pattern));

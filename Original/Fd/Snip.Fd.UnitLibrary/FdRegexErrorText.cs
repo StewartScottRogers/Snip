@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.Fd.Filters;
 using Snip.RustRegex;
 
 namespace Snip.Fd;
@@ -36,6 +37,14 @@ internal static class FdRegexErrorText
         ArgumentNullException.ThrowIfNull(exception);
         return Format(pattern, exception.Spans, exception.Reason);
 
+    }
+
+    /// <summary>fd's whole error text for a pattern it would compile past its size limit.</summary>
+    /// <param name="exception">The refusal, whose message is the regex crate's.</param>
+    public static string Describe(RegexSizeException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return $"[fd error]: {exception.Message}\n\n{Note}\n";
     }
 
     /// <summary>The index of the innermost <c>(</c> still open at the end of <paramref name="pattern"/>, skipping escapes and character classes.</summary>

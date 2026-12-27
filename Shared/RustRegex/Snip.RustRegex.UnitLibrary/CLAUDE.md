@@ -16,7 +16,7 @@ leaves `\w` as it is, and `Snip.Ripgrep.Matcher` writes it for the text that nee
 
 `Structure/` reads a pattern without building a regular expression, and gives its parts simplified as the regex crate does (`RustPattern`).
 `RustCompiledSize` works out from them how many bytes the crate would take (ADR-0352). Its numbers were measured with rg 16.0.0; the crate's
-source was not read, and its licence is not recorded, so do not read it. Time and memory must grow no faster than the pattern's length,
+source was not read, and its licence is not recorded, so do not read it. fd takes nothing for a capture group (`countsCaptures: false`, ADR-0486). Time and memory must grow no faster than the pattern's length,
 and nothing may call itself once per nested part before `TooDeep` is known to be null: patterns can be hostile.
 A caller asks `RustPattern.FindNestingRefusal` after `Translate` and before compiling: the crate names an error of syntax before one of depth (ADR-0373).
 `PatternExcerpt` shows the pattern in an error, on one line or several.
