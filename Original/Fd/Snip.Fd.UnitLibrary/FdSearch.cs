@@ -129,37 +129,86 @@ internal sealed class FdSearch(
             return ErrorExitCode;
         }
 
+        if (FdEntryExclusions.Read(options, roots[0], FdPathFiles.LeadsSomewhere, OperatingSystem.IsWindows(), out string? excludeRefusal) is not FdEntryExclusions exclusions)
+        {
+            invocation.Error.Write(excludeRefusal);
+            return ErrorExitCode;
+        }
+
+        return await SearchAsync(options, roots, commands, separator, filter, exclusions, workingDirectory, invocation).ConfigureAwait(false);
+    }
+
+    /// <summary>Walks the roots and prints what passes, or runs the commands on it, once the command line has passed every check.</summary>
+    private async Task<int> SearchAsync(
+        FdOptions options,
+        IReadOnlyList<string> roots,
+        IReadOnlyList<FdCommandTemplate> commands,
+        string? separator,
+        EntryFilter filter,
+        FdEntryExclusions exclusions,
+        string workingDirectory,
+        SnipInvocation invocation)
+    {
         bool runsCommands = commands.Count > 0;
         FdOutputSettings settings = SettingsFrom(options, separator, runsCommands);
         ConcurrentQueue<string> matches = new();
         FdEntryReads reads = new(filter.Times.Count > 0, options.Follow, options.FullPath, workingDirectory);
         WalkOptions walk = FdWalkOptions.From(options, globalIgnoreFiles, workingDirectory);
-        ReportGlobalIgnoreFileProblem(walk.Ignore!.ExplicitIgnoreFiles, workingDirectory, invocation.Error);
+        FdNamedFilesReadOnce ignoreFiles = new(ignoreFileSystem);
+        ReportIgnoreFileProblems(walk.Ignore!.ExplicitIgnoreFiles, options.IgnoreFiles.Count, ignoreFiles, workingDirectory, invocation.Error);
         Action<WalkProblem> reportProblem = ChooseProblemReport(options, invocation.Error);
         FdEntryInspector searchInspector = inspector.ForOneSearch();
-        FdResultVisitor visitor = runsCommands
-            ? new(filter, searchInspector, reads, walk.MinimumDepth, (entry, _) => matches.Enqueue(PathForCommands(entry.Path, settings)), reportProblem)
-            : CreatePrintingVisitor(options.Color, settings, filter, searchInspector, reads, walk.MinimumDepth, invocation.Output, reportProblem);
-        await WalkEachRootAsync(new DirectoryWalker(walk, walkFileSystem, ignoreFileSystem), roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
+        Func<Action<WalkEntry, WalkEntry>, FdResultVisitor> createVisitor = reportMatch => new(
+            filter, searchInspector, reads, FdWalkOptions.MinimumResultDepth(options), reportMatch, reportProblem)
+        {
+            Exclusions = exclusions,
+            Prune = options.Prune,
+        };
+        FdResultVisitor visitor = createVisitor(runsCommands
+            ? (entry, _) => matches.Enqueue(PathForCommands(entry.Path, settings))
+            : CreatePrinter(options.Color, settings, invocation.Output));
+        DirectoryWalker walker = new(walk, walkFileSystem, ignoreFiles);
+        await WalkEachRootAsync(walker, roots, workingDirectory, visitor, exclusions, invocation.Cancellation).ConfigureAwait(false);
         return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], separator, invocation).ConfigureAwait(false) : 0;
     }
 
-    /// <summary>Walks the roots one after the other, each from where <see cref="FdWalkedRoot"/> says and shown as given.</summary>
-    private static async Task WalkEachRootAsync(DirectoryWalker walker, IReadOnlyList<string> roots, string workingDirectory, FdResultVisitor visitor, CancellationToken cancellation)
+    /// <summary>
+    /// Walks the roots one after the other, each from where <see cref="FdWalkedRoot"/> says and shown as given, but for a root that
+    /// <c>--ignore-contain</c> leaves out.
+    /// </summary>
+    private static async Task WalkEachRootAsync(
+        DirectoryWalker walker, IReadOnlyList<string> roots, string workingDirectory, FdResultVisitor visitor, FdEntryExclusions exclusions, CancellationToken cancellation)
     {
         foreach (string root in roots)
         {
             visitor.Root = FdWalkedRoot.Of(root, workingDirectory, OperatingSystem.IsWindows(), FdPathFiles.RealUnixPath);
-            await walker.WalkAsync([visitor.Root.Walked], workingDirectory, visitor, cancellation).ConfigureAwait(false);
+            if (!exclusions.HoldsMarker(Path.Combine(workingDirectory, visitor.Root.Walked)))
+            {
+                await walker.WalkAsync([visitor.Root.Walked], workingDirectory, visitor, cancellation).ConfigureAwait(false);
+            }
         }
     }
 
-    /// <summary>Writes what is wrong with fd's own global ignore file once, before the walk, as fd does; the walk's own reports of it are dropped.</summary>
-    private void ReportGlobalIgnoreFileProblem(IReadOnlyList<string> files, string workingDirectory, TextWriter error)
+    /// <summary>
+    /// Writes what is wrong with fd's own global ignore file and then with each <c>--ignore-file</c>, once, before the walk, as fd
+    /// does; the walk's own reports of them are dropped. Of a <c>--ignore-file</c> fd says only that it cannot be read, not that a line of it is wrong.
+    /// </summary>
+    /// <param name="files">fd's own file when it is read, then the <c>--ignore-file</c> files.</param>
+    /// <param name="named">How many of them <c>--ignore-file</c> named.</param>
+    /// <param name="ignoreFiles">Where they are read.</param>
+    /// <param name="workingDirectory">The full path relative paths start from.</param>
+    /// <param name="error">Where the lines go.</param>
+    private static void ReportIgnoreFileProblems(IReadOnlyList<string> files, int named, IIgnoreFileSystem ignoreFiles, string workingDirectory, TextWriter error)
     {
-        IgnoreOptions onlyThese = new() { UseDotIgnore = false, UseGitIgnore = false, UseGitExclude = false, ExplicitIgnoreFiles = files };
-        IReadOnlyList<IgnoreFileError> problems = IgnoreDirectory.OpenRoot(onlyThese, ignoreFileSystem, workingDirectory, workingDirectory).Errors;
-        error.Write(FdGlobalIgnoreErrorText.Line(problems, OperatingSystem.IsWindows()));
+        bool isWindows = OperatingSystem.IsWindows();
+        for (int index = 0; index < files.Count; index++)
+        {
+            IgnoreOptions onlyThis = new() { UseDotIgnore = false, UseGitIgnore = false, UseGitExclude = false, ExplicitIgnoreFiles = [files[index]] };
+            IReadOnlyList<IgnoreFileError> problems = IgnoreDirectory.OpenRoot(onlyThis, ignoreFiles, workingDirectory, workingDirectory).Errors;
+            error.Write(index < files.Count - named
+                ? FdGlobalIgnoreErrorText.Line(problems, isWindows)
+                : FdCustomIgnoreErrorText.Line(problems, isWindows, workingDirectory));
+        }
     }
 
     /// <summary>Writes each problem as fd does when <c>--show-errors</c> is given, and drops it otherwise.</summary>
@@ -188,17 +237,17 @@ internal sealed class FdSearch(
     };
 
     /// <summary>
-    /// A visitor that prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it; what
+    /// Prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it; what
     /// <c>--format</c> prints never is.
     /// </summary>
-    private FdResultVisitor CreatePrintingVisitor(ColorChoice color, FdOutputSettings settings, EntryFilter filter, FdEntryInspector searchInspector, FdEntryReads reads, int minimumDepth, TextWriter output, Action<WalkProblem> reportProblem)
+    private Action<WalkEntry, WalkEntry> CreatePrinter(ColorChoice color, FdOutputSettings settings, TextWriter output)
     {
         FdColourTable? colours = settings.Format is null ? ChooseColours(color) : null;
         FdResultFormatter formatter = new(settings, colours);
         bool writesBytes = WritesBytes(settings, colours is not null);
 
         // Only a coloured result has anything more read about it.
-        return new(filter, searchInspector, reads, minimumDepth, Print, reportProblem);
+        return Print;
 
         void Print(WalkEntry entry, WalkEntry read)
         {

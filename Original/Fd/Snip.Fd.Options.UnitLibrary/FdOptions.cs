@@ -61,6 +61,24 @@ public sealed record FdOptions
     /// <summary><c>-d</c>/<c>--max-depth</c>: the deepest level to descend; the last value given wins.</summary>
     public ulong? MaxDepth { get; init; }
 
+    /// <summary><c>--min-depth</c> and its alias <c>--mindepth</c>: the shallowest level whose entries are results; the last value given wins.</summary>
+    public ulong? MinDepth { get; init; }
+
+    /// <summary><c>--exact-depth</c>: the only level whose entries are results; the last value given wins. The parser refuses it beside the other two depths, as fd does.</summary>
+    public ulong? ExactDepth { get; init; }
+
+    /// <summary><c>--prune</c>: a directory that is a result is not searched.</summary>
+    public bool Prune { get; init; }
+
+    /// <summary><c>-E</c>/<c>--exclude</c>: globs whose matches are left out whatever else says, in the order given.</summary>
+    public IReadOnlyList<string> Excludes { get; init; } = [];
+
+    /// <summary><c>--ignore-file</c>: more ignore files, in the order given; a later one overrides an earlier one, and all rank below every other.</summary>
+    public IReadOnlyList<string> IgnoreFiles { get; init; } = [];
+
+    /// <summary><c>--ignore-contain</c>: names of entries whose directory is left out, the search roots too.</summary>
+    public IReadOnlyList<string> IgnoreContain { get; init; } = [];
+
     /// <summary>
     /// <c>-L</c>/<c>--follow</c> and its alias <c>--dereference</c>: links are followed; <c>--no-follow</c> undoes it,
     /// and the last of them given wins.

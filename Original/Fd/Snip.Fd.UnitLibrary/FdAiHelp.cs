@@ -47,6 +47,16 @@ internal static class FdAiHelp
           `x` asks the system whether the user running snip may execute the entry. On Windows a file must also be named `*.exe`,
           `*.com`, `*.bat` or `*.cmd`, in lower case, or have no extension.
         - `-d`, `--max-depth <depth>`: descend at most this many levels.
+        - `--min-depth <depth>` (alias `--mindepth`): only results at this depth or deeper; an entry right in a search path is at depth 1.
+        - `--exact-depth <depth>`: only results at exactly this depth. Refused beside `-d` or `--min-depth` (exit 2).
+        - `--prune`: do not search a directory that is itself a result. Refused beside `-S` or `--exact-depth` (exit 2).
+        - `-E`, `--exclude <glob>`: leave out what the glob matches, with all below it, whatever ignore files, `-H`, `-I` and `-u` say; repeatable.
+          A `.gitignore` glob: without a `/` it matches names at any depth; with one it is matched from the first search path, also for the others.
+        - `--ignore-file <path>`: one more ignore file in `.gitignore` format, also with `-I`; repeatable. It ranks below every other
+          ignore file, a later one above an earlier one, and its patterns start from the working directory. A file that cannot be read is
+          reported on standard error and the search goes on. A named pipe is read once, to its end, and without a writer it is waited for,
+          as fd does; the MCP server ends such a call after 30 seconds.
+        - `--ignore-contain <name>`: leave out every directory that holds an entry of this name, a search path too; repeatable.
         - `-L`, `--follow` (alias `--dereference`): follow symbolic links: go into linked directories and
           judge every link by its target, so `-t l` keeps only links whose target is missing. Those are
           always listed, even when ignored or hidden. `--no-follow` undoes it; the last one given wins.
@@ -106,8 +116,7 @@ internal static class FdAiHelp
           also describes the options below.
 
         Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
-        fd", even when help is asked for after it: `-l`, `--list-details`, `--min-depth`, `--exact-depth`, `-E`,
-        `--exclude`, `--prune`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
+        fd", even when help is asked for after it: `-l`, `--list-details`, `--hyperlink`, `--max-results`, `-1`,
         `-q`, `--quiet`, `-C`, `--base-directory`, `--search-path`.
         Not yet ported either, and not in fd's help: `--relative-path`, `--max-buffer-time` and `--gen-completions`.
 

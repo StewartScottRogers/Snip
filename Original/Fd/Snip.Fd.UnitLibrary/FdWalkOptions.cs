@@ -12,7 +12,7 @@ internal static class FdWalkOptions
 
     /// <summary>
     /// Builds the walk: hidden entries skipped unless <c>-H</c>, ignore files read unless <c>-I</c> or the switch
-    /// for their kind turns them off, the search roots themselves not shown, <c>-d</c> as the depth limit, links followed with <c>-L</c> (a link to nothing then shows
+    /// for their kind turns them off, the search roots themselves not shown, <c>-d</c> or <c>--exact-depth</c> as the depth limit, links followed with <c>-L</c> (a link to nothing then shows
     /// even when it is ignored or hidden), other file systems not entered with <c>--one-file-system</c>, and one thread in ordinal name order so the output is
     /// the same on every run (ADR-0024).
     /// </summary>
@@ -26,9 +26,15 @@ internal static class FdWalkOptions
         ReportIgnoredLinksNotFollowed = options.Follow,
         StayOnFileSystem = options.OneFileSystem,
         MinimumDepth = 1,
-        MaximumDepth = options.MaxDepth is ulong depth ? (int)Math.Min(depth, int.MaxValue) : null,
+        MaximumDepth = (options.MaxDepth ?? options.ExactDepth) is ulong depth ? AsDepth(depth) : null,
         NameOrder = StringComparer.Ordinal,
     };
+
+    /// <summary>The shallowest depth whose entries are results: <c>--min-depth</c> or <c>--exact-depth</c>, and never a search root's own.</summary>
+    /// <param name="options">The parsed command line.</param>
+    public static int MinimumResultDepth(FdOptions options) => Math.Max(1, AsDepth(options.MinDepth ?? options.ExactDepth ?? 1));
+
+    private static int AsDepth(ulong depth) => (int)Math.Min(depth, int.MaxValue);
 
     private static IgnoreOptions IgnoreFilesFrom(FdOptions options, FdGlobalIgnoreFiles globalIgnoreFiles, string workingDirectory)
     {
@@ -41,7 +47,8 @@ internal static class FdWalkOptions
             UseGitIgnore = readGitFiles,
             UseGitExclude = readGitFiles,
             GlobalGitIgnoreFile = readGitFiles ? globalIgnoreFiles.LocateGitExcludes(workingDirectory) : null,
-            ExplicitIgnoreFiles = FdGlobalIgnoreFileFrom(options, globalIgnoreFiles, workingDirectory),
+            // The --ignore-file files come last, where they override fd's own.
+            ExplicitIgnoreFiles = [.. FdGlobalIgnoreFileFrom(options, globalIgnoreFiles, workingDirectory), .. options.IgnoreFiles],
             UseParentDirectories = readIgnoreFiles && !options.NoIgnoreParent,
             RequireGitRepository = !options.NoRequireGit,
             IncludeHidden = options.Hidden,

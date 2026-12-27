@@ -71,6 +71,27 @@ internal static class FdPathFiles
         }
     }
 
+    /// <summary>
+    /// Tells whether a full path leads to a file, a directory or anything else once every link is followed. .NET's own functions
+    /// say yes for a link to nothing.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    public static bool LeadsSomewhere(string path) =>
+        OperatingSystem.IsWindows() ? Path.Exists(path) && CanBeFollowed(path) : UnixFdPathStatus.OfTarget(path) is not null;
+
+    private static bool CanBeFollowed(string path)
+    {
+        try
+        {
+            _ = new DiskWalkFileSystem().Follow(Path.GetFullPath(path));
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Tells whether a link is at a full path.</summary>
     /// <param name="path">The path.</param>
     public static bool IsLink(string path) =>

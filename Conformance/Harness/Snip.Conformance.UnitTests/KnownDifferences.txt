@@ -264,3 +264,4 @@ find, search: a pattern that ends in (? after other text, as a(?, is refused as 
 data: on Linux and macOS a zone's local mean time, before its first change (mostly before 1900), is rounded to whole minutes by .NET's TimeZoneInfo, so the clock differs from mlr's by up to a minute and %z can differ by one (BL-251)
 all: on Linux and macOS the MCP server writes a byte of a name that is not UTF-8 as U+FFFD, so a path that find or search gives back to a client can name the file beside it when one holds U+FFFD there (BL-976)
 list: an includeIf gitdir or onbranch pattern with a named class such as [[:upper:]], or of more than 4,096 characters, never matches in snip, where eza matches the named class (ADR-0326, BL-937)
+find: the error for a switch given a value, as --prune=1, lists only that switch in its usage line, where fd also lists some of the options given before it (BL-930)

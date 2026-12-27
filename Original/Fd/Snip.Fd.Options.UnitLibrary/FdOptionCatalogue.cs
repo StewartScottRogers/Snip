@@ -15,6 +15,12 @@ internal static class FdOptionCatalogue
     private const string NoRequireGitUsage = "--no-require-git";
     private const string NoIgnoreParentUsage = "--no-ignore-parent";
     private const string DepthUsage = "--max-depth <depth>";
+    private const string MinDepthUsage = "--min-depth <depth>";
+    private const string ExactDepthUsage = "--exact-depth <depth>";
+    private const string PruneUsage = "--prune";
+    private const string ExcludeUsage = "--exclude <glob>";
+    private const string IgnoreFileUsage = "--ignore-file <path>";
+    private const string IgnoreContainUsage = "--ignore-contain <name>";
     private const string ChangedWithinUsage = "--changed-within <date|dur>";
     private const string ChangedBeforeUsage = "--changed-before <date|dur>";
 
@@ -49,6 +55,10 @@ internal static class FdOptionCatalogue
         (ExecUsage, ExecBatchUsage),
         (StripCwdPrefixUsage, FdUsedArguments.PathsToken),
         (GlobUsage, FixedStringsUsage),
+        (DepthUsage, ExactDepthUsage),
+        (MinDepthUsage, ExactDepthUsage),
+        (PruneUsage, ExactDepthUsage),
+        (PruneUsage, SizeValueParser.SizeUsage),
         (GlobUsage, ExactUsage),
         (FixedStringsUsage, ExactUsage),
     ];
@@ -83,6 +93,12 @@ internal static class FdOptionCatalogue
         new("show-errors", '\0', FdOptionKind.Flag, "--show-errors", (o, _, _) => o with { ShowErrors = true }),
         new("one-file-system", '\0', FdOptionKind.Flag, "--one-file-system", (o, _, _) => o with { OneFileSystem = true }),
         new("max-depth", 'd', FdOptionKind.SingleValue, DepthUsage, (o, v, _) => o with { MaxDepth = UnsignedValueParser.Parse(v[0], DepthUsage) }),
+        new("min-depth", '\0', FdOptionKind.SingleValue, MinDepthUsage, (o, v, _) => o with { MinDepth = UnsignedValueParser.Parse(v[0], MinDepthUsage) }),
+        new("exact-depth", '\0', FdOptionKind.SingleValue, ExactDepthUsage, (o, v, _) => o with { ExactDepth = UnsignedValueParser.Parse(v[0], ExactDepthUsage) }),
+        new("prune", '\0', FdOptionKind.Flag, PruneUsage, (o, _, _) => o with { Prune = true }),
+        new("exclude", 'E', FdOptionKind.AppendedValue, ExcludeUsage, (o, v, _) => o with { Excludes = [.. o.Excludes, v[0]] }),
+        new("ignore-file", '\0', FdOptionKind.AppendedValue, IgnoreFileUsage, AddIgnoreFile),
+        new("ignore-contain", '\0', FdOptionKind.AppendedValue, IgnoreContainUsage, (o, v, _) => o with { IgnoreContain = [.. o.IgnoreContain, v[0]] }),
         new("type", 't', FdOptionKind.AppendedValue, TypeUsage, (o, v, _) => o with { FileTypes = [.. o.FileTypes, FileTypeValueParser.Parse(v[0])] }),
         new("extension", 'e', FdOptionKind.AppendedValue, "--extension <ext>", (o, v, _) => o with { Extensions = [.. o.Extensions, v[0]] }),
         new("size", 'S', FdOptionKind.AppendedValue, SizeValueParser.SizeUsage, (o, v, _) => o with { Sizes = [.. o.Sizes, SizeValueParser.Parse(v[0])] }) { TakesValueStartingWithDash = true },
@@ -118,17 +134,17 @@ internal static class FdOptionCatalogue
         new("and", AndUsage), new("absolute-path", "--absolute-path"), new("relative-path", null),
         new("list-details", "--list-details"), new("follow", FollowUsage), new("dereference", FollowUsage),
         new("no-follow", null), new("full-path", FullPathUsage), new("print0", "--print0"),
-        new("max-depth", DepthUsage), new("maxdepth", DepthUsage), new("min-depth", "--min-depth <depth>"),
-        new("mindepth", "--min-depth <depth>"), new("exact-depth", "--exact-depth <depth>"),
-        new("exclude", "--exclude <glob>"), new("prune", "--prune"), new("type", TypeUsage),
+        new("max-depth", DepthUsage), new("maxdepth", DepthUsage), new("min-depth", MinDepthUsage),
+        new("mindepth", MinDepthUsage), new("exact-depth", ExactDepthUsage),
+        new("exclude", ExcludeUsage), new("prune", PruneUsage), new("type", TypeUsage),
         new("extension", "--extension <ext>"), new("size", SizeValueParser.SizeUsage),
         new("changed-within", ChangedWithinUsage), new("change-newer-than", ChangedWithinUsage),
         new("newer", ChangedWithinUsage), new("changed-after", ChangedWithinUsage),
         new("changed-before", ChangedBeforeUsage), new("change-older-than", ChangedBeforeUsage),
         new("older", ChangedBeforeUsage), new("owner", OwnerValueParser.OwnerUsage), new("format", FormatUsage),
         new("exec", ExecUsage), new("exec-batch", ExecBatchUsage), new("batch-size", BatchSizeUsage),
-        new("ignore-file", "--ignore-file <path>"), new("color", ColorValueParser.ColorUsage), new("hyperlink", "--hyperlink[=<when>]"),
-        new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", "--ignore-contain <name>"),
+        new("ignore-file", IgnoreFileUsage), new("color", ColorValueParser.ColorUsage), new("hyperlink", "--hyperlink[=<when>]"),
+        new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", IgnoreContainUsage),
         new("threads", ThreadsUsage), new("max-buffer-time", null), new("max-results", "--max-results <count>"),
         new("quiet", "--quiet"), new("has-results", "--quiet"), new("show-errors", "--show-errors"),
         new("base-directory", "--base-directory <path>"), new("path-separator", PathSeparatorUsage),
@@ -145,6 +161,11 @@ internal static class FdOptionCatalogue
 
     /// <summary>The short name fd builds only on Unix.</summary>
     public const char UnixOnlyShortName = 'o';
+
+    // clap takes no empty path, and says so as it does of an option given nothing.
+    private static FdOptions AddIgnoreFile(FdOptions options, IReadOnlyList<string> values, IAccountLookup accounts) => values[0].Length > 0
+        ? options with { IgnoreFiles = [.. options.IgnoreFiles, values[0]] }
+        : throw FdUsageErrors.Plain($"a value is required for '{IgnoreFileUsage}' but none was supplied");
 
     /// <summary>Finds a ported option by long name or by an alias, a name fd gives the same usage token.</summary>
     /// <param name="name">The long name without <c>--</c>.</param>

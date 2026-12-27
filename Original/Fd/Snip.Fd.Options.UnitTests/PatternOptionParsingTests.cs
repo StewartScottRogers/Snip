@@ -80,6 +80,7 @@ public sealed class PatternOptionParsingTests
     [DataRow("--rege", "--regex", "--regex", new[] { "-g", "--rege" })]
     [DataRow("--ignore-cas", "--ignore-case", "--ignore-case", new[] { "-s", "--ignore-cas" })]
     [DataRow("--exclud", "--exclude", "--exclude <glob>", new[] { "--exclud" })]
+    [DataRow("--max-result", "--max-results", "--max-results <count>", new[] { "--max-result" })]
     [DataRow("--an", "--and", "--and <pattern>", new[] { "--an" })]
     public void Parse_AnOptionSpeltAlmostRight_NamesItInTheTip(string given, string similar, string usage, string[] arguments) =>
         AssertError($"error: unexpected argument '{given}' found\n\n  tip: a similar argument exists: '{similar}'\n\nUsage: fd {usage} [pattern] [path]...{Footer}", arguments);

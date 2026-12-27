@@ -178,6 +178,30 @@ Measured on 2026-12-24 (BL-722) with fd 10.5.2 on Windows and on Linux.
   `--no-ignore`.
 - Long names cannot be shortened: `--unres` is an unknown argument.
 
+## Depth, pruning and exclusions
+
+Measured on 2026-12-26 (BL-930) with fd 10.5.2 on Windows; the errors of an ignore file also on Linux.
+
+| Option | Effect |
+|---|---|
+| `--min-depth <depth>` (`--mindepth`) | Only results at this depth or deeper. An entry right in a search path is at depth 1. |
+| `--exact-depth <depth>` | `--min-depth` and `--max-depth` in one. Refused beside either, and beside `--prune` (exit 2). |
+| `--prune` | A directory that is itself a result is not searched. Refused beside `--size` (exit 2). |
+| `-E`, `--exclude <glob>` | What the glob matches is left out with all below it, whatever ignore files, `-H`, `-I` and `-u` say. |
+| `--ignore-file <path>` | One more ignore file, also with `-I` and `-u`. |
+| `--ignore-contain <name>` | A directory that holds an entry of this name is left out with all below it, a search path too. |
+
+- **`-E` globs** are `.gitignore` lines behind a `!`: trailing blanks go, `!x` and `#x` are plain names, and `''` matches everything. A `[`
+  that no `]` closes is an error here, though not in an ignore file. An anchored glob (one with a `/`) is matched from the first search
+  path: the ignore crate takes that path's text off the front of every entry's path, so below the other search paths it rarely matches.
+  A glob that does not parse stops the search (exit 1), after a pattern that does not parse.
+- **`--ignore-file`** ranks below every other ignore file, git's global excludes file and `fd/ignore` included; a later one ranks above
+  an earlier one. Its anchored patterns start from the working directory. One that cannot be read is reported once as
+  `[fd error]: Malformed pattern in custom ignore file. <path>: <reason> (os error <number>).`; the search goes on and exits 0. A line that
+  is not a valid glob is passed over without a word. A named pipe is read to its end and, without a writer, waited for.
+- **`--ignore-contain`** joins the name to each directory: a path with separators or an absolute path works too.
+- **Links to nothing** under `-L` are listed whatever `-E` and `--ignore-file` say. `--min-depth` applies to them.
+
 ## Size
 
 `-S`, `--size <size>` keeps the files whose length meets the constraint. Measured on 2026-12-24 (BL-903) with fd 10.5.2 on Windows

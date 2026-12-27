@@ -253,7 +253,7 @@ public sealed class FdCommandLineParserTests
     }
 
     [TestMethod]
-    [DataRow("--exclude", new[] { "--exclude", "x" })]
+    [DataRow("--max-results", new[] { "--max-results", "1" })]
     [DataRow("--quiet", new[] { "--quiet" })]
     [DataRow("-q", new[] { "-Hq" })]
     public void Parse_UnportedFdOption_ReportsNotYetPorted(string shown, string[] arguments)
