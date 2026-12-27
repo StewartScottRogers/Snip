@@ -40,3 +40,4 @@ Measured:
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: e6f17745 19423c9c 960668a0.
