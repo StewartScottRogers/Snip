@@ -23,7 +23,7 @@ expose.
   platform-specific reading does not hold this library's coverage hostage.
 - Every value is measured from the pinned binary (Windows x64, and Linux x64 under WSL):
   sizes below the base are whole bytes; above, one decimal below 10 with exact ties (x.25, x.75)
-  to even, and none from 10 with ties away from zero; thousands take commas. A file in now's
+  to even, and none from 10 with ties away from zero; thousands take commas (on Windows only: ADR-0520). A file in now's
   local year shows the "this year" format, anything else the "other years" one.
 - `relative` floors the elapsed time to its largest unit; measured bounds put a month between
   2,628,002 and 2,628,050 seconds and a year between 31,536,033 and 31,536,037 seconds, both
@@ -31,7 +31,7 @@ expose.
   Times not in the past show `now`.
 - An unknown `+FORMAT` specifier makes eza panic while rendering; `CustomTimeFormat.Format` throws
   `FormatException`, and the wiring decides the exit.
-- Thousands separators are always commas and month and day names always English, as measured.
+- Month and day names are always English, as measured; thousands separators are commas, on Windows only (ADR-0520).
 
 ## Consequences
 

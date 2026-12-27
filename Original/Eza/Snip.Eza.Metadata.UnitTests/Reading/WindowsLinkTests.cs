@@ -43,7 +43,7 @@ public sealed class WindowsLinkTests
         EntryMetadata? followed = WindowsLink.ReadTarget(junction);
 
         Assert.AreEqual(EntryKind.Symlink, own.Kind);
-        Assert.AreEqual("0", EntrySizeFormatter.FormatSize(own, SizeFormat.Decimal));
+        Assert.AreEqual("0", EntrySizeFormatter.FormatSize(own, SizeFormat.Decimal, groupsDigits: true));
         Assert.AreEqual(target, WindowsLink.ReadText(junction));
         Assert.AreEqual(new SystemEntryMetadataReader().Read(target), followed);
         Assert.IsTrue(SystemLinkTargetMetadataReader.LeadsToDirectory(junction));

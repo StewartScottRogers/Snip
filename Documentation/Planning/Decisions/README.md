@@ -409,3 +409,4 @@ as one line.
 | [0513](ADR-0513-snip-data-holds-each-command-it-starts-on-windows-in-a-job-object-and-stops-the-job.md) | snip data holds each command it starts on Windows in a job object, and stops the job | Accepted | 2026-12-27 |
 | [0511](ADR-0511-seqgen-stops-a-batch-after-head-is-done-and-one-more-for-each-verb-between.md) | seqgen stops a batch after head is done, and one more for each verb between | Accepted | 2026-12-27 |
 | [0514](ADR-0514-on-windows-snip-fuzzy-ends-a-cancelled-command-as-fzf-does-the-shell-alone-or-ctrl-break-to-its-group.md) | On Windows snip fuzzy ends a cancelled command as fzf does: the shell alone, or CTRL_BREAK to its group | Accepted | 2026-12-27 |
+| [0520](ADR-0520-snip-list-groups-a-size-s-thousands-on-windows-only-as-eza-s-builds-do.md) | snip list groups a size's thousands on Windows only, as eza's builds do | Accepted | 2026-12-27 |
