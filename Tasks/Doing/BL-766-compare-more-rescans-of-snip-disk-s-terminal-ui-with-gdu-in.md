@@ -31,3 +31,4 @@ BL-533 (ADR-0310) compares one: a file added in a directory, and the totals abov
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 9edc29d8.
