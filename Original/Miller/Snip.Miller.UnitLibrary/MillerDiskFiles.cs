@@ -76,6 +76,7 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <exception cref="IOException">As for <see cref="OpenInput"/>.</exception>
     public FileStream OpenExisting(string path)
     {
+        this.ThrowIfNameIsRefused("open", path);
         if (Directory.Exists(path))
         {
             // Go opens a folder as it does a file, and only reading it fails: one that may not be listed is an open error.
@@ -96,6 +97,11 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <inheritdoc/>
     public IReadOnlyList<string>? NamesInFolder(string path)
     {
+        if (NonUtf8Text.IsRefused(windows, path))
+        {
+            return null;
+        }
+
         try
         {
             return [.. Directory.EnumerateFileSystemEntries(path, "*", EveryName).Select(entry => Path.GetFileName(entry))];
@@ -137,6 +143,7 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <inheritdoc/>
     public IReadOnlyList<string> ReadPrograms(string path)
     {
+        this.ThrowIfNameIsRefused("open", path);
         if (Directory.Exists(path))
         {
             return [.. this.OpenFolder(path, "*.mlr").Order(StringComparer.Ordinal).Select(file => this.ReadToEnd($"{path}/{Path.GetFileName(file)}"))];
@@ -149,6 +156,7 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <inheritdoc/>
     public TextWriter Open(string path, bool append)
     {
+        this.ThrowIfNameIsRefused("open", path);
         SideEffectGate.ThrowIfFileWriteRefused(path);
         if (Directory.Exists(path))
         {
@@ -175,6 +183,7 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <remarks>Folder by folder from the top, as the path is written: Go's <c>MkdirAll</c> makes <c>x/y</c> too for <c>x/y/../z</c>.</remarks>
     public void CreateDirectory(string path)
     {
+        this.ThrowIfNameIsRefused("mkdir", path);
         for (int end = NextFolderEnd(path, Path.GetPathRoot(path.AsSpan()).Length); end > 0; end = NextFolderEnd(path, end))
         {
             this.CreateOneDirectory(path[..end]);
@@ -185,6 +194,7 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <remarks>Outside Windows, Go does not count a path that goes through a file (<c>ENOTDIR</c>) as one that does not exist.</remarks>
     public void ThrowIfNotFound(string path)
     {
+        this.ThrowIfNameIsRefused("stat", path);
         Exception? failure = FailureToFind(path);
         if (this.IsNotExist(path, failure))
         {
@@ -228,6 +238,11 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <inheritdoc/>
     public MillerFileStatus? ReadStatus(string path)
     {
+        if (NonUtf8Text.IsRefused(windows, path))
+        {
+            return null;
+        }
+
         if (Directory.Exists(path))
         {
             DirectoryInfo directory = new(path);
@@ -241,6 +256,15 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
 
         FileInfo file = new(path);
         return new MillerFileStatus(file.Name, file.Length, UnixMode(path, file.IsReadOnly ? 0b100_100_100 : 0b110_110_110), new DateTimeOffset(file.LastWriteTimeUtc).ToUnixTimeSeconds(), false);
+    }
+
+    /// <summary>Refuses a name .NET would reach another file by, before the disk is asked anything about it (<see cref="NonUtf8Text"/>).</summary>
+    private void ThrowIfNameIsRefused(string operation, string path)
+    {
+        if (NonUtf8Text.IsRefused(windows, path))
+        {
+            throw new IOException($"{operation} {path}: {NonUtf8Text.NameReason}");
+        }
     }
 
     /// <summary>Words a failure as the operating system's reason, as Go's error text gives it.</summary>

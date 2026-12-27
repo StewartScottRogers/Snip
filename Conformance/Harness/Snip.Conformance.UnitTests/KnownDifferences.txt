@@ -252,3 +252,5 @@ list: on Windows with no git on PATH, the system's gitconfig of an installed Git
 search: with -P, an empty match on an empty line is a match to --column, --vimgrep, -r and --json, as in ^$, where rg finds none there (ADR-0034)
 search: on Linux and macOS a glob, type or ignore rule takes a byte of a name that is not UTF-8 for U+FFFD, so ? matches it as one character and a rule that names U+FFFD hides it too; and an environment variable such as RIPGREP_CONFIG_PATH or HOME that is not UTF-8 is read as U+FFFD, and so is one in a separator option such as --field-match-separator (ADR-0473)
 search: on Linux --sort created and --sortr created sort by the time a file was made, where the pinned rg, built with musl, says creation time is not available and exits 2 (BL-969)
+data: on Linux and macOS a name or command that is not UTF-8, read from a --files list, -s file, .mlrrc, program or record, is refused (system and exec give (error)), where mlr uses the bytes (ADR-0481)
+data: on Linux and macOS a program file whose name is not UTF-8, in a folder given to -f, is looked for under its name with U+FFFD (ADR-0481)

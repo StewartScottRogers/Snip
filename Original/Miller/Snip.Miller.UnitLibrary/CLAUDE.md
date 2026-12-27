@@ -23,7 +23,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 ## Wiring (BL-176)
 
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked, then the writer.
-- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here.
+- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). `MillerVerbCatalogue` reads such a library's own list, so porting a verb changes nothing here.
 - On Windows `MillerCommand` expands the arguments as mlr.exe does, for the executable only (ADR-0399).
 - A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
 - `skip-trivial-records` sets `Reader.SkipTrivialRecords` as it is built. `join` copies the value then.
@@ -48,7 +48,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - A writer error and `-x`'s data error (`MillerDataErrorCheck`, ADR-0374) keep it, once the batch ends (ADR-0428).
   - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
 - `MillerByteStreams` makes the standard streams keep every byte (ADR-0420).
-- The real seams come from `MillerSystem.ForOneRun`:
+- `MillerSystem.ForOneRun` has the real seams:
   - `MillerDiskFiles` gives Go's error texts for each platform.
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
   - `MillerRunEnvironment` is the run's own copy of the environment variables, which `ENV` and `--tz` change and child processes get (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
@@ -62,16 +62,16 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Cancellation (ADR-0381)
 
-Open and read only through `MillerDiskFiles`, and wait for a program through the run's `CancellableCalls`. A verb with long work between
+Open and read only through `MillerDiskFiles`, and wait for programs through the run's `CancellableCalls`. A verb with long work between
 records looks at `sink.Cancellation`.
 
 ## Side effects
 
 `--no-shell`, also among a verb's flags or in `.mlrrc`, or `MLR_NO_SHELL` as it was at the start,
-makes `MillerRun` put `CommandRefusingProcesses` in place of `MillerSystem.Processes` before any verb is built. So start programs only through `MillerSystem.Processes`. A verb whose `Scan` takes main flags reports the flag in
+makes `MillerRun` put `CommandRefusingProcesses` in place of `MillerSystem.Processes` before any verb is built. Start programs only through `MillerSystem.Processes`. A verb whose `Scan` takes main flags reports the flag in
 `MillerVerbAnswer.DisablesCommands`.
 
-What writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over `MillerDiskFiles` and `MillerProcesses`.
+What writes a file or starts a program asks `SideEffectGate` first (ADR-0213). Off Windows a name or command that is not UTF-8 is refused (ADR-0481). `tee` and `split` write only through `MillerVerbOutputs`, over `MillerDiskFiles` and `MillerProcesses`.
 
 ## Output to a terminal
 
@@ -79,5 +79,5 @@ What writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`
 
 ## Rewriting files (`-I`, ADR-0329)
 
-`MillerInPlaceRun` makes a `MillerRun` per file, and only one with `HasStreamedEverything` replaces the original. So a run that fails must
-never answer 0, and no failed read may pass for the end of the input (`MillerInputOpener.StopsAtLostInput`).
+`MillerInPlaceRun` makes a `MillerRun` per file, and only one with `HasStreamedEverything` replaces the original: a failed run must
+never answer 0, no failed read may pass for the end of input (`MillerInputOpener.StopsAtLostInput`).
