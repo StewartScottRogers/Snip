@@ -31,3 +31,4 @@ ADR-0468 checks the working folder only in the `snip` executable. .NET makes a r
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 53980962 2b9c3126 45a3a303.
