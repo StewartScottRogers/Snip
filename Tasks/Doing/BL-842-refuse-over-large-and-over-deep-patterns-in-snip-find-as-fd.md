@@ -38,3 +38,4 @@ flags fd reads a pattern with first (`-i`, smart case, `.` and line feeds, `--an
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: 2021dbbe 110ea467 db405df1.
