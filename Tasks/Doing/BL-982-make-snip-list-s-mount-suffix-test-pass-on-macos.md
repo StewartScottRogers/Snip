@@ -31,3 +31,4 @@ macOS, before deciding whether the test needs a condition or snip is wrong. No M
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: ef671fea.
