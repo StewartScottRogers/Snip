@@ -13,7 +13,6 @@ internal static class MillerUnportedOptions
     private static readonly Func<MillerOptions, string?>[] Checks =
     [
         options => options.Reader.FileInputEncoding == MillerFileInputEncoding.Zstd && !MillerPrepipe.IsAskedForBy(options.Reader) ? "--zstdin" : null,
-        options => options.ErrorsJson ? "--errors-json" : null,
     ];
 
     /// <summary>Names the first flag given that the run does not yet honour.</summary>

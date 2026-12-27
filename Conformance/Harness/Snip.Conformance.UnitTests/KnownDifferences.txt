@@ -289,3 +289,4 @@ fuzzy: --spinner with a prepended format character alone, such as U+0600, is ref
 data: -i dkvpx with a comment prefix of one byte that is not UTF-8, such as \xff, reads every line as data, where mlr leaves out lines that start with the character of the same number, such as U+00FF (BL-623)
 disk: y does not copy a path that holds a control character, where gdu copies it as it is, since a line break pasted into a shell runs what follows (ADR-0532, BL-542)
 snip disk: in the Item info box (i), the paths under Hard-linked files are shown as they are, as names are everywhere else; gdu reads a tview colour tag in them, such as [red], as a tag (BL-544)
+data: with --errors-json, a fault that mlr finds only as it builds stats1, stats2, step or merge-fields is reported while snip reads the command line, so it comes before an error in a later part of that line (BL-707)

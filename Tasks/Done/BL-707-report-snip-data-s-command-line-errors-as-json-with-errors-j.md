@@ -5,10 +5,10 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-426, BL-706]
-touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerStructuredError.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerVerbAnswer.cs, Original/Miller/Snip.Miller.Options.UnitLibrary, Original/Miller/Snip.Miller.Options.UnitTests, Original/Miller/Snip.Miller.UnitTests/MillerStructuredErrorTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerErrorsJsonDifferentialTests.cs]
+touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerStructuredError.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerVerbAnswer.cs, Original/Miller/Snip.Miller.Options.UnitLibrary, Original/Miller/Snip.Miller.Options.UnitTests, Original/Miller/Snip.Miller.UnitTests/MillerStructuredErrorTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerErrorsJsonDifferentialTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerVerbOptionNames.cs, Documentation/Planning/Decisions/ADR-0530-snip-data-s-json-errors-follow-mlr-s-message-by-message-from-the-text-snip-already-writes.md, Documentation/Planning/Decisions/README.md, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-27
 ---
 # BL-707 — Report snip data's command-line errors as JSON with --errors-json and MLR_ERRORS_JSON
 
@@ -35,16 +35,20 @@ The rules are in `pkg/climain/errors_json.go` (BSD-2-Clause): at most three near
 
 ## Acceptance criteria
 
-- [ ] `MillerErrorsJsonDifferentialTests` compares every case above with mlr byte for byte.
-- [ ] A unit test pins the near matches for a wrong option of every ported verb that has options.
-- [ ] `--errors-json` is gone from `MillerUnportedOptions`, and `snip --ai-help` names it and the variable as working.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] `MillerErrorsJsonDifferentialTests` compares every case above with mlr byte for byte.
+- [x] A unit test pins the near matches for a wrong option of every ported verb that has options.
+- [x] `--errors-json` is gone from `MillerUnportedOptions`, and `snip --ai-help` names it and the variable as working.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
 
+- `touches` widened: the verb flag table is a file of its own, the decision is ADR-0530, and one difference is noted in `KnownDifferences.txt`.
+- The verb flags come from `mlr help --as-json`, mlr's own catalogue, rather than from snip's usage texts.
+- Compared with mlr in about 1,500 generated command lines besides the tests. What differs is mlr's panics, and the order noted in `KnownDifferences.txt`.
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 78df4d8a 9303daed f682f8c4 45a3a303.
+- 2026-12-27: Doing -> Done. --errors-json and MLR_ERRORS_JSON write command-line errors as mlr 6.24.0's JSON; 55 differential cases match and the quality gates pass.

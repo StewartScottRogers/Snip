@@ -418,3 +418,4 @@ as one line.
 | [0519](ADR-0519-snip-search-s-printer-looks-for-matches-with-the-buffer-before-a-line-in-view.md) | snip search's printer looks for matches with the buffer before a line in view, as ripgrep's does | Accepted | 2026-12-27 |
 | [0532](ADR-0532-snip-disk-s-y-key-runs-gdus-clipboard-program-and-refuses-a-path-with-control-characters.md) | snip disk's y key runs gdu's clipboard program and refuses a path with control characters | Accepted | 2026-12-27 |
 | [0526](ADR-0526-snip-data-reads-and-writes-dcf-as-mlr-does-clearsigned-input-included.md) | snip data reads and writes DCF as mlr does, clearsigned input included | Accepted | 2026-12-27 |
+| [0530](ADR-0530-snip-data-s-json-errors-follow-mlr-s-message-by-message-from-the-text-snip-already-writes.md) | snip data's JSON errors follow mlr's, message by message, from the text snip already writes | Accepted | 2026-12-27 |

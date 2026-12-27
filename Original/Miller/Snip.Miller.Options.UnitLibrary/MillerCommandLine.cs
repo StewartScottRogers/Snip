@@ -17,6 +17,12 @@ public sealed record MillerCommandLine(
     string ErrorMessage,
     int ExitCode)
 {
+    /// <summary>Gets the argument that no main flag is, when that is the error; <see langword="null"/> otherwise.</summary>
+    public string? UnknownFlag { get; init; }
+
+    /// <summary>Gets the word that no verb is named, when that is the error; <see langword="null"/> otherwise.</summary>
+    public string? UnknownVerb { get; init; }
+
     /// <summary>Makes a command line that runs <paramref name="verbs"/>.</summary>
     /// <param name="options">The options.</param>
     /// <param name="verbs">The verb chain.</param>

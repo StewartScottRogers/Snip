@@ -72,6 +72,15 @@ public sealed class MillerCommandLineParserTests
     }
 
     [TestMethod]
+    public void Parse_UnknownNames_AreNamedApartFromTheMessage()
+    {
+        MillerCommandLine flag = Parse("--nosuchflag", "cat");
+        MillerCommandLine verb = Parse("cat", "then", "nosuch");
+
+        Assert.AreEqual(("--nosuchflag", null, null, "nosuch"), (flag.UnknownFlag, flag.UnknownVerb, verb.UnknownFlag, verb.UnknownVerb));
+    }
+
+    [TestMethod]
     public void Parse_Errors_GiveUpstreamMessages()
     {
         Assert.AreEqual("mlr: option \"--nosuchflag\" not recognized. Please run \"mlr --help\" for usage information.", Parse("--nosuchflag", "cat").ErrorMessage);

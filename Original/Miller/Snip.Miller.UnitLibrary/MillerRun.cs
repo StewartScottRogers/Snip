@@ -42,6 +42,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
     private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get)("MLR_NO_SHELL"));
 
+    /// <summary>Whether an error of the command line is written as JSON (<c>--errors-json</c>); never for the runs of <c>-I</c>'s files, as in mlr.</summary>
+    private readonly bool errorsAreJson = rewritten is null && MillerStructuredError.IsAskedFor(invocation.Arguments, UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get));
+
     /// <summary>What each verb of the chain says of type inference (<see cref="MillerVerbAnswer.TypeInference"/>), in chain order.</summary>
     private readonly List<MillerTypeInference> verbTypeInferences = [];
 
@@ -76,8 +79,13 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             MillerCommandLineOutcome.Run or MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.FailOnUnusableFloatFormat(commandLine.Options.Writer.FloatOutputFormat) ?? this.RunChainOrTerminal(commandLine),
             MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, portedVerbs, this.HelpHeading(commandLine.Options), invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
-            _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
+            _ => this.FailOnCommandLine(commandLine),
         };
+
+    private int FailOnCommandLine(MillerCommandLine commandLine) =>
+        this.Fail(this.errorsAreJson ? MillerStructuredError.OfCommandLine(commandLine) : commandLine.ErrorMessage + "\n", commandLine.ExitCode);
+
+    private int PrintStoppedBuild(MillerVerbAnswer answer) => this.Print(this.Reported(answer, MillerStructuredError.OfRunError));
 
     private int RunChainOrTerminal(MillerCommandLine commandLine) =>
         commandLine.Outcome == MillerCommandLineOutcome.Run
@@ -96,7 +104,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
 
         string? error = new MillerTimeZoneVariable(system.Environment, system.TimeZones).Error();
-        return error is null ? null : this.Fail(error, 1);
+        return error is null ? null : this.FailBeforeRecords(error);
     }
 
     /// <summary>Puts <c>--ofmt</c> or <c>MLR_OFMT</c> in force, as mlr does before it builds a verb, and gives the exit code when it cannot be used.</summary>
@@ -115,8 +123,16 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
         // mlr writes this line twice: where it finds the fault, and as the error that ends the run.
         invocation.Output.Write(error + "\n");
-        return this.Fail(error + "\n", 1);
+        return this.FailBeforeRecords(error + "\n");
     }
+
+    private int FailBeforeRecords(string standardError) => this.Fail(this.errorsAreJson ? MillerStructuredError.OfRunError(standardError) : standardError, 1);
+
+    /// <summary>Gives a verb's answer with the error of one that ends the run as JSON, when that is asked for. Exit 2 is mlr's panic, which stays text.</summary>
+    private MillerVerbAnswer Reported(MillerVerbAnswer answer, Func<string, string> asJson) =>
+        this.errorsAreJson && !answer.Continues && answer.ExitCode == 1 && answer.StandardError.Length > 0
+            ? answer with { StandardError = asJson(answer.StandardError) }
+            : answer;
 
     private MillerVerbScan ScanVerb(string verb, IReadOnlyList<string> arguments, int verbIndex)
     {
@@ -131,7 +147,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         this.commandsAreDisabled |= answer.DisablesCommands;
         this.verbTypeInferences.Add(answer.TypeInference);
         this.verbColours.Add(answer.Colours);
-        return answer.Continues ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput) : MillerVerbScan.Exited(this.Print(answer));
+        return answer.Continues
+            ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput)
+            : MillerVerbScan.Exited(this.Print(this.Reported(answer, text => MillerStructuredError.OfVerbArguments(verb, text))));
     }
 
     /// <summary>Runs the chain, ending as mlr does when the program reading its output has gone: an error on Windows, killed by the signal elsewhere.</summary>
@@ -286,7 +304,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             MillerVerbAnswer answer = verb.Build([segment.Name, .. segment.Arguments], seams);
             if (!answer.Continues)
             {
-                return this.Print(answer);
+                return this.PrintStoppedBuild(answer);
             }
 
             this.Print(answer);
@@ -334,7 +352,10 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
         catch (MillerFormatException exception)
         {
-            return this.Fail(exception.Message + "\n", 1);
+            // mlr checks the input format while it reads the command line, and everything else here once the records stream.
+            return exception.Message.StartsWith("mlr: unrecognized input format ", StringComparison.Ordinal)
+                ? this.FailBeforeRecords(exception.Message + "\n")
+                : this.Fail(exception.Message + "\n", 1);
         }
         catch (FormatNotYetPortedException exception)
         {

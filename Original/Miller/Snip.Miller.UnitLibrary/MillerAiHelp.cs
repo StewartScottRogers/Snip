@@ -88,7 +88,11 @@ internal static class MillerAiHelp
         - `--nr-progress-mod <n>` writes `NR=... FNR=... FILENAME=...` to standard error for every nth record read, none for `seqgen` or `-n`.
           `--time` ends a run that succeeded with a standard error line: the seconds, then the command line.
         - `--load <file>`, `--mload <file>... --` and `--no-auto-unsparsify` are accepted and do nothing, as in mlr: no file is read.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--errors-json`, `snip data help auxents`,
+        - `--errors-json`, or `MLR_ERRORS_JSON` set to `1`, `true` or `yes`, writes a command-line error to standard error as a JSON object:
+          `error`, `kind` (`unknown-verb`, `unknown-flag`, `verb-option-error`, `dsl-parse-error` or `generic`), and where they apply
+          `token`, `verb`, `hint` and `did_you_mean`. A verb's usage and `cannot parse DSL expression.` still come first as text.
+          Errors while records are read stay text.
+        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `snip data help auxents`,
           `snip data help terminals` and `snip data help --as-json`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
