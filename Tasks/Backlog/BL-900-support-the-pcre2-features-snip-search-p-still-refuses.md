@@ -32,3 +32,4 @@ Found in BL-506. ADR-0034's consequences list what is refused: `\X` and `\C`, re
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks

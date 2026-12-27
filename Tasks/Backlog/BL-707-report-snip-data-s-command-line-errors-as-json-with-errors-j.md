@@ -46,3 +46,4 @@ The rules are in `pkg/climain/errors_json.go` (BSD-2-Clause): at most three near
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks

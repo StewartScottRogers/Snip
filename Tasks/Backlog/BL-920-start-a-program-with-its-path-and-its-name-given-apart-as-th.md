@@ -35,3 +35,4 @@ BL-769, which was to share those two, was merged into this task on 2026-12-24 (B
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
