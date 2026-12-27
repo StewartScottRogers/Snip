@@ -272,3 +272,4 @@ find: under -C/--base-directory a -x or -X program given by a relative path is s
 find: -x and -X under a --base-directory whose path is not UTF-8 are refused, where fd starts them there (ADR-0502, BL-932)
 find: -l takes ls only from a directory PATH gives in full, where fd would run one that a relative entry of PATH finds (ADR-0505, BL-933)
 find: a program started by -x or -X is given a pipe, not the file or pipe snip's own output goes to, which fd hands over; only a terminal is handed over (ADR-0506, BL-977)
+data: when join -s reads a left file that ends in an error, snip always ends before the second record of the main input, where mlr may first have counted it in NR (BL-984)
