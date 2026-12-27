@@ -421,3 +421,4 @@ as one line.
 | [0530](ADR-0530-snip-data-s-json-errors-follow-mlr-s-message-by-message-from-the-text-snip-already-writes.md) | snip data's JSON errors follow mlr's, message by message, from the text snip already writes | Accepted | 2026-12-27 |
 | [0524](ADR-0524-snip-disk-s-terminal-ui-ends-by-itself-on-a-signal-and-on-a-lost-terminal.md) | snip disk's terminal UI ends by itself on a signal, and on a lost terminal | Accepted | 2026-12-27 |
 | [0533](ADR-0533-snip-csv-decodes-the-bytes-of-a-utf-8-standard-input-reader-with-e.md) | snip csv decodes the bytes of a UTF-8 standard input reader with -e | Accepted | 2026-12-27 |
+| [0535](ADR-0535-snip-view-ports-bat-s-builtin-pager-from-minus.md) | snip view ports bat's builtin pager from minus | Accepted | 2026-12-27 |

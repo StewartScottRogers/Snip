@@ -16,14 +16,14 @@ Terminal colour-scheme detection (`ColourSchemes/`, and `TerminalColour` and `Te
 
 > Copyright (c) 2024 Tau Gärtli
 
-`Wildcards/` is translated from the wild 2.2.1 and glob 0.3.3 crates (MIT). `Diagnostics/` is translated from the bugreport 0.6.0, shell-escape 0.1.5 and sysinfo 0.33.1 crates (MIT). Each crate's licence is a file in `Assets/Crates`, which
+`Pager/Builtin/` is translated from the minus 5.7.2 crate (MIT). `Wildcards/` is translated from the wild 2.2.1 and glob 0.3.3 crates (MIT). `Diagnostics/` is translated from the bugreport 0.6.0, shell-escape 0.1.5 and sysinfo 0.33.1 crates (MIT). Each crate's licence is a file in `Assets/Crates`, which
 `BatAcknowledgements` prints: add one with every crate translated.
 
 bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`, 94 Git submodules at v0.27.0) are **not** bat's code: each is a third-party work under its own licence. A syntax definition or theme may be read or bundled only after its own licence is recorded, one row each in `Documentation/Product/Upstreams/Bat.md`, and each one Snip ships adds its notice to Snip's acknowledgements, as `bat --acknowledgements` does (ADR-0044).
 
 ## Scope
 
-bat with its output piped (ADR-0044) and at a terminal, where it pages, colours and decorates by itself (ADR-0319). bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The builtin pager at a terminal is later work (BL-554).
+bat with its output piped (ADR-0044) and at a terminal, where it pages, colours and decorates by itself (ADR-0319). bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage).
 
 ## Wiring (ADR-0134)
 
@@ -40,6 +40,9 @@ bat with its output piped (ADR-0044) and at a terminal, where it pages, colours 
 - `BatAssets` holds a run's syntaxes, linked and not, its themes and bat's builtin mapping rules: `BuiltIn`, or `Load` with the user's own from the cache (ADR-0355). `BatRun` loads it once the settings are known; `BatHelp` and `BatThemeListing` print those options' text, coloured through a `BatController` of their own.
   `BatLanguageTable` lays out `--list-languages` once decorations or colour are on; `BatRun` prints it as an input.
 - `Pager/` (ADR-0198): `PagedOutput` sends the inputs, the listings and the help to the pager. `BatPager`, `PagerProgramSearch` and `PagerCommandLine` build the command line without starting anything; `PagerProcessStart` makes the start of a found program (ADR-0380), only `SystemPagerProcesses` starts it, and `BatPagerDifferentialTests` runs it.
+- `Pager/Builtin/` (ADR-0535) is bat's builtin pager, translated from minus 5.7.2 (MIT): `BuiltinPager` owns the terminal and the thread that
+  prints, `PagerView` what is shown, `PagerKeyBindings` the keys. It asks `SideEffectGate` before it opens the terminal, and gives the
+  terminal back on every way out. Text is printed to it as it arrives: never collect it first.
 - `ColourSchemes/` (ADR-0217): `BatThemeChoice` chooses the run's theme; under `--theme=auto`
   `TerminalColourSchemeDetector` asks the terminal, at most once and only when the theme shows. It must never lose what the
   user types: read input only where it can be put back, or once the terminal answers.

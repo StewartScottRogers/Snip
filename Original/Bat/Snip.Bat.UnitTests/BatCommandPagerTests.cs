@@ -1,5 +1,7 @@
 using Snip.Bat.Pager;
+using Snip.Command.Abstractions;
 using Snip.SideEffects;
+using Snip.TerminalDevices;
 
 namespace Snip.Bat;
 
@@ -243,13 +245,61 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
-    public void Run_BuiltinPagerAtATerminal_IsNotYetPorted()
+    [DataRow("a.txt")]
+    [DataRow("a.txt missing.txt")]
+    public void Run_BuiltinPagerAtATerminal_ShowsTheFileThereAndExitsZeroOnQuit(string files)
+    {
+        Pager.Builtin.FakePagerTerminal terminal = new Pager.Builtin.FakePagerTerminal { Size = new TerminalDeviceSize(80, 24) }.Type("File:", "q");
+
+        BatRunResult result = RunAtATerminal(terminal, ["--paging=always", "--pager=builtin", .. files.Split(' ')]);
+
+        Assert.AreEqual(new BatRunResult(0, string.Empty, string.Empty), result);
+        Assert.AreEqual(1, terminal.Opened);
+        Assert.Contains("restore", terminal.Events);
+    }
+
+    [TestMethod]
+    public void Run_HelpWithTheBuiltinPagerAtATerminal_PagesTheHelp()
+    {
+        Pager.Builtin.FakePagerTerminal terminal = new Pager.Builtin.FakePagerTerminal { Size = new TerminalDeviceSize(80, 24) }.Type("wings", "q");
+
+        BatRunResult result = RunAtATerminal(terminal, "-h", "--pager=builtin");
+
+        Assert.AreEqual(new BatRunResult(0, string.Empty, string.Empty), result);
+        Assert.AreEqual(1, terminal.Opened);
+    }
+
+    [TestMethod]
+    public void Run_BuiltinPagerWithNoTerminalToOpen_PrintsNothing()
+    {
+        Pager.Builtin.FakePagerTerminal terminal = new() { OpenFailure = new IOException() };
+
+        BatRunResult result = RunAtATerminal(terminal, "--paging=always", "--pager=builtin", "a.txt");
+
+        Assert.AreEqual(new BatRunResult(0, string.Empty, string.Empty), result);
+    }
+
+    [TestMethod]
+    public void Run_BuiltinPagerWhereTheTerminalIsRefused_IsRefusedAndOpensNothing()
+    {
+        Pager.Builtin.FakePagerTerminal terminal = new();
+        using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
+
+        _ = Assert.ThrowsExactly<SideEffectRefusedException>(() => RunAtATerminal(terminal, "--paging=always", "--pager=builtin", "a.txt"));
+
+        Assert.AreEqual(0, terminal.Opened);
+        Assert.IsEmpty(terminal.Written);
+        Assert.IsNotNull(scope.FirstRefusal);
+    }
+
+    private static BatRunResult RunAtATerminal(Pager.Builtin.FakePagerTerminal terminal, params string[] arguments)
     {
         BatTestSystem system = new() { Pagers = new FakePagerProcesses { OutputIsTerminal = true } };
-
-        BatRunResult result = system.Run("--paging=always", "--pager=builtin", "a.txt");
-
-        Assert.AreEqual(new BatRunResult(2, string.Empty, "snip view: the builtin pager (--pager=builtin) is not yet ported from bat.\n"), result);
+        using StringWriter output = new();
+        using StringWriter error = new();
+        using StringReader input = new(string.Empty);
+        int exitCode = new BatCommand(system.ToSystem() with { Terminal = terminal }).Run(new SnipInvocation(arguments, input, output, error, CancellationToken.None));
+        return new BatRunResult(exitCode, output.ToString(), error.ToString());
     }
 
     private static BatTestSystem PagerSystem(string? batPager, string? pager)

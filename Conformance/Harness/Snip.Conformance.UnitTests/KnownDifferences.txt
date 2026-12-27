@@ -293,3 +293,4 @@ snip disk: in the Item info box (i), the paths under Hard-linked files are shown
 data: with --errors-json, a fault that mlr finds only as it builds stats1, stats2, step or merge-fields is reported while snip reads the command line, so it comes before an error in a later part of that line (BL-707)
 csv: a byte that is not in the -e encoding late in a large input ends the run with no rows written, where csvkit first writes the rows it had read (BL-992)
 csv: in2csv sniffs piped CSV from its decoded text, where csvkit peeks its bytes, so a UTF-16 standard input is sniffed by snip and not by csvkit (BL-992)
+view: --pager=builtin at a terminal takes minus's keys but does not mark text dragged over with the mouse (bat's minus marks it and cannot copy it), types capital letters and shifted signs at its search prompt (minus drops them, by its source) and does not crash or loop on a search without a match or 2n near the end (ADR-0535, BL-554)
