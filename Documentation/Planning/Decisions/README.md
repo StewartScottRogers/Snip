@@ -412,3 +412,4 @@ as one line.
 | [0520](ADR-0520-snip-list-groups-a-size-s-thousands-on-windows-only-as-eza-s-builds-do.md) | snip list groups a size's thousands on Windows only, as eza's builds do | Accepted | 2026-12-27 |
 | [0518](ADR-0518-a-caller-says-whether-a-backslash-beside-a-globs-double-star-separates.md) | A caller says whether a backslash beside a glob's ** separates | Accepted | 2026-12-27 |
 | [0521](ADR-0521-snip-disk-x-leaves-out-directories-on-another-device-and-keeps-mounts-of-the-roots-own.md) | snip disk -x leaves out directories on another device, and keeps mounts of the root's own | Accepted | 2026-12-27 |
+| [0522](ADR-0522-the-command-catalogue-makes-a-command-when-more-than-its-name-is-asked-of-it.md) | The command catalogue makes a command when more than its name is asked of it | Accepted | 2026-12-27 |

@@ -16,6 +16,16 @@ public sealed class CommandCatalogueTests
     }
 
     [TestMethod]
+    public void All_EveryCommandIsDeferredUnderTheNameOfTheCommandItMakes()
+    {
+        foreach (ISnipCommand command in CommandCatalogue.All)
+        {
+            Assert.IsInstanceOfType<DeferredSnipCommand>(command, command.Name);
+            Assert.AreEqual(command.Name, ((DeferredSnipCommand)command).Made.Name);
+        }
+    }
+
+    [TestMethod]
     public void All_EveryCommandNamesItsUpstream()
     {
         foreach (ISnipCommand command in CommandCatalogue.All)

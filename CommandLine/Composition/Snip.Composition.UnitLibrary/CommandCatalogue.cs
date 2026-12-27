@@ -32,19 +32,22 @@ public static class CommandCatalogue
         ["view"] = ", so --paging=always, --generate-config-file and cache --clear are refused",
     };
 
-    /// <summary>Gets every command, in the order <c>snip --help</c> lists them.</summary>
+    /// <summary>
+    /// Gets every command, in the order <c>snip --help</c> lists them. Each is made, and its port's library loaded, only when
+    /// more than its name is asked of it (ADR-0522).
+    /// </summary>
     public static IReadOnlyList<ISnipCommand> All { get; } =
     [
-        new BatCommand(),
-        new CsvkitCommand(),
-        new DuffCommand(),
-        new EzaCommand(),
-        new FdCommand(),
-        new FzfCommand(),
-        new GduCommand(),
-        new JqCommand(),
-        new MillerCommand(),
-        new RipgrepCommand(),
+        new DeferredSnipCommand("view", () => new BatCommand()),
+        new DeferredSnipCommand("csv", () => new CsvkitCommand()),
+        new DeferredSnipCommand("duplicates", () => new DuffCommand()),
+        new DeferredSnipCommand("list", () => new EzaCommand()),
+        new DeferredSnipCommand("find", () => new FdCommand()),
+        new DeferredSnipCommand("fuzzy", () => new FzfCommand()),
+        new DeferredSnipCommand("disk", () => new GduCommand()),
+        new DeferredSnipCommand("json", () => new JqCommand()),
+        new DeferredSnipCommand("data", () => new MillerCommand()),
+        new DeferredSnipCommand("search", () => new RipgrepCommand()),
     ];
 
     /// <summary>
@@ -53,5 +56,7 @@ public static class CommandCatalogue
     /// refuse, in SQLite's words, to create or change a database file (ADR-0183).
     /// </summary>
     public static IReadOnlyList<ISnipCommand> AllWithoutSideEffects { get; } =
-        [.. All.Select(command => new SideEffectRefusingCommand(command is CsvkitCommand ? CsvkitCommand.WithReadOnlyDatabaseFiles() : command, Limit + RefusedOptions.GetValueOrDefault(command.Name)))];
+        [.. All.Select(command => new SideEffectRefusingCommand(command.Name == "csv" ? CsvkitWithReadOnlyDatabaseFiles() : command, Limit + RefusedOptions.GetValueOrDefault(command.Name)))];
+
+    private static DeferredSnipCommand CsvkitWithReadOnlyDatabaseFiles() => new("csv", () => CsvkitCommand.WithReadOnlyDatabaseFiles());
 }
