@@ -52,3 +52,4 @@ The sizes and times of `a.` and `b␠` are the neighbour's in eza and in snip, a
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: d618bd8f cc576833 8374a2f7 56b830c5.
