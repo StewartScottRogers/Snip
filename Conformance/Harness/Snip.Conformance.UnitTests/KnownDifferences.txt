@@ -254,3 +254,4 @@ search: on Linux and macOS a glob, type or ignore rule takes a byte of a name th
 search: on Linux --sort created and --sortr created sort by the time a file was made, where the pinned rg, built with musl, says creation time is not available and exits 2 (BL-969)
 data: on Linux and macOS a name or command that is not UTF-8, read from a --files list, -s file, .mlrrc, program or record, is refused (system and exec give (error)), where mlr uses the bytes (ADR-0481)
 data: on Linux and macOS a program file whose name is not UTF-8, in a folder given to -f, is looked for under its name with U+FFFD (ADR-0481)
+fuzzy: on Windows, the message when become cannot start a program is written to the console in its code page, so a character it lacks can show wrongly (BL-774)
