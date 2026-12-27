@@ -15,8 +15,8 @@ internal interface IJqFiles : IJqModuleFiles, IJqArgumentFileReader
     /// <returns>The bytes, or why the file could not be opened.</returns>
     JqModuleFileContent Load(string path);
 
-    /// <summary>Reads an input file named after the program.</summary>
+    /// <summary>Opens an input file named after the program, without reading it.</summary>
     /// <param name="path">The path as given.</param>
-    /// <returns>The bytes, or why the file could not be opened.</returns>
-    JqModuleFileContent ReadInput(string path);
+    /// <returns>The file, its bytes as they are on disk, or why it could not be opened.</returns>
+    JqInputFile OpenInput(string path);
 }

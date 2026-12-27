@@ -28,4 +28,48 @@ public static class JqTextModeInput
 
         return [.. translated];
     }
+
+    /// <summary>
+    /// Translates an input that arrives in blocks as <see cref="Translate"/> does the whole of it: a CR that ends a block
+    /// waits for the next one, and no block is asked for after the one with the Ctrl-Z.
+    /// </summary>
+    /// <param name="blocks">The input, in blocks of any length.</param>
+    /// <returns>The blocks jq sees, none of them empty.</returns>
+    public static IEnumerable<ReadOnlyMemory<byte>> TranslateBlocks(IEnumerable<ReadOnlyMemory<byte>> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(blocks);
+        return Translated(blocks);
+    }
+
+    private static IEnumerable<ReadOnlyMemory<byte>> Translated(IEnumerable<ReadOnlyMemory<byte>> blocks)
+    {
+        bool carriageReturnHeld = false;
+        foreach (ReadOnlyMemory<byte> block in blocks)
+        {
+            int end = block.Span.IndexOf(EndOfFile);
+            byte[] translated = TranslateNext(block.Span[..(end < 0 ? block.Length : end)], ref carriageReturnHeld);
+            if (translated.Length > 0)
+            {
+                yield return translated;
+            }
+
+            if (end >= 0)
+            {
+                break;
+            }
+        }
+
+        if (carriageReturnHeld)
+        {
+            yield return new[] { (byte)'\r' };
+        }
+    }
+
+    /// <summary>Translates the next part of an input, after the CR held back from the part before it, and holds back one that ends it.</summary>
+    private static byte[] TranslateNext(ReadOnlySpan<byte> part, ref bool carriageReturnHeld)
+    {
+        byte[] joined = [.. carriageReturnHeld ? "\r"u8 : default, .. part];
+        carriageReturnHeld = joined is [.., (byte)'\r'];
+        return Translate(joined.AsSpan(0, joined.Length - (carriageReturnHeld ? 1 : 0)));
+    }
 }

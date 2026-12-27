@@ -137,6 +137,10 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
             streams.WriteError(exhausted.Message + "\n");
             return system.Windows ? AbortedOnWindows : Aborted;
         }
+        finally
+        {
+            inputs.Dispose();
+        }
     }
 
     /// <summary>The main loop: each input through the program until the inputs end, a file fails to open, a parse error (not ignored under <c>--seq</c>) or a halt.</summary>

@@ -30,6 +30,10 @@ public sealed class JqDifferentialTests
         .AddFile("two.json", "1 2\n")
         .AddFile("bad.json", "1 {\n")
         .AddFile("raw.txt", "line1\nline2\n")
+        // Longer than the 4091 bytes jq reads at once: values early in a line, a CR LF and a two-byte character across
+        // that boundary.
+        .AddFile("longline.json", "1" + new string(' ', 9000) + "\n2\n")
+        .AddFile("longstrings.json", "\"" + new string('a', 4089) + "\"\r\n\"" + new string('b', 4089) + "\u00e9" + new string('b', 4090) + "\"\r\n\"c\"\r\n")
         .AddFile("prog.jq", ".a\n")
         .AddFile("sub/origin.jq", "get_prog_origin\n")
         .AddFile("lib/a.jq", "def f: \"from a\";\n")
@@ -113,6 +117,11 @@ public sealed class JqDifferentialTests
     [DataRow("-n", "--", "1")]
     [DataRow("-c", "-s", ".", "two.json", "two.json")]
     [DataRow("-c", "-n", "[inputs]", "two.json", "in.json")]
+    [DataRow("-c", "input_line_number", "longline.json")]
+    [DataRow("-c", ".a", "longline.json")]
+    [DataRow("-c", "[input_line_number, length]", "longstrings.json")]
+    [DataRow("-c", "-R", "[input_line_number, length]", "longstrings.json")]
+    [DataRow("-c", "-n", "--stream", "[inputs | input_line_number]", "longstrings.json")]
     public async Task ArgumentsAndFiles_MatchesJq(params string[] arguments) =>
         await AssertMatchesJqAsync(string.Empty, arguments);
 

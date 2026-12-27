@@ -69,9 +69,16 @@ public sealed class JqInputReader
     private JqReadResult NextLine()
     {
         int newline = pending.IndexOf((byte)'\n');
-        while (newline < 0 && ReadInput())
+        while (newline < 0)
         {
-            newline = pending.IndexOf((byte)'\n');
+            // What was searched holds no LF, so a long line is searched once, not again for every piece of it.
+            int searched = pending.Count;
+            if (!ReadInput())
+            {
+                break;
+            }
+
+            newline = pending.IndexOf((byte)'\n', searched);
         }
 
         return newline < 0 ? LastLine() : TakeLine(newline, newline + 1);
