@@ -32,3 +32,4 @@ ThemeSelector writes "only supported on macOS" on every platform. On macOS bat (
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: ba61ba4c 207c4e61.
