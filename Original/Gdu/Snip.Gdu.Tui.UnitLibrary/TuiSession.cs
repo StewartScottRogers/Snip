@@ -36,6 +36,8 @@ internal sealed class TuiSession
     private string? message;
     private long messageShown;
     private string followedDirectory = string.Empty;
+    private readonly string? startDirectory;
+    private bool hasMoved;
 
     /// <summary>Initializes a new instance of the <see cref="TuiSession"/> class, with nothing to list yet.</summary>
     /// <param name="options">The UI's options.</param>
@@ -45,6 +47,7 @@ internal sealed class TuiSession
     {
         Options = options;
         Machine = machine;
+        startDirectory = WorkingDirectoryOf(machine);
         this.tryGiveTerminalBackWhile = tryGiveTerminalBackWhile;
         Theme = new TuiTheme(options.UseColours, options.Colours);
         ListingColumns columns = new(options.ShowApparentSize, options.ShowRelativeSize, options.ShowItemCount, options.ShowModificationTime);
@@ -216,6 +219,16 @@ internal sealed class TuiSession
         }
     }
 
+    /// <summary>Moves the process to a directory. <see cref="Finish"/> moves it back to the one the UI started in.</summary>
+    /// <param name="path">The directory's absolute path.</param>
+    /// <exception cref="IOException">It cannot.</exception>
+    /// <exception cref="UnauthorizedAccessException">The user may not.</exception>
+    public void ChangeWorkingDirectory(string path)
+    {
+        Machine.ChangeWorkingDirectory(path);
+        hasMoved = true;
+    }
+
     /// <summary>Adds a line printed on standard output once the UI has ended, unless Ctrl+C ends it.</summary>
     /// <param name="line">The line; its control characters are replaced.</param>
     public void PrintAfterQuitting(string line) => printedLines.Add(line);
@@ -228,11 +241,18 @@ internal sealed class TuiSession
     /// <param name="work">What to do.</param>
     public void DoAtTheEnd(Action work) => workAtTheEnd.Add(work);
 
-    /// <summary>Stops a running scan and does what <see cref="DoAtTheEnd"/> asked for.</summary>
+    /// <summary>Stops a running scan, does what <see cref="DoAtTheEnd"/> asked for and leaves the directory <see cref="ChangeWorkingDirectory"/> moved to.</summary>
     public void Finish()
     {
-        StopScan();
-        workAtTheEnd.ForEach(work => work());
+        try
+        {
+            StopScan();
+            workAtTheEnd.ForEach(work => work());
+        }
+        finally
+        {
+            MoveBackToStartDirectory();
+        }
     }
 
     /// <summary>Quits without asking, as the signals do.</summary>
@@ -435,11 +455,42 @@ internal sealed class TuiSession
         followedDirectory = Browser.CurrentPath;
         try
         {
-            Machine.ChangeWorkingDirectory(followedDirectory);
+            ChangeWorkingDirectory(followedDirectory);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             // The listing does not depend on it.
+        }
+    }
+
+    // null when it cannot be read, as of a directory that was deleted.
+    private static string? WorkingDirectoryOf(TuiMachine machine)
+    {
+        try
+        {
+            return machine.ReadWorkingDirectory();
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    // gdu's process ends with its UI; one that runs this UI through Snip.Api goes on.
+    private void MoveBackToStartDirectory()
+    {
+        if (!hasMoved || startDirectory is null)
+        {
+            return;
+        }
+
+        try
+        {
+            Machine.ChangeWorkingDirectory(startDirectory);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            // It is gone or closed by now: the process stays where it is.
         }
     }
 }

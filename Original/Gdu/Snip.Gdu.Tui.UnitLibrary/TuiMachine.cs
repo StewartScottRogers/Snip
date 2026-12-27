@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Snip.Gdu.Tui.Processes;
 using Snip.TerminalDevices;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Tui;
 
@@ -13,6 +14,7 @@ namespace Snip.Gdu.Tui;
 /// <param name="RunBeside">Starts work on another thread.</param>
 /// <param name="ChildProcesses">Starts other programs.</param>
 /// <param name="ChangeWorkingDirectory">Moves the process to a directory; an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> says why it cannot.</param>
+/// <param name="ReadWorkingDirectory">Gives the directory the process is in; an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> says why it cannot.</param>
 public sealed record TuiMachine(
     Func<ITerminalDevice> OpenTerminal,
     Func<Action, Func<bool>, IDisposable> WatchExit,
@@ -21,7 +23,8 @@ public sealed record TuiMachine(
     TimeProvider Clock,
     Func<Action, Task> RunBeside,
     IChildProcesses ChildProcesses,
-    Action<string> ChangeWorkingDirectory)
+    Action<string> ChangeWorkingDirectory,
+    Func<string> ReadWorkingDirectory)
 {
     /// <summary>The machine this process runs on.</summary>
     [ExcludeFromCodeCoverage(Justification = "Only names the operating system's own functions; the tests give fakes.")]
@@ -33,5 +36,6 @@ public sealed record TuiMachine(
         TimeProvider.System,
         Task.Run,
         new SystemChildProcesses(),
-        WorkingDirectory.MoveTo);
+        WorkingDirectory.MoveTo,
+        PathFiles.WorkingDirectory);
 }

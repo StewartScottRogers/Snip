@@ -15,6 +15,9 @@ internal sealed class FakeMachine
 
     public List<string> WorkingDirectories { get; } = [];
 
+    /// <summary>Gives the directory the process is in before it moves.</summary>
+    public Func<string> ReadStartDirectory { get; set; } = () => "/start";
+
     /// <summary>A directory the process cannot move to.</summary>
     public string? ClosedDirectory { get; set; }
 
@@ -30,7 +33,8 @@ internal sealed class FakeMachine
         Clock,
         KeepWork,
         ChildProcesses,
-        ChangeWorkingDirectory);
+        ChangeWorkingDirectory,
+        ReadStartDirectory);
 
     /// <summary>Does the work started beside the UI so far.</summary>
     public void DoWorkBeside()

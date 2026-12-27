@@ -125,5 +125,57 @@ public sealed class GduTuiTests
             () => new GduTui(new GduTuiOptions(), broken).Browse(new TreeLoadResult(null, "x"), CancellationToken.None));
     }
 
+    [TestMethod]
+    public void Browse_QuitAfterFollowingADirectory_MovesBackToTheStartDirectory()
+    {
+        fake.Device.Input.Enqueue("jlq");
+
+        Following().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.AreSequenceEqual(["/work/t", "/work/t/a", "/start"], fake.WorkingDirectories);
+    }
+
+    [TestMethod]
+    public void Browse_ExceptionAfterFollowingADirectory_MovesBackToTheStartDirectory()
+    {
+        fake.Device.OnRead = () =>
+        {
+            if (fake.WorkingDirectories.Count > 0)
+            {
+                throw new InvalidOperationException();
+            }
+        };
+
+        Assert.ThrowsExactly<InvalidOperationException>(
+            () => Following().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None));
+
+        Assert.AreSequenceEqual(["/work/t", "/start"], fake.WorkingDirectories);
+    }
+
+    [TestMethod]
+    public void Browse_StartDirectoryClosedByTheEnd_StaysAndEnds()
+    {
+        fake.ClosedDirectory = "/start";
+        fake.Device.Input.Enqueue("q");
+
+        GduTuiOutcome outcome = Following().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.IsNull(outcome.Error);
+        Assert.AreSequenceEqual(["/work/t", "/start"], fake.WorkingDirectories);
+    }
+
+    [TestMethod]
+    public void Browse_StartDirectoryThatCannotBeRead_IsNotMovedBackTo()
+    {
+        fake.ReadStartDirectory = () => throw new IOException("deleted");
+        fake.Device.Input.Enqueue("q");
+
+        Following().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.AreSequenceEqual(["/work/t"], fake.WorkingDirectories);
+    }
+
     private GduTui NewTui() => new(new GduTuiOptions(), fake.Machine);
+
+    private GduTui Following() => new(new GduTuiOptions { ChangesWorkingDirectory = true }, fake.Machine);
 }

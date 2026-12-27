@@ -3,7 +3,7 @@ using Snip.Gdu.Tui.Processes;
 
 namespace Snip.Gdu.Tui.Actions.Launching;
 
-/// <summary>Runs a shell in the listed directory on the terminal, as gdu's <c>spawnShell</c>. The process stays in that directory afterwards.</summary>
+/// <summary>Runs a shell in the listed directory on the terminal, as gdu's <c>spawnShell</c>. The process stays in that directory until the UI ends.</summary>
 internal sealed class SpawnShellAction : IKeyAction
 {
     /// <inheritdoc/>
@@ -39,7 +39,7 @@ internal sealed class SpawnShellAction : IKeyAction
     {
         try
         {
-            session.Machine.ChangeWorkingDirectory(session.Browser.CurrentPath);
+            session.ChangeWorkingDirectory(session.Browser.CurrentPath);
             return null;
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)

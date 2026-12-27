@@ -18,6 +18,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   only inside `TuiSession.GiveTerminalBackWhile`. `SystemChildProcesses` asks `SideEffectGate` before every start.
 - Sizes and counts of an export are untrusted: add them up with `WrappingSum`, never `Sum`, which throws, and let a bar take any percentage (ADR-0365).
 - `WorkingDirectory.MoveTo` is the only way to change the working directory: it takes names that are not UTF-8 (ADR-0297).
+- Move only through `TuiSession.ChangeWorkingDirectory`: the session moves the process back when it ends, since it may run in an
+  application that goes on (`Snip.Api`).
 - A colour or sort name of the config file goes into a tag as gdu's does, through `TaggedText.AppendTagged` (ADR-0320); everything
   else goes through `Append`, so that a name that looks like a tag is shown.
 - File names and what files hold go through `StyledText.Append`, which drops control characters: never write either to the
