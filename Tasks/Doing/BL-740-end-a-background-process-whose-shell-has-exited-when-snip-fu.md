@@ -33,3 +33,4 @@ BL-496 did this for Linux and macOS (ADR-0302). On Windows Snip kills the proces
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
+- 2026-12-27: Backlog -> Doing. Criteria at claim: c4abf833 009f860b 889146ae.
