@@ -86,6 +86,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         EzaOptionValues.Absolute(options.Absolute))
     {
         ShortNix = options.ShortNix,
+        OutputIsTerminal = outputIsTerminal,
     };
 
     private EzaSettings Settings(EzaOptions options, NameSettings names, ulong? width, ulong minimumGridRows)

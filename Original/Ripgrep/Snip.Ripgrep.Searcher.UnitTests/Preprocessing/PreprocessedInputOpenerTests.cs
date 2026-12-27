@@ -32,6 +32,18 @@ public sealed class PreprocessedInputOpenerTests
     }
 
     [TestMethod]
+    public void Open_PreprocessorAndAPathToReadBy_GivesTheProgramThePathAndTheFileReadByTheOther()
+    {
+        FakeChildProcessStarter starter = new();
+        PreprocessedInputOpener opener = Opener(new PreprocessingOptions { Preprocessor = "pre" }, starter);
+
+        using ChildProcessInput? input = opener.Open("l/../a.txt", "/real/a.txt");
+
+        Assert.AreEqual(new ChildProcessCommand("pre", ["l/../a.txt"], "/real/a.txt").ToRustDebugString(), starter.Started.Single().ToRustDebugString());
+        Assert.AreEqual("/real/a.txt", starter.Started.Single().StandardInputPath);
+    }
+
+    [TestMethod]
     [DataRow("*.foo", "d.foo", true)]
     [DataRow("*.foo", "a.txt", false)]
     [DataRow("*.foo", "sub/deep/d.foo", true)]

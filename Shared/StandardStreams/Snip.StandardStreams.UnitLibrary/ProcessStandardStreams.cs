@@ -23,6 +23,10 @@ public static class ProcessStandardStreams
     // Windows' redirected standard error is a stream of Console's own type, so those opened here are noted to be known again.
     private static readonly ConditionalWeakTable<Stream, object> RedirectedWindowsErrors = [];
 
+    // The writers of this process's terminal, noted by the snip executable.
+    private static TextWriter? terminalOutput;
+    private static TextWriter? terminalError;
+
     /// <summary>Opens standard input.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard input open.</returns>
     public static Stream OpenInput() =>
@@ -103,6 +107,48 @@ public static class ProcessStandardStreams
         }
 
         return error;
+    }
+
+    /// <summary>
+    /// Notes the writers <see cref="Console"/> has now for standard output and error where they are a terminal, so that
+    /// <see cref="TryHandToProgram(TextWriter)"/> knows them. Only the <c>snip</c> executable calls it, once it has put its own writers
+    /// in place (ADR-0506).
+    /// </summary>
+    public static void NoteTerminalWriters()
+    {
+        // Asking whether a stream is redirected writes nothing to the terminal, and Console.Out is asked for only once it is replaced.
+        terminalOutput = Console.IsOutputRedirected ? null : Console.Out;
+        terminalError = Console.IsErrorRedirected ? null : Console.Error;
+    }
+
+    /// <summary>
+    /// Tells whether a program started now can be given this process's own standard stream under <paramref name="writer"/> in place of a
+    /// pipe, because that stream is a terminal. When it can, the writer is flushed, and a Windows console's standard output is set to
+    /// act on the escape sequences the program writes (ADR-0506).
+    /// </summary>
+    /// <param name="writer">A command's standard output or error.</param>
+    /// <returns>
+    /// <see langword="false"/> for a file, a pipe, and a writer of the caller's own, as the .NET API and the MCP server give.
+    /// </returns>
+    public static bool TryHandToProgram(TextWriter writer) =>
+        TryHandToProgram(writer, terminalOutput, terminalError, WindowsConsoleEscapes.EnableOnOutput);
+
+    internal static bool TryHandToProgram(TextWriter writer, TextWriter? outputTerminal, TextWriter? errorTerminal, Action enableEscapesOnOutput)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        bool isOutput = ReferenceEquals(writer, outputTerminal);
+        if (!isOutput && !ReferenceEquals(writer, errorTerminal))
+        {
+            return false;
+        }
+
+        writer.Flush();
+        if (isOutput)
+        {
+            enableEscapesOnOutput();
+        }
+
+        return true;
     }
 
     /// <summary>

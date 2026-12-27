@@ -9,8 +9,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\Api\Snip.Api.UnitTests\UnreadableWorkingFolder.cs" Link="UnreadableWorkingFolder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Snip.Mcp.UnitLibrary\Snip.Mcp.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Mcp\Snip.Mcp.csproj" />
+    <ProjectReference Include="..\..\..\Shared\UnixPaths\Snip.UnixPaths.UnitLibrary\Snip.UnixPaths.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

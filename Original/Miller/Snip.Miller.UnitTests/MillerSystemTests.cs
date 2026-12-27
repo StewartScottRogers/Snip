@@ -25,4 +25,17 @@ public sealed class MillerSystemTests
         Assert.AreSame(TimeProvider.System, system.Clock);
         StringAssert.Contains(system.Platform, "/");
     }
+
+    /// <summary>The variables are those of the run's own copy, so the process's are not touched.</summary>
+    [TestMethod]
+    public void ForOneRun_TimeZones_ReadZoneInfoFromTheRunsVariables()
+    {
+        using ZoneFolder folder = new();
+        folder.Add("Snip/Test", TzifFixture.Kolkata);
+        using CancellableCalls calls = new(CancellationToken.None);
+        MillerSystem system = MillerSystem.ForOneRun(calls);
+        system.Environment.Set("ZONEINFO", folder.Root);
+
+        Assert.IsNotNull(system.TimeZones.FindDatabaseZone("Snip/Test"));
+    }
 }

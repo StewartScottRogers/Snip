@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Snip.DotNetRegex;
 using Snip.Globset;
 using Snip.RustRegex;
+using Snip.RustRegex.Simulation;
 using Snip.RustRegex.Structure;
 
 namespace Snip.Fd.Filters;
@@ -66,7 +66,7 @@ public sealed class NamePattern
     /// <param name="syntax">How to read it.</param>
     /// <param name="caseMode">How to compare letter case.</param>
     /// <returns>The compiled pattern.</returns>
-    /// <exception cref="FormatException">The pattern is not valid: a <see cref="RegexSyntaxException"/> when the regex crate refuses it, a <see cref="RegexEngineException"/> when .NET refuses its translation, a <see cref="GlobSyntaxException"/> for a glob.</exception>
+    /// <exception cref="FormatException">The pattern is not valid: a <see cref="RegexSyntaxException"/> when the regex crate refuses it, a <see cref="RegexSizeException"/> when it would be too large, a <see cref="RegexEngineException"/> when .NET refuses its translation, a <see cref="GlobSyntaxException"/> for a glob.</exception>
     public static NamePattern Create(string pattern, PatternSyntax syntax, CaseMode caseMode)
     {
         ArgumentNullException.ThrowIfNull(pattern);
@@ -124,8 +124,9 @@ public sealed class NamePattern
 
     private static bool IsUppercaseAt(string text, int index) => Rune.TryGetRuneAt(text, index, out Rune character) && IsUppercase(character);
 
+    // None of the others comes before the first range, so most characters are told apart without a look through the ranges.
     private static bool IsUppercase(Rune character) =>
-        Rune.IsUpper(character) || OtherUppercase.Any(range => character.Value >= range.First && character.Value <= range.Last);
+        Rune.IsUpper(character) || (character.Value >= OtherUppercase[0].First && OtherUppercase.Any(range => character.Value >= range.First && character.Value <= range.Last));
 
     private static int SkipNonLiteral(string pattern, int index)
     {
@@ -236,6 +237,16 @@ public sealed class NamePattern
         return end < 0 ? glob.Length : end;
     }
 
+    /// <summary>
+    /// Whether the regex crate would compile the pattern past its limit, worked out from its parts with the flags fd reads it with (ADR-0486).
+    /// </summary>
+    private static bool IsTooLarge(string rustExpression, bool ignoreCase)
+    {
+        RustSyntaxFlags flags = new(ignoreCase, IsMultiline: false, IsDotAll: true, IsExtended: false, IsUnicode: true);
+        RustPattern read = RustPattern.Read(rustExpression, flags);
+        return RustCompiledSize.Exceeds(read, RegexSizeException.SizeLimit, string.Empty, countsCaptures: false);
+    }
+
     private static NamePattern CreateRegex(string pattern, string rustExpression, bool ignoreCase)
     {
         TranslationBuffer translated;
@@ -248,15 +259,27 @@ public sealed class NamePattern
             throw new FormatException(exception.Message, exception);
         }
 
+        // As fd does: the translator's errors of syntax first, then of depth, then of size, all before .NET is given anything.
         if (RustPattern.FindNestingRefusal(rustExpression) is RegexSyntaxException tooDeep)
         {
             throw tooDeep;
         }
 
+        if (IsTooLarge(rustExpression, ignoreCase))
+        {
+            throw new RegexSizeException();
+        }
+
         RegexOptions options = RegexOptions.CultureInvariant | RegexOptions.Singleline | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+        string expression = translated.ToString();
         try
         {
-            return new NamePattern(pattern, Compile(translated.ToString(), options).IsMatch);
+            // Parsed as translated first, so that an error's offset is one in the translation, and only a valid expression is rewritten.
+            _ = new Regex(expression, options);
+
+            // .NET's own case folding leaves 50 pairs of letters out, so all forms of each letter are written into the expression instead.
+            string folded = CaseFoldingRewriter.Rewrite(expression, options, foldsPairs: true);
+            return new NamePattern(pattern, Compile(folded, options & ~RegexOptions.IgnoreCase));
         }
         catch (RegexParseException exception)
         {
@@ -265,19 +288,25 @@ public sealed class NamePattern
     }
 
     /// <summary>
-    /// Compiles on the non-backtracking engine, which like the regex crate runs in linear time; a count
-    /// too large for its automaton, such as <c>a{99999}</c>, which the regex crate accepts, falls back to the
-    /// backtracking engine (ADR-0031), and so does one with a look-around, such as <c>\b{start}</c>. That engine needs some repetitions written another way (ADR-0441).
+    /// Compiles on .NET's non-backtracking engine, which like the regex crate runs in linear time. It refuses an expression with a
+    /// look-around, such as <c>\b{start}</c>, and a count too large for its automaton, such as <c>a{99999}</c>, and it is wrong about some
+    /// expressions that repeat what can match no text. <see cref="SimulatedPattern"/> matches all of those, in linear time too (ADR-0495).
+    /// .NET's backtracking engine is never used: it can run without end.
     /// </summary>
-    private static Regex Compile(string expression, RegexOptions options)
+    private static Func<string, bool> Compile(string expression, RegexOptions options)
     {
+        Regex linear;
         try
         {
-            return new Regex(expression, options | RegexOptions.NonBacktracking);
+            linear = new Regex(expression, options | RegexOptions.NonBacktracking);
         }
         catch (NotSupportedException)
         {
-            return new Regex(BoundaryRepetitionRewriter.Rewrite(expression, options), options);
+            return Simulate(SimulatedPattern.Read(expression, options, TimeSpan.MaxValue));
         }
+
+        return SimulatedPattern.ReadIfNeeded(expression, options, TimeSpan.MaxValue) is SimulatedPattern simulated ? Simulate(simulated) : linear.IsMatch;
     }
+
+    private static Func<string, bool> Simulate(SimulatedPattern pattern) => name => pattern.Find(name, textStart: 0, start: 0) is not null;
 }

@@ -29,8 +29,8 @@ public static class GitRepositoryFormat
 
         try
         {
-            GitConfiguration.Read(userFiles.ConfigurationFiles);
-            GitConfiguration configuration = ReadOwnConfiguration(location);
+            GitConfiguration.ReadFor(location, userFiles.HomeDirectory, userFiles.ConfigurationFiles);
+            GitConfiguration configuration = ReadOwnConfiguration(location, userFiles.HomeDirectory);
             _ = configuration.IsOn("core", "bare", defaultValue: false);
             return IsKnownFormat(configuration);
         }
@@ -46,7 +46,7 @@ public static class GitRepositoryFormat
     public static bool IsBare(GitRepositoryLocation location)
     {
         ArgumentNullException.ThrowIfNull(location);
-        return ReadOwnConfiguration(location).IsOn("core", "bare", defaultValue: false);
+        return ReadOwnConfiguration(location, home: null).IsOn("core", "bare", defaultValue: false);
     }
 
     /// <summary>Returns whether a directory is a git directory: a <c>.git</c> folder or a bare repository.</summary>
@@ -58,8 +58,8 @@ public static class GitRepositoryFormat
         && Directory.Exists(Path.Join(commonDirectory, "objects"))
         && Directory.Exists(Path.Join(commonDirectory, "refs"));
 
-    private static GitConfiguration ReadOwnConfiguration(GitRepositoryLocation location) =>
-        GitConfiguration.Read(Path.Join(location.CommonDirectory, "config"));
+    private static GitConfiguration ReadOwnConfiguration(GitRepositoryLocation location, string? home) =>
+        GitConfiguration.ReadFor(location, home, [Path.Join(location.CommonDirectory, "config")]);
 
     private static bool IsKnownFormat(GitConfiguration configuration)
     {

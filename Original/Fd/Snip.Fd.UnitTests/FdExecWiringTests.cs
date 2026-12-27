@@ -294,7 +294,7 @@ public sealed class FdExecWiringTests
     [TestMethod]
     public void LaunchProcesses_CreatesAProcessLauncher()
     {
-        IFdCommandLauncher launcher = FdSearch.LaunchProcesses(Stream.Null, Stream.Null, true);
+        IFdCommandLauncher launcher = FdSearch.LaunchProcesses(Stream.Null, Stream.Null, true, null);
 
         Assert.IsInstanceOfType<ProcessCommandLauncher>(launcher);
     }
@@ -324,9 +324,9 @@ public sealed class FdExecWiringTests
 
         public Stream Error { get; private set; } = Stream.Null;
 
-        public IFdCommandLauncher Create(Stream output, Stream error, bool writeEachCommandWhole)
+        public IFdCommandLauncher Create(Stream? output, Stream? error, bool writeEachCommandWhole, string? childDirectory)
         {
-            (Output, Error) = (output, error);
+            (Output, Error) = (output!, error!);
             WritesEachCommandWhole = writeEachCommandWhole;
             return this;
         }

@@ -17,7 +17,7 @@ public sealed record EntryName(string Name, EntryKind Kind, string AbsolutePath,
     /// <summary>Gets the branches a tree draws before the entry, painted <c>xx</c>; empty elsewhere.</summary>
     public string Branches { get; init; } = string.Empty;
 
-    /// <summary>Gets a FILE argument's parent with its separator, already quoted, printed after the icon and painted <c>lp</c>; empty for none.</summary>
+    /// <summary>Gets a FILE argument's parent with its separator, already quoted, printed after the icon and painted <c>lp</c>, its control characters escaped and painted <c>cc</c>; empty for none.</summary>
     public string Parent { get; init; } = string.Empty;
 
     /// <summary>Gets what a symbolic link leads to, or <see langword="null"/> when the entry is no link or its target is not shown (<c>-X</c>).</summary>

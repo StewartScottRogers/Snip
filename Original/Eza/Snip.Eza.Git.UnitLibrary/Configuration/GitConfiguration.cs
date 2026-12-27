@@ -1,12 +1,14 @@
 using System.Globalization;
 using Snip.Eza.Git.Files;
+using Snip.Eza.Git.Objects;
 using Snip.Eza.Metadata.Reading;
 
 namespace Snip.Eza.Git.Configuration;
 
 /// <summary>
 /// The settings of one or more git configuration files, the last of which wins. Nothing a setting names is ever run:
-/// <c>core.fsmonitor</c>, hooks and filters are only text here.
+/// <c>core.fsmonitor</c>, hooks and filters are only text here. A file's <c>include.path</c> is read where it stands, and so is
+/// <c>includeIf.&lt;condition&gt;.path</c> when its <see cref="GitIncludeCondition"/> holds.
 /// </summary>
 internal sealed class GitConfiguration
 {
@@ -16,27 +18,36 @@ internal sealed class GitConfiguration
     private static readonly HashSet<string> OffValues = new(["", "false", "no", "off"], StringComparer.OrdinalIgnoreCase);
     private readonly List<GitConfigurationEntry> entries = [];
     private readonly string? home;
+    private readonly GitIncludeCondition condition;
     private int fileCount;
 
-    private GitConfiguration(string? home) => this.home = home;
+    private GitConfiguration(GitRepositoryLocation? repository, string? home)
+    {
+        this.home = home;
+        condition = new GitIncludeCondition(repository, home);
+    }
 
     /// <summary>
-    /// Reads files and those they include. As in eza, a path that holds no readable regular file is passed over: nothing, a
+    /// Reads files and those they include, outside any repository, so that no <c>includeIf</c> condition holds. As in eza, a path that holds no readable regular file is passed over: nothing, a
     /// directory, a pipe, a device or a file that may not be read.
     /// </summary>
     /// <param name="paths">The files' full paths, the first overridden by the next.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="InvalidDataException">A file is malformed, or they nest more than ten deep or are more than a hundred.</exception>
-    public static GitConfiguration Read(params IEnumerable<string> paths) => ReadFromHome(null, paths);
+    public static GitConfiguration Read(params IEnumerable<string> paths) => ReadFor(null, null, paths);
 
-    /// <summary>As <see cref="Read"/>, and an included path that starts with <c>~/</c> starts in the home directory.</summary>
+    /// <summary>
+    /// As <see cref="Read"/>, for a repository, whose <c>includeIf</c> sections are followed when their condition holds, and with
+    /// an included path that starts with <c>~/</c> starting in the home directory.
+    /// </summary>
+    /// <param name="repository">The repository, or <see langword="null"/> for none.</param>
     /// <param name="home">The home directory, or <see langword="null"/> when it is not known.</param>
     /// <param name="paths">The files' full paths, the first overridden by the next.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="InvalidDataException">As for <see cref="Read"/>.</exception>
-    public static GitConfiguration ReadFromHome(string? home, IEnumerable<string> paths)
+    public static GitConfiguration ReadFor(GitRepositoryLocation? repository, string? home, IEnumerable<string> paths)
     {
-        GitConfiguration configuration = new(home);
+        GitConfiguration configuration = new(repository, home);
         foreach (string path in paths)
         {
             configuration.AddFile(path, depth: 0);
@@ -101,9 +112,18 @@ internal sealed class GitConfiguration
     }
 
     private string? IncludedBy(GitConfigurationEntry entry, string path) =>
-        entry.Section == "include" && entry.Name == "path" && entry.Value is string included
+        entry.Name == "path" && entry.Value is string included && IsInclude(entry, path)
             ? GitPathInRepository.Resolve(Path.GetDirectoryName(path)!, ExpandHome(included, home))
             : null;
+
+    // Measured: [include "x"] includes nothing.
+    private bool IsInclude(GitConfigurationEntry entry, string path) =>
+        entry.Section switch
+        {
+            "include" => entry.Subsection.Length == 0,
+            "includeif" => condition.Holds(entry.Subsection, path),
+            _ => false,
+        };
 
     private void AddFile(string path, int depth)
     {

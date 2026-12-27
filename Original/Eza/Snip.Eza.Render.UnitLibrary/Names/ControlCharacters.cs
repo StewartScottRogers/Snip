@@ -4,32 +4,37 @@ using Snip.Eza.Render.Colours.Theme;
 
 namespace Snip.Eza.Render.Names;
 
-/// <summary>Writes the control characters of a name as visible escapes, as eza does, so that a name cannot send the terminal an escape sequence.</summary>
+/// <summary>Writes control characters as visible escapes, so that a file's name cannot send the terminal a command.</summary>
 /// <remarks>
-/// Measured on eza 0.23.5 (Linux x86_64): U+0001 to U+001F and U+007F are escaped, with quoting on or off: a tab is <c>\t</c>, a
-/// line feed <c>\n</c>, a carriage return <c>\r</c>, any other <c>\u{1b}</c> in lower-case hexadecimal. Nothing else is: a
-/// backslash stays single, and the C1 controls (U+0080 to U+009F), format and bidirectional characters are written as they are.
+/// Measured on eza 0.23.5 (Linux x86_64): in a name, U+0001 to U+001F and U+007F are escaped, with quoting on or off: a tab is
+/// <c>\t</c>, a line feed <c>\n</c>, a carriage return <c>\r</c>, any other <c>\u{1b}</c> in lower-case hexadecimal. Nothing else
+/// is: a backslash stays single, and the C1 controls (U+0080 to U+009F), format and bidirectional characters are written as they
+/// are. At a terminal Snip escapes the C1 controls too, in the same form (<c>\u{9b}</c>), where eza does not (ADR-0415).
 /// </remarks>
-internal static class ControlCharacters
+public static class ControlCharacters
 {
     /// <summary>Writes a text's control characters as escapes.</summary>
     /// <param name="text">The text.</param>
+    /// <param name="escapesC1">Whether the C1 controls are escaped too, as they are for a terminal; C0 controls and DEL always are.</param>
     /// <returns>The text with every escape in place.</returns>
-    internal static string Escape(string text) => string.Concat(Spans(text, AnsiStyle.Plain, AnsiStyle.Plain).Select(span => span.Text));
+    public static string Escape(string text, bool escapesC1 = false) =>
+        string.Concat(Spans(text, AnsiStyle.Plain, AnsiStyle.Plain, escapesC1).Select(span => span.Text));
 
     /// <summary>Splits a text into its runs of ordinary characters and its runs of control characters, the latter escaped.</summary>
     /// <param name="text">The text.</param>
     /// <param name="style">The style of the ordinary characters.</param>
     /// <param name="escapeStyle">The style of the escapes (<c>cc</c>).</param>
+    /// <param name="escapesC1">Whether the C1 controls are escaped too.</param>
     /// <returns>Each run's text and style, in order; none for an empty text.</returns>
-    internal static IEnumerable<(string Text, AnsiStyle Style)> Spans(string text, AnsiStyle style, AnsiStyle escapeStyle)
+    internal static IEnumerable<(string Text, AnsiStyle Style)> Spans(string text, AnsiStyle style, AnsiStyle escapeStyle, bool escapesC1 = false)
     {
+        ArgumentNullException.ThrowIfNull(text);
         int start = 0;
         while (start < text.Length)
         {
-            bool isControl = IsEscaped(text[start]);
+            bool isControl = IsEscaped(text[start], escapesC1);
             int end = start + 1;
-            while (end < text.Length && IsEscaped(text[end]) == isControl)
+            while (end < text.Length && IsEscaped(text[end], escapesC1) == isControl)
             {
                 end++;
             }
@@ -39,7 +44,8 @@ internal static class ControlCharacters
         }
     }
 
-    private static bool IsEscaped(char character) => character is < ' ' or '\u007f';
+    private static bool IsEscaped(char character, bool escapesC1) =>
+        character < ' ' || character == '\u007f' || (escapesC1 && character is >= '\u0080' and <= '\u009f');
 
     private static string EscapeAll(string controls)
     {

@@ -34,7 +34,7 @@ internal static class FdSearchRoots
         List<string> roots = [];
         foreach (string path in given)
         {
-            if (FdPathFiles.IsSearchDirectory(Path.Combine(workingDirectory, path)))
+            if (FdPathFiles.IsSearchDirectory(FdBaseDirectory.OnDisk(path, workingDirectory)))
             {
                 roots.Add(Shown(path, options, workingDirectory));
             }

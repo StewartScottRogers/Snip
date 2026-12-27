@@ -90,6 +90,7 @@ public sealed class RustPatternTests
     [DataRow("[", 300, "a", "]", 252, 355)]
     [DataRow("[", 249, "a", "]", -1, 0)]
     [DataRow("[", 1000, "\\]a", "]", 252, 1757)]
+    [DataRow("(", 1000, "a", ")", 252, 1755)]
     [DataRow("(?:", 260, "a", ")", 750, 795)]
     [DataRow("(a", 130, "", ")", 252, 268)]
     [DataRow("(a", 125, "", ")", -1, 0)]

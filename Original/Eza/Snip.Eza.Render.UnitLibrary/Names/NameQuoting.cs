@@ -12,18 +12,19 @@ public static class NameQuoting
     /// <summary>Returns the name as eza prints it without colour: quoted, its control characters written as escapes (<c>\u{1b}</c>).</summary>
     /// <param name="name">The name or path.</param>
     /// <param name="quote">Whether quoting is on (<see langword="false"/> under <c>--no-quotes</c>, which still escapes).</param>
-    /// <returns>The name, quoted when it needs it, without a C0 control character or DEL.</returns>
-    public static string Apply(string name, bool quote)
+    /// <param name="escapesC1">Whether C1 controls are escaped too, as they are for a terminal.</param>
+    /// <returns>The name, quoted when it needs it, without a C0 control character or DEL, nor, when asked, a C1 control.</returns>
+    public static string Apply(string name, bool quote, bool escapesC1 = false)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return ControlCharacters.Escape(QuoteUnescaped(name, quote));
+        return ControlCharacters.Escape(QuoteUnescaped(name, quote), escapesC1);
     }
 
-    /// <summary>Returns the name quoted, its control characters still as they are, for <see cref="ControlCharacters.Spans"/> to escape and paint.</summary>
+    /// <summary>Returns the name quoted, its control characters still as they are, for <see cref="NameCell"/> to escape and paint.</summary>
     /// <param name="name">The name or path.</param>
     /// <param name="quote">Whether quoting is on.</param>
     /// <returns>The name, quoted when it needs it; not safe to print.</returns>
-    internal static string QuoteUnescaped(string name, bool quote)
+    public static string QuoteUnescaped(string name, bool quote)
     {
         if (!quote)
         {

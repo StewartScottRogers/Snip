@@ -10,8 +10,11 @@ public sealed record FdOptions
     /// <summary>The pattern, the first positional argument; <see langword="null"/> when none was given.</summary>
     public string? Pattern { get; init; }
 
-    /// <summary>The search paths, every positional argument after the pattern, in order.</summary>
+    /// <summary>The search paths, every positional argument after the pattern or every <c>--search-path</c>, in order; fd refuses both together.</summary>
     public IReadOnlyList<string> SearchPaths { get; init; } = [];
+
+    /// <summary><c>-C</c>/<c>--base-directory</c>: the folder the search starts in, which every relative path is read from; the last value given wins.</summary>
+    public string? BaseDirectory { get; init; }
 
     /// <summary><c>-e</c>/<c>--extension</c> values, in the order given.</summary>
     public IReadOnlyList<string> Extensions { get; init; } = [];
@@ -61,6 +64,36 @@ public sealed record FdOptions
     /// <summary><c>-d</c>/<c>--max-depth</c>: the deepest level to descend; the last value given wins.</summary>
     public ulong? MaxDepth { get; init; }
 
+    /// <summary><c>--min-depth</c> and its alias <c>--mindepth</c>: the shallowest level whose entries are results; the last value given wins.</summary>
+    public ulong? MinDepth { get; init; }
+
+    /// <summary><c>--exact-depth</c>: the only level whose entries are results; the last value given wins. The parser refuses it beside the other two depths, as fd does.</summary>
+    public ulong? ExactDepth { get; init; }
+
+    /// <summary><c>-q</c>/<c>--quiet</c> and its alias <c>--has-results</c>: nothing is printed, and the exit code says whether anything was found.</summary>
+    public bool Quiet { get; init; }
+
+    /// <summary>
+    /// <c>--max-results</c>, or 1 for <c>-1</c>; the last one given wins. 0 is no limit, as is <see langword="null"/>, when
+    /// neither was given.
+    /// </summary>
+    public ulong? MaxResults { get; init; }
+
+    /// <summary>How many results end the search: 1 with <see cref="Quiet"/>, else <see cref="MaxResults"/> unless that is 0; <see langword="null"/> for all.</summary>
+    public ulong? ResultLimit => Quiet ? 1 : MaxResults is 0 ? null : MaxResults;
+
+    /// <summary><c>--prune</c>: a directory that is a result is not searched.</summary>
+    public bool Prune { get; init; }
+
+    /// <summary><c>-E</c>/<c>--exclude</c>: globs whose matches are left out whatever else says, in the order given.</summary>
+    public IReadOnlyList<string> Excludes { get; init; } = [];
+
+    /// <summary><c>--ignore-file</c>: more ignore files, in the order given; a later one overrides an earlier one, and all rank below every other.</summary>
+    public IReadOnlyList<string> IgnoreFiles { get; init; } = [];
+
+    /// <summary><c>--ignore-contain</c>: names of entries whose directory is left out, the search roots too.</summary>
+    public IReadOnlyList<string> IgnoreContain { get; init; } = [];
+
     /// <summary>
     /// <c>-L</c>/<c>--follow</c> and its alias <c>--dereference</c>: links are followed; <c>--no-follow</c> undoes it,
     /// and the last of them given wins.
@@ -73,11 +106,20 @@ public sealed record FdOptions
     /// <summary><c>--one-file-system</c> and its aliases <c>--mount</c> and <c>--xdev</c>: directories on another file system than their search path's are not entered.</summary>
     public bool OneFileSystem { get; init; }
 
-    /// <summary><c>-a</c>/<c>--absolute-path</c>: results are printed as absolute paths.</summary>
+    /// <summary><c>-a</c>/<c>--absolute-path</c>: results are printed as absolute paths; <c>--relative-path</c> undoes it, and the last of them given wins.</summary>
     public bool AbsolutePath { get; init; }
 
     /// <summary><c>-0</c>/<c>--print0</c>: each result ends in NUL instead of a newline.</summary>
     public bool NullSeparator { get; init; }
+
+    /// <summary><c>-l</c>/<c>--list-details</c>: the results are listed by <c>ls</c> instead of printed.</summary>
+    public bool ListDetails { get; init; }
+
+    /// <summary>
+    /// <c>--hyperlink</c> and its alias <c>--hyper</c>: whether each printed result links to its <c>file://</c> address; the last one
+    /// given wins, and without a value it is <see cref="FdWhen.Auto"/>, where coloured results do. <see cref="FdWhen.Never"/> when not given.
+    /// </summary>
+    public FdWhen Hyperlink { get; init; } = FdWhen.Never;
 
     /// <summary><c>-g</c>/<c>--glob</c>: the patterns are globs, not regular expressions; <c>--regex</c> undoes it, and the last of them given wins.</summary>
     public bool Glob { get; init; }

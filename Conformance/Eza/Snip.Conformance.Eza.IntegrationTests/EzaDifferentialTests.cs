@@ -59,6 +59,18 @@ public sealed class EzaDifferentialTests
         .AddFile("a.rs", "fn main() {}\n")
         .AddFile("b.py", "x = 1\n");
 
+    // As above, but the excludes file is named by a file that an include section of the user's or the repository's configuration
+    // names. The patterns are relative, so that the tree may stand anywhere.
+    private static FixtureTreeBuilder IncludingConfigurationTree(string section, bool inRepository) => new FixtureTreeBuilder()
+        .AddFile(".git/HEAD", "ref: refs/heads/main\n")
+        .AddDirectory(".git/objects")
+        .AddDirectory(".git/refs")
+        .AddFile(inRepository ? ".git/config" : ".gitconfig", $"[{section}]\n\tpath = {(inRepository ? "../work" : "work")}\n")
+        .AddFile("work", "[core]\n\texcludesFile = \"user ignore\"\n")
+        .AddFile("user ignore", "*.rs\n")
+        .AddFile("a.rs", "fn main() {}\n")
+        .AddFile("b.py", "x = 1\n");
+
     // Added to the tree as a symbolic link each: to a file in a directory, a directory, nothing, and a loop.
     private static readonly (string Path, string Target)[] SymbolicLinks =
         [("links/file", "../src/main.rs"), ("links/directory", "../src/"), ("links/broken", "no/such file"), ("links/loop", "loop")];
@@ -346,6 +358,25 @@ public sealed class EzaDifferentialTests
     [DataRow("GIT_CONFIG_GLOBAL", ".gitconfig", "--code", ".")]
     public async Task Git_UserConfigurationThatAVariableNames_MatchesEza(string variable, string value, params string[] arguments) =>
         await AssertMatchesEzaAsync(new EzaRun { Tree = UserConfigurationTree, Environment = { [variable] = value } }, arguments);
+
+    [TestMethod]
+    [DataRow("include", false)]
+    [DataRow("include \"x\"", false)]
+    [DataRow("includeIf \"gitdir:.git\"", false)]
+    [DataRow("includeIf \"gitdir:.GIT\"", false)]
+    [DataRow("includeIf \"gitdir/i:.GIT\"", false)]
+    [DataRow("includeIf \"gitdir/i:.GIT\"", true)]
+    [DataRow("includeIf \"onbranch:main\"", false)]
+    [DataRow("includeIf \"onbranch:other\"", false)]
+    [DataRow("includeIf \"nonsense:main\"", false)]
+    public async Task Git_ExcludesFileNamedByAnIncludedFile_MatchesEza(string section, bool inRepository)
+    {
+        FixtureTreeBuilder tree = IncludingConfigurationTree(section, inRepository);
+        foreach (string[] arguments in new string[][] { ["-l", "--no-time", "--git", "."], ["-1", "--git-ignore", "."], ["--code", "."] })
+        {
+            await AssertMatchesEzaAsync(new EzaRun { Tree = tree, Environment = { ["HOME"] = "." } }, arguments);
+        }
+    }
 
     [TestMethod]
     public async Task OverrideGit_RemovesTheColumns_MatchesEza() =>

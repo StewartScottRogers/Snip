@@ -50,7 +50,11 @@ public sealed class IgnoreDirectory
     /// The directory, as the user gave it: global and explicit patterns match the path as written. The directories above it
     /// are those of its real path, by <see cref="IIgnoreFileSystem.FindRealPath"/>, and their patterns match that path.
     /// </param>
-    public static IgnoreDirectory OpenRoot(IgnoreOptions options, IIgnoreFileSystem fileSystem, string workingDirectory, string searchRoot)
+    /// <param name="directoryPath">
+    /// The full path to read the directory by, when the system reaches another one than the text of <paramref name="searchRoot"/> names,
+    /// as through <c>..</c> after a link on Linux and macOS; null to take it from <paramref name="searchRoot"/>.
+    /// </param>
+    public static IgnoreDirectory OpenRoot(IgnoreOptions options, IIgnoreFileSystem fileSystem, string workingDirectory, string searchRoot, string? directoryPath = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(fileSystem);
@@ -61,7 +65,7 @@ public sealed class IgnoreDirectory
         string walkedPath = WalkedPath.From(searchRoot);
         string prefix = loader.RelativeToWorkingDirectory(walkedPath);
         AppliedIgnoreRules[] explicitRules = [.. loader.LoadExplicit(errors).Select(rules => new AppliedIgnoreRules(rules, prefix))];
-        string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(workingDirectory, searchRoot)));
+        string fullPath = Path.TrimEndingDirectorySeparator(directoryPath ?? Path.GetFullPath(Path.Combine(workingDirectory, searchRoot)));
 
         IgnoreDirectory directory = new(loader, "", "", false, [.. Enumerable.Repeat<AppliedIgnoreRules[]>([], loader.Kinds.Count + 2)], []);
         string? realPath = loader.FindRealPath(fullPath);

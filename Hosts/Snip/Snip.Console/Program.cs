@@ -32,6 +32,8 @@ public static class Program
             ProcessStandardStreams.MakeWindowsConsoleActOnEscapes();
         }
 
+        // After them, so that the writers noted are the ones the commands are given.
+        ProcessStandardStreams.NoteTerminalWriters();
         TextReader input = Utf8ReaderWhenRedirected(System.Console.IsInputRedirected, ProcessStandardStreams.OpenInput, System.Console.In);
         TextWriter output = Utf8WriterWhenRedirected(System.Console.IsOutputRedirected, ProcessStandardStreams.OpenOutputReportingGoneReader, System.Console.Out);
         TextWriter error = Utf8WriterWhenRedirected(System.Console.IsErrorRedirected, ProcessStandardStreams.OpenError, System.Console.Error);

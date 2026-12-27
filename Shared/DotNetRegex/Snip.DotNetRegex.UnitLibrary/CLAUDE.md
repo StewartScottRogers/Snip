@@ -1,6 +1,6 @@
 # Snip.DotNetRegex.UnitLibrary
 
-Reads and rewrites regular expressions written for .NET. A shared layer: `snip search`, `snip json`, `snip find` and `snip csv` use it, so make a change here its own task.
+Reads and rewrites regular expressions written for .NET. A shared layer: `snip search`, `snip json`, `snip csv` and `Snip.RustRegex` use it, so make a change here its own task.
 
 - `PatternAtomReader` splits a valid expression into its pieces, which together are all of it: `PatternToken`, with a `PatternAtom` for what matches a character or an anchor. The
   options each port passes may include `(?x)`. An expression .NET would refuse can throw: compile it first.

@@ -52,6 +52,9 @@ internal sealed record RipgrepEnvironment(
     /// <summary>Finds the home directory of the user's account, for when no variable names one; null when there is none.</summary>
     public Func<string?> FindAccountHome { get; init; } = AccountHomeDirectory.Find;
 
+    /// <summary>Gives the error the system has for a path that it reaches nothing by.</summary>
+    public Func<string, IOException> FailureOfPath { get; init; } = RipgrepPathFiles.FailureOf;
+
     /// <summary>The real machine this process runs on.</summary>
     public static RipgrepEnvironment ForThisMachine() => new(
         PathFiles.WorkingDirectory(),

@@ -85,7 +85,7 @@ internal sealed record InputSettings(
         && (asked ?? MapsUnasked(paths, workingDirectory));
 
     private static bool MapsUnasked(SearchPaths paths, string workingDirectory) =>
-        paths.Paths.Count <= MostMappedPaths && paths.Paths.All(path => File.Exists(Path.Combine(workingDirectory, path)));
+        paths.Paths.Count <= MostMappedPaths && paths.Paths.All(path => RipgrepPathFiles.IsFile(Path.Combine(workingDirectory, path)));
 
     private static int Clamp(ulong value) => (int)Math.Min(value, int.MaxValue);
 

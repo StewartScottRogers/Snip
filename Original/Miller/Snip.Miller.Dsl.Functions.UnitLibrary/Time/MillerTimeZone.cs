@@ -7,12 +7,28 @@ namespace Snip.Miller.Dsl.Functions.TimeFunctions;
 /// the instant a wall-clock time names, chosen as Go's <c>time.Date</c> chooses it in a gap or an overlap.
 /// Instants outside the years 1 to 9999 take the zone's answer at the nearest end of that range.
 /// </summary>
-/// <param name="zone">The zone.</param>
-internal sealed class MillerTimeZone(TimeZoneInfo zone)
+internal sealed class MillerTimeZone
 {
     private const long EarliestSeconds = -62_135_596_800;
 
     private const long LatestSeconds = 253_402_300_799;
+
+    private readonly Func<long, MillerZoneOffset> offsetAt;
+
+    /// <summary>Makes a zone of the operating system's.</summary>
+    /// <param name="zone">The zone.</param>
+    /// <param name="findAbbreviation">Gives the tz database's abbreviation at an instant with an offset, or <see langword="null"/> when it cannot tell.</param>
+    public MillerTimeZone(TimeZoneInfo zone, Func<long, long, string?>? findAbbreviation = null) =>
+        this.offsetAt = epochSeconds => OffsetIn(zone, findAbbreviation, epochSeconds);
+
+    /// <summary>Makes a zone of a time-zone database the run was told of.</summary>
+    /// <param name="databaseZone">Gives the offset and abbreviation at an instant.</param>
+    public MillerTimeZone(Func<long, (long OffsetSeconds, string Abbreviation)> databaseZone) =>
+        this.offsetAt = epochSeconds =>
+        {
+            (long offset, string abbreviation) = databaseZone(epochSeconds);
+            return new MillerZoneOffset(offset, abbreviation);
+        };
 
     /// <summary>Gets UTC.</summary>
     public static MillerTimeZone Utc { get; } = new(TimeZoneInfo.Utc);
@@ -20,15 +36,18 @@ internal sealed class MillerTimeZone(TimeZoneInfo zone)
     /// <summary>Gives the zone's offset and abbreviation at an instant.</summary>
     /// <param name="epochSeconds">The instant, in seconds since the epoch.</param>
     /// <returns>
-    /// The offset; the abbreviation is the zone's own name when it is one (such as <c>JST</c> or <c>+03</c>),
+    /// The offset; the abbreviation is the tz database's when it is found, else the zone's own name when it is one (such as <c>JST</c> or <c>+03</c>),
     /// otherwise <c>UTC</c> for a zero offset or Go's numeric form, <c>+09</c> or <c>+0530</c>.
     /// </returns>
-    public MillerZoneOffset OffsetAt(long epochSeconds)
+    public MillerZoneOffset OffsetAt(long epochSeconds) => this.offsetAt(epochSeconds);
+
+    private static MillerZoneOffset OffsetIn(TimeZoneInfo zone, Func<long, long, string?>? findAbbreviation, long epochSeconds)
     {
         DateTime instant = DateTime.UnixEpoch.AddSeconds(Math.Clamp(epochSeconds, EarliestSeconds, LatestSeconds));
         long offset = (long)zone.GetUtcOffset(instant).TotalSeconds;
         string name = zone.IsDaylightSavingTime(instant) ? zone.DaylightName : zone.StandardName;
-        return new MillerZoneOffset(offset, IsAbbreviation(name) ? name : NumericAbbreviation(offset));
+        string? found = findAbbreviation?.Invoke(epochSeconds, offset);
+        return new MillerZoneOffset(offset, found ?? (IsAbbreviation(name) ? name : NumericAbbreviation(offset)));
     }
 
     /// <summary>Gives the wall-clock time the zone shows at an instant, and the offset it used.</summary>

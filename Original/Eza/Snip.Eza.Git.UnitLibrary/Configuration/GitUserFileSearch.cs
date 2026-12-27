@@ -42,7 +42,7 @@ public sealed class GitUserFileSearch
         this.readsGitVariables = readsGitVariables;
         homes = [.. NotEmpty(windows ? [Variable("HOME"), DriveHome(), Variable("USERPROFILE")] : [Variable("HOME")])];
         configurationDirectories = [.. ConfigurationDirectories()];
-        withoutExcludes = new(() => new GitUserFiles(null, [.. ConfigurationFiles()]));
+        withoutExcludes = new(() => new GitUserFiles(null, [.. ConfigurationFiles()]) { HomeDirectory = homes.FirstOrDefault() });
     }
 
     /// <summary>Gets the files of every repository: the system's and the user's configuration, and no excludes file.</summary>
@@ -145,7 +145,7 @@ public sealed class GitUserFileSearch
         try
         {
             setting = GitConfiguration
-                .ReadFromHome(home, [.. WithoutExcludes.ConfigurationFiles, Path.Join(repository.CommonDirectory, "config")])
+                .ReadFor(repository, home, [.. WithoutExcludes.ConfigurationFiles, Path.Join(repository.CommonDirectory, "config")])
                 .Find("core", string.Empty, "excludesfile");
         }
         catch (Exception exception) when (GitUnreadable.Is(exception))

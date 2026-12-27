@@ -19,8 +19,8 @@ internal sealed record GitRepositoryOptions(string WorkTreeDirectory, bool Ignor
     public static GitRepositoryOptions Read(GitRepositoryLocation location, GitUserFiles userFiles)
     {
         string ownFile = Path.Join(location.CommonDirectory, "config");
-        GitConfiguration configuration = GitConfiguration.Read([.. userFiles.ConfigurationFiles, ownFile]);
-        string? workTree = GitConfiguration.Read(ownFile).Find("core", string.Empty, "worktree")?.Value;
+        GitConfiguration configuration = GitConfiguration.ReadFor(location, userFiles.HomeDirectory, [.. userFiles.ConfigurationFiles, ownFile]);
+        string? workTree = GitConfiguration.ReadFor(location, userFiles.HomeDirectory, [ownFile]).Find("core", string.Empty, "worktree")?.Value;
         return new GitRepositoryOptions(
             workTree is null
                 ? location.WorkTreeDirectory

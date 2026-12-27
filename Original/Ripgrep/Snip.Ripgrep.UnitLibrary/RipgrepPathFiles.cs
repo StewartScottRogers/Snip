@@ -32,24 +32,62 @@ internal static class RipgrepPathFiles
     /// <summary>Tells whether a path leads to a directory.</summary>
     /// <param name="path">The path.</param>
     public static bool IsDirectory(string path) =>
-        IsReadByBytes(path) ? UnixRipgrepPathStatus.OfTarget(path)?.IsDirectory == true : Directory.Exists(path);
+        Reached(path) is string reached
+        && (IsReadByBytes(reached) ? UnixRipgrepPathStatus.OfTarget(reached)?.IsDirectory == true : Directory.Exists(reached));
 
     /// <summary>Tells whether a path leads to something that is not a directory.</summary>
     /// <param name="path">The path.</param>
     public static bool IsFile(string path) =>
-        IsReadByBytes(path) ? UnixRipgrepPathStatus.OfTarget(path) is { IsDirectory: false } : File.Exists(path);
+        Reached(path) is string reached
+        && (IsReadByBytes(reached) ? UnixRipgrepPathStatus.OfTarget(reached) is { IsDirectory: false } : File.Exists(reached));
+
+    /// <summary>Gives the path to hand to .NET for a full path, which may have <c>..</c> after a link; null when the system reaches nothing by it.</summary>
+    /// <param name="path">The full path.</param>
+    public static string? Reached(string path) => ParentResolvedPath.Of(path, OperatingSystem.IsWindows(), UnixRipgrepIgnoreFileSystem.RealPathOf);
+
+    /// <summary>Gives <see cref="Reached"/>, or the path itself when the system reaches nothing by it.</summary>
+    /// <param name="path">The full path.</param>
+    public static string ReachedOrSame(string path) => Reached(path) ?? path;
+
+    /// <summary>Gives the path to hand to .NET for a full path that is to be read.</summary>
+    /// <param name="path">The full path.</param>
+    /// <exception cref="IOException">The system reaches nothing by it.</exception>
+    public static string ReachedOrThrow(string path) => Reached(path) ?? throw FailureOf(path);
+
+    /// <summary>Gives the error the system has for a path that it reaches nothing by. Only for Linux and macOS.</summary>
+    /// <param name="path">The full path.</param>
+    public static IOException FailureOf(string path)
+    {
+        try
+        {
+            _ = UnixRipgrepPathStatus.OfTargetOrThrow(path);
+        }
+        catch (IOException failure)
+        {
+            return failure;
+        }
+
+        // It has appeared since it was asked for.
+        return new IOException("No such file or directory", 2);
+    }
 
     /// <summary>Opens a file to read from its start, whoever else has it open.</summary>
     /// <param name="fullPath">The file.</param>
-    public static FileStream Open(string fullPath) =>
-        IsReadByBytes(fullPath)
-            ? UnixFiles.OpenFile(fullPath)
-            : new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0, FileOptions.SequentialScan);
+    public static FileStream Open(string fullPath)
+    {
+        string reached = ReachedOrThrow(fullPath);
+        return IsReadByBytes(reached)
+            ? UnixFiles.OpenFile(reached)
+            : new FileStream(reached, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0, FileOptions.SequentialScan);
+    }
 
     /// <summary>Reads a whole file as text, as <see cref="File.ReadAllText(string)"/> does.</summary>
     /// <param name="fullPath">The file.</param>
-    public static string ReadText(string fullPath) =>
-        IsReadByBytes(fullPath) ? TextOf(PathFiles.ReadAllBytes(fullPath)) : File.ReadAllText(fullPath);
+    public static string ReadText(string fullPath)
+    {
+        string reached = ReachedOrThrow(fullPath);
+        return IsReadByBytes(reached) ? TextOf(PathFiles.ReadAllBytes(reached)) : File.ReadAllText(reached);
+    }
 
     /// <summary>
     /// Reads a file that names paths. Off Windows one that is not all UTF-8 is read as <see cref="PathBytes"/> reads it, so each path
@@ -57,7 +95,7 @@ internal static class RipgrepPathFiles
     /// </summary>
     /// <param name="fullPath">The file.</param>
     public static string ReadPathText(string fullPath) =>
-        OperatingSystem.IsWindows() ? File.ReadAllText(fullPath) : PathTextOf(PathFiles.ReadAllBytes(fullPath), isWindows: false);
+        OperatingSystem.IsWindows() ? File.ReadAllText(fullPath) : PathTextOf(PathFiles.ReadAllBytes(ReachedOrThrow(fullPath)), isWindows: false);
 
     /// <summary>The text of bytes that name paths.</summary>
     /// <param name="bytes">The bytes.</param>

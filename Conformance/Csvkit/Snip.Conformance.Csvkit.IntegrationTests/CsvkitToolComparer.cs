@@ -4,7 +4,8 @@ namespace Snip.Conformance.Csvkit;
 
 /// <summary>
 /// Runs one csvkit tool and <c>snip csv</c> with that tool's name on the same fixture, and asserts that exit code,
-/// standard output, standard error and the files each leaves are the same byte for byte.
+/// standard output, standard error and, unless <see cref="ComparesWrittenFiles" /> is false, the files each leaves are
+/// the same byte for byte.
 /// </summary>
 /// <param name="tool">The csvkit executable's name, such as <c>csvcut</c>.</param>
 /// <param name="fixture">The files both programs run beside. Every line ending is written out, so the bytes are the same on every platform.</param>
@@ -28,6 +29,15 @@ internal sealed class CsvkitToolComparer(string tool, FixtureTreeBuilder fixture
         ["PYTHONIOENCODING"] = null,
         ["PYTHONUTF8"] = "1",
     };
+
+    /// <summary>Gets a value indicating whether the files each program leaves are compared too. True unless set.</summary>
+    public bool ComparesWrittenFiles { get; init; } = true;
+
+    /// <summary>
+    /// Gets the arguments of a <c>csvsql</c> run that each program makes with its own csvsql before the tool runs;
+    /// null, as unless set, when there is none.
+    /// </summary>
+    public IReadOnlyList<string>? CsvsqlArgumentsFirst { get; init; }
 
     /// <summary>Compares the two programs with empty standard input.</summary>
     /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
@@ -65,9 +75,12 @@ internal sealed class CsvkitToolComparer(string tool, FixtureTreeBuilder fixture
             {
                 StandardInput = standardInput,
                 Environment = FixedEnvironment,
-                ComparesWrittenFiles = true,
+                ComparesWrittenFiles = ComparesWrittenFiles,
             };
-            DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), toolPath, SnipExecutablePath)
+            IProcessRunner runner = CsvsqlArgumentsFirst is null
+                ? new ChildProcessRunner()
+                : new CsvsqlFirstProcessRunner(Path.Combine(csvkitFolder, OperatingSystem.IsWindows() ? "csvsql.exe" : "csvsql"), SnipExecutablePath, CsvsqlArgumentsFirst);
+            DifferentialOutcome outcome = await new DifferentialHarness(runner, toolPath, SnipExecutablePath)
                 .RunAsync(differentialCase, fixture, Path.Combine(temporary.FullName, "fixture"), context.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"{tool} {string.Join(' ', arguments)}{Environment.NewLine}{outcome.DifferenceReport}");
         }

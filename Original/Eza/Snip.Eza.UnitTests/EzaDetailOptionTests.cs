@@ -1,6 +1,5 @@
 using Snip.Eza.Metadata;
 using Snip.Eza.Render.Names;
-using Snip.Eza.Tree;
 
 namespace Snip.Eza;
 
@@ -102,7 +101,7 @@ public sealed class EzaDetailOptionTests
         (_, string painted, _) = fixture.Run("-1", "-X", "-I", "sub", "--color=always", "--hyperlink=always", fixture.PathOf("src"));
 
         Assert.AreEqual("---- ---------- - - - main.rs\n", output);
-        string itself = Path.Join(RealPath(fixture.PathOf("src")), "main.rs");
+        string itself = Path.Join(fixture.RealPathOf("src"), "main.rs");
         Assert.AreEqual($"{FileHyperlink.Open(itself)}{Escape}[31mmain.rs{Escape}[0m{FileHyperlink.Close}\n", painted);
     }
 
@@ -115,7 +114,7 @@ public sealed class EzaDetailOptionTests
 
         (_, string output, _) = fixture.Run("-1", "-X", "-I", "sub", "--no-quotes", "--absolute=follow", fixture.PathOf("src"));
 
-        Assert.AreEqual($"\\\\?\\{Path.Join(RealPath(fixture.PathOf("src")), "main.rs")}\n", output);
+        Assert.AreEqual($"\\\\?\\{Path.Join(fixture.RealPathOf("src"), "main.rs")}\n", output);
     }
 
     [TestMethod]
@@ -188,7 +187,7 @@ public sealed class EzaDetailOptionTests
     {
         using EzaFixture fixture = new();
         AddMounts(fixture);
-        fixture.MountPoints.Add(new MountPoint(fixture.PathOf("a.txt"), "file", "ext4"));
+        fixture.MountPoints.Add(new MountPoint(fixture.RealPathOf("a.txt"), "file", "ext4"));
 
         (_, string output, _) = fixture.Run("-1", "--color=always", "-I", "big.bin|src", fixture.Root);
 
@@ -204,7 +203,7 @@ public sealed class EzaDetailOptionTests
         fixture.Symlinks.Add(fixture.PathOf("empty"));
         fixture.LinkTargets[fixture.PathOf("empty")] = new EntryMetadata(EntryKind.Directory, 0);
         fixture.Metadata[broken] = new EntryMetadata(EntryKind.Symlink, 0);
-        fixture.MountPoints.Add(new MountPoint(broken, "never", "ext4"));
+        fixture.MountPoints.Add(new MountPoint(fixture.RealPathOf("nosuch"), "never", "ext4"));
 
         (_, string output, _) = fixture.Run([.. SizesOnly, "--no-filesize", "--no-quotes", "-d", "-M", fixture.PathOf("empty"), broken]);
 
@@ -294,12 +293,9 @@ public sealed class EzaDetailOptionTests
 
     private static void AddMounts(EzaFixture fixture)
     {
-        // The temporary directory may itself be reached through a link, as macOS's is.
-        fixture.MountPoints.Add(new MountPoint(RealPath(fixture.PathOf("empty")), "covered", "tmpfs"));
-        fixture.MountPoints.Add(new MountPoint(RealPath(fixture.PathOf("empty")), "disk", "ext4"));
+        fixture.MountPoints.Add(new MountPoint(fixture.RealPathOf("empty"), "covered", "tmpfs"));
+        fixture.MountPoints.Add(new MountPoint(fixture.RealPathOf("empty"), "disk", "ext4"));
     }
-
-    private static string RealPath(string path) => new FileSystemDirectorySource((path, _) => new EntryMetadata(EntryKind.File, 0)).IdentityOf(path);
 
     private static void AddAttributes(EzaFixture fixture, params string[] paths)
     {

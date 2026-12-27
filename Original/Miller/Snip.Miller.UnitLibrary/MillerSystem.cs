@@ -48,7 +48,7 @@ internal sealed record MillerSystem(
             variables,
             files,
             new NonUtf8CommandRefusingProcesses(new MillerProcesses(variables, files.OpenExisting, calls), OperatingSystem.IsWindows(), variables.CopyTo),
-            new MillerSystemTimeZones(platform),
+            new MillerSystemTimeZones(platform, readZoneInfo: () => variables.Get("ZONEINFO"), goRoot: variables.Get("GOROOT")),
             TimeProvider.System,
             platform,
             output => IsProcessTerminal(output, Console.Out, Console.IsOutputRedirected, MsysTerminal.IsWrittenToBy(output)),

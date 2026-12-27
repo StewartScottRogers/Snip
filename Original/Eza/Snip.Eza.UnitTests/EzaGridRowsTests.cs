@@ -34,8 +34,7 @@ public sealed class EzaGridRowsTests
     public void Run_GridRowsNotReached_ShowsTheMountsTheGridLeavesOut()
     {
         using EzaFixture fixture = new();
-        string real = new Tree.FileSystemDirectorySource((_, _) => new Metadata.EntryMetadata(Metadata.EntryKind.File, 0)).IdentityOf(fixture.PathOf("empty"));
-        fixture.MountPoints.Add(new Metadata.MountPoint(real, "disk", "ext4"));
+        fixture.MountPoints.Add(new Metadata.MountPoint(fixture.RealPathOf("empty"), "disk", "ext4"));
         fixture.Environment["EZA_GRID_ROWS"] = "9";
 
         (_, string output, _) = fixture.Run([.. GridDetails, "-w", "80", "-M", "-D", fixture.Root]);

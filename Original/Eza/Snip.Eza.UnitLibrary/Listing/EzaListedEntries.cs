@@ -10,7 +10,7 @@ namespace Snip.Eza.Listing;
 
 /// <summary>
 /// Turns an entry the filters and sorts saw into the <see cref="ListedEntry"/> the renderer prints: its name, its paths
-/// (measured: <c>--absolute=follow</c> prints a Windows path with its <c>\\?\</c> prefix), what picks its icon and mark, and
+/// (on Windows in the forms of <see cref="EzaWindowsPath"/>), what picks its icon and mark, and
 /// what a symbolic link leads to.
 /// </summary>
 /// <param name="names">The name settings, which say whether icons are shown (and so whether an empty directory is looked for) and whether paths are resolved.</param>
@@ -20,8 +20,6 @@ namespace Snip.Eza.Listing;
 /// <param name="windows">Whether the paths are Windows paths.</param>
 internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets, ILinkTargetMetadataReader linkTargets, Func<string, string> identityOf, bool windows)
 {
-    private const string WindowsExtendedPrefix = @"\\?\";
-
     /// <summary>Builds the entry.</summary>
     /// <param name="entry">The entry.</param>
     /// <param name="path">The entry's path, as the listing reached it.</param>
@@ -30,7 +28,7 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
     {
         EntryMetadata metadata = entry.Metadata;
         LinkTarget? target = showsLinkTargets && entry.IsSymlink ? TargetOf(path) : null;
-        string fullPath = PathFiles.FullPath(path);
+        string fullPath = AbsoluteOf(path);
         bool isBrokenLink = metadata.IsBrokenLink || target is { IsBroken: true };
         EntryName entryName = new(entry.Name, metadata.Kind, IsText(fullPath) ? fullPath : entry.Name, Resolved(path, isBrokenLink))
         {
@@ -41,6 +39,8 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
         };
         return new ListedEntry(entryName, metadata);
     }
+
+    private string AbsoluteOf(string path) => windows ? EzaWindowsPath.Absolute(path, PathFiles.WorkingDirectory()) : PathFiles.FullPath(path);
 
     // Measured: eza prints the name alone, without a hyperlink, for a path that is not UTF-8.
     private bool IsText(string path) => windows || !PathBytes.HasByteOutsideUtf8(path);
@@ -100,7 +100,13 @@ internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets
         return Path.GetDirectoryName(path) is { Length: > 0 } ? Printed(Path.Join(identityOf(Path.GetDirectoryName(absolute)!), Path.GetFileName(absolute))) : null;
     }
 
-    private string? Printed(string path) => IsText(path) ? WithPrefix(path) : null;
+    private string? Printed(string path)
+    {
+        if (!IsText(path))
+        {
+            return null;
+        }
 
-    private string WithPrefix(string path) => windows && !path.StartsWith(WindowsExtendedPrefix, StringComparison.Ordinal) ? WindowsExtendedPrefix + path : path;
+        return windows ? EzaWindowsPath.Verbatim(path) : path;
+    }
 }

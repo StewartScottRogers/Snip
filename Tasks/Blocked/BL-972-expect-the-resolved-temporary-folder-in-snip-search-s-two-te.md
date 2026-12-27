@@ -27,7 +27,7 @@ Both build the expected path from `RipgrepFixture.Root`, which starts at `Path.G
 
 ## Acceptance criteria
 
-- [ ] Both tests pass in CI's "Build and test" job on Windows, Linux and macOS.
+- [x] Both tests pass in CI's "Build and test" job on Windows, Linux and macOS.
 - [ ] The Notes say what the pinned rg prints on macOS for an ignore file above the roots when the folder is reached through a link.
 
 ## Notes
@@ -37,6 +37,7 @@ Both build the expected path from `RipgrepFixture.Root`, which starts at `Path.G
 - 2026-12-26: With the temporary folder behind that link, the old tests failed on Linux with the two failures macOS CI showed, and the new ones pass: `Snip.Ripgrep.UnitTests` 773 passed, 0 failed, 9 skipped, and the same with a plain temporary folder. `SearchPathThroughALink_MatchesRg` and `RipgrepLogDifferentialTests` behind the link: 40 passed, 0 failed, 1 skipped.
 - 2026-12-26: Not measured on macOS. A green macOS Integration job is no evidence: that runner does not install rg, so in run 51790654236 the ripgrep differential project skipped 563 of its 565 tests. By the Linux measurement rg should print `/private/var/folders/...` there, as snip does, but that is inferred.
 - 2026-12-26: Criterion 1 needs a "Build and test (macos-latest)" job that passed on a commit with this change. Criterion 2 needs the pinned rg run on macOS: one `ripgrep` line under `'Darwin arm64'` in `.github/integration/Install-PinnedUpstreams.ps1` (BL-814 is changing that file) makes `SearchPathThroughALink_MatchesRg` compare there. Stewart approves each program that runner downloads (ADR-0015), and for macOS rg is not approved yet.
+- 2026-12-26: Criterion 1 is met: CI run 52066171456 at df1094e7 passed, "Build and test (macos-latest)" among its jobs. Only criterion 2 is left, and it waits for Stewart to approve the pinned rg on the macOS Integration runner.
 
 ## Log
 

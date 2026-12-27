@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Snip.Command.Abstractions;
+using Snip.UnixPaths;
 using Snip.UserSettings;
 
 namespace Snip.Mcp;
@@ -32,6 +33,12 @@ public sealed class SnipToolCatalogue
         this.maximumOutputLength = maximumOutputLength;
     }
 
+    /// <summary>Gets whether the process runs on Windows, whose names are text.</summary>
+    internal bool Windows { get; init; } = OperatingSystem.IsWindows();
+
+    /// <summary>Gets what gives the working directory's path by its bytes.</summary>
+    internal Func<string> WorkingDirectory { get; init; } = PathFiles.WorkingDirectory;
+
     /// <summary>
     /// Describes every command's tool, in the commands' order, without running any command. The
     /// description of a command whose <see cref="ISnipCommand.IsPorted"/> is false says it is not yet ported.
@@ -47,7 +54,8 @@ public sealed class SnipToolCatalogue
     /// </param>
     /// <param name="cancellationToken">Cancels a long-running command.</param>
     /// <returns>
-    /// The exit code and both output streams; an error when the arguments do not follow the tool's input schema, or
+    /// The exit code and both output streams; an error when the arguments do not follow the tool's input schema, when,
+    /// on Linux and macOS, the command would take another file for a name that is not UTF-8 and so is not run (ADR-0491), or
     /// when the command was stopped because it wrote more than a call returns; or <see langword="null"/> when no tool has that name.
     /// </returns>
     public SnipToolResult? CallTool(string toolName, JsonElement arguments, CancellationToken cancellationToken)
@@ -70,7 +78,10 @@ public sealed class SnipToolCatalogue
             return new SnipToolResult(SnipExitCodes.UsageError, string.Empty, $"{toolName}: {exception.Message}", IsError: true);
         }
 
-        return RunCommand(command, parsed, cancellationToken);
+        string? refusal = UnreadableNameRefusal.Of(command.Name, parsed.CommandLine, Windows, WorkingDirectory);
+        return refusal is null
+            ? RunCommand(command, parsed, cancellationToken)
+            : new SnipToolResult(SnipExitCodes.UsageError, string.Empty, refusal + Environment.NewLine, IsError: true);
     }
 
     private static string ToolName(ISnipCommand command) => ToolNamePrefix + command.Name;

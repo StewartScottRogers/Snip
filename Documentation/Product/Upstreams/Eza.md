@@ -148,10 +148,15 @@ every command line without `--long`, but for `--code`.
 ### Control characters in names
 
 eza writes C0 controls and DEL in names, link targets and headings as text (`\u{1b}`, `\t`), at a terminal or not (ADR-0334). C1 controls (U+0080 to
-U+009F) there, and every control character in the name of an extended attribute (`-l@`), go out as they are. Snip does the same today.
+U+009F) there, and every control character in the name of an extended attribute (`-l@`), go out as they are.
 
-Decided in ADR-0415, not built yet (BL-942): at a terminal, snip writes these as text too, in the same form (`\u{9b}`), also in mount sources and
-messages. Bidirectional characters stay. A pipe and a file always get eza's bytes.
+Snip differs at a terminal (ADR-0415). Where standard output is one, C1 controls in names, `--absolute` paths, link targets, a FILE's parent,
+directory headings and `--git-repos` branch names are written as eza writes C0 controls (`\u{9b}`), painted `cc` where eza paints those and
+counted in the width; C0 controls, DEL and C1 controls in an extended attribute's name and in a mount's source and type (`-M`) are written so
+too, in the paint around them. Where standard error is one, the same is done to the path of a directory that cannot be read and to what a
+usage error quotes; its own line feeds stay. A FILE that cannot be read is quoted with escapes on every standard error, as eza quotes it.
+The address of `--hyperlink` is percent-encoded anyway, and format and bidirectional characters stay. A pipe and a file always get eza's
+bytes, also with `--color=always`. A Git Bash window without ConPTY is taken for a pipe.
 
 ### Environment variables
 

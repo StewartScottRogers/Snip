@@ -95,7 +95,7 @@ internal static class SideEffectCatalogue
         "GetCommandLineW", "GetFileType", "GetStdHandle", "MapVirtualKeyW", "ReadConsoleInputW", "SetConsoleMode", "VkKeyScanW", "WaitForSingleObject", "WriteConsoleW",
         "SystemNative_CloseDir", "SystemNative_FStat", "SystemNative_GetCwd", "SystemNative_GetWindowSize", "SystemNative_LStat", "SystemNative_OpenDir",
         "SystemNative_ReadDir", "SystemNative_ReadLink", "SystemNative_Stat",
-        "__fxstatat*", "_NSGetArgv", "__lxstat*", "close", "dirfd", "fstatat*", "getattrlist", "getfsstat*", "getgrgid", "getgrnam", "getgrouplist", "getpgrp",
+        "__fxstatat*", "_NSGetArgv", "__lxstat*", "close", "dirfd", "fstatat*", "getattrlist", "getfsstat*", "getgrgid", "getgrnam", "getgrouplist", "gethostname", "getpgrp",
         "getpwnam", "getpwuid", "getpwuid_r", "getuid", "getxattr", "lgetxattr", "listxattr", "llistxattr", "lstat*", "poll",
         "posix_spawn_file_actions_*", "posix_spawnattr_*", "read", "realpath", "select", "sigaddset", "sigemptyset", "stat", "stat$INODE64", "statfs*", "statx", "waitid", "waitpid",
         "__exp10", "_hypot", "_j0", "_j1", "_jn", "_y0", "_y1", "_yn", "erf", "erfc", "exp10", "exp2", "expm1", "faccessat", "hypot", "j0", "j1", "jn",

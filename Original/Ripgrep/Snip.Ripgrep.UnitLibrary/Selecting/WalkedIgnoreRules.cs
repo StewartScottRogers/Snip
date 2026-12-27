@@ -53,17 +53,18 @@ internal sealed class WalkedIgnoreRules
     /// <summary>Opens the rules of a directory the walk goes into.</summary>
     /// <param name="directory">The directory.</param>
     /// <param name="reportsOwnFiles">Whether the directory's own files are reported and logged.</param>
-    public void Enter(WalkEntry directory, bool reportsOwnFiles)
+    /// <param name="readFrom">The full path of a search root that the system reaches by another path than its text names; null otherwise.</param>
+    public void Enter(WalkEntry directory, bool reportsOwnFiles, string? readFrom = null)
     {
         WalkedDirectory? opened = null;
         IEnumerable<string> read = [];
         if (log is null)
         {
-            opened = Open(directory);
+            opened = Open(directory, readFrom);
         }
         else
         {
-            read = ReadIgnoreFiles.Record(() => opened = Open(directory));
+            read = ReadIgnoreFiles.Record(() => opened = Open(directory, readFrom));
         }
 
         directories[KeyOf(directory)] = opened!;
@@ -114,19 +115,19 @@ internal sealed class WalkedIgnoreRules
 
     private WalkedDirectory Find(string path, string name, int depth) => directories[new DirectoryKey(path[..^name.Length], depth - 1)];
 
-    private WalkedDirectory Open(WalkEntry directory)
+    private WalkedDirectory Open(WalkEntry directory, string? readFrom)
     {
         if (directory.Depth == 0)
         {
-            return new WalkedDirectory(Open(options, ListedPath.OfIgnoreRoot(directory.Path)), new WalkedRoot(Path.TrimEndingDirectorySeparator(directory.FullPath), shownPrefix + directory.Path));
+            return new WalkedDirectory(Open(options, ListedPath.OfIgnoreRoot(directory.Path), readFrom), new WalkedRoot(Path.TrimEndingDirectorySeparator(directory.FullPath), shownPrefix + directory.Path));
         }
 
         WalkedDirectory parent = Find(directory.Path, directory.Name, directory.Depth);
         return parent with { Rules = parent.Rules.OpenChild(directory.Name) };
     }
 
-    private IgnoreDirectory Open(IgnoreOptions chosen, string searchRoot) =>
-        IgnoreDirectory.OpenRoot(chosen, files, environment.WorkingDirectory, searchRoot);
+    private IgnoreDirectory Open(IgnoreOptions chosen, string searchRoot, string? readFrom = null) =>
+        IgnoreDirectory.OpenRoot(chosen, files, environment.WorkingDirectory, searchRoot, readFrom);
 
     private void ReadExplicit()
     {

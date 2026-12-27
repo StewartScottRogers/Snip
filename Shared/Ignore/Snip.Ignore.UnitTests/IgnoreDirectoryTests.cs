@@ -19,6 +19,19 @@ public sealed class IgnoreDirectoryTests
         ["/w/.fdignore", "/w/.rgignore", "/w/.ignore", "/w/.gitignore", "/w/.git/info/exclude", "/home/ignore", "/w/explicit"];
 
     [TestMethod]
+    public void OpenRoot_WithADirectoryPath_ReadsItsFilesThereAndThoseAboveIt()
+    {
+        FakeIgnoreFileSystem files = Repository().File("/w/other/.ignore", "own").File("/w/.ignore", "above").File("/w/s/.ignore", "named");
+        string workingDirectory = Path.GetFullPath("/w");
+
+        IgnoreDirectory directory = IgnoreDirectory.OpenRoot(new IgnoreOptions(), files, workingDirectory, "s", Path.Join(workingDirectory, "other"));
+
+        Assert.AreEqual(IgnoreMatch.Ignored, directory.Match("own", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.Ignored, directory.Match("above", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.None, directory.Match("named", isDirectory: false));
+    }
+
+    [TestMethod]
     [DataRow(0)]
     [DataRow(1)]
     [DataRow(2)]

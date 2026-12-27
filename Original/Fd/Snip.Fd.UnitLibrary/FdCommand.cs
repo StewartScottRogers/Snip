@@ -105,8 +105,8 @@ public sealed class FdCommand : ISnipCommand
         }
     }
 
-    // The search paths are opened by their bytes. As in fd, a byte that is not UTF-8 in any other argument gives null: .NET would read it as
-    // U+FFFD, so a pattern would find another file, whose name really holds that character (ADR-0454).
+    // The search paths and the base directory are opened by their bytes. As in fd, a byte that is not UTF-8 in any other argument gives
+    // null: .NET would read it as U+FFFD, so a pattern would find another file, whose name really holds that character (ADR-0454).
     private FdOptions? WithSearchPathsByTheirBytes(FdOptions options, IReadOnlyList<string> arguments)
     {
         IReadOnlyList<string> byBytes = KeepArgumentBytes(arguments);
@@ -115,10 +115,13 @@ public sealed class FdCommand : ISnipCommand
             return options;
         }
 
-        return CountWithBytes(byBytes) > CountWithBytes(parsed.SearchPaths) ? null : options with { SearchPaths = parsed.SearchPaths };
+        IEnumerable<string> paths = parsed.BaseDirectory is string baseDirectory ? parsed.SearchPaths.Append(baseDirectory) : parsed.SearchPaths;
+        return CountWithBytes(byBytes) > CountWithBytes(paths)
+            ? null
+            : options with { SearchPaths = parsed.SearchPaths, BaseDirectory = parsed.BaseDirectory };
     }
 
-    private static int CountWithBytes(IReadOnlyList<string> texts) => texts.Count(PathBytes.HasByteOutsideUtf8);
+    private static int CountWithBytes(IEnumerable<string> texts) => texts.Count(PathBytes.HasByteOutsideUtf8);
 
     private int PrintInformation(FdInformation information, TextWriter output)
     {

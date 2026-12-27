@@ -18,22 +18,42 @@ internal sealed class UnixRipgrepIgnoreFileSystem(IIgnoreFileSystem disk) : IIgn
     private const int LongestPath = 4096;
 
     /// <inheritdoc/>
-    public bool Exists(string path) => PathBytes.HasByteOutsideUtf8(path) ? UnixRipgrepPathStatus.OfTarget(path) is not null : disk.Exists(path);
+    public bool Exists(string path) =>
+        RipgrepPathFiles.Reached(path) is string reached
+        && (PathBytes.HasByteOutsideUtf8(reached) ? UnixRipgrepPathStatus.OfTarget(reached) is not null : disk.Exists(reached));
 
     /// <inheritdoc/>
-    public byte[]? ReadFile(string path) => PathBytes.HasByteOutsideUtf8(path) ? ReadByBytes(path) : disk.ReadFile(path);
+    public byte[]? ReadFile(string path)
+    {
+        if (RipgrepPathFiles.Reached(path) is not string reached)
+        {
+            return null;
+        }
+
+        return PathBytes.HasByteOutsideUtf8(reached) ? ReadByBytes(reached) : disk.ReadFile(reached);
+    }
 
     /// <inheritdoc/>
-    public byte[]? ReadNamedFile(string path) => PathBytes.HasByteOutsideUtf8(path) ? ReadByBytes(path) : disk.ReadNamedFile(path);
+    public byte[]? ReadNamedFile(string path)
+    {
+        string reached = RipgrepPathFiles.ReachedOrThrow(path);
+        return PathBytes.HasByteOutsideUtf8(reached) ? ReadByBytes(reached) : disk.ReadNamedFile(reached);
+    }
 
     /// <inheritdoc/>
     public string? FindRealPath(string path) => RealPathOf(path);
 
-    /// <summary>Gives the one path without links that a path leads to, as <c>realpath</c> does.</summary>
+    /// <summary>Gives the one path without links that a path leads to, as <c>realpath</c> does, when <c>stat</c> reaches something by it.</summary>
     /// <param name="path">The path, as <see cref="PathBytes"/> reads it.</param>
-    /// <returns>The real path, or <see langword="null"/> when the system gives none.</returns>
+    /// <returns>The real path, or <see langword="null"/> when the system reaches nothing by it or gives none.</returns>
     public static string? RealPathOf(string path)
     {
+        // macOS's realpath takes ".." after a file as the folder that holds it, where stat refuses it as opening it would (ADR-0494).
+        if (UnixRipgrepPathStatus.OfTarget(path) is null)
+        {
+            return null;
+        }
+
         byte[] real = new byte[LongestPath];
         return ResolvePath(PathBytes.NullTerminated(path), real) == 0 ? null : PathBytes.TextOf(real.AsSpan(0, Array.IndexOf(real, (byte)0)));
     }

@@ -26,7 +26,7 @@ What .NET reads as such a repetition counts too: `(?:-|)-` is `-{1,2}`.
    `\b`: Rust's and Oniguruma's meanings are written into the expression before. As the written class matches the same characters, look-arounds, atomic groups and
    conditionals keep their meaning.
 5. `snip json` always uses the engine that backtracks, so it rewrites every such pattern, after .NET has parsed it as it was, so that errors stay as they were. `snip find`
-   does so where it falls back to that engine, as for `\b{start}`.
+   does so where it falls back to that engine, as for `\b{start}`. Since BL-910 it never uses that engine, and rewrites nothing (ADR-0495).
 
 ## Consequences
 

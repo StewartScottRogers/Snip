@@ -178,6 +178,83 @@ Measured on 2026-12-24 (BL-722) with fd 10.5.2 on Windows and on Linux.
   `--no-ignore`.
 - Long names cannot be shortened: `--unres` is an unknown argument.
 
+## Depth, pruning and exclusions
+
+Measured on 2026-12-26 (BL-930) with fd 10.5.2 on Windows; the errors of an ignore file also on Linux.
+
+| Option | Effect |
+|---|---|
+| `--min-depth <depth>` (`--mindepth`) | Only results at this depth or deeper. An entry right in a search path is at depth 1. |
+| `--exact-depth <depth>` | `--min-depth` and `--max-depth` in one. Refused beside either, and beside `--prune` (exit 2). |
+| `--prune` | A directory that is itself a result is not searched. Refused beside `--size` (exit 2). |
+| `-E`, `--exclude <glob>` | What the glob matches is left out with all below it, whatever ignore files, `-H`, `-I` and `-u` say. |
+| `--ignore-file <path>` | One more ignore file, also with `-I` and `-u`. |
+| `--ignore-contain <name>` | A directory that holds an entry of this name is left out with all below it, a search path too. |
+
+- **`-E` globs** are `.gitignore` lines behind a `!`: trailing blanks go, `!x` and `#x` are plain names, and `''` matches everything. A `[`
+  that no `]` closes is an error here, though not in an ignore file. An anchored glob (one with a `/`) is matched from the first search
+  path: the ignore crate takes that path's text off the front of every entry's path, so below the other search paths it rarely matches.
+  A glob that does not parse stops the search (exit 1), after a pattern that does not parse.
+- **`--ignore-file`** ranks below every other ignore file, git's global excludes file and `fd/ignore` included; a later one ranks above
+  an earlier one. Its anchored patterns start from the working directory. One that cannot be read is reported once as
+  `[fd error]: Malformed pattern in custom ignore file. <path>: <reason> (os error <number>).`; the search goes on and exits 0. A line that
+  is not a valid glob is passed over without a word. A named pipe is read to its end and, without a writer, waited for.
+- **`--ignore-contain`** joins the name to each directory: a path with separators or an absolute path works too.
+- **Links to nothing** under `-L` are listed whatever `-E` and `--ignore-file` say. `--min-depth` applies to them.
+
+## Ending the search early
+
+Measured on 2026-12-27 (BL-931) with fd 10.5.2 on Windows.
+
+| Option | Effect |
+|---|---|
+| `-q`, `--quiet` (`--has-results`) | Nothing is printed; exit 0 when something matched, else 1. The search ends at the first match. |
+| `--max-results <count>` | The search ends after this many results. 0 is no limit. |
+| `-1` | `--max-results 1`. Of `-1` and `--max-results` the last one given wins. |
+| `--max-buffer-time <milliseconds>` (hidden) | How long fd holds results back to sort them. `snip find` checks it and does nothing with it. |
+
+- **Refused together** (exit 2): `-q` with `--max-results`, even `--max-results 0` (but not with `-1`); `-x` or `-X` with any of `-q`, `-1`
+  and `--max-results`. When the limiting option comes first, clap's list of what it cannot be used with names both `--exec` and
+  `--exec-batch`, the given one first, and `--list-details`, given or not; `--list-details` is refused likewise.
+- **`--batch-size`** alone is refused, except beside `-q`, `-1` or `--max-results`.
+- **Which results** fd keeps under a limit follows its threads' walk order and changes from run to run; `snip find` keeps the first in name order.
+## Where the search starts
+
+Measured on 2026-12-27 (BL-932) with fd 10.5.2 on Windows x64 and Linux x64, not on macOS.
+
+| Option | Effect |
+|---|---|
+| `-C <path>`, `--base-directory <path>` | fd makes it its working directory: search paths, `--ignore-file`, `-p` and `-a` read relative to it, and `-x`/`-X` commands start in it, so `./tool` is that folder's. The last one given wins. |
+| `--search-path <path>` | A search path given as an option; repeatable. Results are as with a positional path. |
+| `--relative-path` (hidden) | Undoes `-a`, and `-a` undoes it: the last one given wins. |
+
+- **Refused together** (exit 2): `--search-path` with a positional path, or with `--strip-cwd-prefix`. An empty value of `--search-path` or
+  `-C` is `a value is required for '<option>' but none was supplied`.
+- **A base directory that is none** (missing, a file, a link to nothing) is `[fd error]: The '--base-directory' path "<path>" is not a
+  directory.`, exit 1. It is checked after the `-x` templates and before the search paths, the patterns and the values read with them. One
+  the user may not enter is `[fd error]: Could not set "<path>" as the current working directory: Permission denied (os error 13)` (Linux).
+- **Its path:** on Linux the working directory is the real one, links followed. Windows keeps it as typed (letter case, junctions), without
+  `..` and the dots and spaces at its end.
+- **`snip find`** never changes its process's working directory, which may be a program's that used the .NET API (ADR-0502). It gives a
+  command the program's full path, so a script's `$0` is that rather than `./tool`, and it refuses `-x` and `-X` where the base
+  directory's path is not UTF-8, which .NET cannot start a program in.
+
+## Long listing and hyperlinks
+
+Measured on 2026-12-27 (BL-933) with fd 10.5.2 on Windows x64; the choice of `ls` elsewhere is read from fd's `main.rs`.
+
+| Option | Effect |
+|---|---|
+| `-l`, `--list-details` | Runs `ls -l -h -d --color=always` or `--color=never` on the results, as `--exec-batch` does: paths keep `./`, `--batch-size` applies, nothing is run when nothing matched. On macOS it is `gls`, else `ls -l -h -d`, with `-G` for colour. |
+| `--hyperlink[=auto\|always\|never]` (`--hyper`) | Each printed result, `--format`'s too, is wrapped in `ESC ] 8 ; ; <address> ESC \` and `ESC ] 8 ; ; ESC \`. Without a value it is `auto`: only where results are coloured. `never` by default. |
+
+- **Refused beside `-l`** (exit 2): `-a`, `-0`, `--format`, `-x`, `-X`, `-q`, `-1` and `--max-results`. `--batch-size` alone is taken.
+- **Without GNU `ls` on Windows** it is `[fd error]: 'fd --list-details' is not supported on Windows unless GNU 'ls' is installed.`, exit
+  1, after the search paths, path separator and time values are checked and before the patterns are.
+- **The address** is `file://`, the host's name (on Windows `/`), then the result's path joined to the working directory, a leading `.`
+  taken off and `..` kept. Every byte but ASCII letters, digits and `/:-._~` is `%XX`; on Windows `\` is `/`.
+- **`snip find`** takes `ls` only from a directory `PATH` gives in full (ADR-0505).
+
 ## Size
 
 `-S`, `--size <size>` keeps the files whose length meets the constraint. Measured on 2026-12-24 (BL-903) with fd 10.5.2 on Windows

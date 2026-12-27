@@ -1,4 +1,5 @@
 using System.Buffers;
+using Snip.RustRegex;
 
 namespace Snip.Ripgrep.Matcher.PlainTexts;
 

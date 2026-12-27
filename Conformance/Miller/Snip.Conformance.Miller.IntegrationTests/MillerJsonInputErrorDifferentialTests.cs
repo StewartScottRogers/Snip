@@ -17,7 +17,8 @@ public sealed class MillerJsonInputErrorDifferentialTests
         .AddFile("many.json", string.Concat(Enumerable.Range(1, 1408).Select(number => $"{{\"a\":{number}}}\n")) + "{\"a\":")
         .AddFile("bad.yaml", "a: 1\n---\na: 2\n---\n3\n")
         .AddFile("good.json", "{\"a\":9}\n")
-        .AddFile("right.csv", "a,c\n1,x\n4,y\n");
+        .AddFile("right.csv", "a,c\n1,x\n4,y\n")
+        .AddFile("one-right.csv", "a,c\n4,y\n");
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -43,9 +44,13 @@ public sealed class MillerJsonInputErrorDifferentialTests
         }
     }
 
+    /// <summary>
+    /// <c>join -s</c> reads a main input of one record: with more, mlr 6.24.0 itself differs from run to run in how many it counts in <c>NR</c> before the left
+    /// file's error ends it (BL-984).
+    /// </summary>
     [TestMethod]
     [DataRow("join", "--np", "--ul", "--ur", "-i", "json", "-j", "a", "-f", "bad.json", "then", "put", "end{print NR}", "right.csv")]
-    [DataRow("join", "-s", "--np", "--ul", "--ur", "-i", "json", "-j", "a", "-f", "bad.json", "then", "put", "end{print NR}", "right.csv")]
+    [DataRow("join", "-s", "--np", "--ul", "--ur", "-i", "json", "-j", "a", "-f", "bad.json", "then", "put", "end{print NR}", "one-right.csv")]
     public Task Data_JoinsLeftFileEndsInAnError_MatchesMlr(params string[] arguments) => this.CompareAsync(["--icsv", "--ojsonl", .. arguments]);
 
     private Task CompareAsync(string[] arguments) => MillerComparer.AssertMatchesOnFilesAsync(TestContext, Files, [], arguments);

@@ -48,6 +48,10 @@ internal static class FdPathFiles
         ? Directory.Exists(path) && ((File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0 || LeadsToDirectory(path))
         : UnixFdPathStatus.OfTarget(path)?.Kind == Output.FdFileKind.Directory;
 
+    /// <summary>Tells whether the user may go into a directory, without which fd cannot make it its working directory.</summary>
+    /// <param name="path">The full path of a directory.</param>
+    public static bool MaySearch(string path) => OperatingSystem.IsWindows() || new UnixFdEntryTypeReader().IsExecutable(path, mayLeadToDirectory: true);
+
     /// <summary>
     /// Gives the root <c>snip find -a</c> walks for a search path that is a directory. Off Windows it is the real path, every link
     /// followed; on Windows the path as Windows reads it, links kept (measured, ADR-0479).
@@ -66,6 +70,27 @@ internal static class FdPathFiles
             return new DirectoryInfo(path).ResolveLinkTarget(returnFinalTarget: true) is not FileSystemInfo target || Directory.Exists(target.FullName);
         }
         catch (IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Tells whether a full path leads to a file, a directory or anything else once every link is followed. .NET's own functions
+    /// say yes for a link to nothing.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    public static bool LeadsSomewhere(string path) =>
+        OperatingSystem.IsWindows() ? Path.Exists(path) && CanBeFollowed(path) : UnixFdPathStatus.OfTarget(path) is not null;
+
+    private static bool CanBeFollowed(string path)
+    {
+        try
+        {
+            _ = new DiskWalkFileSystem().Follow(Path.GetFullPath(path));
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return false;
         }

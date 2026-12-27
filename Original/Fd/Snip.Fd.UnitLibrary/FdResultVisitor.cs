@@ -8,7 +8,7 @@ namespace Snip.Fd;
 /// <param name="filter">The filters an entry must pass.</param>
 /// <param name="inspector">Describes an entry to the filters.</param>
 /// <param name="reads">What the filters need read about an entry.</param>
-/// <param name="minimumDepth">The walk's minimum depth: a link to nothing nearer its search root is not a result.</param>
+/// <param name="minimumDepth">The minimum depth of a result: an entry nearer its search root is not one.</param>
 /// <param name="reportMatch">Takes each match, and the same entry with a followed link given as its target: prints it, or keeps it for <c>--exec</c>.</param>
 /// <param name="reportProblem">Takes each path the walk could not use, but for a link to nothing, which is an entry.</param>
 internal sealed class FdResultVisitor(
@@ -20,16 +20,58 @@ internal sealed class FdResultVisitor(
     /// <summary>The root being walked, which says how its paths are shown; as walked until it is set.</summary>
     public FdWalkedRoot Root { get; set; } = new(string.Empty, string.Empty);
 
+    /// <summary>The entries left out with all below them; none when not set.</summary>
+    public FdEntryExclusions Exclusions { get; init; } = FdEntryExclusions.None;
+
+    /// <summary>Whether a directory that is a result is not searched.</summary>
+    public bool Prune { get; init; }
+
+    /// <summary>How many results end the search; <see langword="null"/>, when not set, for all.</summary>
+    public ulong? ResultLimit { get; init; }
+
+    /// <summary>How many results were reported.</summary>
+    public ulong ResultCount { get; private set; }
+
+    /// <summary>Whether <see cref="ResultLimit"/> results were reported, so that nothing more is one.</summary>
+    public bool HasEnough => ResultCount >= ResultLimit;
+
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
+        // A link to nothing may have been the last result, and reporting a problem cannot stop the walk.
+        if (HasEnough)
+        {
+            return WalkAction.Stop;
+        }
+
         WalkEntry shown = entry with { Path = Root.Show(entry.Path) };
-        WalkEntry read = reads.LinkTargets && shown.IsLink
-            ? shown with { IsLink = false, FullPath = FinalTarget(shown.FullPath) }
-            : shown;
-        ReportIfMatch(shown, read);
-        return WalkAction.Continue;
+        if (Exclusions.LeavesOut(shown))
+        {
+            return WalkAction.SkipContents;
+        }
+
+        if (shown.Depth < minimumDepth)
+        {
+            return WalkAction.Continue;
+        }
+
+        return ActionAfter(ReportIfMatch(shown, AsRead(shown)));
     }
+
+    private WalkAction ActionAfter(bool isResult)
+    {
+        if (HasEnough)
+        {
+            return WalkAction.Stop;
+        }
+
+        return isResult && Prune ? WalkAction.SkipContents : WalkAction.Continue;
+    }
+
+    // What the filters read about an entry: under -L, what a link leads to.
+    private WalkEntry AsRead(WalkEntry shown) => reads.LinkTargets && shown.IsLink
+        ? shown with { IsLink = false, FullPath = FinalTarget(shown.FullPath) }
+        : shown;
 
     /// <summary>
     /// Takes a link whose target is missing as an entry, a link, as fd does with <c>-L</c>, the only time the
@@ -45,7 +87,7 @@ internal sealed class FdResultVisitor(
         {
             reportProblem(shown);
         }
-        else if (shown.Depth >= minimumDepth)
+        else if (shown.Depth >= minimumDepth && !HasEnough)
         {
             VisitLinkToNothing(shown, fullPath);
         }
@@ -89,19 +131,23 @@ internal sealed class FdResultVisitor(
         }
     }
 
-    private void ReportIfMatch(WalkEntry entry, WalkEntry read)
+    private bool ReportIfMatch(WalkEntry entry, WalkEntry read)
     {
         // The name first, as fd does: an entry whose name is not wanted has nothing read about it.
         if (!filter.MatchesName(entry.Name, reads.SearchedPath ? FdSearchedPath.Of(entry.Path, reads.WorkingDirectory, Path.DirectorySeparatorChar) : null))
         {
-            return;
+            return false;
         }
 
         FilterEntry described = inspector.Describe(read, entry.FullPath, filter.Types, reads.LastWriteTime, readsOwner);
-        if (filter.MatchesTypeAndOwner(described) && filter.MatchesSizeAndTime(WithLengthIfNeeded(described, read)))
+        if (!filter.MatchesTypeAndOwner(described) || !filter.MatchesSizeAndTime(WithLengthIfNeeded(described, read)))
         {
-            reportMatch(entry, read);
+            return false;
         }
+
+        ResultCount++;
+        reportMatch(entry, read);
+        return true;
     }
 
     // Reading a length costs a look at the disk, so only an entry that passed the filters before it has one read, as in fd.

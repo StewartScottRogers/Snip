@@ -52,7 +52,7 @@ internal sealed class EzaListingWriter
         this.host = host;
         output = invocation.Output;
         error = invocation.Error;
-        failures = new EzaReadFailures(error, host.Windows);
+        failures = new EzaReadFailures(error, host.Windows, host.ErrorIsTerminal(invocation));
         entryReader = new EzaEntryReader(settings, host);
         IEzaDirectorySource disk = host.Directories(entryReader.ReadListed);
         details = new EzaRowDetails(settings, new EzaMountPoints(host.MountPoints, host.LinkTargets, disk.IdentityOf));
@@ -198,7 +198,7 @@ internal sealed class EzaListingWriter
     {
         if (headed)
         {
-            output.Write((afterOutput ? "\n" : string.Empty) + NameQuoting.Apply(EzaPathText.Shown(directoryPath, host.Windows), settings.Render.Names.Quote) + ":\n");
+            output.Write((afterOutput ? "\n" : string.Empty) + NameQuoting.Apply(EzaPathText.Shown(directoryPath, host.Windows), settings.Render.Names.Quote, settings.Render.Names.OutputIsTerminal) + ":\n");
         }
     }
 
@@ -220,13 +220,13 @@ internal sealed class EzaListingWriter
 
     private List<EzaRow> SectionRows(RecursionSection section)
     {
-        List<EzaRow> rows = [.. section.Entries.Select(entry => Row(entry, Path.Join(section.DirectoryPath, entry.NameInDirectory)))];
+        List<EzaRow> rows = [.. section.Entries.Select(entry => Row(entry, EzaChildPath.Join(section.DirectoryPath, entry.NameInDirectory)))];
         if (!filter.ListsDotAndDotDot)
         {
             return rows;
         }
 
-        EzaRow[] dots = [.. DotRow(".", section.DirectoryPath), .. DotRow("..", Path.Join(section.DirectoryPath, ".."))];
+        EzaRow[] dots = [.. DotRow(".", section.DirectoryPath), .. DotRow("..", EzaChildPath.Join(section.DirectoryPath, ".."))];
         return settings.Sort.Reverse ? [.. rows, .. dots.Reverse()] : [.. dots, .. rows];
     }
 
@@ -279,6 +279,6 @@ internal sealed class EzaListingWriter
         }
 
         NameSettings names = settings.Render.Names;
-        return NameQuoting.Apply(names.ShortNix ? NixStoreName.Shorten(parent[..^1]) : parent[..^1], names.Quote) + parent[^1];
+        return NameQuoting.QuoteUnescaped(names.ShortNix ? NixStoreName.Shorten(parent[..^1]) : parent[..^1], names.Quote) + parent[^1];
     }
 }

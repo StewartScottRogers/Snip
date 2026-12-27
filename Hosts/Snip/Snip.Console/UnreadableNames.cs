@@ -10,12 +10,8 @@ namespace Snip.Console;
 /// </summary>
 internal static class UnreadableNames
 {
-    // duff reads directories and opens files by their bytes and leaves out, with a warning of its own, what it cannot vouch for (ADR-0447).
+    // duff says itself what it leaves out, also for an argument whose bytes cannot be read (ADR-0447).
     private const string LeavesOutForItself = "duplicates";
-
-    // These open by their bytes the paths they are given and the working directory, and say themselves what else they cannot read
-    // (ADR-0423, ADR-0454, ADR-0473).
-    private static readonly string[] CommandsReadingByBytes = ["disk", "find", "list", "search"];
 
     /// <summary>Gives why a command line of the running process is refused, or <see langword="null"/> when its command may run.</summary>
     /// <param name="args">The arguments of <c>snip</c>.</param>
@@ -50,24 +46,10 @@ internal static class UnreadableNames
             return $"snip {name}: an argument holds U+FFFD and the bytes of the command line cannot be read to tell whether it is really there; nothing was done.";
         }
 
-        return CommandsReadingByBytes.Contains(name) ? null : RefusalOfText(name, byBytes, workingDirectory);
+        return UnreadableNameRefusal.Of(name, byBytes, windows: false, workingDirectory);
     }
 
     // The arguments as they came back unread: a U+FFFD among them may stand for any byte.
     private static bool MayHideBytes(string[] arguments, IReadOnlyList<string> byBytes) =>
         ReferenceEquals(byBytes, arguments) && arguments.Any(argument => argument.Contains('\uFFFD', StringComparison.Ordinal));
-
-    // For a command that opens every file through .NET, which takes text.
-    private static string? RefusalOfText(string name, IReadOnlyList<string> byBytes, Func<string> workingDirectory)
-    {
-        int number = byBytes.TakeWhile(argument => !PathBytes.HasByteOutsideUtf8(argument)).Count() + 1;
-        if (number <= byBytes.Count)
-        {
-            return $"snip {name}: argument {number} after '{name}' is not UTF-8, so the file whose name holds U+FFFD in its place could be taken for it; nothing was done.";
-        }
-
-        return UnreadableWorkingDirectory.IsNotUtf8(workingDirectory)
-            ? $"snip {name}: the working folder's path is not UTF-8, so the files of another folder could be taken for those in it; nothing was done."
-            : null;
-    }
 }

@@ -43,5 +43,5 @@ Linux release under WSL (local zone America/Phoenix). Go's `time` package and .N
 The functions match the pinned mlr wherever the host's zone data gives the same offsets and
 names. Exact abbreviations on every platform need the zone seam to carry them (from the
 TZif data) - that is a change to `IMillerTimeZoneLookup`, outside this library's Time folder,
-and is left to its own task. Unit tests use custom `TimeZoneInfo` zones with the measured
+and is left to its own task (done since: ADR-0492). Unit tests use custom `TimeZoneInfo` zones with the measured
 offsets and names, so they pass on Windows, Linux and macOS alike.

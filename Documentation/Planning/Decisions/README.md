@@ -390,5 +390,19 @@ as one line.
 | [0485](ADR-0485-the-snip-executable-writes-a-windows-console-as-utf-16-with-writeconsolew.md) | The snip executable writes a Windows console as UTF-16 with WriteConsoleW | Accepted | 2026-12-26 |
 | [0484](ADR-0484-snip-fuzzy-reads-a-delimiter-expression-as-go-does-with-the-shared-go-machine.md) | snip fuzzy reads a --delimiter expression as Go does, with the shared Go machine | Accepted | 2026-12-26 |
 | [0490](ADR-0490-adding-a-short-array-or-object-to-a-long-one-shares-the-long-one-s-members.md) | Adding a short jq array or object to a long one shares the long one's members | Accepted | 2026-12-26 |
+| [0495](ADR-0495-snip-find-simulates-what-dotnets-linear-engine-refuses-or-gets-wrong.md) | snip find simulates what .NET's linear engine refuses or gets wrong, with the simulation snip search has | Accepted | 2026-12-26 |
 | [0483](ADR-0483-the-rewriting-of-lazy-repetitions-is-shared-and-snip-csv-uses-it.md) | The rewriting of lazy repetitions of what can match no text is shared, and snip csv uses it | Accepted | 2026-12-26 |
 | [0489](ADR-0489-snip-find-walks-the-real-path-of-a-search-path-with-a-parent-component-off-windows.md) | snip find walks the real path of a search path with .. off Windows, and shows it as given | Accepted | 2026-12-26 |
+| [0486](ADR-0486-snip-find-refuses-a-pattern-past-fd-s-size-limit-before-it-is-compiled.md) | snip find refuses a pattern past fd's size limit before it is compiled | Accepted | 2026-12-26 |
+| [0492](ADR-0492-snip-data-reads-a-zone-s-abbreviation-from-its-tz-database-file.md) | snip data reads a zone's abbreviation from its tz database file | Accepted | 2026-12-26 |
+| [0498](ADR-0498-snip-data-reads-the-time-zone-database-zoneinfo-or-goroot-names.md) | snip data reads the time-zone database ZONEINFO or GOROOT names | Accepted | 2026-12-26 |
+| [0493](ADR-0493-snip-list-makes-a-windows-path-absolute-from-its-text-as-eza-does.md) | snip list makes a Windows path absolute from its text, as eza does | Accepted | 2026-12-26 |
+| [0491](ADR-0491-the-net-api-and-the-mcp-server-refuse-what-the-snip-executable-refuses-for-not-being-utf-8.md) | The .NET API and the MCP server refuse what the snip executable refuses for not being UTF-8 | Accepted | 2026-12-26 |
+| [0494](ADR-0494-snip-search-resolves-a-path-up-to-its-last-parent-component.md) | snip search resolves a search path up to its last .. off Windows, and shows it as given | Accepted | 2026-12-26 |
+| [0496](ADR-0496-snip-find-leaves-out-excluded-entries-in-its-own-visitor-and-reads-each-ignore-file-once.md) | snip find leaves out -E and --ignore-contain entries in its own visitor, and reads each --ignore-file once | Accepted | 2026-12-26 |
+| [0500](ADR-0500-snip-find-keeps-the-first-results-in-name-order-under-a-limit-and-ignores-max-buffer-time.md) | snip find keeps the first results in name order under a limit, and only checks --max-buffer-time | Accepted | 2026-12-27 |
+| [0501](ADR-0501-snip-find-ignores-case-with-the-table-of-letters-snip-search-has.md) | snip find ignores case with the table of letters snip search has | Accepted | 2026-12-27 |
+| [0502](ADR-0502-snip-find-gives-its-base-directory-to-what-needs-it-instead-of-changing-the-working-directory.md) | snip find gives its -C base directory to what needs it instead of changing the working directory | Accepted | 2026-12-27 |
+| [0505](ADR-0505-snip-find-takes-the-ls-of-list-details-only-from-a-directory-path-gives-in-full.md) | snip find takes the ls of -l only from a directory PATH gives in full | Accepted | 2026-12-27 |
+| [0506](ADR-0506-a-program-snip-find-starts-is-given-snips-terminal-where-fds-sees-one.md) | A program snip find starts is given snip's terminal where fd's sees one | Accepted | 2026-12-27 |
+| [0508](ADR-0508-snip-data-waits-for-no-thread-of-the-pool-while-a-command-runs.md) | snip data waits for no thread of the pool while a command runs | Accepted | 2026-12-27 |

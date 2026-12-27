@@ -42,8 +42,8 @@ name is skipped. On Windows, which duff has no build for, snip also accepts line
 | Option | duff 0.5.2 behaviour |
 |---|---|
 | `-0` | Read file names from stdin and write them terminated by a null character, not a newline. |
-| `-H` | Follow symbolic links to directories named on the command line. |
-| `-L` | Follow all symbolic links to directories. |
+| `-H` | Follow symbolic links named on the command line. A followed link to a file is read; one to a directory is passed over without a word, although `-h` says it is followed. |
+| `-L` | Follow all symbolic links. A followed link to a directory is passed over, as under `-H`. |
 | `-P` | Follow no symbolic links (the default). The last of `-H`, `-L`, `-P` wins. |
 | `-a` | Include hidden files (names starting with `.`) when searching recursively. |
 | `-d function` | Digest: `sha1` (default), `sha256`, `sha384` or `sha512`, compared case-insensitively. Anything else: `duff: <arg> is not a supported digest function` on stderr, exit 1. |
@@ -53,7 +53,7 @@ name is skipped. On Windows, which duff has no build for, snip also accepts line
 | `-l size` | Minimum file size that turns on sampling (comparing a 4096-byte sample before the full digest). Default 0. A value `strtoull` cannot read prints the warning `duff: Ignoring invalid sample limit <arg>` and keeps the default. |
 | `-p` | Physical mode: files that are hard links to the same inode are not reported as duplicates. |
 | `-q` | Quiet: suppress warnings and error messages. |
-| `-r` | Search directories named as operands recursively; without it a directory operand is skipped with the warning `duff: <path> is a directory; skipping`. Other non-regular files (symbolic link not followed, named pipe, device, socket) are skipped with a warning of the same form. |
+| `-r` | Search directories named as operands recursively; without it a directory operand is skipped with the warning `duff: <path> is a directory; skipping`. Other non-regular files (named pipe, device, socket) are skipped with a warning of the same form. A symbolic link that is not followed is passed over without a word. |
 | `-t` | Thorough: compare files byte by byte instead of trusting the digest. With a `-f` format that uses `%d`, duff prints `duff: Digest (%d) is not calculated in thorough mode (-t)` and exits 1. |
 | `-v` | Print the version (`duff 0.5.2`) and copyright lines on stdout, exit 0. |
 | `-z` | Do not report empty files. |

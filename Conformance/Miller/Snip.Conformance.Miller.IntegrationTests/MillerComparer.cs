@@ -50,6 +50,8 @@ internal static class MillerComparer
         ["MLR_OFMT"] = null,
         ["NO_COLOR"] = null,
         ["TZ"] = null,
+        ["ZONEINFO"] = null,
+        ["GOROOT"] = null,
     };
 
     /// <summary>Compares the two programs, each with empty standard input.</summary>

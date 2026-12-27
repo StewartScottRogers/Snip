@@ -56,33 +56,36 @@ public sealed class PreprocessedInputOpener
 
     /// <summary>Starts the child process whose output is searched in place of <paramref name="path"/>.</summary>
     /// <param name="path">The file, as the search names it.</param>
+    /// <param name="readPath">
+    /// The path the file is read by, for the preprocessor's standard input and the magic number, when it is not <paramref name="path"/>.
+    /// </param>
     /// <returns>The child process's output, or null to search the file as it is.</returns>
     /// <exception cref="ChildProcessFailedException">The <c>--pre</c> preprocessor could not start.</exception>
-    public ChildProcessInput? Open(string path)
+    public ChildProcessInput? Open(string path, string? readPath = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         if (preprocessor is not null && preprocessorGlobs.Selects(path))
         {
-            return StartPreprocessor(preprocessor, path);
+            return StartPreprocessor(preprocessor, path, readPath ?? path);
         }
 
-        return decompression is null ? null : Decompress(decompression, path);
+        return decompression is null ? null : Decompress(decompression, path, readPath ?? path);
     }
 
-    private ChildProcessInput? Decompress(DecompressionCommands commands, string path)
+    private ChildProcessInput? Decompress(DecompressionCommands commands, string path, string readPath)
     {
         if (commands.ForPath(path) is DecompressionCommand named)
         {
             return StartDecompressor(named.For(path), path, NotStartedByNameLine);
         }
 
-        DecompressionCommand? sniffed = commands.HasMagic ? commands.ForHeader(ReadHeader(path)) : null;
+        DecompressionCommand? sniffed = commands.HasMagic ? commands.ForHeader(ReadHeader(readPath)) : null;
         return sniffed is null ? null : StartDecompressor(sniffed.For(path), path, NotStartedByMagicLine);
     }
 
-    private ChildProcessInput StartPreprocessor(string program, string path)
+    private ChildProcessInput StartPreprocessor(string program, string path, string readPath)
     {
-        ChildProcessCommand command = new(program, [path], path);
+        ChildProcessCommand command = new(program, [path], readPath);
         string shown = command.ToRustDebugString();
         try
         {

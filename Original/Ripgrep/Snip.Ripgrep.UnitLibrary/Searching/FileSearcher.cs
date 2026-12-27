@@ -127,10 +127,10 @@ internal sealed class FileSearcher(
             return new RustBufferedInput(standardInput.Open(), environment.IsWindows ? RustBufferedInput.WindowsCapacity : RustBufferedInput.UnixCapacity);
         }
 
-        return (Stream?)StartProgram(haystack.Path) ?? OpenFile(haystack.FullPath);
+        return (Stream?)StartProgram(haystack) ?? OpenFile(haystack.FullPath);
     }
 
-    private ChildProcessInput? StartProgram(string path)
+    private ChildProcessInput? StartProgram(Haystack haystack)
     {
         if (opener is null)
         {
@@ -140,7 +140,7 @@ internal sealed class FileSearcher(
         // The opener keeps a list of messages, which only one thread may add to at a time.
         lock (opening)
         {
-            return opener.Open(path);
+            return opener.Open(haystack.Path, haystack.FullPath);
         }
     }
 

@@ -16,7 +16,7 @@ namespace Snip.Eza.Listing;
 /// <param name="repositories">The repositories read.</param>
 internal sealed class EzaGitColumns(EzaSettings settings, EzaGitRepositories repositories)
 {
-    private readonly EzaGitCells cells = new(settings.Render.Colours);
+    private readonly EzaGitCells cells = new(settings.Render.Colours, settings.Render.Names.OutputIsTerminal);
     private readonly bool asksForStatus = Asks(settings, LongColumn.Git);
     private bool showsRepositories;
 
