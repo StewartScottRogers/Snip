@@ -1,5 +1,5 @@
 ---
-id: BL-974
+id: BL-976
 title: Never read or write another file for a relative path when the working folder of a .NET API or MCP server call is not UTF-8
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-26
 completed:
 ---
-# BL-974 — Never read or write another file for a relative path when the working folder of a .NET API or MCP server call is not UTF-8
+# BL-976 — Never read or write another file for a relative path when the working folder of a .NET API or MCP server call is not UTF-8
 
 ## Goal
 
