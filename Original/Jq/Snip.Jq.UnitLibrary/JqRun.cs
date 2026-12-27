@@ -251,10 +251,12 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         JqStringBuiltins.Register(catalogue);
         JqMathBuiltins.Register(catalogue);
         JqPathBuiltins.Register(catalogue);
-        JqDateBuiltins.Register(catalogue, system.Clock, JqDatePlatforms.FromRuntimeIdentifier(system.RuntimeIdentifier), system.ReadVariable("TZ"));
+        JqDateBuiltins.Register(catalogue, system.Clock, JqDatePlatforms.FromRuntimeIdentifier(system.RuntimeIdentifier), system.ReadVariable("TZ"), ZoneSource());
         JqModuleBuiltins.Register(catalogue, modules, host);
         return catalogue;
     }
+
+    private JqZoneSource? ZoneSource() => system.ReadZoneFile is { } read ? new JqZoneSource(read, system.ReadVariable("TZDIR")) : null;
 
     /// <summary>The named arguments, then <c>$ARGS</c>, then <c>$JQ_BUILD_CONFIGURATION</c> unless one was named so.</summary>
     private Dictionary<string, JqValue> GlobalVariables()

@@ -6,9 +6,10 @@ namespace Snip.Jq.Builtins.Dates;
 /// Apple's Libc as jq-1.8.2's macOS builds run on it, measured on macOS 26 (ADR-0211). Apple's published
 /// Libc-1752.120.2 (BSD licences and the public domain) explains the answers; this is written independently.
 /// </summary>
-/// <param name="zone">The time zone local time is in.</param>
+/// <param name="zone">The time zone local time is in, as .NET gives it.</param>
 /// <param name="isNaNZero">Whether the processor converts NaN to 0 seconds, as Apple silicon does, or to none that fit.</param>
-internal sealed class JqAppleCLibrary(TimeZoneInfo zone, bool isNaNZero) : JqUnixCLibrary(zone, UniversalZoneName, EarliestSecondMade)
+/// <param name="localZone">The zone as Apple's Libc has it, or <see langword="null"/> to answer from <paramref name="zone"/>.</param>
+internal sealed class JqAppleCLibrary(TimeZoneInfo zone, bool isNaNZero, JqUnixZone? localZone = null) : JqUnixCLibrary(zone, localZone, UniversalZoneName, EarliestSecondMade)
 {
     private const string UniversalZoneName = "UTC";
 
@@ -89,13 +90,13 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone, bool isNaNZero) : JqUni
 
     /// <inheritdoc/>
     /// <remarks>Apple's <c>mktime</c> leaves such fields marked as standard time.</remarks>
-    protected override void SetZoneOfUnmadeLocalTime(JqBrokenDownTime time) => time.ZoneName = StandardZoneName;
+    protected override void SetZoneOfUnmadeLocalTime(JqBrokenDownTime time) => time.ZoneName = LocalZone.StandardName;
 
     /// <inheritdoc/>
     /// <remarks>jq sets <c>TZ</c> to UTC around its <c>strftime</c>, so <c>%s</c> and <c>%z</c> read UTC fields as UTC.</remarks>
     protected override string? Format(JqBrokenDownTime time, string format, bool universal)
     {
-        TimeSpan standardOffset = universal ? TimeSpan.Zero : Zone.BaseUtcOffset;
+        TimeSpan standardOffset = universal ? TimeSpan.Zero : TimeSpan.FromSeconds(LocalZone.StandardOffsetSeconds);
         return JqAppleStrftime.Format(time, format, standardOffset, () => universal ? MakeUniversal(time) : MakeLocal(time, null) ?? -1);
     }
 

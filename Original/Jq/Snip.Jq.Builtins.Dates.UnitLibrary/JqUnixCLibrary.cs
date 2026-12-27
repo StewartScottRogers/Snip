@@ -7,10 +7,11 @@ namespace Snip.Jq.Builtins.Dates;
 /// <c>tm_year</c>, and fields that go through <c>timegm</c> or <c>mktime</c>, which normalise them, before
 /// <c>strftime</c> sees them.
 /// </summary>
-/// <param name="zone">The time zone local time is in.</param>
+/// <param name="zone">The time zone local time is in, as .NET gives it.</param>
+/// <param name="localZone">The same as the C library has it, or <see langword="null"/> to answer from <paramref name="zone"/>.</param>
 /// <param name="universalZoneName">The name <c>timegm</c> gives UTC, which <c>%Z</c> writes.</param>
 /// <param name="earliestMadeSecond">The earliest second <c>timegm</c> and <c>mktime</c> make from fields, read as UTC.</param>
-internal abstract class JqUnixCLibrary(TimeZoneInfo zone, string universalZoneName, long earliestMadeSecond) : JqCLibrary(zone)
+internal abstract class JqUnixCLibrary(TimeZoneInfo zone, JqUnixZone? localZone, string universalZoneName, long earliestMadeSecond) : JqCLibrary(zone)
 {
     /// <summary>The first second whose year fits <c>tm_year</c>, an <see cref="int"/>: -2147481748-01-01T00:00:00Z.</summary>
     public const long EarliestSecond = -67_768_040_609_740_800;
@@ -18,20 +19,8 @@ internal abstract class JqUnixCLibrary(TimeZoneInfo zone, string universalZoneNa
     /// <summary>The last second whose year fits <c>tm_year</c>: 2147485547-12-31T23:59:59Z.</summary>
     public const long LatestSecond = 67_768_036_191_676_799;
 
-    /// <summary>The seconds in 400 years, after which the calendar and so a zone's yearly rules repeat.</summary>
-    private const long SecondsPerCalendarCycle = 146_097 * JqCalendar.SecondsPerDay;
-
-    /// <summary>9999-12-31T23:59:59Z, the last second a <see cref="DateTime"/> and so a <see cref="TimeZoneInfo"/> reaches.</summary>
-    private const long LatestZoneSecond = 253_402_300_799;
-
-    /// <summary>0001-01-01T00:00:00Z, the first second a <see cref="DateTime"/> reaches.</summary>
-    private const long EarliestZoneSecond = -62_135_596_800;
-
-    /// <summary>
-    /// Gets the zone's name outside daylight saving time. .NET names UTC in words where the C libraries write
-    /// <c>UTC</c>; every other zone has its abbreviation while globalization is invariant, as it is in snip's hosts.
-    /// </summary>
-    public string StandardZoneName => Zone.StandardName == TimeZoneInfo.Utc.StandardName ? "UTC" : Zone.StandardName;
+    /// <summary>Gets the zone local time is in.</summary>
+    public JqUnixZone LocalZone { get; } = localZone ?? new JqDotNetZone(zone);
 
     /// <summary>Gets the name <c>%Z</c> writes for UTC fields <c>timegm</c> could not normalise.</summary>
     protected abstract string UnmadeUniversalZoneName { get; }
@@ -121,18 +110,13 @@ internal abstract class JqUnixCLibrary(TimeZoneInfo zone, string universalZoneNa
     /// <returns>Whether it does.</returns>
     protected static bool IsRepresentable(long seconds) => seconds is >= EarliestSecond and <= LatestSecond;
 
-    /// <summary>
-    /// Gets the zone's offset at a second. Past the year 9999 it is the offset at the same point of the calendar's
-    /// 400-year cycle, and before the year 1 the zone's earliest.
-    /// </summary>
+    /// <summary>Gets the zone's offset at a second.</summary>
     /// <param name="seconds">The second.</param>
     /// <returns>The offset's seconds and whether it is daylight saving time.</returns>
     protected (long Seconds, bool IsDaylightSaving) OffsetAt(long seconds)
     {
-        long cyclesPast = seconds > LatestZoneSecond ? ((seconds - LatestZoneSecond - 1) / SecondsPerCalendarCycle) + 1 : 0;
-        long withinZone = Math.Max(seconds - (cyclesPast * SecondsPerCalendarCycle), EarliestZoneSecond);
-        DateTime instant = DateTime.UnixEpoch.AddSeconds(withinZone);
-        return ((long)Zone.GetUtcOffset(instant).TotalSeconds, Zone.IsDaylightSavingTime(instant));
+        JqZoneMoment moment = LocalZone.At(seconds);
+        return (moment.OffsetSeconds, moment.IsDaylightSaving);
     }
 
     /// <summary>Truncates a number toward zero to a second whose year fits, or to nothing, as for NaN.</summary>
@@ -156,7 +140,7 @@ internal abstract class JqUnixCLibrary(TimeZoneInfo zone, string universalZoneNa
     /// <returns>The fields, or <see langword="null"/> when their year does not fit <c>tm_year</c>.</returns>
     protected JqBrokenDownTime? Local(long seconds)
     {
-        (long offset, bool isDaylightSaving) = OffsetAt(seconds);
+        (long offset, bool isDaylightSaving, string name) = LocalZone.At(seconds);
         if (!IsRepresentable(seconds + offset))
         {
             return null;
@@ -165,7 +149,7 @@ internal abstract class JqUnixCLibrary(TimeZoneInfo zone, string universalZoneNa
         JqBrokenDownTime time = JqBrokenDownTime.FromSeconds(seconds + offset);
         time.IsDaylightSaving = isDaylightSaving;
         time.UtcOffset = TimeSpan.FromSeconds(offset);
-        time.ZoneName = isDaylightSaving ? Zone.DaylightName : StandardZoneName;
+        time.ZoneName = name;
         return time;
     }
 }

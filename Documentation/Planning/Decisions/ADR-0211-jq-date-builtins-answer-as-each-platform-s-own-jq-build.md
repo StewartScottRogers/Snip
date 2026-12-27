@@ -43,10 +43,8 @@ ADR-0152 gave every platform the Windows answers, the only ones measured then.
 
 ## Known differences
 
-- **Zones .NET cannot give.** `TimeZoneInfo` has no historical abbreviations and rounds offsets to minutes (New York in
-  1874 is `-0456 LMT` in jq, `-0457 EST` here). It reads a POSIX `TZ` such as `IST-5:30`, or an unknown zone, as UTC;
-  jq honours the first and gives the second its own name. A program using `Snippy.Snip.Api` without invariant
-  globalization gets .NET's long zone names in `%Z`.
+- **Zones .NET gives.** A program using `Snippy.Snip.Api` without invariant globalization gets .NET's long zone names in `%Z`
+  where the zone comes from `TimeZoneInfo`. On Linux and macOS it comes from zone files and `TZ` instead (ADR-0525).
 - **C locale only.** jq calls `setlocale`; another locale's names are not written. On macOS in `en_US.UTF-8`, `%x` is
   `03/05/2015` where snip writes `03/05/15`, and `strptime` reads it so.
 - **macOS aborts.** jq's `set_tm_yday` ends the process on an `assert` (exit code 134) when `strptime` reads a `%j` that

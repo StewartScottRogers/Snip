@@ -4,13 +4,17 @@ namespace Snip.Jq.Builtins.Dates;
 /// glibc as jq-1.8.2's Linux build links it, written from measuring that binary (ADR-0211), not from glibc's
 /// source, which is under the LGPL.
 /// </summary>
-/// <param name="zone">The time zone local time is in.</param>
-internal sealed class JqGlibcCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, "GMT", EarliestSecond)
+/// <param name="zone">The time zone local time is in, as .NET gives it.</param>
+/// <param name="localZone">The same as glibc has it, or <see langword="null"/> to answer from <paramref name="zone"/>.</param>
+internal sealed class JqGlibcCLibrary(TimeZoneInfo zone, JqUnixZone? localZone = null) : JqUnixCLibrary(zone, localZone, "GMT", EarliestSecond)
 {
     /// <summary>The day of the year jq sets before <c>strptime</c>, to see whether it set one.</summary>
     private const int UnsetYearDay = 367;
 
     private const int WeeksSearchedForDaylightSaving = 17 * 366 / 7;
+
+    /// <summary>The offsets tried for a wall clock's time before giving up, so that no zone file can keep the search going.</summary>
+    private const int MostOffsetsTried = 8;
 
     /// <summary>
     /// The offset the last <c>mktime</c> found, where the next starts: of the two instants a local time names when
@@ -19,7 +23,7 @@ internal sealed class JqGlibcCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, 
     private long lastOffset;
 
     /// <inheritdoc/>
-    protected override string UnmadeUniversalZoneName => StandardZoneName;
+    protected override string UnmadeUniversalZoneName => LocalZone.StandardName;
 
     /// <inheritdoc/>
     /// <remarks>
@@ -75,7 +79,7 @@ internal sealed class JqGlibcCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, 
         long? previous = null;
         long current = wallSeconds - lastOffset;
         long next = wallSeconds - OffsetAt(current).Seconds;
-        while (next != current)
+        for (int tried = 0; next != current && tried < MostOffsetsTried; tried++)
         {
             if (next == previous)
             {
@@ -99,6 +103,6 @@ internal sealed class JqGlibcCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, 
             .Select(OffsetAt)
             .Where(offset => offset.IsDaylightSaving == daylightSaving)
             .Select(offset => offset.Seconds)
-            .FirstOrDefault((long)Zone.BaseUtcOffset.TotalSeconds);
+            .FirstOrDefault(LocalZone.StandardOffsetSeconds);
     }
 }

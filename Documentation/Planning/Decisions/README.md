@@ -413,3 +413,4 @@ as one line.
 | [0518](ADR-0518-a-caller-says-whether-a-backslash-beside-a-globs-double-star-separates.md) | A caller says whether a backslash beside a glob's ** separates | Accepted | 2026-12-27 |
 | [0521](ADR-0521-snip-disk-x-leaves-out-directories-on-another-device-and-keeps-mounts-of-the-roots-own.md) | snip disk -x leaves out directories on another device, and keeps mounts of the root's own | Accepted | 2026-12-27 |
 | [0522](ADR-0522-the-command-catalogue-makes-a-command-when-more-than-its-name-is-asked-of-it.md) | The command catalogue makes a command when more than its name is asked of it | Accepted | 2026-12-27 |
+| [0525](ADR-0525-snip-json-reads-zone-files-and-tz-strings-for-local-time-on-linux-and-macos.md) | snip json reads zone files and TZ strings for local time on Linux and macOS | Accepted | 2026-12-27 |
