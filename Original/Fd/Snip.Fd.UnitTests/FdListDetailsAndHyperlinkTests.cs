@@ -39,7 +39,9 @@ public sealed class FdListDetailsAndHyperlinkTests
 
         Assert.AreEqual(0, exitCode, error);
         Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("ls -l -h -d --color=never ./a b.txt", launcher.CommandLines.Single());
+        // Without gls, macOS' own ls is run, which takes no --color.
+        string listing = OperatingSystem.IsMacOS() ? "ls -l -h -d" : "ls -l -h -d --color=never";
+        Assert.AreEqual(listing + " ./a b.txt", launcher.CommandLines.Single());
     }
 
     [TestMethod]
