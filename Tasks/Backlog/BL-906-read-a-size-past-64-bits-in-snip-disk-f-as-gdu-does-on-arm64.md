@@ -1,7 +1,7 @@
 ---
 id: BL-906
 title: Read a size past 64 bits in snip disk -f as gdu does on arm64
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
@@ -32,3 +32,4 @@ First gdu comparison on a Mac (BL-869): Integration run 51605342217 at c11390b7,
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Deferred. Low: only a size past 64 bits in a hand-made export, on arm64
+- 2026-12-26: Deferred -> Backlog. Raised to Normal: its row fails in the macOS Integration job (run 52030907530), so the published results show a failure.
