@@ -27,6 +27,9 @@ internal enum Pcre2PositionKind
     /// <summary><c>\B</c>.</summary>
     NoWordBoundary,
 
+    /// <summary><c>\K</c>: where the match found is said to start.</summary>
+    MatchStart,
+
     /// <summary>None: <c>(*FAIL)</c>.</summary>
     Nowhere,
 }

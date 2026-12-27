@@ -82,14 +82,14 @@ public sealed class Pcre2PropertyReaderTests
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 
     [TestMethod]
-    [DataRow("", "\\p{sc=Greek}", "a", "!5: snip search does not support the property {sc=Greek}")]
-    [DataRow("", "\\p{script:Latin}", "a", "!5: snip search does not support the property {script:Latin}")]
-    [DataRow("", "\\p{scx=Latn}", "a", "!5: snip search does not support the property {scx=Latn}")]
-    [DataRow("", "\\p{scriptextensions:Latn}", "a", "!5: snip search does not support the property {scriptextensions:Latn}")]
-    [DataRow("", "\\p{bc=L}", "a", "!5: snip search does not support the property {bc=L}")]
-    [DataRow("", "\\p{Bidi_Class:L}", "a", "!5: snip search does not support the property {Bidi_Class:L}")]
-    [DataRow("", "\\p{Emoji}", "a", "!5: snip search does not support the property {Emoji}")]
-    [DataRow("", "\\p{Greek}", "a", "!5: snip search does not support the property {Greek}")]
-    public void Read_PropertyDotNetHasNot_IsRefused(string options, string pattern, string text, string expected) =>
+    [DataRow("", "\\p{sc=Greek}", "a", "")]
+    [DataRow("", "\\p{script:Latin}", "a", "<a>")]
+    [DataRow("", "\\p{scx=Latn}", "a", "<a>")]
+    [DataRow("", "\\p{scriptextensions:Latn}", "a", "<a>")]
+    [DataRow("", "\\p{bc=L}", "a", "<a>")]
+    [DataRow("", "\\p{Bidi_Class:L}", "a", "<a>")]
+    [DataRow("", "\\p{Emoji}", "a", "")]
+    [DataRow("", "\\p{Greek}", "a", "")]
+    public void Read_PropertyDotNetHasNoTableFor_IsFound(string options, string pattern, string text, string expected) =>
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 }

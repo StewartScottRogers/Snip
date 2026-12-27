@@ -1,8 +1,8 @@
 # ADR-0034 — snip search reads -P (PCRE2) patterns with .NET's regular expressions
 
 - **Status:** Accepted
-- **Date:** 2026-12-17, rewritten 2026-12-24 (BL-506), case folding for both engines added 2026-12-24 (BL-899)
-- **Decided by:** Claude under Stewart's delegation (BL-060, BL-486, BL-506, BL-899)
+- **Date:** 2026-12-17, rewritten 2026-12-24 (BL-506), case folding for both engines added 2026-12-24 (BL-899), `\K` and Unicode properties added 2026-12-26 (BL-897)
+- **Decided by:** Claude under Stewart's delegation (BL-060, BL-486, BL-506, BL-897, BL-899)
 
 ## Context
 
@@ -49,15 +49,27 @@ snip is built, and on the computer's ICU. The table was measured with rg for eve
 
 A check of classes or case still has to run the built `snip`: unit tests run without `InvariantGlobalization`.
 
+**`\K` is an empty group.** Each `\K` captures one group past all of the pattern's, so that the group holds where `\K` was last passed and going
+back takes the capture away. A match is then said to start there; `$0`, `-o`, `-r` and `--json` see that, and the group itself is not one a
+replacement can name. As in rg, the next search is from where the match ends, or one character on when the match so shortened is empty.
+
+**Scripts, bidirectional classes and binary properties come from the Unicode Character Database 16.0.0**, PCRE2 10.45's version, under the
+Unicode License V3, whose notice THIRD-PARTY-NOTICES.txt carries (ADR-0003). `Update-UnicodePropertyData.ps1` checks the files against
+their SHA-256 sums and generates `UnicodePropertyData`. General categories stay .NET's. Each of the 1,146 names tried was compared with rg 16.0.0
+on every code point. PCRE2 differs from the data files in these, which snip follows: a script's name alone means its script extensions, but
+`Common` and `Inherited` mean the script, also after `scx:`; `Bidi_Mirrored` is the characters BidiMirroring.txt lists; and `bc:c`,
+`bc:control`, `bc:m` and `bc:mirrored` name the binary properties. Making a class once for each property keeps a pattern that names one
+many thousand times small.
+
 The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `match limit exceeded`.
 
 ## Consequences
 
 - A `-P` search matches what rg's matches, or says that it cannot. Compared with rg 16.0.0 on random patterns and texts, and for every
   class on every code point; what is left differs for the reasons below.
-- Refused where rg searches (BL-897 for `\K` and scripts, BL-900 for the rest): `\K`, `\X`, `\C`; recursion and calls of a group, `(?R)`, `(?1)`, `(?&name)`; `(*ACCEPT)`,
+- Refused where rg searches (BL-900): `\X`, `\C`; recursion and calls of a group, `(?R)`, `(?1)`, `(?&name)`; `(*ACCEPT)`,
   `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` and `(*THEN)`; script runs; non-atomic look-around; `(?[...])`; conditions on a version, on
-  recursion or with a callout; the options `J`, `a` and `r`; scripts and other properties than general categories, such as `\p{Greek}`.
+  recursion or with a callout; the options `J`, `a` and `r`.
 - Also refused, because .NET matches these otherwise or fails with an exception: a look-behind of several lengths when it holds an atomic part, a
   condition, `\R` or a backreference of several lengths, or needs more than 100 alternatives; a look-behind of several lengths that looks at the text after it, as
   `(?<=a?$)b` does, because rg takes the place it stands at for the end of the text, and so matches `b` in `ab`; a lazy repetition

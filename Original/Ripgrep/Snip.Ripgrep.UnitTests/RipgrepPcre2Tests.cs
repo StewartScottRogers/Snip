@@ -29,7 +29,7 @@ public sealed class RipgrepPcre2Tests : IDisposable
         "-P (?P<n>a)(?P<n>b) a.txt",
         "rg: PCRE2: error compiling pattern at offset 17: two named subpatterns have the same name (PCRE2_DUPNAMES not set)\n")]
     [DataRow("-oP [[:foo:]] a.txt", "rg: PCRE2: error compiling pattern at offset 11: unknown POSIX class name\n")]
-    [DataRow("-P a\\Kb a.txt", "rg: PCRE2: error compiling pattern at offset 4: snip search does not support \\K\n")]
+    [DataRow("-P a\\Xb a.txt", "rg: PCRE2: error compiling pattern at offset 4: snip search does not support \\X\n")]
     public void Run_PatternThatIsRefused_GivesTheErrorAndExitCode2(string arguments, string error) =>
         Assert.AreEqual(new RunResult(2, string.Empty, error), fixture.Run(arguments));
 }

@@ -113,8 +113,6 @@ public sealed class Pcre2GroupReaderTests
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 
     [TestMethod]
-    [DataRow("", "a\\Kb", "ab", "!4: snip search does not support \\K")]
-    [DataRow("", "\\K", "ab", "!3: snip search does not support \\K")]
     [DataRow("", "\\X", "ab", "!3: snip search does not support \\X")]
     [DataRow("", "\\C", "ab", "!3: snip search does not support \\C")]
     [DataRow("", "(*ACCEPT)", "ab", "!3: snip search does not support (*ACCEPT)")]
@@ -138,9 +136,6 @@ public sealed class Pcre2GroupReaderTests
     [DataRow("", "(?(VERSION>=10)a|b)", "ab", "!6: snip search does not support conditions on a version or on recursion")]
     [DataRow("", "(?(R1)a|b)", "ab", "!6: reference to non-existent subpattern")]
     [DataRow("", "(?(?C1)(?=a)a)", "ab", "!5: snip search does not support callouts in conditions")]
-    [DataRow("", "\\p{Greek}", "ab", "!5: snip search does not support the property {Greek}")]
-    [DataRow("", "\\p{Alphabetic}", "ab", "!5: snip search does not support the property {Alphabetic}")]
-    [DataRow("", "\\p{sc:Greek}", "ab", "!5: snip search does not support the property {sc:Greek}")]
     public void Read_WhatDotNetHasNot_IsRefused(string options, string pattern, string text, string expected) =>
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 

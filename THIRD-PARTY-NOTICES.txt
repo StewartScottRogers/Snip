@@ -3074,7 +3074,7 @@ SPDX-License-Identifier: Unicode-3.0
 Unicode Character Database
 ================================================================================
 
-In Snip: snip view, list, data, fuzzy and disk (the ranges of characters two columns wide, which follow EastAsianWidth.txt; no record says which version or copy they were made from); snip fuzzy (the canonical decompositions and combining classes of version 15.0.0, from UnicodeData.txt and CompositionExclusions.txt).
+In Snip: snip view, list, data, fuzzy and disk (the ranges of characters two columns wide, which follow EastAsianWidth.txt; no record says which version or copy they were made from); snip fuzzy (the canonical decompositions and combining classes of version 15.0.0, from UnicodeData.txt and CompositionExclusions.txt); snip search (the scripts and binary properties that \p names under -P, of version 16.0.0, from the data files that Update-UnicodePropertyData.ps1 lists).
 Text from: https://www.unicode.org/license.txt
 
 UNICODE LICENSE V3

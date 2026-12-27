@@ -21,6 +21,7 @@ internal sealed class CompiledPattern
     private readonly Lazy<SimulatedPattern>? spare;
     private readonly IReadOnlyDictionary<string, int>? groupNumbers;
     private readonly BackReferenceText? backReferences;
+    private readonly int matchStartGroup;
     private readonly bool isPcre2;
     private volatile SimulatedPattern? simulated;
     private volatile bool usesLinearOnly;
@@ -31,6 +32,7 @@ internal sealed class CompiledPattern
     /// <param name="settings">Whether it was written for <c>-P</c>, whose captures and limits are a backtracking engine's, and the time limits.</param>
     /// <param name="groupNumbers">The numbers of the named groups, when the expression does not name them itself.</param>
     /// <param name="backReferences">What the text is prepared with for backreferences that ignore case; null when it needs nothing.</param>
+    /// <param name="matchStartGroup">The group that holds where <c>\K</c> was passed, at which a match is then said to start; 0 when there is none.</param>
     /// <param name="simulatesWhenSlow">
     /// Whether an expression for the default engine that only backtracking can run, since it has a look-around the pattern has not, is simulated once that takes too long.
     /// </param>
@@ -40,10 +42,12 @@ internal sealed class CompiledPattern
         MatcherOptions settings,
         IReadOnlyDictionary<string, int>? groupNumbers = null,
         BackReferenceText? backReferences = null,
-        bool simulatesWhenSlow = false)
+        bool simulatesWhenSlow = false,
+        int matchStartGroup = 0)
     {
         this.backReferences = backReferences;
         this.groupNumbers = groupNumbers;
+        this.matchStartGroup = matchStartGroup;
         isPcre2 = settings.Pcre2;
         simulated = isPcre2 ? null : SimulatedPattern.ReadIfNeeded(expression, options, settings.BacktrackingLimit);
         linear = isPcre2 || simulated is not null ? null : CompileLinear(expression, options);
@@ -131,7 +135,7 @@ internal sealed class CompiledPattern
             throw Failed(null);
         }
 
-        return match.Success ? new RegexMatch(match, groupNumbers) : null;
+        return match.Success ? new RegexMatch(match, groupNumbers, matchStartGroup) : null;
     }
 
     private Match SearchWithLimit(string searched, Func<Regex, string, Match> find)
