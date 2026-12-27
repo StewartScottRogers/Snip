@@ -18,7 +18,7 @@ internal static class RipgrepPathFiles
 {
     /// <summary>Gets the disk to walk.</summary>
     public static IWalkFileSystem WalkedDisk { get; } =
-        OperatingSystem.IsWindows() ? new DiskWalkFileSystem() : new UnixRipgrepWalkFileSystem(new DiskWalkFileSystem());
+        OperatingSystem.IsWindows() ? new DiskWalkFileSystem(listsAsRust: true) : new UnixRipgrepWalkFileSystem(new DiskWalkFileSystem());
 
     /// <summary>Gets the disk to read ignore files from.</summary>
     public static IIgnoreFileSystem IgnoreFiles { get; } =

@@ -11,7 +11,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `WalkProblem` and `IgnoreFileError` carry the facts.
 - The disk is reached only through `IWalkFileSystem` and Snip.Ignore's `IIgnoreFileSystem`.
 - On Windows a name that ends in a dot or a space opens another file by its plain path. A port of a Rust program creates
-  `DiskWalkFileSystem(listsAsRust: true)` and opens a walked entry by `ListedPath.OfEntry(entry.FullPath)` (ADR-0397). A search root named
+  `DiskWalkFileSystem(listsAsRust: true)` (ADR-0397). fd opens a walked entry by `ListedPath.OfEntry(entry.FullPath)`; ripgrep opens its plain
+  path and takes only the length that way. Give `IgnoreDirectory.OpenRoot` a root as `ListedPath.OfIgnoreRoot` writes it. A search root named
   on the command line is opened by its plain path.
 - `FileIdentity` needs a native call, because System.IO has no device or inode number: `WindowsFollowedFile` and
   `UnixFollowedFile` (ADR-0014). `UnixFollowedFile` depends on the .NET runtime's internal `FileStatus` layout;

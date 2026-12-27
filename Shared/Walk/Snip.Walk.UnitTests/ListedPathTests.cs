@@ -46,6 +46,14 @@ public sealed class ListedPathTests
     public void OfRoot_OnWindows_KeepsASpaceAndDropsADot(string path, string expected) =>
         Assert.AreEqual(expected, ListedPath.OfRoot(path, @"C:\w", isWindows: true));
 
+    [TestMethod]
+    [DataRow("e ", true)]
+    [DataRow("d.", true)]
+    [DataRow("e", false)]
+    [DataRow("", false)]
+    public void OfIgnoreRoot_NameEndingInASpaceOrADot_EndsInASeparator(string root, bool gainsOne) =>
+        Assert.AreEqual(gainsOne ? root + Path.DirectorySeparatorChar : root, ListedPath.OfIgnoreRoot(root));
+
     // C: is the working directory's own drive here, so C:s starts from it whatever the process's current folder is.
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]

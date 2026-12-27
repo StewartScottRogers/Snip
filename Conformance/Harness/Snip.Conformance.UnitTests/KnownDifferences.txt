@@ -255,3 +255,6 @@ search: on Linux --sort created and --sortr created sort by the time a file was 
 data: on Linux and macOS a name or command that is not UTF-8, read from a --files list, -s file, .mlrrc, program or record, is refused (system and exec give (error)), where mlr uses the bytes (ADR-0481)
 data: on Linux and macOS a program file whose name is not UTF-8, in a folder given to -f, is looked for under its name with U+FFFD (ADR-0481)
 fuzzy: on Windows, the message when become cannot start a program is written to the console in its code page, so a character it lacks can show wrongly (BL-774)
+search: on Windows with -L, a folder whose name ends in a space or a dot and has no neighbour without it is searched, where rg reports "The system cannot find the file specified" and passes it over (ADR-0397, BL-916)
+search: on Windows, a file whose name ends in a space beside a folder without the space gives another error text than rg when named as a search path (exit 2 in both), and --sort modified puts it last (ADR-0397, BL-916)
+list: on Windows, -l shows dashes in the mode column of a file or folder that cannot be read because its name ends in a space or a dot and none is without it, where eza shows blanks (BL-916)

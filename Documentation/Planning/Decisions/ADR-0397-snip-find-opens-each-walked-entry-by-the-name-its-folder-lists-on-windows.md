@@ -33,4 +33,5 @@ Measured on Windows with the pinned fd 10.5.2, ripgrep 16.0.0 and fzf 0.76.0:
 
 - A script that deletes what `snip find` prints must use exact names: `del a.` deletes `a`. Put `\\?\` before the full path.
 - A search root that is a bare device name, such as a folder `CON`, is walked; fd refuses it. No file is taken for another.
-- `snip search` keeps its old behaviour until BL-916 passes `listsAsRust: true` and reads lengths by `ListedPath.OfEntry`.
+- `snip search` lists folders the same way and takes a walked file's length by `ListedPath.OfEntry`, but opens it and reads its times by its
+  plain path, as rg does, so `b ` shows the text of `b` (BL-916).

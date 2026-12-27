@@ -118,7 +118,7 @@ internal sealed class WalkedIgnoreRules
     {
         if (directory.Depth == 0)
         {
-            return new WalkedDirectory(Open(options, directory.Path), new WalkedRoot(Path.TrimEndingDirectorySeparator(directory.FullPath), shownPrefix + directory.Path));
+            return new WalkedDirectory(Open(options, ListedPath.OfIgnoreRoot(directory.Path)), new WalkedRoot(Path.TrimEndingDirectorySeparator(directory.FullPath), shownPrefix + directory.Path));
         }
 
         WalkedDirectory parent = Find(directory.Path, directory.Name, directory.Depth);
