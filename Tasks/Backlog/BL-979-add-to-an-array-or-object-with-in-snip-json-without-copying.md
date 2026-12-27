@@ -1,5 +1,5 @@
 ---
-id: BL-977
+id: BL-979
 title: Add to an array or object with + in snip json without copying it all each time
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-26
 completed:
 ---
-# BL-977 — Add to an array or object with + in snip json without copying it all each time
+# BL-979 — Add to an array or object with + in snip json without copying it all each time
 
 ## Goal
 

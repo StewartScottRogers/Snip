@@ -39,7 +39,7 @@ is likely in `.[] += 1`, `map_values` and `reduce ... (.; .[$i] = ...)`; measure
 - Release build, 2026-12-26, computer shared with other lanes; seconds for N = 100,000 / 200,000. Before (from Context): `.[] |= . + 1`
   over 60 s at 100,000. After: `|=` 1.4 / 2.0, `+= 1` 0.9 / 1.2, `map_values` 1.4 / 1.8, `reduce` setting `.[$i]` 1.1 / 1.3,
   `reduce` setting object keys 2.2 / 3.7, then `|=` on that object 3.4 / 5.7. jq-1.8.2 at 100,000: 0.2 to 0.9.
-- Found beside this: `+` still copies the whole left side (BL-977).
+- Found beside this: `+` still copies the whole left side (BL-979).
 
 ## Log
 
