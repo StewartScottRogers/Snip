@@ -32,3 +32,4 @@ ADR-0141 left console output going through the console's code page. Since BL-555
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-26: Backlog -> Doing. Criteria at claim: be2bf8e1 47a1142d 1dc776d2 45a3a303.
