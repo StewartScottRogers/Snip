@@ -339,6 +339,45 @@ public sealed class CsvkitCommandTests
         Assert.ThrowsExactly<ArgumentNullException>(() => new CsvkitCommand().Run(null!));
     }
 
+    // Measured with csvkit 2.2.0 under Python 3.14.11: cli.py line 207 takes PYTHONIOENCODING whole as -e's default, so a value
+    // with an error handler, known or not, or an empty one, is no codec's name for a file or standard input (ADR-0527).
+    [TestMethod]
+    [DataRow("utf-8:surrogateescape")]
+    [DataRow("utf-8:bogus")]
+    [DataRow(":replace")]
+    [DataRow("")]
+    public void Run_IoEncodingThatIsNoCodecName_IsLookupErrorForFileAndStandardInput(string value)
+    {
+        (int, string, string) refused = (1, string.Empty, $"LookupError: unknown encoding: {value}\n");
+
+        Assert.AreEqual(refused, Run(["csvcut", "-c", "1", "dummy.csv"], ioEncoding: value));
+        Assert.AreEqual(refused, Run(["csvcut", "-c", "1"], "a\n1\n", ioEncoding: value));
+        Assert.AreEqual((0, "a\n1\n", string.Empty), Run(["csvcut", "-e", "utf-8", "-c", "1"], "a\n1\n", ioEncoding: value));
+        Assert.AreEqual((0, "csvcut 2.2.0\n", string.Empty), Run(["csvcut", "-V"], ioEncoding: value));
+    }
+
+    // As above: Python looks a codec up by the name without its punctuation, so an empty handler changes nothing.
+    [TestMethod]
+    [DataRow("utf-8")]
+    [DataRow("utf-8:")]
+    public void Run_IoEncodingNamingACodec_DecodesWithIt(string value)
+    {
+        Assert.AreEqual((0, "a\n1\n", string.Empty), Run(["csvcut", "-c", "1", "dummy.csv"], ioEncoding: value));
+    }
+
+    // As above: CPython cannot start with an encoding it does not know, whatever the tool or its arguments are.
+    [TestMethod]
+    [DataRow("bogus")]
+    [DataRow("bogus:strict")]
+    public void Run_IoEncodingThatPythonDoesNotKnow_StopsEveryTool(string value)
+    {
+        (int, string, string) refused = (1, string.Empty, "LookupError: unknown encoding: bogus\n");
+
+        Assert.AreEqual(refused, Run(["csvcut", "-V"], ioEncoding: value));
+        Assert.AreEqual(refused, Run(["csvcut", "-e", "utf-8", "-c", "1", "dummy.csv"], ioEncoding: value));
+        Assert.AreEqual(refused, Run(["sql2csv", "--query", "SELECT 1"], ioEncoding: value));
+    }
+
     // csvkit/cli.py:83-84 and 593-611: on Windows only, every argument is expanded before the tool parses it.
     [TestMethod]
     public void Run_WildcardAndVariableOnWindows_RunsTheToolOnTheExpandedArguments()
@@ -360,10 +399,10 @@ public sealed class CsvkitCommandTests
         StringAssert.Contains(error, "dummy[2-3].csv");
     }
 
-    private static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "", bool isWindows = false, ISqliteFileStore? databaseFiles = null)
+    private static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "", bool isWindows = false, ISqliteFileStore? databaseFiles = null, string? ioEncoding = null)
     {
         CsvkitToolEnvironment environment = new(
-            name => name == "name" ? "dummy" : null,
+            name => name switch { "name" => "dummy", "PYTHONIOENCODING" => ioEncoding, _ => null },
             false,
             false,
             0,

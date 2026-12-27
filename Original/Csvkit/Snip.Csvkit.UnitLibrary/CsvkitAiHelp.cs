@@ -64,7 +64,8 @@ internal static class CsvkitAiHelp
 
         Common options (a tool may drop some): `-d`/`--delimiter`, `-t`/`--tabs`, `-q`/`--quotechar`,
         `-u`/`--quoting`, `-b`/`--no-doublequote`, `-p`/`--escapechar`, `-z`/`--maxfieldsize`,
-        `-e`/`--encoding` (default `PYTHONIOENCODING`, else `utf-8-sig`), `-L`/`--locale`, `-S`/`--skipinitialspace`,
+        `-e`/`--encoding` (default the whole of `PYTHONIOENCODING`, so
+        `utf-8:replace` or an empty value is an unknown encoding, else `utf-8-sig`),`-L`/`--locale`, `-S`/`--skipinitialspace`,
         `--blanks`, `--null-value`, `--date-format`, `--datetime-format`, `--no-leading-zeroes`,
         `-H`/`--no-header-row`, `-K`/`--skip-lines`, `-v`/`--verbose`, `-l`/`--linenumbers`, `--add-bom`, `--zero`,
         `-V`/`--version` (`<tool> 2.2.0`), `-h`/`--help`. The tools that infer types (csvjoin, csvjson, csvlook,

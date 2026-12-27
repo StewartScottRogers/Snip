@@ -5,9 +5,11 @@ namespace Snip.Conformance.Csvkit;
 [TestCategory("Integration")]
 public sealed class CsvcutDifferentialTests
 {
-    private static readonly CsvkitToolComparer Comparer = new("csvcut", new FixtureTreeBuilder()
+    private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder()
         .AddFile("people.csv", "id,name,score\n1,Ann,9.5\n2,\"Bob, Jr\",7\n3,Zoë,\n")
-        .AddFile("empty-rows.csv", "a,b\n1,2\n,\n3,4\n"));
+        .AddFile("empty-rows.csv", "a,b\n1,2\n,\n3,4\n");
+
+    private static readonly CsvkitToolComparer Comparer = new("csvcut", Fixture);
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -34,6 +36,22 @@ public sealed class CsvcutDifferentialTests
     [TestMethod]
     public async Task NoFile_ReadsStandardInput_MatchesCsvkit() =>
         await Comparer.AssertMatchesWithInputAsync(TestContext, "a;b\n1;2\n", "-d", ";", "-l");
+
+    // ADR-0527. An encoding Python does not know is not compared: its fatal error names a thread's address.
+    [TestMethod]
+    [DataRow("utf-8:surrogateescape")]
+    [DataRow("utf-8:bogus")]
+    [DataRow(":replace")]
+    [DataRow("")]
+    [DataRow("utf-8:")]
+    public async Task PythonIoEncoding_IsTakenWholeAsTheInputsEncoding_MatchesCsvkit(string value)
+    {
+        CsvkitToolComparer comparer = new("csvcut", Fixture) { PythonIoEncoding = value };
+
+        await comparer.AssertMatchesAsync(TestContext, "-c", "1", "people.csv");
+        await comparer.AssertMatchesWithInputAsync(TestContext, "a,b\n1,2\n", "-c", "1");
+        await comparer.AssertMatchesAsync(TestContext, "-e", "utf-8", "-c", "1", "people.csv");
+    }
 
     [TestMethod]
     public async Task Version_PrintsTheToolAndItsVersion_MatchesCsvkit() => await Comparer.AssertMatchesAsync(TestContext, "--version");

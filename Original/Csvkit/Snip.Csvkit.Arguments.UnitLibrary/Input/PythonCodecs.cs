@@ -48,11 +48,18 @@ public static class PythonCodecs
             : Lookup(name, encoding).GetString(bytes);
     }
 
-    /// <summary>Python's codec name normalisation: lower case, with spaces and underscores read as hyphens.</summary>
+    /// <summary>
+    /// Python's codec name normalisation (<c>encodings.normalize_encoding</c>), with a hyphen for its underscore: lower case,
+    /// every run of characters other than ASCII letters, digits and <c>.</c> read as one hyphen, and none at either end.
+    /// So <c>utf-8:</c>, an encoding with an empty error handler, is <c>utf-8</c>.
+    /// </summary>
     /// <param name="encoding">The name as given.</param>
     /// <returns>The normalised name.</returns>
     internal static string Normalize(string encoding) =>
-        encoding.Trim().ToLowerInvariant().Replace('_', '-').Replace(' ', '-');
+        string.Join('-', new string([.. encoding.ToLowerInvariant().Select(AsItselfOrSpace)]).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private static char AsItselfOrSpace(char character) =>
+        char.IsAsciiLetterOrDigit(character) || character == '.' ? character : ' ';
 
     private static Dictionary<string, Func<Encoding>> CreateAliasCodecs()
     {

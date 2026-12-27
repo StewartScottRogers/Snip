@@ -238,6 +238,16 @@ public sealed class CsvkitInputFileTests
         Assert.IsEmpty(CsvkitInputFile.SplitAfterNewlines(string.Empty));
     }
 
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("-")]
+    public void Open_StandardInputWithAnUnknownEncoding_RaisesLookupErrorAtOnce(string? path)
+    {
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => CsvkitInputFile.Open(path, "bogus", TextReader.Null, Unopenable));
+
+        Assert.AreEqual("unknown encoding: bogus", error.Message);
+    }
+
     private static string[] ReadLines(string path, byte[] bytes) => [.. CsvkitInputFile.Open(path, "utf-8", TextReader.Null, Files(path, bytes)).Lines];
 
     private static Stream Unopenable(string path) => throw new FileNotFoundException(path);

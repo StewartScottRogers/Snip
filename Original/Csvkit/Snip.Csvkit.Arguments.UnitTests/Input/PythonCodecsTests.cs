@@ -55,8 +55,9 @@ public sealed class PythonCodecsTests
     }
 
     [TestMethod]
-    public void Normalize_Name_LowersAndReadsSpacesAndUnderscoresAsHyphens()
+    public void Normalize_Name_LowersAndReadsEachPunctuationRunAsOneHyphen()
     {
-        Assert.AreEqual("utf-8-sig", PythonCodecs.Normalize(" UTF 8_SIG "));
+        Assert.AreEqual("utf-8-sig", PythonCodecs.Normalize(" UTF 8_:SIG: "));
+        Assert.AreEqual("iso8859.1", PythonCodecs.Normalize("ISO8859.1"));
     }
 }
