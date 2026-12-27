@@ -1,10 +1,10 @@
-namespace Snip.Jq.Builtins.Strings.Oniguruma;
+namespace Snip.DotNetRegex;
 
 /// <summary>
-/// Follows, piece by piece as a pattern is written, whether each group can match no text. When in doubt it says that
-/// one can: the answer only decides whether a lazy repetition of it is written another way for .NET (ADR-0449).
+/// Follows, piece by piece as a pattern is read or written, whether each group can match no text. When in doubt the caller says that
+/// a piece can: the answer only decides whether a lazy repetition of it is written another way for .NET (ADR-0449).
 /// </summary>
-internal sealed class JqEmptyMatchTracker
+public sealed class EmptyMatchTracker
 {
     private readonly Stack<(bool Before, bool Alternatives)> outer = [];
     private bool before = true;
@@ -23,9 +23,11 @@ internal sealed class JqEmptyMatchTracker
 
     /// <summary>Follows a repetition of the last piece.</summary>
     /// <param name="quantifier">The quantifier; the piece may be left out with one from none on.</param>
-    public void Repeat(string quantifier) => LastMayBeEmpty |= quantifier[0] is '*' or '?' || IsFromNone(quantifier);
-
-    private static bool IsFromNone(string quantifier) => quantifier.StartsWith("{0", StringComparison.Ordinal);
+    public void Repeat(string quantifier)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(quantifier);
+        LastMayBeEmpty |= quantifier[0] is '*' or '?' || quantifier.StartsWith("{0", StringComparison.Ordinal);
+    }
 
     /// <summary>Follows a bar between two alternatives.</summary>
     public void Bar()

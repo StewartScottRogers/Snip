@@ -19,7 +19,7 @@ needs code made at run time, which a natively compiled program has not.
 
 1. **`X+?`, where X can match no text, becomes `(?:X(?=[\s\S]|\z)){1,2147483646}?`**, `*?` and `{n,}?` likewise. With an upper bound .NET does not lose
    count. The assertion is always true and keeps .NET from joining the repetition to another. `??` and `{n,m}?` get the assertion alone.
-2. `JqPatternWriter` does this as it writes the pattern, and `JqEmptyMatchTracker` tells it what can match no text. All other repetitions stay as they were.
+2. `JqPatternWriter` does this as it writes the pattern, and `JqEmptyMatchTracker` (since ADR-0483 `EmptyMatchTracker` in `Shared/DotNetRegex`) tells it what can match no text. All other repetitions stay as they were.
 3. **An exception .NET throws while it matches, or a match outside the text, is the error** `Regex failure: snip cannot match this pattern: .NET's regular expressions failed on the
    text`. jq words a search that Oniguruma gives up in this form (`Regex failure: retry-limit-in-match over`), so `try`, `?` and `//` treat it alike, and the exit code is 5 when nothing
    catches it. `JqRegexPatience.Ask` catches it, on either thread. A lack of memory, a cancelled run and the time limit keep their own meaning.

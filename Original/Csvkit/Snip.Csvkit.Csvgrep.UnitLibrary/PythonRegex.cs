@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Snip.Csvkit.Agate.Csv;
+using Snip.DotNetRegex;
 
 namespace Snip.Csvkit.Csvgrep;
 
@@ -15,7 +16,8 @@ public static class PythonRegex
 
     /// <summary>Compiles a Python pattern on <c>str</c>.</summary>
     /// <param name="pattern">The Python pattern.</param>
-    /// <returns>The .NET regular expression; <c>pattern.search(text)</c> is <see cref="Regex.IsMatch(string)"/>.</returns>
+    /// <returns>The .NET regular expression; <c>pattern.search(text)</c> is <see cref="Regex.IsMatch(string)"/>. It is the translation
+    /// with lazy repetitions of what can match no text written so that .NET does not lose count in them (ADR-0483).</returns>
     /// <exception cref="PythonException"><c>re.PatternError</c>: the pattern is not valid.</exception>
     public static Regex Compile(string pattern)
     {
@@ -23,7 +25,10 @@ public static class PythonRegex
         string translated = ToDotNet(pattern);
         try
         {
-            return new Regex(translated, RegexOptions.CultureInvariant);
+            // Compiled first: the rewriter reads only what .NET takes.
+            Regex regex = new(translated, RegexOptions.CultureInvariant);
+            string rewritten = LazyRepetitionRewriter.Rewrite(translated, RegexOptions.CultureInvariant);
+            return rewritten == translated ? regex : new Regex(rewritten, RegexOptions.CultureInvariant);
         }
         catch (ArgumentException error)
         {
