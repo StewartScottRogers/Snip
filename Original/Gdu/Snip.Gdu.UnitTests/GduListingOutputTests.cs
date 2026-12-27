@@ -90,6 +90,18 @@ public sealed class GduListingOutputTests
         Assert.HasCount(1, output.Writes);
     }
 
+    // A tree with no files gives --top no line to stop before, so only the look for the files can stop the run.
+    [TestMethod]
+    public void Run_CancelledWhileItLooksForTheLargestFiles_Stops()
+    {
+        using CancellationTokenSource cancelling = new();
+        cancelling.Cancel();
+        RecordingWriter output = new(_ => { });
+
+        Assert.ThrowsExactly<OperationCanceledException>(
+            () => Run(NestedDirectories(2), output, cancelling.Token, "-np", "--top", "5", "-f", "-"));
+    }
+
     private static int Run(string export, RecordingWriter output, CancellationToken cancellation, params string[] arguments)
     {
         using StringReader input = new(export);

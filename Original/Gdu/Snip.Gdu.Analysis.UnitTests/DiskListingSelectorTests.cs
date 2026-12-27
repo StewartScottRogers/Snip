@@ -198,6 +198,32 @@ public sealed class DiskListingSelectorTests
     }
 
     [TestMethod]
+    public async Task Select_TopCancelled_StopsLookingForTheFiles()
+    {
+        DiskItem root = await ScannedTree.ScanAsync(ScannedTree.FixtureT(), "t");
+
+        Assert.ThrowsExactly<OperationCanceledException>(
+            () => DiskListingSelector.Select(root, Apparent with { Top = 2 }, new CancellationToken(canceled: true)));
+    }
+
+    // Each of 40 files joins or passes a list of 7, many of them tying on size: the list is what sorting them all would give.
+    [TestMethod]
+    public async Task Select_TopOfManyFilesOutOfOrder_KeepsTheLargestAndLetsTheSmallestGo()
+    {
+        ScannedTree tree = new();
+        for (int number = 0; number < 40; number++)
+        {
+            tree.AddFile($"/work/m/f{number}", number % 10, diskUsage: 40 - number);
+        }
+
+        DiskListing listing = await SelectAsync(tree, Apparent with { Top = 7 }, "m");
+
+        Assert.AreEqual(
+            "/work/m/f39 9 1|/work/m/f29 9 1|/work/m/f19 9 1|/work/m/f9 9 1|/work/m/f38 8 1|/work/m/f28 8 1|/work/m/f18 8 1",
+            Describe(listing));
+    }
+
+    [TestMethod]
     public void Select_NullArgument_Throws()
     {
         DiskFile file = new("f", new ScanEntry("f", "/f", ScanEntryKind.RegularFile, 1, 1, DateTimeOffset.UnixEpoch));

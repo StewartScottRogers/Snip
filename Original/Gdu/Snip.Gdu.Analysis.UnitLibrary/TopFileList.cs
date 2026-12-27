@@ -1,3 +1,5 @@
+using Snip.Gdu.Scanner;
+
 namespace Snip.Gdu.Analysis;
 
 /// <summary>The largest files seen so far, as gdu's <c>TopList</c> keeps them: a file joins when it is larger than the smallest kept or the list is not full.</summary>
@@ -6,34 +8,43 @@ namespace Snip.Gdu.Analysis;
 /// <param name="order">The order that ranks and breaks ties.</param>
 internal sealed class TopFileList(int count, DiskSortKey key, DiskItemOrder order)
 {
-    private IReadOnlyList<ListingEntry> _entries = [];
-    private long _smallestSize;
+    // The smallest kept file is at the front of the heap, so it is found and dropped without sorting the rest again.
+    // Of files that tie on size and name, the one that joined first counts as the smaller.
+    private readonly PriorityQueue<ListingEntry, (DiskItem Item, long Arrival)> _kept = new(
+        Comparer<(DiskItem Item, long Arrival)>.Create((first, second) =>
+        {
+            int ranked = order.Compare(first.Item, second.Item, key);
+            return ranked != 0 ? ranked : first.Arrival.CompareTo(second.Arrival);
+        }));
 
-    /// <summary>Gets the kept files' entries, smallest first.</summary>
-    public IReadOnlyList<ListingEntry> Entries => _entries;
+    private long _arrivals;
 
     /// <summary>Offers a file's entry to the list.</summary>
     /// <param name="file">The file's entry.</param>
     public void Add(ListingEntry file)
     {
-        if (RankedSize(file) <= _smallestSize && _entries.Count >= count)
+        if (_kept.Count < count)
         {
-            return;
+            _kept.Enqueue(file, (file.Item, _arrivals++));
         }
-
-        IReadOnlyList<ListingEntry> sorted = Sort([.. _entries, file], DiskSortOrder.Ascending);
-        _entries = sorted.Count > count ? [.. sorted.Skip(1)] : sorted;
-        _smallestSize = RankedSize(_entries[0]);
+        else if (RankedSize(file) > RankedSize(_kept.Peek()))
+        {
+            _kept.DequeueEnqueue(file, (file.Item, _arrivals++));
+        }
     }
 
-    /// <summary>Sorts entries by their items' ranked size, ties by base name, keeping the given order of full ties.</summary>
-    /// <param name="entries">The entries.</param>
-    /// <param name="direction">Which way.</param>
-    /// <returns>The entries sorted.</returns>
-    public IReadOnlyList<ListingEntry> Sort(IEnumerable<ListingEntry> entries, DiskSortOrder direction) =>
-        direction == DiskSortOrder.Ascending
-            ? [.. entries.Order(Comparer<ListingEntry>.Create((first, second) => order.Compare(first.Item, second.Item, key)))]
-            : [.. entries.Order(Comparer<ListingEntry>.Create((first, second) => order.Compare(second.Item, first.Item, key)))];
+    /// <summary>Gives the kept files' entries largest first, ties by base name in reverse; full ties stay in the order they joined.</summary>
+    /// <returns>The entries.</returns>
+    public IReadOnlyList<ListingEntry> LargestFirst() =>
+    [
+        .. _kept.UnorderedItems
+            .Order(Comparer<(ListingEntry Element, (DiskItem Item, long Arrival) Priority)>.Create((first, second) =>
+            {
+                int ranked = order.Compare(second.Priority.Item, first.Priority.Item, key);
+                return ranked != 0 ? ranked : first.Priority.Arrival.CompareTo(second.Priority.Arrival);
+            }))
+            .Select(kept => kept.Element),
+    ];
 
     private long RankedSize(ListingEntry entry) => key == DiskSortKey.ApparentSize ? entry.Item.ApparentSize : entry.Item.DiskUsage;
 }

@@ -372,7 +372,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(environment, invocation, outcome.Error!);
         }
 
-        return WriteShowingProgress(() => write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock)));
+        return WriteShowingProgress(() => write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options), invocation.Cancellation), attributes, environment.Clock)));
     }
 
     private int WriteShowingProgress(Func<IReadOnlyList<string>?> write) =>
@@ -464,7 +464,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private int PrintListing(DiskItem root, GduOptions options)
     {
-        DiskListing listing = DiskListingSelector.Select(root, ListingOf(options));
+        DiskListing listing = DiskListingSelector.Select(root, ListingOf(options), invocation.Cancellation);
         TextListingOptions text = TextOptions(options);
         return PrintLines(GduTerminalColours.Choose(options, environment, invocation) is BoldColourText colours
             ? ColouredTextListingFormatter.FormatLines(listing, text, colours)
