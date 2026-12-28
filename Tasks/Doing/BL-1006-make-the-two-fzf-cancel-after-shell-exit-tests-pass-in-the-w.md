@@ -26,6 +26,12 @@ Job 161635896492 of run 52267467910 (commit bad0bf6b) is green but both rows of 
 
 ## Notes
 
+- The fault was in the test, not in snip: the shell printed the process IDs and exited, and the test then opened it by ID, which
+  throws for an exited process. BL-1000 did not cause it: the Windows job of commit 39132109, before BL-1000, failed the same way.
+- With a temporary 2 s delay before the test opens the shell, both rows and `RunAsync_Cancelled_LeavesAProgramThatHandlesTheBreakAsFzfDoes`
+  failed with that exception on a local Windows run; with the fix and the same delay all six tests of the class passed.
+- The shell that is to exit now waits until the test holds both processes. No assertion changed.
+
 ## Log
 
 - 2026-12-28: Created.
