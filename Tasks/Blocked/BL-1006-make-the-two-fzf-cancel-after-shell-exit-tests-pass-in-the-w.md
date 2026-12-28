@@ -36,3 +36,4 @@ Job 161635896492 of run 52267467910 (commit bad0bf6b) is green but both rows of 
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing. Criteria at claim: 9430085b.
+- 2026-12-28: Doing -> Blocked. Fix pushed (a21104ec); waits for the Windows Integration job of that commit or later to show both rows passing, then tick the criterion and finish.
