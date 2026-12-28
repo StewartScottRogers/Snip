@@ -4,7 +4,7 @@ title: Read a glob's ** before a backslash as rg does on Windows in snip search
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-451, BL-755]
+depends-on: [BL-451]
 touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests, Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary/FileTypes/FileTypeTable.cs, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary/Preprocessing, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests/Preprocessing]
 requirement: none
 created: 2026-12-27
@@ -37,3 +37,4 @@ parses; `PreprocessedInputOpener` passes the platform) and `FileTypes/FileTypeTa
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
+- 2026-12-27: Removed the dependency on BL-755: it was there for overlapping folders, and BL-755's code is pushed (29df9d1d); what keeps it in Deferred does not touch this task.
