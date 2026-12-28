@@ -434,3 +434,4 @@ as one line.
 | [0554](ADR-0554-snip-search-p-takes-script-runs-and-the-options-j-a-and-r-as-rg-was-measured-to.md) | snip search -P takes script runs and the options J, a and r as rg was measured to | Accepted | 2026-12-27 |
 | [0545](ADR-0545-snip-disk-moves-to-the-trash-as-gdu-does-and-never-removes-what-it-did-not-put-there.md) | snip disk moves to the trash as gdu does, and never removes what it did not put there | Accepted | 2026-12-27 |
 | [0557](ADR-0557-fd-s-and-bat-s-programs-start-on-windows-with-createprocessw-and-an-application-name.md) | fd's and bat's programs start on Windows with CreateProcessW and an application name | Accepted | 2026-12-27 |
+| [0561](ADR-0561-snip-disk-s-terminal-ui-is-compared-with-gdu-on-linux-under-script-too.md) | snip disk's terminal UI is compared with gdu on Linux under script too | Accepted | 2026-12-27 |

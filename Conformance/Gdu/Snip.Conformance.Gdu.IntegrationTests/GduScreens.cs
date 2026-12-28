@@ -1,7 +1,6 @@
 using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
 using Snip.Conformance.PseudoTerminal;
@@ -12,13 +11,13 @@ namespace Snip.Conformance.Gdu;
 /// <summary>
 /// The pinned gdu 6.0.0 and <c>snip disk</c> running side by side in pseudo-terminals of their own on one temporary tree, given the
 /// same keys (ADR-0310). After each key it waits until both show what the test names and their screens are the same.
+/// The pseudo-terminals are Windows pseudo-consoles or, on Linux, util-linux's <c>script</c>.
 /// </summary>
 /// <remarks>
 /// gdu's UI deletes files and starts programs, so only the keys of <see cref="HarmlessKeys"/> are sent, besides those
 /// <see cref="PressInArchiveAsync"/> and <see cref="RunShellAsync"/> make safe; the tree is a
 /// temporary directory this makes and deletes, and the config file and home directory of both are in it.
 /// </remarks>
-[SupportedOSPlatform("windows")]
 internal sealed class GduScreens : IAsyncDisposable
 {
     /// <summary>The size of a default terminal.</summary>
@@ -51,33 +50,25 @@ internal sealed class GduScreens : IAsyncDisposable
     private static readonly string[] HomeVariables = ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME"];
 
     private static readonly string[] RemovedVariables =
-        ["TERM", "COLORTERM", "NO_COLOR", "TCELL_TRUECOLOR", "TCELL_ALTSCREEN", "COLUMNS", "LINES", "BLOCK_SIZE", "BLOCKSIZE", "GDU_ALLOW_DELETE_WITH_FILTER"];
+        ["COLORTERM", "NO_COLOR", "TCELL_TRUECOLOR", "TCELL_ALTSCREEN", "COLUMNS", "LINES", "BLOCK_SIZE", "BLOCKSIZE", "GDU_ALLOW_DELETE_WITH_FILTER"];
 
     private readonly DirectoryInfo temporary;
-    private readonly ConPtySession gdu;
-    private readonly ConPtySession snip;
+
+    // Set by StartProgramsAsync, before anyone else has this.
+    private PtySession gdu = null!;
+    private PtySession snip = null!;
     private readonly CancellationToken cancellation;
     private readonly bool areKeysTurnedOff;
     private readonly bool hasStandInShell;
     private string[] expectedTree;
 
-    private GduScreens(DirectoryInfo temporary, string gduPath, GduScreenCase screenCase, CancellationToken cancellation)
+    private GduScreens(DirectoryInfo temporary, GduScreenCase screenCase, CancellationToken cancellation)
     {
         this.temporary = temporary;
         this.cancellation = cancellation;
         areKeysTurnedOff = screenCase.Configuration == GduScreenCase.KeysTurnedOff;
         hasStandInShell = screenCase.HasStandInShell;
         expectedTree = ListTree();
-        gdu = ConPtySession.Start(CommandFor(gduPath, [], screenCase.Arguments, GduShellRecord), screenCase.Size);
-        try
-        {
-            snip = ConPtySession.Start(CommandFor(Path.Combine(AppContext.BaseDirectory, "snip.exe"), ["disk"], screenCase.Arguments, SnipShellRecord), screenCase.Size);
-        }
-        catch
-        {
-            gdu.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            throw;
-        }
     }
 
     /// <summary>Gets the absolute path of the tree, in whose root both programs run.</summary>
@@ -89,6 +80,11 @@ internal sealed class GduScreens : IAsyncDisposable
     /// <returns>Both running; disposing this ends them and deletes the tree.</returns>
     public static async Task<GduScreens> StartAsync(GduScreenCase screenCase, CancellationToken cancellation)
     {
+        if (!OperatingSystem.IsWindows() && PtyDriver.FindUnavailableReason() is string reason)
+        {
+            Assert.Inconclusive(reason);
+        }
+
         string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
         if (gdu is null)
         {
@@ -98,8 +94,12 @@ internal sealed class GduScreens : IAsyncDisposable
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-gdu-screens-");
         try
         {
-            // New files take their folder's compression, and the space a compressed file occupies changes until the disk has written it.
-            await new ChildProcessRunner().RunAsync(new ProcessCommand(Path.Combine(Environment.SystemDirectory, "compact.exe"), ["/u", temporary.FullName], temporary.FullName), cancellation);
+            // On NTFS new files take their folder's compression, and the space a compressed file occupies changes until the disk has written it.
+            if (OperatingSystem.IsWindows())
+            {
+                await new ChildProcessRunner().RunAsync(new ProcessCommand(Path.Combine(Environment.SystemDirectory, "compact.exe"), ["/u", temporary.FullName], temporary.FullName), cancellation);
+            }
+
             screenCase.Tree.WriteTo(Path.Combine(temporary.FullName, "tree"));
             if (screenCase.ExportOfTree is string export)
             {
@@ -108,13 +108,44 @@ internal sealed class GduScreens : IAsyncDisposable
 
             Directory.CreateDirectory(Path.Combine(temporary.FullName, HomeDirectory));
             File.WriteAllText(Path.Combine(temporary.FullName, ConfigFile), screenCase.Configuration);
-            return new GduScreens(temporary, gdu, screenCase, cancellation);
+            GduScreens screens = new(temporary, screenCase, cancellation);
+            await screens.StartProgramsAsync(gdu, screenCase);
+            return screens;
         }
         catch
         {
             temporary.Delete(recursive: true);
             throw;
         }
+    }
+
+    // Sets both sessions, or neither: a gdu already running is ended when snip does not start.
+    private async Task StartProgramsAsync(string gduPath, GduScreenCase screenCase)
+    {
+        string snipPath = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
+        PtySession upstream = await StartProgramAsync(CommandFor(gduPath, [], screenCase.Arguments, GduShellRecord), screenCase.Size);
+        try
+        {
+            snip = await StartProgramAsync(CommandFor(snipPath, ["disk"], screenCase.Arguments, SnipShellRecord), screenCase.Size);
+        }
+        catch
+        {
+            await upstream.DisposeAsync();
+            throw;
+        }
+
+        gdu = upstream;
+    }
+
+    private async Task<PtySession> StartProgramAsync(ProcessCommand command, TerminalSize size)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return ConPtySession.Start(command, size);
+        }
+
+        PtyDriver driver = new(size) { StandardInputIsTerminal = true, StandardOutputIsTerminal = true };
+        return await driver.StartAsync(command, cancellation);
     }
 
     private static void WriteExportOfTree(string tree, string name)
@@ -363,7 +394,7 @@ internal sealed class GduScreens : IAsyncDisposable
             .Order(StringComparer.Ordinal),
     ];
 
-    private async Task<PtyResult> CollectAsync(string name, ConPtySession session, TimeSpan timeout)
+    private async Task<PtyResult> CollectAsync(string name, PtySession session, TimeSpan timeout)
     {
         Assert.IsTrue(await session.WaitForExitAsync(timeout, cancellation), $"{name} did not exit. The screen was:\n{session.CopyScreen()}");
         return await session.CollectResultAsync([], wasKilled: false);
@@ -383,6 +414,8 @@ internal sealed class GduScreens : IAsyncDisposable
         return new ProcessCommand(program, [.. subcommand, "--config-file", Path.Combine(temporary.FullName, ConfigFile), "--no-confirm-quit", .. shell, .. arguments], TreePath)
         {
             Environment = HomeVariables.Select(name => (Name: name, Value: (string?)home))
+                // A Windows console has no TERM; a Linux terminal needs one, and gets that of the pseudo-terminal.
+                .Append((Name: "TERM", Value: OperatingSystem.IsWindows() ? null : "xterm-256color"))
                 .Concat(RemovedVariables.Select(name => (Name: name, Value: (string?)null)))
                 .Concat(shellVariables.Select(variable => (Name: variable.Key, variable.Value)))
                 .ToDictionary(variable => variable.Name, variable => variable.Value),

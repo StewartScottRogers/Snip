@@ -32,5 +32,5 @@ executable in `AppContext.BaseDirectory`:
 
 `Conformance/Harness/Snip.Conformance.PseudoTerminal.IntegrationTests` runs a program in a pseudo-terminal and keeps its screen as
 cells: `PtyDriver` with a `PtyScript` on Linux (ADR-0161; `FzfFinderComparer` uses it), `ConPtySession` on Windows (ADR-0310;
-`GduScreens` uses it). Wait for a screen, never a fixed time, and compare screens, never raw terminal bytes.
+`GduScreens` uses it, and `PtyDriver.StartAsync` on Linux, ADR-0561). Wait for a screen, never a fixed time, and compare screens, never raw terminal bytes.
 Its types are public, not `InternalsVisibleTo`: that would clash with the files `Directory.Build.props` links into every test project.

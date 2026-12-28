@@ -1,12 +1,11 @@
-using System.Runtime.Versioning;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Conformance.Gdu;
 
 /// <summary>
-/// Sends the same keys to the terminal UIs of <c>snip disk</c> and the pinned gdu 6.0.0 in Windows pseudo-terminals and compares their
-/// screens after each: every character, its colours and weight, and the background of blank cells (ADR-0310). Then it compares the
-/// exit code and the screen left behind. Inconclusive when gdu is not installed.
+/// Sends the same keys to the terminal UIs of <c>snip disk</c> and the pinned gdu 6.0.0 in pseudo-terminals, on Windows and Linux, and
+/// compares their screens after each: every character, its colours and weight, and the background of blank cells (ADR-0310). Then it
+/// compares the exit code and the screen left behind. Inconclusive when gdu is not installed.
 /// </summary>
 /// <remarks>
 /// Known differences (ADR-0196, KnownDifferences.txt): the help of <c>snip disk</c> marks the keys not yet ported, which
@@ -19,8 +18,7 @@ namespace Snip.Conformance.Gdu;
 [TestClass]
 [TestCategory("Integration")]
 [DoNotParallelize]
-[OSCondition(OperatingSystems.Windows)]
-[SupportedOSPlatform("windows")]
+[OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
 public sealed class GduScreenDifferentialTests
 {
     // Every item of a listing has a size, count and time of its own: gdu puts equal ones in the order its scan happens to find them.
@@ -95,8 +93,9 @@ public sealed class GduScreenDifferentialTests
         await screens.PressAsync("m", GduScreenText.Lacks("2024-"), "no times");
         await screens.PressAsync("c", "▏/a");
         await screens.PressAsync("down", GduScreenText.Selects("/a"), "/a selected");
-        await screens.PressAsync("I", "Total disk usage: 293.9 KiB");
-        await screens.PressAsync("I", GduScreenText.Lacks("Total disk usage: 293.9 KiB"), "the whole total");
+        string totalWithoutA = "Total disk usage: " + ShownHere(windows: "293.9 KiB", linux: "308.0 KiB");
+        await screens.PressAsync("I", totalWithoutA);
+        await screens.PressAsync("I", GduScreenText.Lacks(totalWithoutA), "the whole total");
         await screens.QuitAsync("q");
     }
 
@@ -237,7 +236,7 @@ public sealed class GduScreenDifferentialTests
         await screens.ShowAsync("Total disk usage");
         screens.WriteFile("t/c/new.bin", 600_000);
         // The roots' paths are too long for their rows, so the size tells that t/c is scanned again.
-        await screens.PressAsync("r", "586.9 KiB");
+        await screens.PressAsync("r", ShownHere(windows: "586.9 KiB", linux: "600.0 KiB"));
         await screens.PressAsync("enter", "new.bin");
         await screens.QuitAsync("q");
     }
@@ -288,7 +287,8 @@ public sealed class GduScreenDifferentialTests
         await screens.PressAsync("m", "▏2024-");
         await screens.PressAsync("c", "  3 2024-");
         await screens.PressAsync("down", GduScreenText.Selects("big.bin"), "big.bin selected");
-        await screens.PressAsync("I", GduScreenText.Lacks("Total disk usage: 367.2 KiB"), "a total without big.bin");
+        string wholeTotal = "Total disk usage: " + ShownHere(windows: "367.2 KiB", linux: "396.0 KiB");
+        await screens.PressAsync("I", GduScreenText.Lacks(wholeTotal), "a total without big.bin");
 
         // By name, the new file comes between /a and big.bin, so it takes the second row.
         screens.WriteFile("t/b.bin", 40_000);
@@ -301,7 +301,7 @@ public sealed class GduScreenDifferentialTests
     public async Task Listing_NarrowTerminal_IsCutOffAsGdu()
     {
         await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "-C", "-M", "t") { Size = new TerminalSize(Columns: 40, Rows: 10) });
-        await screens.ShowAsync("293.0 KiB");
+        await screens.ShowAsync(ShownHere(windows: "293.0 KiB", linux: "296.0 KiB"));
         await screens.PressAsync("m", "big.bin");
         await screens.PressAsync("?", "gdu help");
         await screens.PressAsync("?", "big.bin");
@@ -390,7 +390,7 @@ public sealed class GduScreenDifferentialTests
         ScreenFrame left = await screens.QuitAsync(key);
 
         // Q prints the directory's path, which may take several rows.
-        Assert.AreEqual(key == "Q", left.ToString().Replace("\n", string.Empty, StringComparison.Ordinal).TrimEnd().EndsWith("t\\a", StringComparison.Ordinal));
+        Assert.AreEqual(key == "Q", left.ToString().Replace("\n", string.Empty, StringComparison.Ordinal).TrimEnd().EndsWith(Path.Combine("t", "a"), StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -405,6 +405,10 @@ public sealed class GduScreenDifferentialTests
     }
 
     private static DateTimeOffset Day(int day) => new(2024, 1, day, 12, 0, 0, TimeSpan.Zero);
+
+    // Disk usage, which both programs show: on Windows gdu takes a file's size for it, and on Linux the blocks of 4,096 bytes that
+    // the file and each directory occupy, as the file systems of temporary directories there have them.
+    private static string ShownHere(string windows, string linux) => OperatingSystem.IsWindows() ? windows : linux;
 
     private Task<GduScreens> StartAsync(params string[] arguments) => StartAsync(new GduScreenCase(Tree, arguments));
 

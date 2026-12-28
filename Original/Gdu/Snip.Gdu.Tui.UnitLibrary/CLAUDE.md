@@ -7,7 +7,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Rules
 
 - The pinned gdu 6.0.0 decides every text, colour and position: measure it in a pseudo-terminal before pinning one.
-- `GduScreenDifferentialTests` (`Conformance/Gdu`) sends the same keys to both UIs on Windows and compares the screens (ADR-0310). A
+- `GduScreenDifferentialTests` (`Conformance/Gdu`) sends the same keys to both UIs on Windows and Linux and compares the screens (ADR-0310, ADR-0561). A
   key that only looks gets a case there, and its name in `GduScreens.HarmlessKeys`; one that changes something never does.
 - `GduTui` is the entry: `Scan`, `Browse` and `ShowDisks` run until the user quits and give a `GduTuiOutcome`. What is printed after
   that is `Snip.Gdu`'s (`GduTuiRun`).
