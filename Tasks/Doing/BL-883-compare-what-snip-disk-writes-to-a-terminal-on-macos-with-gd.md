@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-869, BL-920, BL-995]
-touches: [Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduTerminalDifferentialTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/PseudoTerminalRunner.cs, Documentation/Planning/Decisions/ADR-0564-the-bsd-script-of-macos-gets-a-fifo-that-never-ends-as-its-input.md, Documentation/Planning/Decisions/README.md]
+touches: [Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduTerminalDifferentialTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/PseudoTerminalRunner.cs, Documentation/Planning/Decisions/ADR-0564-the-bsd-script-of-macos-gets-a-fifo-that-never-ends-as-its-input.md, Documentation/Planning/Decisions/ADR-0570-the-bsd-script-of-macos-reads-a-pipe-from-a-cat-that-ends-after-it.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-24
 completed:
@@ -34,10 +34,13 @@ BL-869 brought gdu to that job. `GduTerminalDifferentialTests` runs on Linux alo
 - Linux, 2026-12-27, throw-away container, pinned gdu 6.0.0: 46 of 46 rows pass with util-linux's `script`, and 46 of 46 with
   Apple's `script.c` compiled for Linux (its `getopt` made to stop at the first argument that is no option, as macOS's does).
   The second run does not show macOS's terminal.
+- macOS, 2026-12-28 (job 161545456997 of run 52239487864): all 46 rows failed with `script: tcgetattr/ioctl: Operation not
+  supported on socket`. XNU makes a FIFO of local sockets, so the FIFO was the socket. The input of `script` is now the pipe
+  from a `cat` that ends after it (ADR-0570). Linux, same day: 46 of 46 with each `script`.
 - What the macOS run must show, in the log of the job `Integration tests (macos-latest)` for a commit that has this change: the 46
   rows of `GduTerminalDifferentialTests` named as passed, none Inconclusive or skipped. A failure message
   `/usr/bin/script failed.` means macOS's `script` refused the form used; its text follows. A failed row where one side alone
-  has `^D` means the FIFO did not keep the input open. Each row that fails gets a fix or a task.
+  has `^D` means the pipe did not keep the input open. Each row that fails gets a fix or a task.
 
 ## Log
 

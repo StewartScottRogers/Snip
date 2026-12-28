@@ -437,7 +437,7 @@ as one line.
 | [0561](ADR-0561-snip-disk-s-terminal-ui-is-compared-with-gdu-on-linux-under-script-too.md) | snip disk's terminal UI is compared with gdu on Linux under script too | Accepted | 2026-12-27 |
 | [0559](ADR-0559-snip-disk-reads-the-mouse-as-tcell-does-and-acts-on-it-as-gdu-does.md) | snip disk reads the mouse as tcell does and acts on it as gdu does | Accepted | 2026-12-27 |
 | [0558](ADR-0558-zstd-is-decoded-by-hand-from-rfc-8878-with-mlr-s-512-mib-window-limit.md) | Zstandard is decoded by hand from RFC 8878, with mlr's 512 MiB window limit | Accepted | 2026-12-27 |
-| [0564](ADR-0564-the-bsd-script-of-macos-gets-a-fifo-that-never-ends-as-its-input.md) | The BSD script of macOS gets a FIFO that never ends as its input | Accepted | 2026-12-27 |
+| [0564](ADR-0564-the-bsd-script-of-macos-gets-a-fifo-that-never-ends-as-its-input.md) | The BSD script of macOS gets a FIFO that never ends as its input | Superseded by ADR-0570 | 2026-12-27 |
 | [0560](ADR-0560-snip-disk-previews-a-copy-of-what-its-scan-has-finished.md) | snip disk previews a copy of what its scan has finished | Accepted | 2026-12-27 |
 | [0562](ADR-0562-snip-search-p-takes-grapheme-clusters-and-extended-classes-as-rg-was-measured-to.md) | snip search -P takes grapheme clusters and extended classes as rg was measured to | Accepted | 2026-12-27 |
 | [0563](ADR-0563-on-linux-and-macos-fd-rg-bat-fzf-and-gdu-start-every-program-with-unixspawn.md) | On Linux and macOS fd, rg, bat, fzf and gdu start every program with UnixSpawn | Accepted | 2026-12-27 |
@@ -446,3 +446,4 @@ as one line.
 | [0566](ADR-0566-snip-search-marks-the-stray-continuation-bytes-that-rg-s-word-boundaries-read-past.md) | snip search marks the stray continuation bytes that rg's word boundaries read past | Accepted | 2026-12-27 |
 | [0569](ADR-0569-rg-s-and-mlr-s-programs-start-on-windows-with-the-path-apart-from-the-command-line.md) | rg's and mlr's programs start on Windows with the path apart from the command line | Accepted | 2026-12-27 |
 | [0571](ADR-0571-snip-json-keeps-the-name-localtime-last-gave-as-macos-jq-was-measured-to.md) | snip json keeps the name localtime last gave, as macOS jq was measured to | Accepted | 2026-12-28 |
+| [0570](ADR-0570-the-bsd-script-of-macos-reads-a-pipe-from-a-cat-that-ends-after-it.md) | The BSD script of macOS reads a pipe from a cat that ends after it | Accepted | 2026-12-28 |

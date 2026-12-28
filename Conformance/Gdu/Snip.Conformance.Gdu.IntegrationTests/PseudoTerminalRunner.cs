@@ -30,13 +30,14 @@ internal sealed class PseudoTerminalRunner(IProcessRunner runner, string scriptP
         }
 
         // The BSD script types an end-of-file character into the terminal when its own standard input ends, and the terminal may
-        // echo it into the output. So its standard input is a FIFO that the shell holds open for writing too: it never ends.
+        // echo it into the output. So its input must not end before it does. It refuses a socket, which is what a FIFO is on macOS, so
+        // its input is the pipe from a `cat` that reads the FIFO: script holds the only writer, and writes nothing (ADR-0570).
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-script-input-");
         try
         {
             string[] arguments =
             [
-                "-c", "mkfifo \"$0\" && exec \"$@\" <>\"$0\"", Path.Combine(temporary.FullName, "input"),
+                "-c", "mkfifo \"$0\" && cat \"$0\" | \"$@\" 3>\"$0\"", Path.Combine(temporary.FullName, "input"),
                 scriptPath, "-q", "/dev/null", "/bin/sh", "-c", shellCommand.ToString(),
             ];
             return await runner.RunAsync(command with { ExecutablePath = "/bin/sh", Arguments = arguments }, cancellation)

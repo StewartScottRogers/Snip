@@ -1,6 +1,6 @@
 # ADR-0564 — The BSD script of macOS gets a FIFO that never ends as its input
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0570
 - **Date:** 2026-12-27
 - **Decided by:** Claude under Stewart's delegation (BL-883)
 
