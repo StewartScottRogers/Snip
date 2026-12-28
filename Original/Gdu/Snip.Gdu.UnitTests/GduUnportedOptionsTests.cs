@@ -19,8 +19,8 @@ public sealed class GduUnportedOptionsTests
         Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions()));
         Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { ArchiveBrowsing = true }));
         Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { Mouse = true }));
-        Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { CollapsePath = true }));
+        Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { CollapsePath = true }));
         Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { ChangeCwd = true }));
-        Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { BrowseParentDirs = true }));
+        Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { BrowseParentDirs = true }));
     }
 }

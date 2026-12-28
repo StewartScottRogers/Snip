@@ -51,7 +51,7 @@ internal sealed class TuiSession
         this.tryGiveTerminalBackWhile = tryGiveTerminalBackWhile;
         Theme = new TuiTheme(options.UseColours, options.Colours);
         ListingColumns columns = new(options.ShowApparentSize, options.ShowRelativeSize, options.ShowItemCount, options.ShowModificationTime);
-        Browser = new DirectoryBrowser(new DiskItemOrder(options.DirectorySeparator), columns);
+        Browser = new DirectoryBrowser(new DiskItemOrder(options.DirectorySeparator), columns) { CollapsedNameSeparator = options.CollapsePaths ? options.DirectorySeparator : null };
         Browser.StartSortedBy(options.SortBy, options.SortOrder);
         NewScan = options.NewScan;
         Disks = options.Disks is null ? null : new DiskScreen(this, options.Disks);
@@ -367,7 +367,7 @@ internal sealed class TuiSession
                 ShowHelp();
                 break;
             case { Kind: KeyKind.Left } or { Character: 'h' }:
-                Browser.OpenParent();
+                GoUp();
                 break;
             case { Kind: KeyKind.Right } or { Character: 'l' }:
                 OpenSelectedDirectory();
@@ -379,6 +379,19 @@ internal sealed class TuiSession
                 Browser.Move(MovementKeys.Of(key));
                 RunAction(key.Character);
                 break;
+        }
+    }
+
+    // Above the top there is only what --browse-parent-dirs scans; the disk screen has taken the key before this.
+    private void GoUp()
+    {
+        if (Browser.IsAtTop && Options.BrowsesAboveRoot)
+        {
+            ParentDirectoryLoad.Start(this);
+        }
+        else
+        {
+            Browser.OpenParent();
         }
     }
 

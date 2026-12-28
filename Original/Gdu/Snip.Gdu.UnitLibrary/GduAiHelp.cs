@@ -93,13 +93,15 @@ internal static class GduAiHelp
           `--show-symlink-target`; `--no-confirm-quit`; `--ctrl-c-quits`; `--shell <program>`;
           `--no-spawn-shell` turns `b` and `o` off; `-f` browses an export; the config file's `change-cwd` moves the
           process to each directory listed, and it is moved back when the UI ends.
+        - `--collapse-path` lists a chain of directories that each hold only the next one as one row (`/a/b/c`), which
+          opens, marks and deletes its last directory. The config file's `browse-parent-dirs` lets `h` or left at the
+          top scan the directory above and list it.
         - The config file's `style:` (colours, `header`'s `hidden`, `use-old-size-bar`, `show-bar-percentage`,
           `show-item-count-bar`) and `sorting:` (`by`: `size`, `name`, `itemCount`, `mtime`; `order`: `asc`, `desc`)
           change it. A colour is a W3C name in lower case or `#rrggbb`.
 
-        Not yet ported (exit 2, "not yet ported from gdu"): `--interactive --mouse` and
-        `--interactive --collapse-path` (at a terminal these two also without the first), the config file's
-        `browse-parent-dirs` in the terminal UI, and a database directory such as `--db scan.badger`.
+        Not yet ported (exit 2, "not yet ported from gdu"): `--interactive --mouse` (at a terminal also without
+        the first), and a database directory such as `--db scan.badger`.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.

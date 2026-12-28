@@ -12,8 +12,6 @@ internal static class GduUnportedOptions
     private static readonly Func<GduOptions, bool>[] InTheTerminalUi =
     [
         options => options.Mouse,
-        options => options.CollapsePath,
-        options => options.BrowseParentDirs,
     ];
 
     /// <summary>
@@ -22,10 +20,7 @@ internal static class GduUnportedOptions
     /// <param name="options">The parsed options.</param>
     public static bool StopsTheRun(GduOptions options) => ScanDatabase.IsBadger(options.Db);
 
-    /// <summary>
-    /// Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--mouse</c>,
-    /// <c>--collapse-path</c> or <c>--browse-parent-dirs</c>.
-    /// </summary>
+    /// <summary>Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--mouse</c>.</summary>
     /// <param name="options">The parsed options.</param>
     public static bool StopsTheTerminalUi(GduOptions options) => InTheTerminalUi.Any(isSet => isSet(options));
 }

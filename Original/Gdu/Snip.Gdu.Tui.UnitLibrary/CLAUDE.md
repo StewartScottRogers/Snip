@@ -28,6 +28,11 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   terminal any other way.
 - What lies in a browsed archive is not on the disk, whatever is at its path (ADR-0346). A key that changes, opens or starts something
   asks `Browser.ListsArchive` first, as gdu does, and whatever acts on an item asks `DiskItem.LiesInArchive`.
+- A collapsed row (`--collapse-path`, `Listing/CollapsedPath`) has two items: `ListingRow.Item` is the last directory of the chain,
+  which keys mark, open and delete; `Collapsed.First` is what is sorted, filtered and totalled. The `/..` row leads to
+  `DirectoryBrowser.ParentRowItem`, not always the parent. Both read the tree alone, never the disk.
+- `browse-parent-dirs` (`Loading/ParentDirectoryLoad`) makes the directory above the scanned root, so the old root can then be
+  deleted; as in gdu the marks stay, standing for nothing listed.
 - On the disk screen of `--show-disks` (ADR-0356) `Browser.Current` is null and nothing is selected or marked. Every action has to do nothing
   then; a disk is no `DiskItem`, so none can be given one.
 

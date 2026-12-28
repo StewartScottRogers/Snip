@@ -304,3 +304,4 @@ fuzzy: under tmux 3.7 or above with its native border fzf opens a floating pane,
 fuzzy: in a popup, change-border-label and toggle-zoom leave the multiplexer's own border and size as they are (ADR-0538, BL-525)
 disk: in the terminal UI, E writes the file its dialog shows, export.json, after a name typed into an earlier dialog was closed with Escape or failed, where gdu shows export.json and writes that earlier name (ADR-0548, BL-545)
 disk: in the terminal UI, E with an empty file name breaks its error after "open", where gdu keeps "open :" together on the next line (BL-545)
+disk: going above a root that an imported export names by a relative path does nothing, where gdu scans above the working directory; and '..' in such a root is taken as a name, not resolved (BL-548)
