@@ -38,6 +38,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | root | `GduTui` (the loop), `GduTuiOptions` with `GduTuiColours`, `TuiSession` (what each key does, the pages, messages, quitting) |
 | `Actions/` | One class per kind of key action, `KeyActionCatalogue`, the help's lines |
 | `Actions/Deletion/` | Deleting and emptying the marked items or the selected one: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204, ADR-0316), and with `--db` the database (`StartedDeletion`) and what changed since it was stored (`StoredItemCheck`, ADR-0328) |
+| `Actions/Export/` | The export key (E): its dialog and writing the file (`IExportFiles`, ADR-0548) |
 | `Actions/Launching/` | The shell, opening an item, and Ctrl+Z (ADR-0312) |
 | `Actions/Marking/` | Marking items (space) and printing their paths after quitting (p) |
 | `Actions/ItemInfo/` | The box about the selected item (i) and the keys the listing keeps while it is shown |

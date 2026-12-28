@@ -41,6 +41,7 @@ internal static class KeyActionCatalogue
         ['\u001a'] = new SuspendAction(new PosixJobControl()),
         ['v'] = new ViewFileAction(ViewedFiles.ForThisMachine()),
         ['i'] = new ItemInfoAction(),
+        ['E'] = new Export.ExportAction(new Export.ExportFiles(OperatingSystem.IsWindows())),
     };
 
     /// <summary>The action of a key, or <see langword="null"/>.</summary>

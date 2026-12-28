@@ -302,3 +302,5 @@ json: strftime and strptime answer as in the C locale but for %x on macOS in en_
 fuzzy: on Windows --tmux and --popup draw in the current terminal inside tmux or Zellij, where fzf opens a popup (ADR-0538, BL-525)
 fuzzy: under tmux 3.7 or above with its native border fzf opens a floating pane, where snip opens a popup (ADR-0538, BL-525)
 fuzzy: in a popup, change-border-label and toggle-zoom leave the multiplexer's own border and size as they are (ADR-0538, BL-525)
+disk: in the terminal UI, E writes the file its dialog shows, export.json, after a name typed into an earlier dialog was closed with Escape or failed, where gdu shows export.json and writes that earlier name (ADR-0548, BL-545)
+disk: in the terminal UI, E with an empty file name breaks its error after "open", where gdu keeps "open :" together on the next line (BL-545)

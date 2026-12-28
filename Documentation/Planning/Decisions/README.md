@@ -427,3 +427,4 @@ as one line.
 | [0539](ADR-0539-snip-view-reads-the-macos-appearance-with-its-own-bounded-property-list-readers.md) | snip view reads the macOS appearance with its own bounded property list readers | Accepted | 2026-12-27 |
 | [0543](ADR-0543-the-terminal-s-pixel-height-is-read-with-tiocgwinsz-and-sizes-a-sixel-image-in-fzf-s-preview.md) | The terminal's pixel height is read with TIOCGWINSZ, and sizes a Sixel image in fzf's preview | Accepted | 2026-12-27 |
 | [0538](ADR-0538-snip-fuzzy-opens-fzfs-popup-by-running-itself-again-in-tmux-or-zellij.md) | snip fuzzy opens fzf's popup by running itself again in tmux or Zellij | Accepted | 2026-12-27 |
+| [0548](ADR-0548-snip-disk-s-export-key-writes-the-name-its-dialog-shows.md) | snip disk's export key writes the name its dialog shows | Accepted | 2026-12-27 |
