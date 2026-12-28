@@ -29,3 +29,4 @@ Job 161749626250 of run 52301608045 (commit 5a5b3551) is green but `Run_SeqgenAr
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing. Criteria at claim: bc7974ad.
