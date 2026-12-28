@@ -29,3 +29,4 @@ Message 20261228T203927Z from Snippy, about `preview.5`. (1) Input `id,name,fax,
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing. Criteria at claim: 5123912f.
