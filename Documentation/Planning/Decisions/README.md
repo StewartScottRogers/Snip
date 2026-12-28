@@ -450,3 +450,4 @@ as one line.
 | [0572](ADR-0572-the-created-time-comparisons-of-snip-list-use-eza-s-gnu-build-on-linux.md) | The created-time comparisons of snip list use eza's gnu build on Linux x86_64 | Accepted | 2026-12-28 |
 | [0576](ADR-0576-two-miller-comparisons-run-mlr-on-one-processor-where-its-answer-is-fixed.md) | Two Miller comparisons run mlr on one processor, where its answer is fixed | Accepted | 2026-12-28 |
 | [0577](ADR-0577-the-garbage-collector-ends-a-call-s-worker-at-its-first-failed-allocation.md) | The garbage collector ends a call's worker at its first failed allocation | Accepted | 2026-12-28 |
+| [0578](ADR-0578-a-numbered-release-is-tagged-only-after-defender-passes-its-windows-build.md) | A numbered release is tagged only after Defender passes its Windows build | Accepted | 2026-12-28 |
