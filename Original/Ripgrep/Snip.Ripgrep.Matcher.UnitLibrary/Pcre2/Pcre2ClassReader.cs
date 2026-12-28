@@ -226,10 +226,16 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
             return null;
         }
 
-        // With --no-unicode PCRE2 lets upper and lower match either case; in Unicode text it does not.
-        bool isEitherCase = flags is { IgnoresCase: true, IsUnicode: false } && Cased.Contains(name);
-        return Pcre2Characters.Named(isEitherCase ? "alpha" : name, flags.IsUnicode);
+        bool isUnicode = flags.IsUnicodeClass(HeldBy(name));
+
+        // With --no-unicode, or held to ASCII, PCRE2 lets upper and lower match either case; in Unicode text it does not.
+        bool isEitherCase = flags.IgnoresCase && !isUnicode && Cased.Contains(name);
+        return Pcre2Characters.Named(isEitherCase ? "alpha" : name, isUnicode);
     }
+
+    /// <summary>Which of the settings of <c>(?a)</c> hold a POSIX class to ASCII.</summary>
+    private static Pcre2AsciiClasses HeldBy(string name) =>
+        name is "digit" or "xdigit" ? Pcre2AsciiClasses.Posix | Pcre2AsciiClasses.PosixDigits : Pcre2AsciiClasses.Posix;
 
     /// <summary>What has been read of a class.</summary>
     /// <param name="flags">The settings.</param>
@@ -273,7 +279,7 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
         public CharacterClass ToClass()
         {
             CharacterSet written = CharacterSet.Of(ranges.SelectMany(LeaveOutSurrogates));
-            CharacterSet folded = flags.IgnoresCase ? Pcre2Characters.Fold(written, flags.IsUnicode) : written;
+            CharacterSet folded = flags.IgnoresCase ? Pcre2Characters.Fold(written, flags.IsUnicode, flags.IsCaselessRestricted) : written;
             return classes.Count == 0 ? CharacterClass.Of(folded) : CharacterClass.Union([.. classes, CharacterClass.Of(folded)]);
         }
 

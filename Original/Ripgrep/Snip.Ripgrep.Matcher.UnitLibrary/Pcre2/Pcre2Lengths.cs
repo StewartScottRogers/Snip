@@ -141,7 +141,7 @@ internal sealed class Pcre2Lengths
     private static bool Holds(Pcre2Node node, Pcre2Node sought) => ReferenceEquals(node, sought) || PartsOf(node).Any(part => Holds(part, sought));
 
     private (long Least, long? Most) MeasureReference(Pcre2BackReference reference) =>
-        reference.Group.Number > 0 && (HasBranchReset || selfReferences.Contains(reference))
+        reference.Group.Number > 0 && (HasBranchReset || reference.Group.Numbers.Count > 1 || selfReferences.Contains(reference))
             ? Unlimited
             : Widest(groups.GetValueOrDefault(reference.Group.Number, NoGroups));
 

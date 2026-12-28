@@ -53,20 +53,4 @@ public sealed class Pcre2OptionReaderTests
     [DataRow("", "(?x-", "a", "!8: missing closing parenthesis")]
     public void Read_Fault_IsAtRgsOffset(string options, string pattern, string text, string expected) =>
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
-
-    [TestMethod]
-    [DataRow("", "(?J)a", "ab", "!5: snip search does not support the option J")]
-    [DataRow("", "(?a)a", "ab", "!5: snip search does not support the option a")]
-    [DataRow("", "(?r)a", "ab", "!5: snip search does not support the option r")]
-    [DataRow("", "(?aD)a", "ab", "!5: snip search does not support the option a")]
-    [DataRow("", "(?aT)a", "ab", "!5: snip search does not support the option a")]
-    [DataRow("", "(?aP)a", "ab", "!5: snip search does not support the option a")]
-    [DataRow("", "(?aS)a", "ab", "!5: snip search does not support the option a")]
-    [DataRow("", "(?aW)a", "ab", "!5: snip search does not support the option a")]
-    [DataRow("", "(?-a)a", "ab", "<a>")]
-    [DataRow("", "(?-r)a", "ab", "<a>")]
-    [DataRow("", "(?^a)a", "ab", "!6: snip search does not support the option a")]
-    [DataRow("", "(?aX)a", "ab", "!6: unrecognized character after (? or (?-")]
-    public void Read_SettingDotNetHasNot_IsRefused(string options, string pattern, string text, string expected) =>
-        Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 }

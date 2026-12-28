@@ -5,7 +5,7 @@ namespace Snip.Ripgrep.Matcher.Pcre2.Backtracking;
 /// <param name="flags">The settings where it stands.</param>
 internal sealed class Pcre2PositionInstruction(Pcre2PositionKind kind, Pcre2Flags flags) : Pcre2Instruction
 {
-    private readonly CharacterClass word = Pcre2Characters.Named("word", flags.IsUnicode)!;
+    private readonly CharacterClass word = Pcre2Characters.Named("word", flags.IsUnicodeClass(Pcre2AsciiClasses.Word))!;
 
     /// <inheritdoc/>
     public override bool Run(Pcre2Machine machine) => kind switch

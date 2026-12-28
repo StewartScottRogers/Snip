@@ -45,10 +45,16 @@ internal sealed class Pcre2GroupReader(
         ["non_atomic_positive_lookbehind"] = Pcre2GroupKind.LookBehind,
     };
 
-    private static readonly HashSet<string> UnsupportedAlphaAssertions = new(StringComparer.Ordinal)
+    // Whether each is atomic too.
+    private static readonly Dictionary<string, bool> ScriptRuns = new(StringComparer.Ordinal)
     {
-        "sr", "script_run", "asr", "atomic_script_run", "scs", "scan_substring",
+        ["sr"] = false,
+        ["script_run"] = false,
+        ["asr"] = true,
+        ["atomic_script_run"] = true,
     };
+
+    private static readonly HashSet<string> UnsupportedAlphaAssertions = new(StringComparer.Ordinal) { "scs", "scan_substring" };
 
     private static readonly Dictionary<string, Pcre2VerbKind> Verbs = new(StringComparer.Ordinal)
     {
@@ -111,7 +117,7 @@ internal sealed class Pcre2GroupReader(
     /// <returns>Whether there is.</returns>
     private bool ReadOptions(List<Pcre2Node> parts, ref Pcre2Flags flags)
     {
-        flags = new Pcre2OptionReader(cursor, checks).Read(flags, out Pcre2Flags? inGroup);
+        flags = new Pcre2OptionReader(cursor).Read(flags, out Pcre2Flags? inGroup);
         if (inGroup is not Pcre2Flags inside)
         {
             return false;
@@ -159,7 +165,7 @@ internal sealed class Pcre2GroupReader(
 
         if (mark == '\'')
         {
-            return ReadBody(Pcre2GroupKind.Plain, table.OpenNamed('\'', flags.IsUnicode), flags);
+            return ReadNamed('\'', flags);
         }
 
         if (mark == '&')
@@ -176,6 +182,9 @@ internal sealed class Pcre2GroupReader(
         return references.CallByNumber();
     }
 
+    private Pcre2Group ReadNamed(char end, Pcre2Flags flags) =>
+        ReadBody(Pcre2GroupKind.Plain, table.OpenNamed(end, flags.IsUnicode, flags.AllowsDuplicateNames), flags);
+
     private Pcre2Group ReadAfterLess(int start, Pcre2Flags flags)
     {
         if (cursor.Take("="))
@@ -190,7 +199,7 @@ internal sealed class Pcre2GroupReader(
 
         return cursor.Take("*")
             ? ReadNonAtomic(start, Pcre2GroupKind.LookBehind, flags)
-            : ReadBody(Pcre2GroupKind.Plain, table.OpenNamed('>', flags.IsUnicode), flags);
+            : ReadNamed('>', flags);
     }
 
     private Pcre2Group ReadNonAtomic(int start, Pcre2GroupKind kind, Pcre2Flags flags)
@@ -205,7 +214,7 @@ internal sealed class Pcre2GroupReader(
     {
         if (cursor.Take("<"))
         {
-            return ReadBody(Pcre2GroupKind.Plain, table.OpenNamed('>', flags.IsUnicode), flags);
+            return ReadNamed('>', flags);
         }
 
         if (cursor.Take("="))
@@ -281,6 +290,17 @@ internal sealed class Pcre2GroupReader(
             return ReadNonAtomic(nameStart, nonAtomic, flags);
         }
 
+        if (ScriptRuns.TryGetValue(name, out bool isAtomic))
+        {
+            return ReadScriptRun(isAtomic, flags);
+        }
+
+        return ReadAtomicAssertion(name, nameStart, flags);
+    }
+
+    /// <summary>Reads <c>(*atomic:...)</c> or a look-around that a word names, and refuses what else PCRE2 has.</summary>
+    private Pcre2Group ReadAtomicAssertion(string name, int nameStart, Pcre2Flags flags)
+    {
         bool isSupported = AlphaAssertions.TryGetValue(name, out Pcre2GroupKind kind);
         TakeColon(isSupported || UnsupportedAlphaAssertions.Contains(name));
         if (!isSupported)
@@ -291,6 +311,20 @@ internal sealed class Pcre2GroupReader(
         return kind is Pcre2GroupKind.LookBehind or Pcre2GroupKind.NegativeLookBehind
             ? ReadLookBehind(nameStart, kind, flags)
             : ReadBody(kind, 0, flags);
+    }
+
+    /// <summary>Reads <c>(*script_run:...)</c>, or <c>(*atomic_script_run:...)</c>, which is one with an atomic group in it.</summary>
+    private Pcre2Group ReadScriptRun(bool isAtomic, Pcre2Flags flags)
+    {
+        TakeColon(isKnown: true);
+        checks.AddBacktracking();
+        List<Pcre2Node> branches = ReadInside(flags, () => { });
+        if (isAtomic)
+        {
+            branches = [checks.AddGroup(new Pcre2Group(Pcre2GroupKind.Atomic, 0, branches))];
+        }
+
+        return checks.AddGroup(new Pcre2Group(Pcre2GroupKind.Plain, 0, branches) { IsScriptRun = true });
     }
 
     private void TakeColon(bool isKnown) => cursor.Require(isKnown && cursor.Take(":"), Pcre2Reasons.UnknownAlphaAssertion);

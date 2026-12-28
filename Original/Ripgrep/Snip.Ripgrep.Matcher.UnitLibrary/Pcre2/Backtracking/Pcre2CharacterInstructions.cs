@@ -97,15 +97,16 @@ internal sealed class Pcre2LineBreakInstruction(CharacterClass characters) : Pcr
 }
 
 /// <summary>Matches what a group captured, once more.</summary>
-/// <param name="group">The group's number.</param>
+/// <param name="groups">The group's number, or the numbers of the groups of one name, of which the first that captured counts.</param>
 /// <param name="ignoresCase">Whether case is ignored.</param>
+/// <param name="isCaselessRestricted">Whether a letter of ASCII and one outside it are then never the same.</param>
 /// <param name="isUnicode">Whether letters outside ASCII have a case.</param>
-internal sealed class Pcre2BackReferenceInstruction(int group, bool ignoresCase, bool isUnicode) : Pcre2Instruction
+internal sealed class Pcre2BackReferenceInstruction(IReadOnlyList<int> groups, bool ignoresCase, bool isCaselessRestricted, bool isUnicode) : Pcre2Instruction
 {
     /// <inheritdoc/>
     public override bool Run(Pcre2Machine machine)
     {
-        if (machine.Captured(group) is not MatchSpan captured)
+        if (machine.FirstCaptured(groups) is not MatchSpan captured)
         {
             return false;
         }
@@ -129,5 +130,7 @@ internal sealed class Pcre2BackReferenceInstruction(int group, bool ignoresCase,
     private bool IsSame(int captured, int here) => captured == here || (ignoresCase && IsOtherForm(captured, here));
 
     private bool IsOtherForm(int captured, int here) =>
-        (isUnicode || (char.IsAscii((char)captured) && here < 0x80)) && CaseFolding.FormsOf(captured).Contains(here);
+        (isUnicode || (char.IsAscii((char)captured) && here < 0x80))
+        && (!isCaselessRestricted || (captured < 0x80) == (here < 0x80))
+        && CaseFolding.FormsOf(captured).Contains(here);
 }

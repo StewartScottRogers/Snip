@@ -187,6 +187,29 @@ internal sealed partial class Pcre2Machine
         return start < 0 ? null : new MatchSpan(start, registers[(3 * group) + 1] - start);
     }
 
+    /// <summary>What the first of some groups captured that captured anything; null when none did.</summary>
+    /// <param name="groups">The groups' numbers.</param>
+    public MatchSpan? FirstCaptured(IReadOnlyList<int> groups)
+    {
+        foreach (int group in groups)
+        {
+            if (Captured(group) is MatchSpan captured)
+            {
+                return captured;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether the text from a place to here is a script run. Looking at it counts as work done.</summary>
+    /// <param name="start">The place.</param>
+    public bool IsScriptRunSince(int start)
+    {
+        Spend(Position - start);
+        return Pcre2ScriptRun.Holds(text.AsSpan(start, Position - start));
+    }
+
     /// <summary><c>\K</c>: the match is said to start here.</summary>
     /// <returns>True.</returns>
     public bool StartMatchHere()

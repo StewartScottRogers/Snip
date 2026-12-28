@@ -70,13 +70,11 @@ The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `
   class on every code point; what is left differs for the reasons below.
 - What .NET cannot match as PCRE2 does is matched by backtracking through the pattern's parts instead (ADR-0536, BL-900): calls and
   recursion, the verbs, non-atomic look-around, the look-behinds and lazy repetitions .NET matches otherwise.
-- Refused where rg searches, each for what snip search does not have yet (BL-995):
+- Refused where rg searches, each for what snip search does not have (ADR-0554):
   - `\C` matches one byte of a character's UTF-8, and snip matches characters, so it has no place in the middle of one.
-  - `\X` needs Unicode's rules and data for grapheme clusters, which are not in the repository.
-  - Script runs need PCRE2's rules for which scripts and which digits may stand together.
-  - `(?[...])` is a syntax of its own, with operators on sets and faults of its own, which the parser does not read.
-  - `J` lets two groups have one name, which then stands for whichever matched; a name is one number to the parser and both matchers.
-  - `a` and `r` need other forms of the named classes and of case folding within one pattern.
+  - `\X` needs Unicode's data for grapheme clusters, which is not in the repository (BL-997).
+  - `(?[...])` is a syntax of its own, with operators on sets and faults of its own, which the parser does not read (BL-997).
+  - `(*scs:...)`, which searches what a group captured.
 - Also refused: more than 3,000 classes such as `\w` in one pattern, which would take minutes and gigabytes to compile.
 - With `--no-unicode` PCRE2 matches bytes and snip characters (BL-901): `.` and `\W` match `é` once where rg matches each of its two bytes. A
   byte past 7F in the pattern as a number, in a class or repeated is refused.

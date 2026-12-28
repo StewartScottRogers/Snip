@@ -138,7 +138,7 @@ internal sealed class Pcre2ProgramCompiler
                 break;
             default:
                 Pcre2BackReference reference = (Pcre2BackReference)node;
-                Add(new Pcre2BackReferenceInstruction(reference.Group.Number, reference.IgnoresCase, isUnicode));
+                Add(new Pcre2BackReferenceInstruction(reference.Group.Numbers, reference.IgnoresCase, reference.IsCaselessRestricted, isUnicode));
                 break;
         }
     }
@@ -168,10 +168,22 @@ internal sealed class Pcre2ProgramCompiler
         {
             EmitCapture(group);
         }
+        else if (group.IsScriptRun)
+        {
+            EmitScriptRun(group);
+        }
         else
         {
             EmitAlternatives(group.Branches, Emit);
         }
+    }
+
+    private void EmitScriptRun(Pcre2Group group)
+    {
+        int register = registerCount++;
+        Add(new Pcre2MarkPlaceInstruction(register));
+        EmitAlternatives(group.Branches, Emit);
+        Add(new Pcre2ScriptRunInstruction(register));
     }
 
     private void EmitAtomic(Action inside)
@@ -343,7 +355,7 @@ internal sealed class Pcre2ProgramCompiler
 
         Pcre2GroupReference group = conditional.Group!;
         int? called = group.TestsCall ? group.Number : group.Number > 0 ? null : group.RecursionNumber;
-        Pcre2ConditionInstruction condition = Add(new Pcre2ConditionInstruction(group.Number, called));
+        Pcre2ConditionInstruction condition = Add(new Pcre2ConditionInstruction(group.Numbers, called));
         condition.Otherwise = EmitChoice(conditional.Branches);
     }
 

@@ -118,7 +118,7 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
     public Pcre2Lengths Run(Pcre2Node root)
     {
         // The groups named by name have to be found before a length can be known.
-        List<Pcre2GroupReference> missing = [.. references.Where(group => !group.Resolve(table.Count, table.Names))];
+        List<Pcre2GroupReference> missing = [.. references.Where(group => !group.Resolve(table.Count, table))];
         lengths.FindSelfReferences(root);
         Pcre2Fault? first = FindFault(root, missing) ?? unsupported;
         if (first is not null)
@@ -126,7 +126,8 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
             throw first.ToException();
         }
 
-        needsBacktracking = needsBacktracking || IsBeyondDotNet();
+        // A name of several groups stands for whichever of them matched.
+        needsBacktracking = needsBacktracking || references.Any(group => group.Numbers.Count > 1) || IsBeyondDotNet();
         return lengths;
     }
 

@@ -13,13 +13,18 @@ internal sealed class Pcre2GroupTable(Pcre2Cursor cursor)
     private const int LongestName = 128;
 
     private readonly Dictionary<string, int> names = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SortedSet<int>> numbersByName = new(StringComparer.Ordinal);
     private readonly Dictionary<int, string> namesByNumber = [];
 
     /// <summary>The number of the last group opened.</summary>
     public int Count { get; set; }
 
-    /// <summary>The numbers of the named groups.</summary>
+    /// <summary>For each name, the number a replacement that names it gets: the greatest of the groups with the name, as in rg.</summary>
     public IReadOnlyDictionary<string, int> Names => names;
+
+    /// <summary>The numbers of the groups with a name, the least first; empty when there is none.</summary>
+    /// <param name="name">The name.</param>
+    public IReadOnlyList<int> NumbersOf(string name) => numbersByName.TryGetValue(name, out SortedSet<int>? numbers) ? [.. numbers] : [];
 
     /// <summary>Opens a group that captures.</summary>
     /// <returns>Its number.</returns>
@@ -28,17 +33,21 @@ internal sealed class Pcre2GroupTable(Pcre2Cursor cursor)
     /// <summary>Opens a group with a name, which is next with what ends it.</summary>
     /// <param name="end">What ends the name.</param>
     /// <param name="isUnicode">Whether a name can hold letters outside ASCII.</param>
+    /// <param name="allowsDuplicates">Whether another group can have the name, as after <c>(?J)</c>.</param>
     /// <returns>Its number.</returns>
-    public int OpenNamed(char end, bool isUnicode)
+    public int OpenNamed(char end, bool isUnicode, bool allowsDuplicates)
     {
         string name = ReadName(end, isUnicode).Name;
         int number = Open();
 
         // In (?|...) groups can share a number, and then a name.
-        cursor.Require(!names.TryGetValue(name, out int same) || same == number, "two named subpatterns have the same name (PCRE2_DUPNAMES not set)");
+        numbersByName.TryAdd(name, []);
+        SortedSet<int> numbers = numbersByName[name];
+        cursor.Require(allowsDuplicates || numbers.All(same => same == number), "two named subpatterns have the same name (PCRE2_DUPNAMES not set)");
         cursor.Require(
             namesByNumber.GetValueOrDefault(number, name) == name, "different names for subpatterns of the same number are not allowed");
-        names[name] = number;
+        numbers.Add(number);
+        names[name] = numbers.Max;
         namesByNumber[number] = name;
         return number;
     }

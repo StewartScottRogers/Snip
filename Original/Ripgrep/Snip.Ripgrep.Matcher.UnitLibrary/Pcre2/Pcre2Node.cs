@@ -48,6 +48,9 @@ internal sealed class Pcre2Group(Pcre2GroupKind kind, int number, IReadOnlyList<
     /// <summary>Whether it is a look-around that can be gone back into, as <c>(?*...)</c> is.</summary>
     public bool IsNonAtomic { get; init; }
 
+    /// <summary>Whether what it matches has to be a script run, as in <c>(*script_run:...)</c>.</summary>
+    public bool IsScriptRun { get; init; }
+
     /// <summary>What kind of parentheses.</summary>
     public Pcre2GroupKind Kind { get; } = kind;
 
@@ -97,6 +100,9 @@ internal sealed class Pcre2BackReference(Pcre2GroupReference group, bool ignores
 
     /// <summary>Whether case is ignored.</summary>
     public bool IgnoresCase { get; } = ignoresCase;
+
+    /// <summary>Whether a letter of ASCII and one outside it are then never the same, as after <c>(?r)</c>.</summary>
+    public bool IsCaselessRestricted { get; init; }
 }
 
 /// <summary>A call of a group's pattern, or of the whole pattern, as in <c>(?1)</c> or <c>(?R)</c>.</summary>

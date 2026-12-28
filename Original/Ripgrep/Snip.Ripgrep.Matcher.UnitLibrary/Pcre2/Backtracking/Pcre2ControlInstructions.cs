@@ -177,9 +177,9 @@ internal sealed class Pcre2AcceptInstruction(IReadOnlyList<int> groups) : Pcre2I
 }
 
 /// <summary>Goes elsewhere unless a condition holds: that a group captured, or that the pattern is in a call.</summary>
-/// <param name="group">The group that must have captured; used when <paramref name="called"/> is null.</param>
+/// <param name="groups">The groups of which one must have captured, or, for <c>(?(R&amp;name)...)</c>, one must be called.</param>
 /// <param name="called">The group a call must be of, 0 for the whole pattern, -1 for any call; null when the condition is about a capture.</param>
-internal sealed class Pcre2ConditionInstruction(int group, int? called) : Pcre2Instruction
+internal sealed class Pcre2ConditionInstruction(IReadOnlyList<int> groups, int? called) : Pcre2Instruction
 {
     /// <summary>Where the part for a condition that does not hold is.</summary>
     public int Otherwise { get; set; }
@@ -193,14 +193,18 @@ internal sealed class Pcre2ConditionInstruction(int group, int? called) : Pcre2I
 
     private bool Holds(Pcre2Machine machine)
     {
-        if (called is not int wanted)
-        {
-            return machine.Captured(group) is not null;
-        }
-
-        Pcre2Scope? call = machine.Scope?.Call;
-        return call is not null && (wanted < 0 || call.Group == wanted);
+        return called is int wanted ? IsCalled(machine.Scope?.Call, wanted) : machine.FirstCaptured(groups) is not null;
     }
+
+    private bool IsCalled(Pcre2Scope? call, int wanted) => call is not null && (wanted < 0 || call.Group == wanted || groups.Contains(call.Group));
+}
+
+/// <summary>Ends <c>(*script_run:...)</c>: goes back when what it matched is no script run.</summary>
+/// <param name="register">Where it started.</param>
+internal sealed class Pcre2ScriptRunInstruction(int register) : Pcre2Instruction
+{
+    /// <inheritdoc/>
+    public override bool Run(Pcre2Machine machine) => machine.IsScriptRunSince(machine.Register(register));
 }
 
 /// <summary>The end of the pattern.</summary>

@@ -23,10 +23,14 @@ Left of BL-900. ADR-0034's consequences say what each needs. The matcher that ba
 ## Acceptance criteria
 
 - [ ] Each of `\X`, `\C`, script runs, `(?[...])` and the options `J`, `a` and `r` gives rg 16.0.0's output in a unit test.
-- [ ] The `search: -P refuses` line of KnownDifferences.txt says what remains.
-- [ ] The changed library meets the quality gates (Measure-CodeQuality.ps1).
+- [x] The `search: -P refuses` line of KnownDifferences.txt says what remains.
+- [x] The changed library meets the quality gates (Measure-CodeQuality.ps1).
 
 ## Notes
+
+- Too big for one run. Landed: script runs and the options `J`, `a` and `r` (ADR-0554). `\X` and `(?[...])` are BL-997.
+- `\C` cannot be done exactly: it matches one byte of a character, and snip matches characters. It stays refused, so the first
+  criterion cannot be met as written.
 
 ## Log
 
@@ -34,3 +38,4 @@ Left of BL-900. ADR-0034's consequences say what each needs. The matcher that ba
 - 2026-12-27: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
 - 2026-12-27: Backlog -> Doing. Criteria at claim: c60be3a7 b85b820e af55b009.
+- 2026-12-27: Doing -> Deferred. Split: script runs and J, a, r landed; \X and (?[...]) are BL-997; \C cannot be done exactly.

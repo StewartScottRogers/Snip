@@ -207,7 +207,8 @@ internal sealed class Pcre2PatternReader
         return part is not Pcre2Position;
     }
 
-    private static Pcre2Character Literal(int codePoint, Pcre2Flags flags) => new(Pcre2Characters.Literal(codePoint, flags.IgnoresCase, flags.IsUnicode));
+    private static Pcre2Character Literal(int codePoint, Pcre2Flags flags) =>
+        new(Pcre2Characters.Literal(codePoint, flags.IgnoresCase, flags.IsUnicode, flags.IsCaselessRestricted));
 
     private Pcre2Node ReadEscape(Pcre2Flags flags)
     {

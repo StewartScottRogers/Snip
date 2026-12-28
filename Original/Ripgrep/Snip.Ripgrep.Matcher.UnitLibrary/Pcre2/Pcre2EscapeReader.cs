@@ -22,7 +22,15 @@ internal sealed class Pcre2EscapeReader(Pcre2Cursor cursor)
 
     private static readonly Dictionary<char, int> Controls = new() { ['a'] = 7, ['e'] = 0x1B, ['f'] = 0xC, ['n'] = 0xA, ['r'] = 0xD, ['t'] = 9 };
 
-    private static readonly Dictionary<char, string> Classes = new() { ['d'] = "digit", ['h'] = "blank", ['s'] = "space", ['v'] = "vertical", ['w'] = "word" };
+    // The name of each escape's class, and which of the settings of (?a) holds it to ASCII.
+    private static readonly Dictionary<char, (string Name, Pcre2AsciiClasses Held)> Classes = new()
+    {
+        ['d'] = ("digit", Pcre2AsciiClasses.Digits),
+        ['h'] = ("blank", Pcre2AsciiClasses.None),
+        ['s'] = ("space", Pcre2AsciiClasses.Space),
+        ['v'] = ("vertical", Pcre2AsciiClasses.None),
+        ['w'] = ("word", Pcre2AsciiClasses.Word),
+    };
 
     /// <summary>Reads an escape outside a class. <c>\1</c> to <c>\9</c> and the letters with a meaning of their own are only passed over.</summary>
     /// <param name="flags">The settings.</param>
@@ -105,9 +113,9 @@ internal sealed class Pcre2EscapeReader(Pcre2Cursor cursor)
             return ReadProperty(letter, flags);
         }
 
-        if (Classes.TryGetValue(char.ToLowerInvariant(letter), out string? name) && char.IsAscii(letter))
+        if (Classes.TryGetValue(char.ToLowerInvariant(letter), out (string Name, Pcre2AsciiClasses Held) found) && char.IsAscii(letter))
         {
-            CharacterClass named = Pcre2Characters.Named(name, flags.IsUnicode)!;
+            CharacterClass named = Pcre2Characters.Named(found.Name, flags.IsUnicodeClass(found.Held))!;
             return new Pcre2Escape(letter, null, char.IsUpper(letter) ? named.Negate() : named);
         }
 

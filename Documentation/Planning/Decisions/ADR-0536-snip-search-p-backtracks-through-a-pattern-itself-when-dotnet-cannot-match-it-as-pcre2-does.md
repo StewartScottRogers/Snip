@@ -38,6 +38,6 @@ It was compared with rg 16.0.0 on several thousand random patterns, with and wit
 ## Consequences
 
 - ADR-0034's list of what is refused is shorter. Still refused: `\X`, `\C`, script runs, `(?[...])`, the options `J`, `a`
-  and `r`, more than 3,000 classes, and with `--no-unicode` a byte past 7F. They have a task on the board.
+  and `r`, more than 3,000 classes, and with `--no-unicode` a byte past 7F. ADR-0554 takes script runs and the options `J`, `a` and `r` off this list.
 - A pattern the machine matches takes longer than a .NET expression does, and has no search without backtracking to fall
   back on.

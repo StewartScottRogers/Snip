@@ -84,10 +84,11 @@ internal static class Pcre2Characters
     /// <param name="codePoint">The character.</param>
     /// <param name="ignoresCase">Whether case is ignored.</param>
     /// <param name="isUnicode">Whether letters other than ASCII's have a case.</param>
-    public static CharacterClass Literal(int codePoint, bool ignoresCase, bool isUnicode)
+    /// <param name="isRestricted">Whether a letter of ASCII and one outside it are never the same.</param>
+    public static CharacterClass Literal(int codePoint, bool ignoresCase, bool isUnicode, bool isRestricted = false)
     {
         CharacterSet one = CharacterSet.Of((codePoint, codePoint));
-        return CharacterClass.Of(ignoresCase ? Fold(one, isUnicode) : one);
+        return CharacterClass.Of(ignoresCase ? Fold(one, isUnicode, isRestricted) : one);
     }
 
     /// <summary>The class behind a POSIX name, or behind an escape by the name of the POSIX class it equals.</summary>
@@ -118,10 +119,11 @@ internal static class Pcre2Characters
     /// <summary>A set with every other case of each of its letters.</summary>
     /// <param name="set">The set.</param>
     /// <param name="isUnicode">Whether letters other than ASCII's have a case.</param>
-    public static CharacterSet Fold(CharacterSet set, bool isUnicode)
+    /// <param name="isRestricted">Whether a letter of ASCII and one outside it are never the same.</param>
+    public static CharacterSet Fold(CharacterSet set, bool isUnicode, bool isRestricted = false)
     {
         List<(int First, int Last)> folded = [.. set.Ranges];
-        foreach (int partner in CasedIn(set).SelectMany(letter => isUnicode ? CaseFolding.FormsOf(letter) : [letter ^ 0x20]))
+        foreach (int partner in CasedIn(set).SelectMany(PartnersOf))
         {
             folded.Add((partner, partner));
         }
@@ -131,6 +133,10 @@ internal static class Pcre2Characters
         IEnumerable<int> CasedIn(CharacterSet all) => all.Ranges is [(int first, int last)] && first == last
             ? HasCase(first) ? [first] : []
             : (isUnicode ? CaseFolding.Letters : Enumerable.Range('A', 26).Concat(Enumerable.Range('a', 26))).Where(all.Contains);
+
+        IEnumerable<int> PartnersOf(int letter) => isUnicode
+            ? CaseFolding.FormsOf(letter).Where(partner => !isRestricted || (partner < 0x80) == (letter < 0x80))
+            : [letter ^ 0x20];
 
         bool HasCase(int letter) => isUnicode ? CaseFolding.FormsOf(letter).Count > 1 : letter < 0x80 && char.IsAsciiLetter((char)letter);
     }

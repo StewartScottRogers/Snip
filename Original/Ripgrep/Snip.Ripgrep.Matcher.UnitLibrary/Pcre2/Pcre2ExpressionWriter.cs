@@ -252,7 +252,7 @@ internal sealed class Pcre2ExpressionWriter
     /// <summary>A boundary between what <c>\w</c> matches and what it does not. .NET's own counts other characters as part of words.</summary>
     private string WriteWordBoundary(Pcre2Flags flags, bool isBoundary)
     {
-        string word = Pcre2Characters.Named("word", flags.IsUnicode)!.Write(text);
+        string word = Pcre2Characters.Named("word", flags.IsUnicodeClass(Pcre2AsciiClasses.Word))!.Write(text);
         return isBoundary ? $"(?:(?<={word})(?!{word})|(?<!{word})(?={word}))" : $"(?:(?<={word})(?={word})|(?<!{word})(?!{word}))";
     }
 }

@@ -150,7 +150,13 @@ internal sealed class Pcre2ReferenceReader(Pcre2Cursor cursor, Pcre2GroupTable g
     private Pcre2BackReference Refer(Pcre2GroupReference group, Pcre2Flags flags)
     {
         checks.AddReference(group);
-        return new Pcre2BackReference(group, flags.IgnoresCase);
+        if (flags is { IgnoresCase: true, IsCaselessRestricted: true })
+        {
+            // Neither .NET's backreference nor the text made ready for it can keep ASCII apart.
+            checks.AddBacktracking();
+        }
+
+        return new Pcre2BackReference(group, flags.IgnoresCase) { IsCaselessRestricted = flags.IsCaselessRestricted };
     }
 
     private Pcre2Call Call(Pcre2GroupReference called)
