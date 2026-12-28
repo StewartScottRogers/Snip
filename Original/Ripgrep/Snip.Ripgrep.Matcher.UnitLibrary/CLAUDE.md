@@ -38,6 +38,8 @@ expression, and before .NET compiles anything: a pattern can be hostile, so keep
 
 Every text to match is a `SearchedText`. Bytes that are not UTF-8 are U+FFFF in it, and no pattern of characters matches them: for such
 text `InvalidTextRewriter` makes a second expression. The number of characters is what .NET's own decoding gives, on which byte offsets depend.
+rg's word boundaries read past stray continuation bytes to the character before them: `StrayContinuationBytes` marks those in a second string, which only
+patterns that look beside a place search (ADR-0566). Cut a `SearchedText` with `Slice`, which cuts both strings.
 
 `Supplementary/` makes a character past U+FFFF match as one: in such text, and in an expression of its own, one surrogate stands for each (ADR-0431). It reads
 the expression before every other rewriter, so what those write must keep these surrogates. `RustExpressions` holds the expression for each kind of text.

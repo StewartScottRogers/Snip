@@ -16,6 +16,11 @@ public readonly record struct SearchedText(string Characters, bool HasInvalidByt
 
     private readonly SpecialCharacters special = OtherWordCharacters.LookIn(Characters);
 
+    /// <summary>
+    /// <see cref="Characters"/> with the stray bytes marked that a word boundary reads past (<see cref="StrayContinuationBytes"/>); null when it has none.
+    /// </summary>
+    internal string? CharactersWithStraysMarked { get; private init; }
+
     /// <summary>Whether it holds characters past U+FFFF, which are two characters each in it.</summary>
     internal bool HasSupplementary => (special & SpecialCharacters.Supplementary) != 0;
 
@@ -39,11 +44,21 @@ public readonly record struct SearchedText(string Characters, bool HasInvalidByt
         return new SearchedText(characters, HasInvalidBytes: false);
     }
 
+    /// <summary>A part of the text.</summary>
+    /// <param name="start">Where the part starts.</param>
+    /// <param name="end">Where it ends.</param>
+    public SearchedText Slice(int start, int end) =>
+        new(Characters[start..end], HasInvalidBytes) { CharactersWithStraysMarked = CharactersWithStraysMarked?[start..end] };
+
     /// <summary>Decodes UTF-8. Bytes that are not UTF-8 become as many characters as .NET, and <see cref="Rune"/>, make of them.</summary>
     /// <param name="bytes">The bytes.</param>
     public static SearchedText Decode(ReadOnlySpan<byte> bytes)
     {
         string characters = MarkingUtf8.GetString(bytes);
-        return new SearchedText(characters, characters.Contains(InvalidBytes, StringComparison.Ordinal) && !Utf8.IsValid(bytes));
+        bool hasInvalidBytes = characters.Contains(InvalidBytes, StringComparison.Ordinal) && !Utf8.IsValid(bytes);
+        return new SearchedText(characters, hasInvalidBytes)
+        {
+            CharactersWithStraysMarked = hasInvalidBytes ? StrayContinuationBytes.Mark(bytes, characters) : null,
+        };
     }
 }

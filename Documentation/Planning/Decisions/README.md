@@ -443,3 +443,4 @@ as one line.
 | [0563](ADR-0563-on-linux-and-macos-fd-rg-bat-fzf-and-gdu-start-every-program-with-unixspawn.md) | On Linux and macOS fd, rg, bat, fzf and gdu start every program with UnixSpawn | Accepted | 2026-12-27 |
 | [0565](ADR-0565-snip-disk-reads-gdus-badger-database-whole-and-writes-it-as-the-logs-badger-replays.md) | snip disk reads gdu's badger database whole and writes it as the logs badger replays | Accepted | 2026-12-27 |
 | [0567](ADR-0567-fzf-s-and-gdu-s-programs-start-on-windows-with-go-s-command-line.md) | fzf's and gdu's programs start on Windows with Go's command line | Accepted | 2026-12-27 |
+| [0566](ADR-0566-snip-search-marks-the-stray-continuation-bytes-that-rg-s-word-boundaries-read-past.md) | snip search marks the stray continuation bytes that rg's word boundaries read past | Accepted | 2026-12-27 |
