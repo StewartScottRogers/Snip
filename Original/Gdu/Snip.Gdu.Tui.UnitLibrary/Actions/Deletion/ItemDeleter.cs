@@ -31,11 +31,11 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<Di
             return DeletionTarget.ArchiveRefusal;
         }
 
-        if (IsRootToEmpty(item, mode))
-        {
-            return null;
-        }
+        return IsRootToEmpty(item, mode) ? null : RefusalOfPath(item, mode);
+    }
 
+    private string? RefusalOfPath(DiskItem item, DeletionMode mode)
+    {
         DeletionTarget? target = DeletionTarget.Of(item, files.IsWindows, out string? refusal);
 
         // gdu moves to the trash by path, so it looks for a link before the question on Windows too.
@@ -98,10 +98,15 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<Di
         DeletionTarget? target = DeletionTarget.Of(item, files.IsWindows, out string? refusal);
         return () =>
         {
-            string? failure = target is null ? refusal : (HasLinkAbove(target) ? RelocatedRefusal : null) ?? findChange?.Invoke(item);
-            TrashResult result = failure is null ? trash!.Move(PathOf(target!, target!.Names.Count), item.Name) : TrashResult.Failed(failure);
+            TrashResult result = target is null ? TrashResult.Failed(refusal!) : Trash(item, target);
             return new DeletionOutcome(result.Moved ? [item] : [], result.Failure);
         };
+    }
+
+    private TrashResult Trash(DiskItem item, DeletionTarget target)
+    {
+        string? failure = (HasLinkAbove(target) ? RelocatedRefusal : null) ?? findChange?.Invoke(item);
+        return failure is null ? trash!.Move(PathOf(target, target.Names.Count), item.Name) : TrashResult.Failed(failure);
     }
 
     private Func<DeletionOutcome> TruncationOf(DiskItem file)

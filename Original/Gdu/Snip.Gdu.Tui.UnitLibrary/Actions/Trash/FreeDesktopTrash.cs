@@ -53,6 +53,18 @@ internal sealed class FreeDesktopTrash(ITrashFiles files, Func<string, string?> 
     private string? MakeDirectories(string path)
     {
         Stack<string> missing = new();
+        string? failure = FindMissing(path, missing);
+        while (failure is null && missing.TryPop(out string? next))
+        {
+            failure = MakeDirectory(next);
+        }
+
+        return failure;
+    }
+
+    // Fills missing with path and what is above it up to the first directory that is there, the highest on top.
+    private string? FindMissing(string path, Stack<string> missing)
+    {
         string current = path;
         while (current.Length > 0)
         {
@@ -70,16 +82,14 @@ internal sealed class FreeDesktopTrash(ITrashFiles files, Func<string, string?> 
             current = current[..Math.Max(current.LastIndexOf('/'), 0)];
         }
 
-        while (missing.TryPop(out string? next))
-        {
-            int error = files.MakeDirectory(next, OwnerOnly);
-            if (error != 0 && !(files.FindDirectory(next, out bool isDirectory) == 0 && isDirectory))
-            {
-                return $"mkdir {next}: {files.Reason(error)}";
-            }
-        }
-
         return null;
+    }
+
+    // One that appeared meanwhile is as good as one made.
+    private string? MakeDirectory(string path)
+    {
+        int error = files.MakeDirectory(path, OwnerOnly);
+        return error == 0 || (files.FindDirectory(path, out bool isDirectory) == 0 && isDirectory) ? null : $"mkdir {path}: {files.Reason(error)}";
     }
 
     private TrashResult MoveInto(string held, string info, string path, string name)
@@ -133,27 +143,32 @@ internal sealed class FreeDesktopTrash(ITrashFiles files, Func<string, string?> 
 
     private (bool IsFree, string? Failure) TryReserve(string destination, string infoFile, string path)
     {
-        int error = files.Look(destination, out _);
-        if (error != NoEntry)
+        (bool IsFree, string? Failure) before = LookForFree(destination);
+        if (!before.IsFree)
         {
-            return (false, error == 0 ? null : $"lstat {destination}: {files.Reason(error)}");
+            return before;
         }
 
-        error = files.CreateFile(infoFile, InfoOf(path));
+        int error = files.CreateFile(infoFile, InfoOf(path));
         if (error != 0)
         {
             return (false, error == Exists ? null : $"open {infoFile}: {files.Reason(error)}");
         }
 
         // A file without a .trashinfo may be there all the same, and is not overwritten.
-        error = files.Look(destination, out _);
-        if (error == NoEntry)
+        (bool IsFree, string? Failure) after = LookForFree(destination);
+        if (!after.IsFree)
         {
-            return (true, null);
+            _ = files.Remove(infoFile, isDirectory: false);
         }
 
-        _ = files.Remove(infoFile, isDirectory: false);
-        return (false, error == 0 ? null : $"lstat {destination}: {files.Reason(error)}");
+        return after;
+    }
+
+    private (bool IsFree, string? Failure) LookForFree(string destination)
+    {
+        int error = files.Look(destination, out _);
+        return (error == NoEntry, error is 0 or NoEntry ? null : $"lstat {destination}: {files.Reason(error)}");
     }
 
     private (string? Failure, bool IsTaken) MovePath(string from, string to)

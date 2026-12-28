@@ -105,21 +105,7 @@ internal sealed class CrossDeviceMove(ITrashFiles files)
         Stack<(string Path, bool IsListed)> pending = new([(top, false)]);
         while (pending.TryPop(out (string Path, bool IsListed) next))
         {
-            int error = files.Look(next.Path, out TrashEntry entry);
-            if (error == 0 && entry.Type == TrashEntryType.Directory && !next.IsListed)
-            {
-                pending.Push((next.Path, true));
-                error = files.ListNames(next.Path, out IReadOnlyList<string> names);
-                foreach (string name in names)
-                {
-                    pending.Push(($"{next.Path}/{name}", false));
-                }
-            }
-            else if (error == 0)
-            {
-                error = files.Remove(next.Path, entry.Type == TrashEntryType.Directory);
-            }
-
+            int error = RemoveOrList(next.Path, next.IsListed, pending);
             if (error != 0)
             {
                 return Failure("unlinkat", next.Path, error);
@@ -127,6 +113,31 @@ internal sealed class CrossDeviceMove(ITrashFiles files)
         }
 
         return null;
+    }
+
+    // A directory not listed yet waits below its entries, which go first.
+    private int RemoveOrList(string path, bool isListed, Stack<(string Path, bool IsListed)> pending)
+    {
+        int error = files.Look(path, out TrashEntry entry);
+        if (error != 0)
+        {
+            return error;
+        }
+
+        bool isDirectory = entry.Type == TrashEntryType.Directory;
+        if (!isDirectory || isListed)
+        {
+            return files.Remove(path, isDirectory);
+        }
+
+        pending.Push((path, true));
+        error = files.ListNames(path, out IReadOnlyList<string> names);
+        foreach (string name in names)
+        {
+            pending.Push(($"{path}/{name}", false));
+        }
+
+        return error;
     }
 
     private string? Failure(string operation, string path, int error) => error == 0 ? null : $"{operation} {path}: {files.Reason(error)}";
