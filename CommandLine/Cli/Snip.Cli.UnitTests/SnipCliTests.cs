@@ -22,6 +22,20 @@ public sealed class SnipCliTests
         }
     }
 
+    // Stands for a command whose library the computer will not load: everything but its name throws as the runtime would.
+    private sealed class UnloadableCommand(Exception failure) : ISnipCommand
+    {
+        public string Name => "csv";
+
+        public string Summary => throw failure;
+
+        public UpstreamReference Upstream => throw failure;
+
+        public int Run(SnipInvocation invocation) => throw failure;
+    }
+
+    private static readonly Exception[] LoadFailures = [new FileNotFoundException(), new FileLoadException(), new BadImageFormatException(), new TypeLoadException()];
+
     private static (int ExitCode, string Output, string Error) Run(IReadOnlyList<ISnipCommand> commands, params string[] arguments)
     {
         using StringWriter output = new();
@@ -42,6 +56,38 @@ public sealed class SnipCliTests
         StringAssert.Contains(output, "Usage: snip <command> [options]");
         StringAssert.Contains(output, "  find  Find things (from fd)");
         Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_HelpWhenACommandCannotBeLoaded_StillListsEveryCommand()
+    {
+        foreach (Exception failure in LoadFailures)
+        {
+            (int exitCode, string output, string error) = Run([new UnloadableCommand(failure), new RecordingCommand()], "--help");
+
+            Assert.AreEqual(SnipExitCodes.Success, exitCode);
+            StringAssert.Contains(output, "  csv   cannot be loaded: a file it needs is missing, damaged or blocked");
+            StringAssert.Contains(output, "  find  Find things (from fd)");
+            Assert.AreEqual(string.Empty, error);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "--ai-help" }, "- `csv`: `snip csv`, cannot be loaded")]
+    [DataRow(new[] { "--ai-help", "csv" }, "This command cannot be loaded")]
+    [DataRow(new[] { "--ai-help", "all" }, "This command cannot be loaded")]
+    public void Run_AiHelpWhenACommandCannotBeLoaded_SaysSoAndSucceeds(string[] arguments, string expected)
+    {
+        (int exitCode, string output, _) = Run([new UnloadableCommand(new FileLoadException()), new RecordingCommand()], arguments);
+
+        Assert.AreEqual(SnipExitCodes.Success, exitCode);
+        StringAssert.Contains(output, expected);
+    }
+
+    [TestMethod]
+    public void Run_HelpWhenACommandFailsForAnotherReason_DoesNotHideTheFailure()
+    {
+        Assert.ThrowsExactly<InvalidOperationException>(() => Run([new UnloadableCommand(new InvalidOperationException())], "--help"));
     }
 
     [TestMethod]
