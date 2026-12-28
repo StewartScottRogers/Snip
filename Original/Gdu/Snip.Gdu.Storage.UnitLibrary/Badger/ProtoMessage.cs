@@ -61,29 +61,31 @@ internal static class ProtoMessage
     private static ProtoField? ReadField(ReadOnlyMemory<byte> message, ref int offset)
     {
         ulong tag = Number(message.Span, ref offset);
-        ulong number = tag >> 3;
-        if (number is 0 or > int.MaxValue)
+        int number = FieldNumber(tag);
+        return (tag & 7) switch
         {
-            throw new BadgerCorruptException();
-        }
-
-        switch (tag & 7)
-        {
-            case VarintType:
-                return new ProtoField((int)number, Number(message.Span, ref offset), default);
-            case BytesType:
-                ulong length = Number(message.Span, ref offset);
-                ReadOnlyMemory<byte> bytes = ByteReading.Slice(message, offset, (long)Math.Min(length, int.MaxValue + 1UL));
-                offset += bytes.Length;
-                return new ProtoField((int)number, 0, bytes);
-            case Fixed64Type:
-                return Skip(message, ref offset, sizeof(ulong));
-            case Fixed32Type:
-                return Skip(message, ref offset, sizeof(uint));
-            default:
-                throw new BadgerCorruptException();
-        }
+            VarintType => new ProtoField(number, Number(message.Span, ref offset), default),
+            BytesType => new ProtoField(number, 0, Bytes(message, ref offset)),
+            ulong wireType => Skip(message, ref offset, WidthOf(wireType)),
+        };
     }
+
+    private static int FieldNumber(ulong tag) => tag >> 3 is ulong number and > 0 and <= int.MaxValue ? (int)number : throw new BadgerCorruptException();
+
+    private static ReadOnlyMemory<byte> Bytes(ReadOnlyMemory<byte> message, ref int offset)
+    {
+        ulong length = Number(message.Span, ref offset);
+        ReadOnlyMemory<byte> bytes = ByteReading.Slice(message, offset, (long)Math.Min(length, int.MaxValue + 1UL));
+        offset += bytes.Length;
+        return bytes;
+    }
+
+    private static int WidthOf(ulong wireType) => wireType switch
+    {
+        Fixed64Type => sizeof(ulong),
+        Fixed32Type => sizeof(uint),
+        _ => throw new BadgerCorruptException(),
+    };
 
     private static ProtoField? Skip(ReadOnlyMemory<byte> message, ref int offset, int width)
     {

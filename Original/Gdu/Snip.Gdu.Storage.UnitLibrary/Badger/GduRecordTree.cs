@@ -10,6 +10,8 @@ internal sealed class GduRecordTree(char separator)
     private const string ZipType = "ZipDirectory";
     private const string TarType = "TarDirectory";
 
+    private static readonly Comparer<string> ByName = Comparer<string>.Create(PathBytes.Compare);
+
     /// <summary>The records of a tree's directories with their keys, each directory before what it holds.</summary>
     /// <param name="root">The scanned root, with its totals computed.</param>
     /// <param name="rootPath">The absolute path that was scanned.</param>
@@ -60,20 +62,21 @@ internal sealed class GduRecordTree(char separator)
     // Files first, then directories, each by name, as a scanned tree has them.
     private IEnumerable<GduRecordEntry> InListingOrder(IReadOnlyList<GduRecordEntry> entries)
     {
-        HashSet<string> names = new(StringComparer.Ordinal);
-        foreach (GduRecordEntry entry in entries)
-        {
-            if (!IsOneName(entry.Name) || !names.Add(entry.Name))
-            {
-                throw new BadgerCorruptException("a record holds a name no directory can");
-            }
-        }
+        CheckNames(entries);
+        return entries.OrderBy(entry => entry.IsDirectory).ThenBy(entry => entry.Name, ByName);
+    }
 
-        return entries.OrderBy(entry => entry.IsDirectory).ThenBy(entry => entry.Name, Comparer<string>.Create(PathBytes.Compare));
+    private void CheckNames(IReadOnlyList<GduRecordEntry> entries)
+    {
+        HashSet<string> names = new(StringComparer.Ordinal);
+        if (!entries.All(entry => IsOneName(entry.Name) && names.Add(entry.Name)))
+        {
+            throw new BadgerCorruptException("a record holds a name no directory can");
+        }
     }
 
     // A name that leads elsewhere would name another directory's record.
-    private bool IsOneName(string name) => name is not ("" or "." or "..") && !name.Contains('/', StringComparison.Ordinal) && !name.Contains(separator, StringComparison.Ordinal);
+    private bool IsOneName(string name) => name is not ("" or "." or "..") && name.AsSpan().IndexOfAny('/', separator) < 0;
 
     private string Join(string path, string name) => path.EndsWith(separator) ? path + name : $"{path}{separator}{name}";
 
@@ -117,7 +120,7 @@ internal sealed class GduRecordTree(char separator)
         ItemCount = directory.ItemCount,
         Modified = directory.ModificationTime,
         Device = directory.Device,
-        Entries = [.. directory.Children.OrderBy(child => child.Name, Comparer<string>.Create(PathBytes.Compare)).Select(EntryOf)],
+        Entries = [.. directory.Children.OrderBy(child => child.Name, ByName).Select(EntryOf)],
     };
 
     private static string TypeOf(DiskDirectory directory) => directory.Flag switch

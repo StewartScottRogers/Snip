@@ -47,7 +47,7 @@ non-interactively by itself (measured: every run below, output to a pipe, printe
 exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
 columns, ignoring, help, scan progress) followed in ADR-0196, deleting and emptying in ADR-0204, scanning again (`r`) in ADR-0315, marking items to delete them or print their paths in ADR-0316, the shell,
-opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, the config file's `style:` and `sorting:` in ADR-0320, and the disk screen of `--show-disks` in ADR-0356 (the table is ADR-0235); the mouse (`--mouse`) in ADR-0559, and BadgerDB storage (`--db x.badger`) in ADR-0565. Its other keys are later work; the
+opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, the config file's `style:` and `sorting:` in ADR-0320, and the disk screen of `--show-disks` in ADR-0356 (the table is ADR-0235); the mouse (`--mouse`) in ADR-0559, the other keys and the scan preview in BL-549, and BadgerDB storage (`--db x.badger`) in ADR-0565. The
 web UI (`--web`) and `--self-update` are refused by design (ADR-0188).
 
 ## Measurements

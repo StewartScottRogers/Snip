@@ -53,6 +53,26 @@ public sealed class BadgerDirectoryTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow("000001.sst", true)]
+    [DataRow("7.vlog", true)]
+    [DataRow("00001.mem", true)]
+    [DataRow("KEYREGISTRY-REWRITE", true)]
+    [DataRow("notes", false)]
+    [DataRow(".mem", false)]
+    [DataRow("1a.mem", false)]
+    [DataRow("1.txt", false)]
+    public void FindRefusal_FileName_GoesByGdusNames(string name, bool isBadgers)
+    {
+        Directory.CreateDirectory(Database);
+        File.WriteAllText(Path.Join(Database, "MANIFEST"), "x");
+        File.WriteAllText(Path.Join(Database, name), "x");
+
+        string? refusal = new BadgerDirectory(Database, windows: false, _files).FindRefusal();
+
+        Assert.AreEqual(isBadgers ? null : $"{name} is not a file of a badger database", refusal);
+    }
+
+    [TestMethod]
     public void Create_Missing_MakesTheDirectoriesAndAnEmptyManifestOnce()
     {
         BadgerDirectory directory = new(Path.Join(Database, "y.badger"), windows: false, _files);

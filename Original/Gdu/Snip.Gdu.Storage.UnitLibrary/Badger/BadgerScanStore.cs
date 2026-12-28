@@ -82,9 +82,17 @@ internal sealed class BadgerScanStore(string path, bool windows, char separator,
             return null;
         }
 
-        return SideEffectGate.FindFileWriteRefusal(path)
-            ?? (_directory.IsInUse() ? "another process is using this badger database" : null)
-            ?? (DescribeFiles() != held.Files ? $"another program has changed {path}" : WriteChanges(held.Analysis, held.Root));
+        return SideEffectGate.FindFileWriteRefusal(path) ?? FindChangeObstacle(held.Files) ?? WriteChanges(held.Analysis, held.Root);
+    }
+
+    private string? FindChangeObstacle(string filesThen)
+    {
+        if (_directory.IsInUse())
+        {
+            return "another process is using this badger database";
+        }
+
+        return DescribeFiles() == filesThen ? null : $"another program has changed {path}";
     }
 
     /// <summary>Waits until a write that has begun is over, and lets none begin any more.</summary>
@@ -109,7 +117,7 @@ internal sealed class BadgerScanStore(string path, bool windows, char separator,
 
             return LoadFrom(BadgerDatabaseReader.Open(_directory.FullPath, _directory.List()), rootPath);
         }
-        catch (Exception failure) when (failure is BadgerCorruptException or DirectoryReadException || ScanDatabase.IsFileFailure(failure))
+        catch (Exception failure) when (BadgerCorruptException.IsExpected(failure))
         {
             return OpenFailure(failure.Message);
         }
@@ -133,11 +141,11 @@ internal sealed class BadgerScanStore(string path, bool windows, char separator,
             return Failure(OtherVersion);
         }
 
-        if (ScanDatabase.CheckRecord(analysis, rootPath) is string error)
-        {
-            return Failure(error);
-        }
+        return ScanDatabase.CheckRecord(analysis, rootPath) is string error ? Failure(error) : LoadTree(database, analysis, rootPath);
+    }
 
+    private ScanOutcome LoadTree(BadgerDatabaseReader database, AnalysisRecord analysis, string rootPath)
+    {
         if (FindRecord(database, rootPath) is not GduRecord record)
         {
             return Failure($"{LoadFailure}the database holds no analysis of {rootPath}");
@@ -181,7 +189,7 @@ internal sealed class BadgerScanStore(string path, bool windows, char separator,
                 IEnumerable<(byte[] Key, byte[] Value)> records = root is null ? [] : _tree.Records(root, analysis.Root);
                 return BadgerDatabaseWriter.Append(_directory.FullPath, entries, version, records.Append((AnalysisKey, PathBytes.Of(analysis.ToJson(GduRecord.CurrentFormat)))));
             }
-            catch (Exception failure) when (failure is BadgerCorruptException or DirectoryReadException || ScanDatabase.IsFileFailure(failure))
+            catch (Exception failure) when (BadgerCorruptException.IsExpected(failure))
             {
                 return failure.Message;
             }

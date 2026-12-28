@@ -8,4 +8,8 @@ internal sealed class BadgerCorruptException(string message) : Exception(message
         : this("the database is damaged")
     {
     }
+
+    /// <summary>Whether a failure is one that reading or writing a database ends in, and not a fault of the program.</summary>
+    public static bool IsExpected(Exception failure) =>
+        failure is BadgerCorruptException or Scanner.DirectoryReadException || ScanDatabase.IsFileFailure(failure);
 }

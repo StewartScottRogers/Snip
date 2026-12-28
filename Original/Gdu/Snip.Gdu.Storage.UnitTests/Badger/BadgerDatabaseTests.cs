@@ -242,11 +242,23 @@ public sealed class BadgerDatabaseTests : IDisposable
     }
 
     [TestMethod]
+    public void Replay_LogCutShorterThanItsHeader_HasNoEntries() => Assert.IsEmpty(BadgerLog.Replay(new byte[3]).ToArray());
+
+    [TestMethod]
+    public void IsExpected_FailureOfADatabaseOrAFault_TellsThemApart()
+    {
+        Assert.IsTrue(BadgerCorruptException.IsExpected(new BadgerCorruptException()));
+        Assert.IsTrue(BadgerCorruptException.IsExpected(new IOException()));
+        Assert.IsTrue(BadgerCorruptException.IsExpected(new Scanner.DirectoryReadException("unreadable")));
+        Assert.IsFalse(BadgerCorruptException.IsExpected(new InvalidOperationException()));
+    }
+
+    [TestMethod]
     public void Read_BlockOffsetAndLengthLeftOut_AreZero()
     {
         byte[] index = Index([(0, 0)]);
-        index[30] = 0; // the field list's offset slot
-        index[32] = 0; // and its length slot
+        index[34] = 0; // the field list's offset slot
+        index[36] = 0; // and its length slot
 
         Assert.ThrowsExactly<BadgerCorruptException>(() => BadgerTable.Read(Checked(index), false, new BadgerBudget(100)).Count());
     }

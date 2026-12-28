@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.Filters;
 using Snip.SideEffects;
@@ -18,9 +17,14 @@ namespace Snip.Gdu.Storage.Badger;
 /// <param name="path">The directory's path as given.</param>
 /// <param name="windows">Whether the machine runs Windows, which locks a database differently.</param>
 /// <param name="files">Reads what is at the path.</param>
-internal sealed partial class BadgerDirectory(string path, bool windows, IScanFileSystem files)
+internal sealed class BadgerDirectory(string path, bool windows, IScanFileSystem files)
 {
     private const string LockName = "LOCK";
+
+    private static readonly HashSet<string> OtherNames = new(StringComparer.Ordinal)
+    {
+        BadgerManifest.FileName, BadgerManifest.FileName + "-REWRITE", "KEYREGISTRY", "KEYREGISTRY-REWRITE", "DISCARD", LockName,
+    };
 
     private string? _fullPath;
 
@@ -132,7 +136,7 @@ internal sealed partial class BadgerDirectory(string path, bool windows, IScanFi
 
             return null;
         }
-        catch (Exception failure) when (failure is DirectoryReadException || ScanDatabase.IsFileFailure(failure))
+        catch (Exception failure) when (BadgerCorruptException.IsExpected(failure))
         {
             return failure.Message;
         }
@@ -140,7 +144,7 @@ internal sealed partial class BadgerDirectory(string path, bool windows, IScanFi
 
     private static string? FindContentRefusal(IReadOnlyList<ScanEntry> entries)
     {
-        ScanEntry? foreign = entries.FirstOrDefault(entry => entry.Kind != ScanEntryKind.RegularFile || entry.IsPipeSocketOrDevice || !BadgerFileName().IsMatch(entry.Name));
+        ScanEntry? foreign = entries.FirstOrDefault(entry => entry.Kind != ScanEntryKind.RegularFile || entry.IsPipeSocketOrDevice || !IsBadgerFileName(entry.Name));
         if (foreign is not null)
         {
             return $"{foreign.Name} is not a file of a badger database";
@@ -183,6 +187,12 @@ internal sealed partial class BadgerDirectory(string path, bool windows, IScanFi
         }
     }
 
-    [GeneratedRegex(@"^([0-9]+\.(sst|vlog|mem)|(MANIFEST|KEYREGISTRY)(-REWRITE)?|DISCARD|LOCK)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex BadgerFileName();
+    // gdu's ^(\d+\.(sst|vlog|mem)|(MANIFEST|KEYREGISTRY)(-REWRITE)?|DISCARD|LOCK)$
+    private static bool IsBadgerFileName(string name) => OtherNames.Contains(name) || IsNumberedName(name);
+
+    private static bool IsNumberedName(string name)
+    {
+        int dot = name.IndexOf('.', StringComparison.Ordinal);
+        return dot > 0 && !name.AsSpan(0, dot).ContainsAnyExceptInRange('0', '9') && name[dot..] is ".sst" or ".vlog" or ".mem";
+    }
 }

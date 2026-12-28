@@ -26,7 +26,7 @@ The first port is gdu's non-interactive mode, which gdu itself uses when standar
 - `GduTerminalColours` chooses the coloured form at a terminal (ADR-0294); the `snip` executable makes a Windows console act on its escapes (ADR-0450).
 - At a terminal, names go through `ControlCharacterText` of `Snip.Gdu.Report` (ADR-0415): in a listing by `TextListingOptions.ShowControlsAsText`, on standard error by `GduEnvironment.WriteErrorLines`. Write every message that can quote a name through it or `GduExit.Failure`, one item a line, so that a line feed in a path is told from gdu's own.
 - `GduProgressLine` shows what gdu shows at a terminal without `-p` (ADR-0414). Nothing may be written to standard output or error inside the work it runs: print once it has returned.
-- Every command-line option gdu acts on is ported; the terminal UI's keys that are not yet are listed by `GduTuiKeys.NotYetPorted`.
+- Every command-line option gdu acts on is ported.
 - `--web`, `--enable-profiling` and `--self-update` are refused for good through `GduRefusedOptions` (exit 2, ADR-0188, Stewart's decision): do not port them.
 - `--write-config` and `--log-file` (ADR-0279): `GduConfigWriter` and `GduLogFile`, both through `GduTruncatedFile`, the one place that opens them and asks the gate. The scanner reports to the log through `IScanLog`. Tests and measurements name a config file or a private home, never the user's.
 - `-o` (ADR-0366): `GduOutputFile` is made for each path, checks it before the scan and writes the export through `Snip.Gdu.Storage`'s

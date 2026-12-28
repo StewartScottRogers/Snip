@@ -211,6 +211,26 @@ public sealed class BadgerScanStoreTests : IDisposable
     }
 
     [TestMethod]
+    public void StoreChanges_NothingStoredOrLoaded_LeavesTheDatabase() => Assert.IsNull(Prepared().StoreChanges(Tree()));
+
+    [TestMethod]
+    public void StoreChanges_AFileNowInTheDatabasesPlace_SaysItChanged()
+    {
+        ScanDatabase database = Prepared();
+        DiskDirectory tree = Tree();
+        database.StoreScan(Entry(), () => Outcome(tree));
+        foreach (string file in Directory.GetFiles(Database))
+        {
+            File.Delete(file);
+        }
+
+        Directory.Delete(Database);
+        File.WriteAllText(Database, "x");
+
+        Assert.AreEqual($"another program has changed {Database}", database.StoreChanges(tree));
+    }
+
+    [TestMethod]
     public void EverythingThatWrites_SideEffectsRefused_LeavesTheDatabase()
     {
         Prepared().StoreScan(Entry(), () => Outcome(Tree()));

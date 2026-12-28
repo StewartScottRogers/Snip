@@ -77,38 +77,55 @@ internal static class BadgerLog
         int offset = HeaderLength;
         while (TryReadEntry(log, ref offset, out BadgerEntry entry))
         {
-            if ((entry.Meta & BadgerEntry.InTransaction) != 0)
-            {
-                if (pending.Count > 0 && VersionOf(pending[0]) != VersionOf(entry))
-                {
-                    yield break;
-                }
-
-                pending.Add(entry);
-            }
-            else if ((entry.Meta & BadgerEntry.EndsTransaction) != 0)
-            {
-                if (!Ends(entry, pending))
-                {
-                    yield break;
-                }
-
-                foreach (BadgerEntry committed in pending)
-                {
-                    yield return committed;
-                }
-
-                pending.Clear();
-            }
-            else if (pending.Count == 0)
-            {
-                yield return entry;
-            }
-            else
+            if (Accept(entry, pending) is not IReadOnlyList<BadgerEntry> committed)
             {
                 yield break;
             }
+
+            foreach (BadgerEntry counted in committed)
+            {
+                yield return counted;
+            }
         }
+    }
+
+    // The entries that count now that this one is read, or null where badger stops: at an entry that breaks a transaction.
+    private static IReadOnlyList<BadgerEntry>? Accept(BadgerEntry entry, List<BadgerEntry> pending)
+    {
+        if ((entry.Meta & BadgerEntry.InTransaction) != 0)
+        {
+            return Hold(entry, pending);
+        }
+
+        if ((entry.Meta & BadgerEntry.EndsTransaction) != 0)
+        {
+            return Commit(entry, pending);
+        }
+
+        return pending.Count == 0 ? [entry] : null;
+    }
+
+    private static BadgerEntry[]? Hold(BadgerEntry entry, List<BadgerEntry> pending)
+    {
+        if (pending.Count > 0 && VersionOf(pending[0]) != VersionOf(entry))
+        {
+            return null;
+        }
+
+        pending.Add(entry);
+        return [];
+    }
+
+    private static BadgerEntry[]? Commit(BadgerEntry end, List<BadgerEntry> pending)
+    {
+        if (!Ends(end, pending))
+        {
+            return null;
+        }
+
+        BadgerEntry[] committed = [.. pending];
+        pending.Clear();
+        return committed;
     }
 
     /// <summary>The version at the end of an entry's key; badger counts it down from the highest number.</summary>
@@ -132,14 +149,7 @@ internal static class BadgerLog
     private static bool TryReadLengths(ReadOnlySpan<byte> data, ref int at, out int keyLength, out int valueLength)
     {
         keyLength = valueLength = 0;
-        if (!ByteReading.TryReadVarint(data, ref at, out ulong key) || !ByteReading.TryReadVarint(data, ref at, out ulong value)
-            || !ByteReading.TryReadVarint(data, ref at, out _))
-        {
-            return false;
-        }
-
-        long left = data.Length - at - sizeof(uint);
-        if (key == 0 || key > LongestKey || value > int.MaxValue || (long)key + (long)value > left)
+        if (!TryReadNumbers(data, ref at, out ulong key, out ulong value) || !Fits(key, value, data.Length - at - sizeof(uint)))
         {
             return false;
         }
@@ -147,4 +157,15 @@ internal static class BadgerLog
         (keyLength, valueLength) = ((int)key, (int)value);
         return true;
     }
+
+    // The lengths of the key and value, then the expiry time.
+    private static bool TryReadNumbers(ReadOnlySpan<byte> data, ref int at, out ulong key, out ulong value)
+    {
+        value = 0;
+        return ByteReading.TryReadVarint(data, ref at, out key) && ByteReading.TryReadVarint(data, ref at, out value)
+            && ByteReading.TryReadVarint(data, ref at, out _);
+    }
+
+    private static bool Fits(ulong key, ulong value, long left) =>
+        key is > 0 and <= LongestKey && value <= int.MaxValue && (long)key + (long)value <= left;
 }

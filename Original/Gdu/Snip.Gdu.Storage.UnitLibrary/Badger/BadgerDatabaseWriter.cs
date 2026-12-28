@@ -64,16 +64,7 @@ internal static class BadgerDatabaseWriter
         FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write };
         KeepToTheOwner(options);
         using FileStream file = new(path, options);
-        try
-        {
-            file.Write(content);
-            file.Flush(flushToDisk: true);
-        }
-        catch (IOException)
-        {
-            RemoveAfterFailure(file, path);
-            throw;
-        }
+        Store(file, path, content);
     }
 
     // The value log first, as the other files point into it.
@@ -123,11 +114,20 @@ internal static class BadgerDatabaseWriter
         return pointer;
     }
 
-    [ExcludeFromCodeCoverage(Justification = "Needs a disk that fails while a file is written.")]
-    private static void RemoveAfterFailure(FileStream file, string path)
+    [ExcludeFromCodeCoverage(Justification = "Its failure needs a disk that fails while a file is written.")]
+    private static void Store(FileStream file, string path, byte[] content)
     {
-        file.SafeFileHandle.Dispose();
-        File.Delete(path);
+        try
+        {
+            file.Write(content);
+            file.Flush(flushToDisk: true);
+        }
+        catch (IOException)
+        {
+            file.SafeFileHandle.Dispose();
+            File.Delete(path);
+            throw;
+        }
     }
 
     [ExcludeFromCodeCoverage(Justification = "Does nothing on Windows, where coverage is measured.")]
