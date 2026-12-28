@@ -14,7 +14,7 @@ public sealed class FzfStartupQueryTests
         FzfResizeEvent other = new(new TerminalSize(40, 12));
         terminal.Enqueue(new FzfCursorPositionEvent(3, 2), other, new FzfPasteModeReportEvent(3), new FzfCursorPositionEvent(3, 2));
 
-        FzfStartupAnswers answers = await FzfStartupQuery.AskAsync(terminal, new ManualTimerClock(), CancellationToken.None);
+        FzfStartupAnswers answers = await FzfStartupQuery.AskAsync(terminal, null, new ManualTimerClock(), CancellationToken.None);
 
         Assert.AreEqual(new FzfCursorPositionEvent(3, 2), answers.CursorPosition);
         Assert.IsTrue(answers.WasPasteModeOn);
@@ -24,7 +24,7 @@ public sealed class FzfStartupQueryTests
     [TestMethod]
     public async Task AskAsync_NullArgument_Throws()
     {
-        await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await FzfStartupQuery.AskAsync(null!, TimeProvider.System, CancellationToken.None));
-        await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await FzfStartupQuery.AskAsync(new ScriptedTerminal(new TerminalSize(40, 10)), null!, CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await FzfStartupQuery.AskAsync(null!, null, TimeProvider.System, CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await FzfStartupQuery.AskAsync(new ScriptedTerminal(new TerminalSize(40, 10)), null, null!, CancellationToken.None));
     }
 }
