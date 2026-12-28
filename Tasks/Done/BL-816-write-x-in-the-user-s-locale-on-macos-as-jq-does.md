@@ -8,7 +8,7 @@ depends-on: [BL-920, BL-995]
 touches: [Original/Jq/Snip.Jq.Builtins.Dates.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Dates.UnitTests, Original/Jq/Snip.Jq.UnitLibrary/JqRun.cs, Original/Jq/Snip.Jq.UnitTests/JqCommandTests.cs, Shared/UserSettings, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/JqDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0211-jq-date-builtins-answer-as-each-platform-s-own-jq-build.md, Documentation/Planning/Decisions/ADR-0440-an-mcp-call-reads-no-configuration-file-or-option-variable-of-the-upstreams.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-28
 ---
 # BL-816 — Write %x in the user's locale on macOS as jq does
 
@@ -22,7 +22,7 @@ Filed by BL-595. jq calls `setlocale`, and a Mac's terminal normally has `en_US.
 
 ## Acceptance criteria
 
-- [ ] With `LC_ALL=en_US.UTF-8` on macOS, `snip json` answers the programs above as jq does, by a unit test and a differential case.
+- [x] With `LC_ALL=en_US.UTF-8` on macOS, `snip json` answers the programs above as jq does, by a unit test and a differential case.
 - [x] With `LC_ALL=C` nothing changes, and ADR-0211 states what is left.
 
 ## Notes
@@ -39,3 +39,5 @@ Filed by BL-595. jq calls `setlocale`, and a Mac's terminal normally has `en_US.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 10d12060 53705073.
 - 2026-12-27: Doing -> Blocked. Code committed; CI's macOS Integration job has yet to run DateBuiltins_InUnitedStatesEnglish_MatchesJqOnMacOS. No Mac here: tick the first criterion from that run.
 - 2026-12-27: Blocked -> Backlog. Stewart asked on 2026-12-27 to put the blocked tasks at the end of the backlog; still needs a macOS CI run
+- 2026-12-28: Backlog -> Doing. The macOS job of run 52239487864 passed both rows Criteria at claim: 10d12060 53705073.
+- 2026-12-28: Doing -> Done. Both macOS rows passed in run 52239487864
