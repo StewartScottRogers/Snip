@@ -16,6 +16,13 @@ internal sealed record GduScreenCase(FixtureTreeBuilder Tree, params string[] Ar
     /// <summary>Gets a value indicating whether both get <see cref="StandInShell"/> as their shell, which <see cref="GduScreens.RunShellAsync"/> needs.</summary>
     public bool HasStandInShell { get; init; }
 
+    /// <summary>
+    /// Gets the name of an export to write in the tree's root before both programs start, or null for none. It names the tree's
+    /// directory <c>t</c> by its absolute path, as gdu's exports do, and lists one file there that the disk does not have,
+    /// <c>exported-only.txt</c>.
+    /// </summary>
+    public string? ExportOfTree { get; init; }
+
     /// <summary>Gets the terminal's size; <see cref="GduScreens.StandardSize"/> by default.</summary>
     public TerminalSize Size { get; init; } = new(Columns: 80, Rows: 24);
 

@@ -1,11 +1,13 @@
 using Snip.Bat.Options;
+using Snip.Bat.Syntax.Selection.Mapping;
 using Snip.Bat.Themes.Selection;
 using Snip.Command.Abstractions;
 using Snip.SideEffects;
 
 namespace Snip.Bat.ColourSchemes;
 
-/// <summary>Chooses the theme of one run from its options and, under <c>--theme=auto</c>, the terminal's colour scheme.</summary>
+/// <summary>Chooses the theme of one run from its options and, under <c>--theme=auto</c>, the terminal's colour scheme, or under
+/// <c>--theme=auto:system</c> on macOS the system's appearance.</summary>
 /// <param name="system">The environment and the terminal.</param>
 /// <param name="invocation">The standard streams.</param>
 internal sealed class BatThemeChoice(BatSystem system, SnipInvocation invocation)
@@ -19,7 +21,8 @@ internal sealed class BatThemeChoice(BatSystem system, SnipInvocation invocation
     public string SelectName(BatOptions options, bool isThemeUsed) => ThemeSelector.SelectThemeName(
         ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null),
         isThemeUsed ? detector : null,
-        invocation.Error);
+        invocation.Error,
+        system.MappingPlatform == MappingPlatform.MacOS ? () => MacAppearance.ReadColourScheme(system.ReadVariable("HOME")) : null);
 
     /// <summary>Asks the terminal for its colour scheme whatever the options say, as <c>--diagnostic</c> does.</summary>
     /// <returns>The colour scheme, or <see langword="null"/> when the terminal does not tell or may not be opened (ADR-0213).</returns>

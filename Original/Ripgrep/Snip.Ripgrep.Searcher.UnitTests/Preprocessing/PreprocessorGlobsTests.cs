@@ -7,7 +7,7 @@ namespace Snip.Ripgrep.Searcher.Preprocessing;
 [TestClass]
 public sealed class PreprocessorGlobsTests
 {
-    private static PreprocessorGlobs Parse(params string[] values) => new(values, Path.GetTempPath());
+    private static PreprocessorGlobs Parse(params string[] values) => new(values, Path.GetTempPath(), isWindows: false);
 
     [TestMethod]
     [DataRow("#n", "n", true, DisplayName = "a comment adds no glob, so every file is selected")]
@@ -57,6 +57,14 @@ public sealed class PreprocessorGlobsTests
     [DataRow("M", "d/m", false, DisplayName = "case counts")]
     public void Selects_OneValue_DecidesAsRgDoes(string value, string path, bool expected) =>
         Assert.AreEqual(expected, Parse(value).Selects(path));
+
+    [TestMethod]
+    [DataRow("**\\", "d/m", true)]
+    [DataRow("!**\\", "d/m", false)]
+    [DataRow("**\\m", "d/m", true)]
+    [DataRow("**\\m", "n", false)]
+    public void Selects_BackslashAfterDoubleStarOnWindows_ReadsItAsASlash(string value, string path, bool expected) =>
+        Assert.AreEqual(expected, new PreprocessorGlobs([value], Path.GetTempPath(), isWindows: true).Selects(path));
 
     [TestMethod]
     [DataRow(new[] { "n", "!n" }, "n", false)]

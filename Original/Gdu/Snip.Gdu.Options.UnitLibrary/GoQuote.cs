@@ -4,7 +4,7 @@ using System.Text;
 namespace Snip.Gdu.Options;
 
 /// <summary>Go's <c>%q</c> verb for a string: double quotes, with Go's escapes.</summary>
-internal static class GoQuote
+public static class GoQuote
 {
     private static readonly Dictionary<int, string> NamedEscapes = new()
     {
@@ -37,6 +37,7 @@ internal static class GoQuote
     ];
 
     /// <summary>Returns <paramref name="text"/> quoted as Go's <c>strconv.Quote</c> does.</summary>
+    /// <param name="text">The text.</param>
     public static string Quote(string text)
     {
         StringBuilder quoted = new("\"");
@@ -54,6 +55,7 @@ internal static class GoQuote
     private static string Escape(Rune rune) => NamedEscapes.TryGetValue(rune.Value, out string? named) ? named : EscapeOther(rune);
 
     /// <summary>Whether Go's <c>strconv.IsPrint</c> holds for <paramref name="rune"/>.</summary>
+    /// <param name="rune">The character.</param>
     public static bool IsPrintable(Rune rune) => rune.Value == ' ' || !UnprintableCategories.Contains(Rune.GetUnicodeCategory(rune));
 
     private static string EscapeOther(Rune rune)

@@ -132,8 +132,9 @@ public sealed class JqCancellationTests
     {
         using CancellationTokenSource cancelling = new();
         using EndlessText input = new(text, cancelling);
+        using DroppingWriter output = new();
 
-        AssertCancelled(arguments, input, TextWriter.Null, TextWriter.Null, cancelling);
+        AssertCancelled(arguments, input, output, TextWriter.Null, cancelling);
     }
 
     [TestMethod]
@@ -262,6 +263,17 @@ public sealed class JqCancellationTests
             int next = Peek();
             position++;
             return next;
+        }
+    }
+
+    /// <summary>
+    /// Keeps nothing of what is written. A <see cref="StringWriter"/> is written to where the run is, but of any other writer each write is
+    /// handed to a thread of its own (ADR-0439), which for the thousands of results of an endless input takes minutes on a busy computer.
+    /// </summary>
+    private sealed class DroppingWriter : StringWriter
+    {
+        public override void Write(string? value)
+        {
         }
     }
 

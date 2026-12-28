@@ -246,6 +246,29 @@ public sealed class FzfFinderScreenTests
         Assert.AreEqual(130, await running.WaitAsync(FinderRun.Patience));
     }
 
+    [TestMethod]
+    [DataRow(false, 2)]
+    [DataRow(true, 1)]
+    public async Task RunAsync_InAppleTerminal_AsksOnlyWhereTheCursorIs(bool isFullscreen, int positions)
+    {
+        ObservedTerminal terminal = FinderRun.ScreenOf(40, 10);
+        terminal.Script.Enqueue(Enumerable.Repeat<FzfTerminalEvent>(new FzfCursorPositionEvent(0, 0), positions).ToArray());
+        using MemoryStream output = new();
+        FzfFinderRequest request = new(FinderRun.OptionsOf(isFullscreen ? [] : ["--height=5"]), terminal, new ScriptedCandidates().Send("one").End(), output)
+        {
+            ReadEnvironmentVariable = name => name == "TERM_PROGRAM" ? "Apple_Terminal" : null,
+        };
+        Task<int> running = FzfFinder.RunAsync(request, CancellationToken.None);
+        await terminal.SeesAsync(screen => screen.Frame.ToString().Contains("1/1"));
+
+        terminal.Script.Enqueue(Keys.Escape);
+
+        Assert.AreEqual(130, await running.WaitAsync(FinderRun.Patience));
+        string written = System.Text.Encoding.UTF8.GetString(terminal.Script.WrittenBytes());
+        StringAssert.Contains(written, "\u001b[6n\u001b[0m");
+        Assert.IsFalse(written.Contains("\u001b[?2004$p", StringComparison.Ordinal));
+    }
+
     private static ObservedTerminal Answering(int top)
     {
         ObservedTerminal terminal = FinderRun.ScreenOf(40, 10);

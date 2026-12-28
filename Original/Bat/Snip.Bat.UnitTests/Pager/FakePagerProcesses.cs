@@ -28,7 +28,7 @@ internal sealed class FakePagerProcesses : IPagerProcesses
 
     public bool IsTerminal(TextWriter output) => OutputIsTerminal;
 
-    public PagerVersionAnswer? AskVersion(string programPath)
+    public PagerVersionAnswer? AskVersion(string programName, string programPath)
     {
         AskedForVersion.Add(programPath);
         return Version;

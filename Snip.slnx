@@ -351,6 +351,7 @@
     <Project Path="Shared/Ignore/Snip.Ignore.UnitTests/Snip.Ignore.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Shared/ProgramStart/">
+    <Project Path="Shared/ProgramStart/Snip.ProgramStart.IntegrationTests/Snip.ProgramStart.IntegrationTests.csproj" />
     <Project Path="Shared/ProgramStart/Snip.ProgramStart.UnitLibrary/Snip.ProgramStart.UnitLibrary.csproj" />
     <Project Path="Shared/ProgramStart/Snip.ProgramStart.UnitTests/Snip.ProgramStart.UnitTests.csproj" />
   </Folder>
@@ -367,6 +368,7 @@
     <Project Path="Shared/StandardStreams/Snip.StandardStreams.UnitTests/Snip.StandardStreams.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Shared/TerminalDevices/">
+    <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.IntegrationTests/Snip.TerminalDevices.IntegrationTests.csproj" />
     <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.UnitLibrary/Snip.TerminalDevices.UnitLibrary.csproj" />
     <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.UnitTests/Snip.TerminalDevices.UnitTests.csproj" />
   </Folder>

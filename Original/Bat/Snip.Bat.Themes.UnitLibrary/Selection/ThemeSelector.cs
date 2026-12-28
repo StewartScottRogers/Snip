@@ -17,12 +17,19 @@ public static class ThemeSelector
     public static string DefaultTheme(ColourScheme colourScheme) =>
         colourScheme == ColourScheme.Light ? DefaultLightTheme : DefaultDarkTheme;
 
-    /// <summary>Chooses the theme's name. <c>auto:system</c> writes bat's warning that it is supported only on macOS, once per call, as bat does each time it chooses.</summary>
+    /// <summary>Chooses the theme's name. <c>auto:system</c> follows the system's appearance; where there is none to read it writes
+    /// bat's warning that it is supported only on macOS, once per call, as bat does each time it chooses.</summary>
     /// <param name="options">The theme options.</param>
     /// <param name="detector">Asks the terminal for its colour scheme, or <see langword="null"/> to ask nothing, as when the theme will not show.</param>
     /// <param name="error">Standard error, for the <c>auto:system</c> warning.</param>
+    /// <param name="readSystemColourScheme">Reads the colour scheme of the system's appearance, <see langword="null"/> when it cannot
+    /// be read; itself <see langword="null"/> on a system other than macOS.</param>
     /// <returns>The chosen name, which may name no theme; <see cref="ThemeCatalogue.Resolve"/> warns about that when the theme is loaded.</returns>
-    public static string SelectThemeName(ThemeOptions options, IColourSchemeDetector? detector, TextWriter error)
+    public static string SelectThemeName(
+        ThemeOptions options,
+        IColourSchemeDetector? detector,
+        TextWriter error,
+        Func<ColourScheme?>? readSystemColourScheme = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(error);
@@ -31,7 +38,7 @@ public static class ThemeSelector
             ThemePreferenceKind.Fixed => NameOrDefault(options.Theme.FixedName!, ColourScheme.Dark),
             ThemePreferenceKind.Dark => NameOrDefault(options.ThemeDark, ColourScheme.Dark),
             ThemePreferenceKind.Light => NameOrDefault(options.ThemeLight, ColourScheme.Light),
-            _ => NameForColourScheme(options, DetectColourScheme(options.Theme.Detection, detector, error)),
+            _ => NameForColourScheme(options, DetectColourScheme(options.Theme.Detection, detector, error, readSystemColourScheme)),
         };
     }
 
@@ -43,14 +50,28 @@ public static class ThemeSelector
         ? NameOrDefault(detected == ColourScheme.Light ? options.ThemeLight : options.ThemeDark, detected)
         : DefaultDarkTheme;
 
-    private static ColourScheme? DetectColourScheme(ColourSchemeDetection detection, IColourSchemeDetector? detector, TextWriter error)
+    private static ColourScheme? DetectColourScheme(
+        ColourSchemeDetection detection,
+        IColourSchemeDetector? detector,
+        TextWriter error,
+        Func<ColourScheme?>? readSystemColourScheme)
     {
         if (detection == ColourSchemeDetection.System)
         {
-            BatWarning.Write(error, "Theme 'auto:system' is only supported on macOS, using default.");
-            return null;
+            return ReadSystemColourScheme(error, readSystemColourScheme);
         }
 
         return detector is not null && (detection == ColourSchemeDetection.Always || detector.ShouldDetect) ? detector.Detect() : null;
+    }
+
+    private static ColourScheme? ReadSystemColourScheme(TextWriter error, Func<ColourScheme?>? read)
+    {
+        if (read is not null)
+        {
+            return read();
+        }
+
+        BatWarning.Write(error, "Theme 'auto:system' is only supported on macOS, using default.");
+        return null;
     }
 }

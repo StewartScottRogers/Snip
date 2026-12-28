@@ -21,10 +21,9 @@ namespace Snip.Gdu;
 /// export of a scan, which <c>--db</c> stores (<see cref="ScanDatabase"/>) and <c>--read-from-storage</c> loads, a
 /// listing of an imported JSON export, or the mounted disks (<c>--show-disks</c>).
 /// </summary>
-/// <param name="command">The command, named by a not-yet-ported answer.</param>
 /// <param name="environment">The machine.</param>
 /// <param name="invocation">The run's arguments and streams.</param>
-internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environment, SnipInvocation invocation)
+internal sealed class GduDiskRun(GduEnvironment environment, SnipInvocation invocation)
 {
     /// <summary>gdu's <c>--version</c>, as the pinned release prints it.</summary>
     public const string VersionText = "Version:\t v6.0.0\nBuilt time:\t Mon Dec  7 09:09:20 PM UTC 2026\nBuilt user:\t runner\n";
@@ -45,7 +44,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     /// <summary>Runs gdu's root command over <paramref name="arguments"/>.</summary>
     /// <param name="arguments">The arguments after <c>snip disk</c>.</param>
-    /// <returns>gdu's exit code, or 2 for an option refused or not yet ported.</returns>
+    /// <returns>gdu's exit code, or 2 for an option refused.</returns>
     public int Run(IReadOnlyList<string> arguments)
     {
         if (GduUnreachableFiles.RefusalOfCommandLine(arguments, environment) is string unreachable)
@@ -173,11 +172,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduRefusedOptions.Report(refused, invocation);
         }
 
-        return IsUnported(options, inTerminalUi) ? NotYetPorted.Report(command, invocation) : RunSettled(options, paths, roots, inTerminalUi);
+        return RunSettled(options, paths, roots, inTerminalUi);
     }
-
-    private bool IsUnported(GduOptions options, bool inTerminalUi) =>
-        GduUnportedOptions.StopsTheRun(options) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options));
 
     // gdu checks that the database is there after the options that need others, and before how many roots there are.
     private string? ValidationError(GduOptions options, int rootCount) =>
@@ -270,11 +266,16 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     // The scans of the terminal UI. A database holds one root (gdu's checkMultiPathSupport), and so does an export.
     private Func<IReadOnlyList<string>, ScanTreeLoad> NewScansOf(
-        GduOptions options, GduScanFilters filters, ScanDatabase? database, Func<IReadOnlyList<string>> findLeftOutMountPoints, bool leavesOutOtherDevices = false) => scanned => new ScanTreeLoad(
-        filter => ScanAsDirectories(options, filter, scanned, findLeftOutMountPoints(), leavesOutOtherDevices, CancellationToken.None),
-        filters.All,
-        scanned,
-        database is null ? null : (scan, isStopped) => database.StoreScan(scanned[0], scan, isStopped));
+        GduOptions options, GduScanFilters filters, ScanDatabase? database, Func<IReadOnlyList<string>> findLeftOutMountPoints, bool leavesOutOtherDevices = false) => scanned =>
+    {
+        ScanFindings findings = new();
+        return new ScanTreeLoad(
+            filter => ScanAsDirectories(options, filter, scanned, findLeftOutMountPoints(), leavesOutOtherDevices, CancellationToken.None, findings),
+            filters.All,
+            scanned,
+            database is null ? null : (scan, isStopped) => database.StoreScan(scanned[0], scan, isStopped),
+            findings);
+    };
 
     // Every scan of a chosen disk leaves out what was mounted below it when it was chosen, also one of a directory on it. As in gdu, --no-cross
     // adds only what is mounted below the directories given, so a directory of the disk bound to a place on it is scanned.
@@ -325,11 +326,12 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private int Import(GduOptions options, GduTuiRun? terminalUi)
     {
         JsonAnalysisInput input = OpenExport(options.InputFile);
-        JsonImportOutcome imported = progress is not null && input.IsOpened ? progress.ReadExport(input.Read) : input.Read();
         if (terminalUi is not null)
         {
-            return terminalUi.Browse(imported);
+            return terminalUi.Browse(input);
         }
+
+        JsonImportOutcome imported = progress is not null && input.IsOpened ? progress.ReadExport(input.Read) : input.Read();
 
         return imported.Root is null ? GduExit.Failure(environment, invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
     }
@@ -444,11 +446,12 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         IReadOnlyList<string> fullPaths,
         IReadOnlyList<string> leftOutMountPoints,
         bool leavesOutOtherDevices,
-        CancellationToken cancellationToken) =>
-        NewScanner(options, filter, options.ArchiveBrowsing, leftOutMountPoints, leavesOutOtherDevices).ScanAsDirectoriesAsync(fullPaths, cancellationToken).GetAwaiter().GetResult();
+        CancellationToken cancellationToken,
+        ScanFindings? findings = null) =>
+        NewScanner(options, filter, options.ArchiveBrowsing, leftOutMountPoints, leavesOutOtherDevices, findings).ScanAsDirectoriesAsync(fullPaths, cancellationToken).GetAwaiter().GetResult();
 
     private DirectoryScanner NewScanner(
-        GduOptions options, IScanFilter filter, bool browsesArchives, IReadOnlyList<string> leftOutMountPoints, bool leavesOutOtherDevices = false)
+        GduOptions options, IScanFilter filter, bool browsesArchives, IReadOnlyList<string> leftOutMountPoints, bool leavesOutOtherDevices = false, ScanFindings? findings = null)
     {
         ScanOptions scanOptions = new()
         {
@@ -464,6 +467,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             OpenArchive = environment.OpenArchive,
             Log = log.IsWritten ? log : null,
             Tally = progress?.Tally,
+            Findings = findings,
         };
 
         return new DirectoryScanner(environment.ScanFiles, filter, scanOptions);

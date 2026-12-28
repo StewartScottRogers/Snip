@@ -340,13 +340,17 @@ public sealed class BatCommandTerminalTests
     }
 
     [TestMethod]
-    public void Run_BuiltinPagerFromTheEnvironmentAtATerminal_IsNotYetPorted()
+    public void Run_BuiltinPagerFromTheEnvironmentAtATerminal_CannotBeOpenedAndPrintsNothing()
     {
-        BatTestSystem system = AtTerminal();
+        BatTestSystem system = new()
+        {
+            Pagers = new FakePagerProcesses { OutputIsTerminal = true },
+            Terminal = new FakeBatTerminal { OpenFailure = new IOException() },
+        };
         system.Variables["BAT_PAGER"] = "builtin";
 
-        Assert.AreEqual(2, system.Run("a.txt").ExitCode);
-        Assert.AreEqual(0, system.Run("-P", "a.txt").ExitCode);
+        Assert.AreEqual(new BatRunResult(0, string.Empty, string.Empty), system.Run("a.txt"));
+        Assert.AreNotEqual(string.Empty, system.Run("-P", "a.txt").Output);
     }
 
     // What is written to the console itself is the executable's to see to (ADR-0450).

@@ -7,6 +7,12 @@ namespace Snip.Ripgrep.Matcher.Pcre2;
 /// <param name="MatchStartGroup">The number of the group that holds where <c>\K</c> was last passed; 0 when there is none.</param>
 internal sealed record Pcre2Pattern(Pcre2Node Root, IReadOnlyDictionary<string, int> GroupNumbers, Pcre2Lengths Lengths, int MatchStartGroup)
 {
+    /// <summary>How many numbers its groups have.</summary>
+    public int GroupCount { get; init; }
+
+    /// <summary>Whether .NET cannot match it as PCRE2 does, so that it is matched by backtracking through its parts.</summary>
+    public bool NeedsBacktracking { get; init; }
+
     /// <summary>Reads a pattern.</summary>
     /// <param name="pattern">The whole pattern PCRE2 is given.</param>
     /// <param name="flags">The settings it starts with.</param>
@@ -18,6 +24,10 @@ internal sealed record Pcre2Pattern(Pcre2Node Root, IReadOnlyDictionary<string, 
         Pcre2Checks checks = new(cursor, groups);
         Pcre2Node root = new Pcre2PatternReader(cursor, groups, checks).Read(flags);
         Pcre2Lengths lengths = checks.Run(root);
-        return new Pcre2Pattern(root, groups.Names, lengths, checks.MatchStartGroup);
+        return new Pcre2Pattern(root, groups.Names, lengths, checks.MatchStartGroup)
+        {
+            GroupCount = groups.Count,
+            NeedsBacktracking = checks.NeedsBacktracking,
+        };
     }
 }

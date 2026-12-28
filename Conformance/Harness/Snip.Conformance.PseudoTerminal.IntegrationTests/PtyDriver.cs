@@ -57,6 +57,27 @@ public sealed class PtyDriver(TerminalSize size)
         return FindScriptProgram() is null ? "The pseudo-terminal driver needs util-linux's script, which is not on PATH." : null;
     }
 
+    /// <summary>
+    /// Starts a program and gives the running session, for a test that acts on it between waits, as one that compares two
+    /// programs key by key does. Both <see cref="StandardInputIsTerminal"/> and <see cref="StandardOutputIsTerminal"/> must be set,
+    /// and <see cref="ProcessCommand.StandardInput"/> is not given to the program.
+    /// </summary>
+    /// <param name="command">The program, with its arguments, directory and environment.</param>
+    /// <param name="cancellation">Stops waiting for the start and kills what was started.</param>
+    /// <returns>The running session; disposing it kills the program if it still runs.</returns>
+    /// <exception cref="InvalidOperationException">The driver cannot run here, or standard input or output is not the terminal.</exception>
+    public async Task<PtySession> StartAsync(ProcessCommand command, CancellationToken cancellation)
+    {
+        if (!StandardInputIsTerminal || !StandardOutputIsTerminal)
+        {
+            throw new InvalidOperationException("A session that is handed out has no files for standard input and output: both must be the terminal.");
+        }
+
+        string scriptProgram = FindScriptProgram() ?? throw new InvalidOperationException(FindUnavailableReason());
+        string shellCommand = ShellCommandFor(command, inputPath: null, outputPath: null);
+        return await ScriptPtySession.StartAsync(StartInfoFor(scriptProgram, shellCommand, command), size, cancellation);
+    }
+
     /// <summary>Runs a program to its end, or kills it when it is still running at the script's exit timeout.</summary>
     /// <param name="command">The program, with its arguments, directory, input and environment.</param>
     /// <param name="script">The steps to perform while it runs.</param>

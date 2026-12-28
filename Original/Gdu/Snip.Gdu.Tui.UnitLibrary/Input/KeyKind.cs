@@ -68,4 +68,7 @@ internal enum KeyKind
 
     /// <summary>Ctrl+W.</summary>
     DeleteWordBefore,
+
+    /// <summary>No key: a mouse report (<see cref="KeyPress.Mouse"/>).</summary>
+    Mouse,
 }

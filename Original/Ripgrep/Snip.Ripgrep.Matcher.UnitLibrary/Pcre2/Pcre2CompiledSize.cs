@@ -29,7 +29,7 @@ internal static class Pcre2CompiledSize
     private static long OfOther(Pcre2Node node) => node switch
     {
         Pcre2Conditional conditional => Parentheses + (conditional.LookAround is Pcre2Node condition ? Of(condition) : Reference) + OfBranches(conditional.Branches),
-        Pcre2BackReference => Reference,
+        Pcre2BackReference or Pcre2Call => Reference,
         _ => 1,
     };
 
@@ -48,7 +48,7 @@ internal static class Pcre2CompiledSize
     private static long Repeat(Pcre2Repetition repetition)
     {
         long size = Of(repetition.Part);
-        if (repetition.Part is Pcre2Character or Pcre2LineBreak)
+        if (repetition.Part is Pcre2Character or Pcre2LineBreak or Pcre2GraphemeCluster)
         {
             return size;
         }

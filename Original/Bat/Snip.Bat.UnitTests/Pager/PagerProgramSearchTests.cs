@@ -27,12 +27,12 @@ public sealed class PagerProgramSearchTests
     [TestMethod]
     [DataRow("less", "/a:/b/", "/b/less")]
     [DataRow("less", null, "/usr/bin/less")]
-    [DataRow("here", "/a:", "./here")]
+    [DataRow("here", "/a:", "here")]
     [DataRow("nosuch", "/a:/b", null)]
     [DataRow("./tools/less", "/b", "./tools/less")]
     public void Find_Elsewhere_SearchesThePathAsExecvpDoes(string program, string? searchPath, string? expected)
     {
-        HashSet<string> programs = ["/b/less", "/usr/bin/less", "./here"];
+        HashSet<string> programs = ["/b/less", "/usr/bin/less", "here"];
 
         Assert.AreEqual(expected, PagerProgramSearch.Find(program, searchPath, false, programs.Contains));
     }

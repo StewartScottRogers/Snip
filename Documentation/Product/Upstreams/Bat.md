@@ -73,6 +73,18 @@ takes each under the **MIT** licence, and `THIRD-PARTY-NOTICES.txt` holds the no
 | `wild` | 2.2.1 | Apache-2.0 OR MIT, "Copyright 2018 Kornel Lesiński" | <https://static.crates.io/crates/wild/wild-2.2.1.crate> |
 | `glob` | 0.3.3 | MIT OR Apache-2.0, "Copyright (c) 2014 The Rust Project Developers" | <https://static.crates.io/crates/glob/glob-0.3.3.crate> |
 
+### The crate behind the builtin pager
+
+bat's `--pager=builtin` is the crate `minus`. Its licence was confirmed on 2026-12-27 (BL-554), before its source was read, from `Cargo.toml`
+(`license = "MIT OR Apache-2.0"`), `LICENSE-MIT` and `LICENSE-APACHE` in the package crates.io serves, whose SHA-256 equals the checksum in
+bat 0.27.0's `Cargo.lock`. Snip takes it under the **MIT** licence, and `THIRD-PARTY-NOTICES.txt` holds its notice.
+
+| Crate | Version | Licence and copyright line | Read at |
+| --- | --- | --- | --- |
+| `minus` | 5.7.2 | MIT OR Apache-2.0; its MIT text has no copyright line, `Cargo.toml` names Arijit Dey as author | <https://static.crates.io/crates/minus/minus-5.7.2.crate> |
+
+`crossterm`, `textwrap` and `regex`, which minus builds on, were not read.
+
 ### Bundled syntaxes and themes
 
 bat's `assets/syntaxes` and `assets/themes` hold 94 Git submodules at v0.27.0 (`.gitmodules`):
@@ -282,7 +294,7 @@ ADR-0003 asks for the licence to be confirmed first, and it is, above. The bat 0
 the source, decides what the correct output and exit codes are (ADR-0002).
 
 `snip view` is bat with standard output not a terminal (ADR-0044) and at a terminal, where bat pages, colours and
-decorates by itself (ADR-0319). The builtin pager (`--pager=builtin`) at a terminal is later work. The terminal
+decorates by itself (ADR-0319). The builtin pager (`--pager=builtin`) is minus, ported for bat's use of it (ADR-0535). The terminal
 colour-scheme detection behind `--theme=auto` is ported (ADR-0217). syntect's highlighting engine (bat's dependency, MIT) is
 rebuilt by hand in `Snip.Bat.Syntax`, and the TextMate theme reader in `Snip.Bat.Themes`.
 

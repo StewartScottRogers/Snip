@@ -23,13 +23,23 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
     private readonly ListingRowFormatter formatter = new(options, theme);
     private readonly DiskTableView? diskTable = disks is null ? null : new DiskTableView(options, theme, disks.Disks);
 
+    /// <summary>The rows of the screen that hold the table: below the header and the path, above the footer.</summary>
+    /// <param name="screenRows">The screen's height.</param>
+    /// <returns>The first of them and how many there are.</returns>
+    public (int FirstRow, int Height) TableRows(int screenRows)
+    {
+        int pathRow = options.HeaderIsHidden ? 0 : 1;
+        return (pathRow + 1, Math.Max(0, screenRows - pathRow - RowsAroundTable));
+    }
+
     /// <summary>Draws the whole screen.</summary>
     /// <param name="screen">The frame.</param>
     /// <param name="header">The header's text.</param>
-    public void Draw(ScreenBuffer screen, string header)
+    /// <param name="pathNote">What follows the path, with its tags, or <see langword="null"/>.</param>
+    public void Draw(ScreenBuffer screen, string header, string? pathNote = null)
     {
-        int pathRow = options.HeaderIsHidden ? 0 : 1;
-        int tableHeight = Math.Max(0, screen.Rows - pathRow - RowsAroundTable);
+        (int firstRow, int tableHeight) = TableRows(screen.Rows);
+        int pathRow = firstRow - 1;
         if (!options.HeaderIsHidden)
         {
             DrawBar(screen, 0, 0, theme.Header, new StyledText().Append(header, theme.Header));
@@ -37,7 +47,7 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
 
         if (browser.Current is not null)
         {
-            DrawPath(screen, pathRow, browser.CurrentPath);
+            DrawPath(screen, pathRow, browser.CurrentPath, pathNote);
             DrawRows(screen, pathRow + 1, tableHeight);
         }
         else if (diskTable is not null)
@@ -51,11 +61,13 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
     }
 
     // Before the first scan of a disk gdu has no path to show.
-    private void DrawPath(ScreenBuffer screen, int row, string path)
+    private void DrawPath(ScreenBuffer screen, int row, string path, string? note = null)
     {
         if (path.Length > 0 || browser.Current is not null)
         {
-            DrawLine(screen, row, 0, new StyledText().Append($" --- {path} ---", theme.Strong));
+            // The path is never read for tags; the note is.
+            TaggedText line = new TaggedText(theme.Strong).Append($" --- {path} ---");
+            DrawLine(screen, row, 0, line.AppendTagged(note ?? string.Empty).Text);
         }
     }
 

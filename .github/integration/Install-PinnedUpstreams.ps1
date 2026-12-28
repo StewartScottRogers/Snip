@@ -41,6 +41,7 @@ $ErrorActionPreference = 'Stop'
 # jq and Miller also publish a checksums file with the release, and eza lists its checksums in the
 # release notes; theirs are the same. fd and bat publish none, so theirs rest on GitHub alone.
 # Every tool here is a program the workflow downloads and runs: Stewart approves each one (ADR-0015).
+# eza-gnu is the glibc build of the pinned eza release, for the created-time comparisons (ADR-0572).
 $recorded = @{
     'Linux x86_64' = [ordered]@{
         fd      = '7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694  fd-v10.5.2-x86_64-unknown-linux-musl.tar.gz'
@@ -48,6 +49,7 @@ $recorded = @{
         fzf     = '7eb7b8db41cd3d996979cc816e79221613aa841ab895943b4156fca44177d4a5  fzf-0.76.0-linux_amd64.tar.gz'
         gdu     = 'a65ac69f50eba435e3a095e1e83a6749e1c90674773c471887050bee9ea21e66  gdu_linux_amd64.tgz'
         eza     = 'e06eebab74b73d6b7d51a796a353824b001bea82df077706382e100815d28904  eza_x86_64-unknown-linux-musl.tar.gz'
+        'eza-gnu' = '35c70c5c43c29108075e58b893234c67ef585f0b53a7eaf8e9e7d4eec9f339b4  eza_x86_64-unknown-linux-gnu.tar.gz'
         bat     = '350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c  bat-v0.27.0-x86_64-unknown-linux-musl.tar.gz'
         jq      = 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f  jq-linux-amd64'
         Miller  = '2077af0043ad9e65e9037a86d137779c6b48ee4e199810c7d58ddcf2068cb0d9  miller-6.24.0-linux-amd64.tar.gz'
@@ -92,7 +94,7 @@ $downloaded = foreach ($tool in $sums.Keys) {
         continue
     }
     if ($download.ExitCode -ne 0) {
-        Write-NotInstalled $tool "The release asset for $($pins.$tool.version) was not downloaded, or is not $asset with the SHA-256 recorded for it: see the error above." | Out-Host
+        Write-NotInstalled $tool "The release asset for $($pins.($tool -replace '-gnu$', '').version) was not downloaded, or is not $asset with the SHA-256 recorded for it: see the error above." | Out-Host
         continue
     }
     Get-ChildItem -LiteralPath $folder -File | Move-Item -Destination $bin
@@ -102,14 +104,14 @@ $downloaded = foreach ($tool in $sums.Keys) {
 # Checks each program's version. It also searches PATH, hence the test for our own folder.
 . (Join-Path $repository 'Set-DifferentialEnvironment.ps1') -UpstreamDirectory $bin
 $installed = @(foreach ($tool in $sums.Keys) {
-    $variable = "SNIP_UPSTREAM_$($tool.ToUpperInvariant())"
+    $variable = "SNIP_UPSTREAM_$($tool.ToUpperInvariant().Replace('-', '_'))"
     $path = [Environment]::GetEnvironmentVariable($variable)
     if ($path -and $path.StartsWith("$bin/")) {
         if ($env:GITHUB_ENV) { "$variable=$path" | Add-Content -LiteralPath $env:GITHUB_ENV }
-        "$tool $($pins.$tool.version)"
+        "$tool $($pins.($tool -replace '-gnu$', '').version)"
     }
     elseif ($tool -in $downloaded) {
-        Write-NotInstalled $tool "The downloaded program did not run, or is not $($pins.$tool.version)." | Out-Host
+        Write-NotInstalled $tool "The downloaded program did not run, or is not $($pins.($tool -replace '-gnu$', '').version)." | Out-Host
     }
 })
 

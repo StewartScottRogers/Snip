@@ -1,3 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+
 namespace Snip.Ripgrep.Matcher.Pcre2;
 
 /// <summary>Reads what starts with a parenthesis.</summary>
@@ -10,6 +13,9 @@ internal sealed class Pcre2GroupReader(
     Pcre2Cursor cursor, Pcre2GroupTable table, Pcre2Checks checks, Pcre2ReferenceReader references, Func<Pcre2Flags, Action, List<Pcre2Node>> readBranches)
 {
     private const int DeepestNesting = 250;
+    private const int GreatestVersion = 1000;
+    private const int Version = 1046;
+    private const string ThreeBranches = "conditional subpattern contains more than two branches";
 
     private static readonly Dictionary<string, Pcre2GroupKind> AlphaAssertions = new(StringComparer.Ordinal)
     {
@@ -31,18 +37,42 @@ internal sealed class Pcre2GroupReader(
         ['!'] = Pcre2GroupKind.NegativeLookAhead,
     };
 
-    private static readonly HashSet<string> UnsupportedAlphaAssertions = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Pcre2GroupKind> NonAtomicAssertions = new(StringComparer.Ordinal)
     {
-        "napla", "non_atomic_positive_lookahead", "naplb", "non_atomic_positive_lookbehind", "sr", "script_run", "asr", "atomic_script_run", "scs", "scan_substring",
+        ["napla"] = Pcre2GroupKind.LookAhead,
+        ["non_atomic_positive_lookahead"] = Pcre2GroupKind.LookAhead,
+        ["naplb"] = Pcre2GroupKind.LookBehind,
+        ["non_atomic_positive_lookbehind"] = Pcre2GroupKind.LookBehind,
     };
 
-    // The first five make PCRE2 give up matches in ways .NET has not.
-    private static readonly HashSet<string> Verbs = new(StringComparer.Ordinal) { "ACCEPT", "COMMIT", "PRUNE", "SKIP", "THEN", "MARK", "F", "FAIL" };
-    private static readonly HashSet<string> Marks = new(StringComparer.Ordinal) { string.Empty, "MARK" };
+    // Whether each is atomic too.
+    private static readonly Dictionary<string, bool> ScriptRuns = new(StringComparer.Ordinal)
+    {
+        ["sr"] = false,
+        ["script_run"] = false,
+        ["asr"] = true,
+        ["atomic_script_run"] = true,
+    };
+
+    private static readonly HashSet<string> UnsupportedAlphaAssertions = new(StringComparer.Ordinal) { "scs", "scan_substring" };
+
+    private static readonly Dictionary<string, Pcre2VerbKind> Verbs = new(StringComparer.Ordinal)
+    {
+        ["ACCEPT"] = Pcre2VerbKind.Accept,
+        ["COMMIT"] = Pcre2VerbKind.Commit,
+        ["PRUNE"] = Pcre2VerbKind.Prune,
+        ["SKIP"] = Pcre2VerbKind.Skip,
+        ["THEN"] = Pcre2VerbKind.Then,
+        ["MARK"] = Pcre2VerbKind.Mark,
+        [string.Empty] = Pcre2VerbKind.Mark,
+    };
+
     private static readonly HashSet<string> Failures = new(StringComparer.Ordinal) { "F", "FAIL" };
 
-    private static readonly string[] LookArounds = ["(?=", "(?!", "(?<=", "(?<!"];
-    private static readonly string[] UnsupportedConditions = ["VERSION>", "VERSION=", "R&"];
+    private static readonly string[] LookArounds = ["(?=", "(?!", "(?<=", "(?<!", "(?*", "(?<*"];
+
+    // One for the pattern, which counts what all its extended classes combine.
+    private readonly Pcre2ExtendedClassReader extendedClasses = new(cursor, new Pcre2ClassReader(cursor, new Pcre2EscapeReader(cursor)));
 
     private int depth;
     private int lookAroundDepth;
@@ -90,7 +120,7 @@ internal sealed class Pcre2GroupReader(
     /// <returns>Whether there is.</returns>
     private bool ReadOptions(List<Pcre2Node> parts, ref Pcre2Flags flags)
     {
-        flags = new Pcre2OptionReader(cursor, checks).Read(flags, out Pcre2Flags? inGroup);
+        flags = new Pcre2OptionReader(cursor).Read(flags, out Pcre2Flags? inGroup);
         if (inGroup is not Pcre2Flags inside)
         {
             return false;
@@ -112,17 +142,21 @@ internal sealed class Pcre2GroupReader(
             return ReadBody(kind, 0, flags);
         }
 
-        switch (mark)
+        return mark switch
         {
-            case '|':
-                return ReadBranchReset(flags);
-            case '*':
-                return ReadNonAtomic(start, Pcre2GroupKind.LookAhead, flags);
-            case '<':
-                return ReadAfterLess(start, flags);
-            default:
-                return ReadReference(mark, start, flags);
-        }
+            '|' => ReadBranchReset(flags),
+            '*' => ReadNonAtomic(start, Pcre2GroupKind.LookAhead, flags),
+            '<' => ReadAfterLess(start, flags),
+            '(' => ReadCondition(start, flags),
+            _ => ReadReference(mark, start, flags),
+        };
+    }
+
+    /// <summary>Reads what follows <c>(?(</c>.</summary>
+    private Pcre2Node ReadCondition(int start, Pcre2Flags flags)
+    {
+        cursor.Index--;
+        return cursor.IsAt("(VERSION>") || cursor.IsAt("(VERSION=") ? ReadVersionCondition(flags) : ReadConditional(start, flags);
     }
 
     private Pcre2Node ReadReference(char mark, int start, Pcre2Flags flags)
@@ -134,7 +168,7 @@ internal sealed class Pcre2GroupReader(
 
         if (mark == '\'')
         {
-            return ReadBody(Pcre2GroupKind.Plain, table.OpenNamed('\'', flags.IsUnicode), flags);
+            return ReadNamed('\'', flags);
         }
 
         if (mark == '&')
@@ -144,12 +178,15 @@ internal sealed class Pcre2GroupReader(
 
         if (mark == '[')
         {
-            throw Pcre2Fault.Unsupported(cursor.Pattern, start, "extended character classes").ToException();
+            return extendedClasses.Read(flags);
         }
 
         cursor.Index--;
-        return mark == '(' ? ReadConditional(start, flags) : references.CallByNumber();
+        return references.CallByNumber();
     }
+
+    private Pcre2Group ReadNamed(char end, Pcre2Flags flags) =>
+        ReadBody(Pcre2GroupKind.Plain, table.OpenNamed(end, flags.IsUnicode, flags.AllowsDuplicateNames), flags);
 
     private Pcre2Group ReadAfterLess(int start, Pcre2Flags flags)
     {
@@ -165,20 +202,22 @@ internal sealed class Pcre2GroupReader(
 
         return cursor.Take("*")
             ? ReadNonAtomic(start, Pcre2GroupKind.LookBehind, flags)
-            : ReadBody(Pcre2GroupKind.Plain, table.OpenNamed('>', flags.IsUnicode), flags);
+            : ReadNamed('>', flags);
     }
 
     private Pcre2Group ReadNonAtomic(int start, Pcre2GroupKind kind, Pcre2Flags flags)
     {
-        checks.AddUnsupported(start, "non-atomic look-around");
-        return kind == Pcre2GroupKind.LookBehind ? ReadLookBehind(start, kind, flags) : ReadBody(kind, 0, flags);
+        checks.AddBacktracking();
+        return kind == Pcre2GroupKind.LookBehind
+            ? ReadLookBehind(start, kind, flags, isNonAtomic: true)
+            : ReadBody(kind, 0, flags, isNonAtomic: true);
     }
 
     private Pcre2Node ReadPython(Pcre2Flags flags)
     {
         if (cursor.Take("<"))
         {
-            return ReadBody(Pcre2GroupKind.Plain, table.OpenNamed('>', flags.IsUnicode), flags);
+            return ReadNamed('>', flags);
         }
 
         if (cursor.Take("="))
@@ -190,9 +229,9 @@ internal sealed class Pcre2GroupReader(
         return references.CallByName(')', flags);
     }
 
-    private Pcre2Group ReadLookBehind(int index, Pcre2GroupKind kind, Pcre2Flags flags)
+    private Pcre2Group ReadLookBehind(int index, Pcre2GroupKind kind, Pcre2Flags flags, bool isNonAtomic = false)
     {
-        Pcre2Group read = ReadBody(kind, 0, flags);
+        Pcre2Group read = ReadBody(kind, 0, flags, isNonAtomic: isNonAtomic);
         checks.AddLookBehind(index, read);
         return read;
     }
@@ -212,11 +251,11 @@ internal sealed class Pcre2GroupReader(
         return read;
     }
 
-    private Pcre2Group ReadBody(Pcre2GroupKind kind, int number, Pcre2Flags flags, Action? startBranch = null)
+    private Pcre2Group ReadBody(Pcre2GroupKind kind, int number, Pcre2Flags flags, Action? startBranch = null, bool isNonAtomic = false)
     {
         int looksAround = kind is Pcre2GroupKind.Plain or Pcre2GroupKind.Atomic ? 0 : 1;
         lookAroundDepth += looksAround;
-        Pcre2Group read = checks.AddGroup(new Pcre2Group(kind, number, ReadInside(flags, startBranch ?? (() => { }))));
+        Pcre2Group read = checks.AddGroup(new Pcre2Group(kind, number, ReadInside(flags, startBranch ?? (() => { }))) { IsNonAtomic = isNonAtomic });
         lookAroundDepth -= looksAround;
         return read;
     }
@@ -243,45 +282,87 @@ internal sealed class Pcre2GroupReader(
         }
 
         cursor.Require(cursor.Current is ')' or ':', Pcre2Reasons.UnknownVerb);
-        ReadVerb(parts, name, start, flags);
-        return false;
+        return ReadVerb(parts, name, flags);
     }
 
     private Pcre2Group ReadAlphaAssertion(string name, int nameStart, Pcre2Flags flags)
     {
+        if (NonAtomicAssertions.TryGetValue(name, out Pcre2GroupKind nonAtomic))
+        {
+            TakeColon(isKnown: true);
+            return ReadNonAtomic(nameStart, nonAtomic, flags);
+        }
+
+        if (ScriptRuns.TryGetValue(name, out bool isAtomic))
+        {
+            return ReadScriptRun(isAtomic, flags);
+        }
+
+        return ReadAtomicAssertion(name, nameStart, flags);
+    }
+
+    /// <summary>Reads <c>(*atomic:...)</c> or a look-around that a word names, and refuses what else PCRE2 has.</summary>
+    private Pcre2Group ReadAtomicAssertion(string name, int nameStart, Pcre2Flags flags)
+    {
         bool isSupported = AlphaAssertions.TryGetValue(name, out Pcre2GroupKind kind);
-        cursor.Require(cursor.Current == ':' && (isSupported || UnsupportedAlphaAssertions.Contains(name)), Pcre2Reasons.UnknownAlphaAssertion);
+        TakeColon(isSupported || UnsupportedAlphaAssertions.Contains(name));
         if (!isSupported)
         {
             cursor.RefuseUnsupported(nameStart - 2, $"(*{name}:...)");
         }
 
-        cursor.Index++;
         return kind is Pcre2GroupKind.LookBehind or Pcre2GroupKind.NegativeLookBehind
             ? ReadLookBehind(nameStart, kind, flags)
             : ReadBody(kind, 0, flags);
     }
 
-    private void ReadVerb(List<Pcre2Node> parts, string name, int start, Pcre2Flags flags)
+    /// <summary>Reads <c>(*script_run:...)</c>, or <c>(*atomic_script_run:...)</c>, which is one with an atomic group in it.</summary>
+    private Pcre2Group ReadScriptRun(bool isAtomic, Pcre2Flags flags)
     {
-        bool isMark = Marks.Contains(name);
-        cursor.Require(Verbs.Contains(name) || (isMark && cursor.Current == ':'), Pcre2Reasons.UnknownVerb);
-        string argument = cursor.TakeWhile(character => character != ')');
-        cursor.Require(!isMark || argument.Length > 1, "(*MARK) must have an argument");
-        cursor.Require(cursor.Take(")"), Pcre2Reasons.MissingParenthesis);
-        AddVerb(parts, name, start, flags);
+        TakeColon(isKnown: true);
+        checks.AddBacktracking();
+        List<Pcre2Node> branches = ReadInside(flags, () => { });
+        if (isAtomic)
+        {
+            branches = [checks.AddGroup(new Pcre2Group(Pcre2GroupKind.Atomic, 0, branches))];
+        }
+
+        return checks.AddGroup(new Pcre2Group(Pcre2GroupKind.Plain, 0, branches) { IsScriptRun = true });
     }
 
-    private void AddVerb(List<Pcre2Node> parts, string name, int start, Pcre2Flags flags)
+    private void TakeColon(bool isKnown) => cursor.Require(isKnown && cursor.Take(":"), Pcre2Reasons.UnknownAlphaAssertion);
+
+    /// <summary>Reads a verb and adds it.</summary>
+    /// <returns>Whether a quantifier can follow it, which only <c>(*ACCEPT)</c> lets one.</returns>
+    private bool ReadVerb(List<Pcre2Node> parts, string name, Pcre2Flags flags)
     {
+        // A colon with no name before it can only start a mark.
+        cursor.Require(IsVerb(name), Pcre2Reasons.UnknownVerb);
+        string argument = cursor.TakeWhile(character => character != ')');
+        cursor.Require(argument.Length > 1 || !IsMark(name), "(*MARK) must have an argument");
+        cursor.Require(cursor.Take(")"), Pcre2Reasons.MissingParenthesis);
         if (Failures.Contains(name))
         {
             parts.Add(new Pcre2Position(Pcre2PositionKind.Nowhere, flags));
+            return false;
         }
-        else if (!Marks.Contains(name))
+
+        return AddVerb(parts, Verbs[name], argument);
+    }
+
+    private bool IsVerb(string name) => Failures.Contains(name) || (Verbs.ContainsKey(name) && (name.Length > 0 || cursor.Current == ':'));
+
+    private static bool IsMark(string name) => Verbs.TryGetValue(name, out Pcre2VerbKind kind) && kind == Pcre2VerbKind.Mark;
+
+    private bool AddVerb(List<Pcre2Node> parts, Pcre2VerbKind kind, string argument)
+    {
+        parts.Add(new Pcre2Verb(kind, argument.Length > 0 ? argument[1..] : string.Empty));
+        if (kind != Pcre2VerbKind.Mark)
         {
-            checks.AddUnsupported(start, $"(*{name})");
+            checks.AddBacktracking();
         }
+
+        return kind == Pcre2VerbKind.Accept;
     }
 
     /// <summary>Reads a conditional group, whose condition is next with its parentheses.</summary>
@@ -293,7 +374,7 @@ internal sealed class Pcre2GroupReader(
         bool isDefinition = false;
         if ("?*".Contains(cursor.Peek(1)))
         {
-            lookAround = ReadCondition(flags);
+            lookAround = ReadAssertionCondition(flags);
         }
         else
         {
@@ -308,11 +389,58 @@ internal sealed class Pcre2GroupReader(
         }
         else
         {
-            CheckBranches(branches, 2, lookAround is null ? start : checks.LastReferenceIndex, "conditional subpattern contains more than two branches");
+            CheckBranches(branches, 2, lookAround is null ? start : checks.LastReferenceIndex, ThreeBranches);
         }
 
         return new Pcre2Conditional(group, lookAround, branches);
     }
+
+    /// <summary>
+    /// Reads <c>(?(VERSION&gt;=n.m)yes|no)</c>, which is settled as it is read: a group of the one alternative that is taken. rg 16.0.0's PCRE2
+    /// answers as version 10.46.
+    /// </summary>
+    private Pcre2Group ReadVersionCondition(Pcre2Flags flags)
+    {
+        bool holds = ReadVersionTest();
+        List<Pcre2Node> branches = ReadInside(flags, () => { });
+        CheckBranches(branches, 2, checks.LastReferenceIndex, ThreeBranches);
+        Pcre2Node taken = holds ? branches[0] : branches.ElementAtOrDefault(1) ?? new Pcre2Sequence([]);
+        return checks.AddGroup(new Pcre2Group(Pcre2GroupKind.Plain, 0, [taken]));
+    }
+
+    /// <summary>Reads the test of a version and its closing parenthesis.</summary>
+    /// <returns>Whether it holds.</returns>
+    private bool ReadVersionTest()
+    {
+        cursor.Index += "(VERSION".Length;
+        bool orLater = cursor.Take(">");
+        RequireVersion(cursor.Take("="));
+        int wanted = (ReadMajorVersion() * 100) + ReadMinorVersion();
+        RequireVersion(cursor.Take(")"));
+        return orLater ? Version >= wanted : Version == wanted;
+    }
+
+    private int ReadMajorVersion()
+    {
+        string digits = cursor.TakeWhile(char.IsAsciiDigit);
+        RequireVersion(int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int major) && major <= GreatestVersion);
+        return major;
+    }
+
+    /// <summary>Reads what follows the major version: nothing, or a point and one digit, which counts tens, or two.</summary>
+    private int ReadMinorVersion()
+    {
+        if (!cursor.Take("."))
+        {
+            return 0;
+        }
+
+        string digits = cursor.TakeWhile(char.IsAsciiDigit, most: 2);
+        RequireVersion(digits.Length > 0);
+        return int.Parse(digits.PadRight(2, '0'), NumberStyles.None, CultureInfo.InvariantCulture);
+    }
+
+    private void RequireVersion([DoesNotReturnIf(false)] bool holds) => cursor.Require(holds, "syntax error or number too big in (?(VERSION condition");
 
     private void CheckBranches(List<Pcre2Node> branches, int most, int index, string reason)
     {
@@ -322,22 +450,30 @@ internal sealed class Pcre2GroupReader(
         }
     }
 
-    private Pcre2Node ReadCondition(Pcre2Flags flags)
+    private Pcre2Node ReadAssertionCondition(Pcre2Flags flags)
     {
+        SkipCallout();
         int start = cursor.Index;
-        if (cursor.IsAt("(?C"))
-        {
-            cursor.RefuseUnsupported(start, "callouts in conditions");
-        }
-
+        bool isWord = cursor.IsAt("(*");
         Pcre2Node? read = IsAtLookAround() ? ReadLookAround(flags) : null;
-        if (read is not Pcre2Group { IsLookAround: true })
+        if (read is not Pcre2Group { IsLookAround: true, IsNonAtomic: false })
         {
-            // (*atomic:...) is found to be none only after its name.
-            cursor.Refuse(read is null ? start : start + "(*atomic".Length, "atomic assertion expected after (?( or (?(?C)");
+            // A word such as (*atomic:...) is found to be none only after it.
+            int after = read is not null && isWord ? cursor.Pattern.IndexOf(':', start) - start : 0;
+            cursor.Refuse(start + after, "atomic assertion expected after (?( or (?(?C)");
         }
 
         return read;
+    }
+
+    /// <summary>Skips a callout before the assertion of a condition, whose <c>(?</c> opens the condition.</summary>
+    private void SkipCallout()
+    {
+        if (cursor.Take("(?C"))
+        {
+            cursor.Index--;
+            new Pcre2CalloutReader(cursor).Skip();
+        }
     }
 
     private bool IsAtLookAround() => (cursor.IsAt("(*") && char.IsAsciiLetterLower(cursor.Peek(2))) || Array.Exists(LookArounds, cursor.IsAt);
@@ -363,12 +499,14 @@ internal sealed class Pcre2GroupReader(
             return ReadNumberCondition();
         }
 
-        if (Array.Exists(UnsupportedConditions, cursor.IsAt))
-        {
-            cursor.RefuseUnsupported(cursor.Index, "conditions on a version or on recursion");
-        }
+        return cursor.Take("R&") ? ReadCallCondition(flags) : ReadNameCondition(flags);
+    }
 
-        return ReadNameCondition(flags);
+    private Pcre2GroupReference ReadCallCondition(Pcre2Flags flags)
+    {
+        (int index, string name) = table.ReadName(')', flags.IsUnicode);
+        checks.AddBacktracking();
+        return checks.AddReference(new Pcre2GroupReference(index, 0, name) { TestsCall = true });
     }
 
     private Pcre2GroupReference ReadNumberCondition()
@@ -387,7 +525,19 @@ internal sealed class Pcre2GroupReader(
         (int index, string name) = table.ReadName(end, flags.IsUnicode);
         cursor.Require(end == ')' || cursor.Take(")"), "missing closing parenthesis for condition");
 
-        // Without a group of that name R asks whether the pattern is in a call of itself, which it never is here.
-        return checks.AddReference(new Pcre2GroupReference(index, 0, name) { MayBeMissing = end == ')' && name == "R" });
+        // Without a group of that name R, R1 and so on ask whether the pattern is in a call.
+        return checks.AddReference(new Pcre2GroupReference(index, 0, name) { RecursionNumber = end == ')' ? RecursionNumberOf(name) : null });
+    }
+
+    private static int? RecursionNumberOf(string name)
+    {
+        if (name == "R")
+        {
+            return -1;
+        }
+
+        int number = 0;
+        bool isNumbered = name.StartsWith('R') && int.TryParse(name.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out number);
+        return isNumbered ? number : null;
     }
 }

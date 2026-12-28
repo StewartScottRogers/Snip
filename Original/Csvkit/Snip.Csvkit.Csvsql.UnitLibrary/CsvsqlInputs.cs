@@ -16,7 +16,7 @@ internal static class CsvsqlInputs
     /// </summary>
     /// <param name="paths">The <c>FILE ...</c> operands.</param>
     /// <param name="encoding">The <c>-e</c>/<c>--encoding</c> codec name.</param>
-    /// <param name="standardInput">Standard input, already decoded text.</param>
+    /// <param name="standardInput">Standard input.</param>
     /// <param name="openFile">Opens a file for reading.</param>
     /// <returns>The inputs, in order.</returns>
     internal static List<CsvsqlInput> Open(IReadOnlyList<string> paths, string encoding, TextReader standardInput, Func<string, Stream> openFile)
@@ -36,11 +36,14 @@ internal static class CsvsqlInputs
         internal AgateCsvInput Open()
         {
             PythonCodecs.Decode([], encoding);
-            AgateCsvInput input = opened
-                ? AgateCsvInput.FromLines([], isStandardInput: true)
-                : new AgateCsvInput(true, () => CsvkitInputFile.SplitAfterNewlines(standardInput.ReadToEnd()));
+            if (opened)
+            {
+                return AgateCsvInput.FromLines([], isStandardInput: true);
+            }
+
             opened = true;
-            return input;
+            CsvkitInputFile file = CsvkitInputFile.StandardInput(standardInput, encoding);
+            return new AgateCsvInput(true, () => [.. file.Lines], () => file.BufferBytes);
         }
     }
 }

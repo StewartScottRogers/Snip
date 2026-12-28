@@ -34,7 +34,8 @@ with `|`, and wrapped for `-w` or `-x`.
    are two characters in .NET, and for text with bytes that are not UTF-8 (ADR-0352).
 
 **What .NET cannot match as PCRE2 does is refused, never approximated**, in the form of ripgrep's own error:
-`rg: PCRE2: error compiling pattern at offset N: snip search does not support ...`, with exit code 2.
+`rg: PCRE2: error compiling pattern at offset N: snip search does not support ...`, with exit code 2. Since ADR-0536 much of
+what .NET cannot do is matched by a second matcher of the library's own, so this is left for the constructs neither has.
 
 **Which letters are one when case is ignored comes from a table, `CaseFolding`, for the default engine too.** It is in `Shared/RustRegex`, for `snip find` uses it too (ADR-0501). .NET's regular expressions leave out 50
 pairs that rg 16.0.0 folds, such as `s` and `ſ`, `σ` and `ς` or `µ` and `μ`, and its other case functions depend on `InvariantGlobalization`, with which
@@ -67,13 +68,14 @@ The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `
 
 - A `-P` search matches what rg's matches, or says that it cannot. Compared with rg 16.0.0 on random patterns and texts, and for every
   class on every code point; what is left differs for the reasons below.
-- Refused where rg searches (BL-900): `\X`, `\C`; recursion and calls of a group, `(?R)`, `(?1)`, `(?&name)`; `(*ACCEPT)`,
-  `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` and `(*THEN)`; script runs; non-atomic look-around; `(?[...])`; conditions on a version, on
-  recursion or with a callout; the options `J`, `a` and `r`.
-- Also refused, because .NET matches these otherwise or fails with an exception: a look-behind of several lengths when it holds an atomic part, a
-  condition, `\R` or a backreference of several lengths, or needs more than 100 alternatives; a look-behind of several lengths that looks at the text after it, as
-  `(?<=a?$)b` does, because rg takes the place it stands at for the end of the text, and so matches `b` in `ab`; a lazy repetition
-  of what can match no text, such as `(?:a?)+?b`; and more than 3,000 classes such as `\w` in one pattern.
+- What .NET cannot match as PCRE2 does is matched by backtracking through the pattern's parts instead (ADR-0536, BL-900): calls and
+  recursion, the verbs, non-atomic look-around, the look-behinds and lazy repetitions .NET matches otherwise.
+- Refused where rg searches, each for what snip search does not have (ADR-0554):
+  - `\C` matches one byte of a character's UTF-8, and snip matches characters, so it has no place in the middle of one.
+  - `\X` needs Unicode's data for grapheme clusters, which is not in the repository (BL-1001).
+  - `(?[...])` is a syntax of its own, with operators on sets and faults of its own, which the parser does not read (BL-1001).
+  - `(*scs:...)`, which searches what a group captured.
+- Also refused: more than 3,000 classes such as `\w` in one pattern, which would take minutes and gigabytes to compile.
 - With `--no-unicode` PCRE2 matches bytes and snip characters (BL-901): `.` and `\W` match `é` once where rg matches each of its two bytes. A
   byte past 7F in the pattern as a number, in a class or repeated is refused.
 - A backreference that ignores case misses those 50 pairs when the pattern also has one that heeds case, and for a letter of which another part of the

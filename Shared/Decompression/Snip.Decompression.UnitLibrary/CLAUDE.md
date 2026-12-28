@@ -1,9 +1,10 @@
 # Snip.Decompression.UnitLibrary
 
-The compression formats the base class library lacks, decoded as streams for any port (ADR-0234): bzip2
+The compression formats the base class library lacks, decoded as streams for any port (ADR-0234): Zstandard
+(`ZstdDecoder`, one frame or skippable frame, from RFC 8878 alone, ADR-0558), bzip2
 (`Bzip2Decoder`), xz (`XzDecoder`) and the older `.lzma` (`LzmaAloneDecoder`). Each decodes one stream from a
 `CompressedInput` and gives its text in segments; `DecompressedStream` reads segments as a `Stream`. csvkit uses it for
-`.bz2` and `.xz` input.
+`.bz2` and `.xz` input, and `snip data` uses it for bzip2 and Zstandard.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -13,14 +14,15 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   it makes of several streams or of data after a stream, stays in the port: upstreams differ on both.
 - The data is hostile. Never allocate by a size that a file declares, and make every loop read input or write output.
   What is held stays bounded however long the data is: a 64 KiB input block, a bzip2 block of 900,000 entries, an LZMA
-  window that grows with what was written, up to its declared size and 1 GiB. A caller that must refuse a large declared
+  `SlidingWindow` that grows with what was written, up to its declared size and 1 GiB, or a Zstandard block of 128 KiB and
+  its window, at most 512 MiB. A caller that must refuse a large declared
   window gives `XzDecoder` a maximum.
 - Give every byte decoded before bad data, then throw: a port may depend on how much came first.
 - A segment is valid only until the next one is asked for: it is the decoder's own memory.
 
 ## Licence and attribution
 
-These decoders follow libbz2 1.0.8's `decompress.c`, `bzlib.c` and `randtable.c` and liblzma 5.8.4's decoders, rewritten
+The bzip2, xz and `.lzma` decoders follow libbz2 1.0.8's `decompress.c`, `bzlib.c` and `randtable.c` and liblzma 5.8.4's decoders, rewritten
 in C#: an altered version, not the original software. liblzma is under 0BSD: "This software includes code from XZ Utils
 <https://tukaani.org/xz/>." bzip2's licence asks that this notice is kept:
 

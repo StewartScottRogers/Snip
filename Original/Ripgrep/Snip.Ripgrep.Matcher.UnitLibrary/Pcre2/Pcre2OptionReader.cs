@@ -2,9 +2,18 @@ namespace Snip.Ripgrep.Matcher.Pcre2;
 
 /// <summary>Reads the letters that change settings, such as <c>(?i-s)</c>.</summary>
 /// <param name="cursor">Where the pattern is read.</param>
-/// <param name="checks">What is checked once all is read.</param>
-internal sealed class Pcre2OptionReader(Pcre2Cursor cursor, Pcre2Checks checks)
+internal sealed class Pcre2OptionReader(Pcre2Cursor cursor)
 {
+    // What can stand after "a", to name one of the classes it holds to ASCII.
+    private static readonly Dictionary<char, Pcre2AsciiClasses> AsciiLetters = new()
+    {
+        ['D'] = Pcre2AsciiClasses.Digits,
+        ['S'] = Pcre2AsciiClasses.Space,
+        ['W'] = Pcre2AsciiClasses.Word,
+        ['P'] = Pcre2AsciiClasses.Posix | Pcre2AsciiClasses.PosixDigits,
+        ['T'] = Pcre2AsciiClasses.PosixDigits,
+    };
+
     /// <summary>Reads the letters after <c>(?</c> and the closing parenthesis or colon.</summary>
     /// <param name="flags">The settings.</param>
     /// <param name="inGroup">The settings in the group that a colon starts; null when a parenthesis is next, and they hold for what follows.</param>
@@ -51,36 +60,28 @@ internal sealed class Pcre2OptionReader(Pcre2Cursor cursor, Pcre2Checks checks)
             return flags with { IsExtended = isOn, IsExtendedInClass = isOn };
         }
 
-        char letter = cursor.Current;
-        if (flags.With(letter, isOn) is Pcre2Flags changed)
+        if (cursor.Take("a"))
         {
-            cursor.Index++;
-            return changed;
+            return ReadAscii(flags, isOn);
         }
 
-        ReadUnsupported(letter, isOn);
-        return flags;
+        Pcre2Flags? changed = flags.With(cursor.Current, isOn);
+        cursor.Require(changed is not null, Pcre2Reasons.UnknownOption);
+        cursor.Index++;
+        return changed.Value;
     }
 
-    private void ReadUnsupported(char letter, bool isOn)
+    private Pcre2Flags ReadAscii(Pcre2Flags flags, bool isOn)
     {
-        cursor.Require("arJ".Contains(letter), Pcre2Reasons.UnknownOption);
-        int start = cursor.Index++;
-        if (letter == 'J' && isOn)
-        {
-            // Reading on would mean telling groups of one name apart.
-            cursor.RefuseUnsupported(start, "the option J");
-        }
-
-        if (letter == 'a' && "DPSTW".Contains(cursor.Current))
+        if (AsciiLetters.TryGetValue(cursor.Current, out Pcre2AsciiClasses named))
         {
             cursor.Index++;
         }
-
-        // They are off to start with, so turning them off changes nothing.
-        if (isOn)
+        else
         {
-            checks.AddUnsupported(start, $"the option {letter}");
+            named = Pcre2AsciiClasses.All;
         }
+
+        return flags with { AsciiClasses = isOn ? flags.AsciiClasses | named : flags.AsciiClasses & ~named };
     }
 }

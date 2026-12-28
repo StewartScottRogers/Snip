@@ -53,7 +53,8 @@ public static class SnipCli
         int width = commands.Count == 0 ? 0 : commands.Max(command => command.Name.Length);
         foreach (ISnipCommand command in commands)
         {
-            output.WriteLine($"  {command.Name.PadRight(width)}  {command.Summary} (from {command.Upstream.Name})");
+            string description = CommandLoading.DescribeOr(() => $"{command.Summary} (from {command.Upstream.Name})");
+            output.WriteLine($"  {command.Name.PadRight(width)}  {description}");
         }
 
         output.WriteLine();

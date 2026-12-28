@@ -11,7 +11,8 @@ namespace Snip.Gdu.Tui.Actions.Filtering;
 /// </summary>
 /// <param name="browser">What is filtered. It closes the filters itself when it lists another directory.</param>
 /// <param name="useColours">Whether the UI is in colour.</param>
-internal sealed class FilterInputLines(DirectoryBrowser browser, bool useColours) : IPage
+/// <param name="tableHasFocus">Whether the table takes the keys a click took from a line.</param>
+internal sealed class FilterInputLines(DirectoryBrowser browser, bool useColours, Func<bool> tableHasFocus) : IPage
 {
     private static readonly CellStyle LabelStyle = new(TerminalColour.Palette(11), TerminalColour.Palette(0));
 
@@ -21,6 +22,7 @@ internal sealed class FilterInputLines(DirectoryBrowser browser, bool useColours
         : new CellStyle(TerminalColour.Rgb(0xFFFFFF), TerminalColour.Rgb(0x646464));
 
     private ListingFilterKind? typedInto;
+    private bool isLeft;
 
     /// <summary>Gives the keys to a filter's line, opened empty when it is not there.</summary>
     /// <param name="kind">Which filter.</param>
@@ -33,7 +35,34 @@ internal sealed class FilterInputLines(DirectoryBrowser browser, bool useColours
         }
 
         typedInto = kind;
+        isLeft = false;
     }
+
+    /// <summary>Gives the keys to the line clicked, when there is one at a column of the footer.</summary>
+    /// <param name="column">The column.</param>
+    /// <param name="columns">The screen's width.</param>
+    /// <returns>Whether a line is there.</returns>
+    public bool TakeClick(int column, int columns)
+    {
+        int end = 0;
+        foreach ((ListingFilterKind kind, int width) in browser.Filters.Open.Zip(FooterLayout.InputWidths(columns, browser.Filters.Open.Count)))
+        {
+            end += width;
+            if (column < end)
+            {
+                TypeInto(kind);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Takes the keys from the line typed into, as a click elsewhere does in gdu. Until a line is clicked again, the keys do
+    /// no more than move in the table and open its selected row, and nothing once the click was outside the table.
+    /// </summary>
+    public void LoseKeys() => isLeft = typedInto is not null;
 
     /// <inheritdoc/>
     public void Draw(ScreenBuffer screen)
@@ -43,7 +72,7 @@ internal sealed class FilterInputLines(DirectoryBrowser browser, bool useColours
         {
             StyledText label = new StyledText().Append($"{kind}: ", LabelStyle);
             screen.Put(screen.Rows - 1, column, label, width);
-            fields[kind].Draw(screen, screen.Rows - 1, column + label.Width, width - label.Width, fieldStyle, kind == typedInto);
+            fields[kind].Draw(screen, screen.Rows - 1, column + label.Width, width - label.Width, fieldStyle, kind == typedInto && !isLeft);
             column += width;
         }
     }
@@ -51,9 +80,10 @@ internal sealed class FilterInputLines(DirectoryBrowser browser, bool useColours
     /// <inheritdoc/>
     public bool Press(KeyPress key)
     {
-        if (typedInto is ListingFilterKind kind)
+        // Listing another directory, which a click allows while a line is typed into, closes the lines.
+        if (typedInto is ListingFilterKind kind && browser.Filters[kind] is not null)
         {
-            PressIn(kind, key);
+            PressWhileTyping(kind, key);
             return true;
         }
 
@@ -64,6 +94,31 @@ internal sealed class FilterInputLines(DirectoryBrowser browser, bool useColours
 
         TypeInto(browser.Filters.Open.First());
         return true;
+    }
+
+    // A click may have taken the keys from the line.
+    private void PressWhileTyping(ListingFilterKind kind, KeyPress key)
+    {
+        if (!isLeft)
+        {
+            PressIn(kind, key);
+        }
+        else if (tableHasFocus())
+        {
+            PressInTable(key);
+        }
+    }
+
+    private void PressInTable(KeyPress key)
+    {
+        if (key.Kind == KeyKind.Enter)
+        {
+            browser.OpenSelected();
+        }
+        else
+        {
+            browser.Move(MovementKeys.Of(key));
+        }
     }
 
     private void PressIn(ListingFilterKind kind, KeyPress key)

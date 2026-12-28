@@ -13,6 +13,8 @@ namespace Snip.Conformance.Ripgrep;
 public sealed class RipgrepNameBytesDifferentialTests
 {
     // $F holds the byte FF, which is not UTF-8, and $U the U+FFFD that .NET would read it as.
+    // The --pre program run$F puts 64 KiB of empty lines, which "." does not match, between its "ran" line and the file. A .gz file's
+    // NUL byte is then never in the first buffer of 64 KiB, so "ran" and the binary file warning are printed however the pipe delivers it.
     private const string Names = "F=$(printf 'bad\\377'); U=$(printf 'bad\\357\\277\\275'); ";
 
     private const string MakeTree = Names +
@@ -27,7 +29,7 @@ public sealed class RipgrepNameBytesDifferentialTests
         echo "*.gz" > "i$F"; echo nothing > "i$U"
         printf 'd/bad\377\n' > list; printf 'd/bad\377\0' > list0
         printf -- '--ignore-file\ni\377\n' > config; mv "i$F" "$(printf 'i\377')"; cp "$(printf 'i\377')" "i$F"; cp "i$U" "$(printf 'i\357\277\275')"
-        printf '#!/bin/sh\necho ran\ncat "$1"\n' > "run$F"; chmod +x "run$F"
+        printf '#!/bin/sh\necho ran\nhead -c 65536 /dev/zero | tr "\\0" "\\n"\ncat "$1"\n' > "run$F"; chmod +x "run$F"
         printf '#!/bin/sh\necho other\n' > "run$U"; chmod +x "run$U"
         ln -s "../d/$F" "w$F/link"
         gzip -c "d/$F" > "d/$F.gz"; gzip -c "d/$U" > "d/$U.gz"

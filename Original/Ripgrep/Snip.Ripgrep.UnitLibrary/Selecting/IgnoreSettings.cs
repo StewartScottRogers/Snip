@@ -25,6 +25,7 @@ internal static class IgnoreSettings
             ExplicitIgnoreFiles = settings.NoIgnoreFiles ? [] : settings.IgnoreFiles,
             RequireGitRepository = !settings.NoRequireGit,
             CaseInsensitive = settings.IgnoreFileCaseInsensitive,
+            BackslashIsSeparatorBesideDoubleStar = environment.IsWindows,
         };
     }
 

@@ -3,6 +3,7 @@ using Snip.Fzf.Options;
 using Snip.Fzf.Options.Typed.Theme;
 using Snip.Fzf.Render.Borders;
 using Snip.Fzf.Render.Layout;
+using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.Preview;
 
@@ -47,10 +48,19 @@ public sealed record FzfPreviewSettings
     /// <summary>Whether the preview's colours are shown; under <c>--no-color</c> or <c>NO_COLOR</c> only their attributes are.</summary>
     public bool Colored { get; init; } = true;
 
+    /// <summary>Whether fzf runs under tmux (<c>TMUX</c> is not empty), which takes Kitty graphics only in its pass-through wrapper.</summary>
+    public bool IsInTmux { get; init; }
+
+    /// <summary>
+    /// The whole terminal's size. Where it has a height in pixels, a Sixel image takes the rows its pixels need; where it
+    /// has none, the default, it takes the preview's full height.
+    /// </summary>
+    public TerminalSize TerminalSize { get; init; }
+
     /// <summary>The columns the wrap sign takes.</summary>
     internal int WrapSignWidth => FzfPreviewTabs.Expand(WrapSign, 0, Tabstop).EndColumn;
 
-    /// <summary>The preview settings the options leave, with <c>NO_COLOR</c> read from <paramref name="readEnvironmentVariable"/>.</summary>
+    /// <summary>The preview settings the options leave, with <c>NO_COLOR</c> and <c>TMUX</c> read from <paramref name="readEnvironmentVariable"/>.</summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="readEnvironmentVariable">Gives an environment variable's value, or <see langword="null"/> when it is unset.</param>
     /// <returns>The settings.</returns>
@@ -70,6 +80,7 @@ public sealed record FzfPreviewSettings
             LabelPosition = FzfLabelPosition.Parse(Setting(options, "preview-label-pos")),
             Ellipsis = SettingOr(options, "ellipsis", signs.Ellipsis),
             Colored = FzfTheme.From(options, readEnvironmentVariable).Theme.Colored,
+            IsInTmux = !string.IsNullOrEmpty(readEnvironmentVariable("TMUX")),
         };
     }
 

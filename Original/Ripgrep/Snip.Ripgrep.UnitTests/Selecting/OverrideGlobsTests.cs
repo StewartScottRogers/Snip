@@ -22,24 +22,24 @@ public sealed class OverrideGlobsTests
     [DataRow("b\\ ", "b ", false, "Selected")]
     [DataRow("b\\\\ ", "b ", false, "Rejected")]
     public void Judge_OneGlob_DecidesAsRgDoes(string glob, string path, bool isDirectory, string expected) =>
-        Assert.AreEqual(expected, new OverrideGlobs([glob], [], false, WorkingDirectory).Judge(path, isDirectory).ToString());
+        Assert.AreEqual(expected, new OverrideGlobs([glob], [], false, WorkingDirectory, isWindows: false).Judge(path, isDirectory).ToString());
 
     [TestMethod]
     public void Judge_SeveralGlobs_TheLastThatMatchesDecides()
     {
-        OverrideGlobs globs = new(["*.cs", "!b.cs"], ["B.CS"], false, WorkingDirectory);
+        OverrideGlobs globs = new(["*.cs", "!b.cs"], ["B.CS"], false, WorkingDirectory, isWindows: false);
 
         Assert.AreEqual(OverrideVerdict.Selected, globs.Judge("b.cs", false));
-        Assert.AreEqual(OverrideVerdict.Rejected, new OverrideGlobs(["*.cs", "!b.cs"], [], false, WorkingDirectory).Judge("b.cs", false));
+        Assert.AreEqual(OverrideVerdict.Rejected, new OverrideGlobs(["*.cs", "!b.cs"], [], false, WorkingDirectory, isWindows: false).Judge("b.cs", false));
     }
 
     [TestMethod]
     public void Judge_CaseInsensitive_AppliesToEveryGlob() =>
-        Assert.AreEqual(OverrideVerdict.Selected, new OverrideGlobs(["*.CS"], [], true, WorkingDirectory).Judge("b.cs", false));
+        Assert.AreEqual(OverrideVerdict.Selected, new OverrideGlobs(["*.CS"], [], true, WorkingDirectory, isWindows: false).Judge("b.cs", false));
 
     [TestMethod]
     public void Judge_FullPathBelowTheWorkingDirectory_AnchorsThere() =>
-        Assert.AreEqual(OverrideVerdict.Selected, new OverrideGlobs(["/a/b.cs"], [], false, WorkingDirectory).Judge(Path.Join(WorkingDirectory, "a", "b.cs"), false));
+        Assert.AreEqual(OverrideVerdict.Selected, new OverrideGlobs(["/a/b.cs"], [], false, WorkingDirectory, isWindows: false).Judge(Path.Join(WorkingDirectory, "a", "b.cs"), false));
 
     [TestMethod]
     [DataRow("a[b", "error parsing glob 'a[b': unclosed character class; missing ']'")]
@@ -50,7 +50,7 @@ public sealed class OverrideGlobsTests
     [DataRow("a\\", "error parsing glob 'a\\': dangling '\\'")]
     public void Constructor_InvalidGlob_StopsWithRgsText(string glob, string expected)
     {
-        RipgrepStoppedException stopped = Assert.ThrowsExactly<RipgrepStoppedException>(() => new OverrideGlobs([glob], [], false, WorkingDirectory));
+        RipgrepStoppedException stopped = Assert.ThrowsExactly<RipgrepStoppedException>(() => new OverrideGlobs([glob], [], false, WorkingDirectory, isWindows: false));
 
         Assert.AreEqual("rg: " + expected, stopped.Message);
     }
@@ -60,7 +60,7 @@ public sealed class OverrideGlobsTests
     {
         string glob = new string('{', 101) + "a" + new string('}', 101);
 
-        RipgrepStoppedException stopped = Assert.ThrowsExactly<RipgrepStoppedException>(() => new OverrideGlobs([glob], [], false, WorkingDirectory));
+        RipgrepStoppedException stopped = Assert.ThrowsExactly<RipgrepStoppedException>(() => new OverrideGlobs([glob], [], false, WorkingDirectory, isWindows: false));
 
         Assert.AreEqual($"rg: error parsing glob '{glob}': alternate groups nested too deeply", stopped.Message);
     }

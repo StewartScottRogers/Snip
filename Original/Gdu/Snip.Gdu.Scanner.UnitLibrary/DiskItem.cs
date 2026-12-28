@@ -18,6 +18,20 @@ public abstract class DiskItem
         ItemCount = 1;
     }
 
+    /// <summary>Initializes a new instance of the <see cref="DiskItem"/> class as a copy of another, in no tree.</summary>
+    /// <param name="source">The item copied.</param>
+    private protected DiskItem(DiskItem source)
+    {
+        Name = source.Name;
+        _entryPath = source._entryPath;
+        ParentPathSeparator = source.ParentPathSeparator;
+        ApparentSize = source.ApparentSize;
+        DiskUsage = source.DiskUsage;
+        ModificationTime = source.ModificationTime;
+        ItemCount = source.ItemCount;
+        Flag = source.Flag;
+    }
+
     /// <summary>Gets its name: the absolute path for a root, the entry name below one (gdu's <c>name</c>).</summary>
     public string Name { get; internal set; }
 
@@ -66,6 +80,9 @@ public abstract class DiskItem
             return above is not null;
         }
     }
+
+    // A directory's children are for whoever copies it to add.
+    internal abstract DiskItem CopyWithoutChildren();
 
     private string PathBelowParents(char separator)
     {

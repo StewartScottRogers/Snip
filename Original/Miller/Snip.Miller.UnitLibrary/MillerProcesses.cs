@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
 using Snip.Cancellation;
 using Snip.Miller.Dsl.Functions;
@@ -61,7 +62,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
     {
         ArgumentNullException.ThrowIfNull(request);
         SideEffectGate.ThrowIfProgramRefused(request.Program);
-        if (this.FindStartName(request.Program) is not string program)
+        if (this.search.Find(request.Program) is not string program)
         {
             return null;
         }
@@ -231,17 +232,6 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
         }
     }
 
-    /// <summary>The directories where Windows' <c>CreateProcess</c>, or .NET before it, looks for a name before <c>PATH</c>.</summary>
-    private static IEnumerable<string?> DirectoriesBeforePath()
-    {
-        yield return Path.GetDirectoryName(Environment.ProcessPath);
-        yield return Environment.CurrentDirectory;
-        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        yield return Environment.SystemDirectory;
-        yield return Path.Join(windows, "System");
-        yield return windows;
-    }
-
     private ProcessStartInfo ShellStart(string shell, string flag, string commandLine)
     {
         ProcessStartInfo start = new(shell);
@@ -289,18 +279,9 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
         }
     }
 
-    /// <summary>
-    /// Finds what to run for <c>exec</c>. Off Windows that is the program's path, since <see cref="UnixCommandStart"/> gives it its name separately;
-    /// without that it is what .NET finds the same file by.
-    /// </summary>
-    private string? FindStartName(string program) =>
-        OperatingSystem.IsWindows()
-            ? this.search.FindStartName(program, Environment.GetEnvironmentVariable("PATH"), DirectoriesBeforePath())
-            : this.search.Find(program);
-
     /// <summary>Runs a program to its end as Go's <c>exec.Command</c> does: with no input unless some is given, and without its error output unless that is asked for.</summary>
     /// <param name="start">The program, its arguments, its variables and its directory.</param>
-    /// <param name="name">What the program sees as its own name, off Windows.</param>
+    /// <param name="name">What the program sees as its own name.</param>
     /// <param name="standardInput">Its standard input, which it need not read.</param>
     /// <param name="combineOutput">Whether what it writes to standard error is part of the output.</param>
     /// <returns>The output, or <see langword="null"/> when it did not start or its exit code is not 0.</returns>
@@ -309,7 +290,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
         calls.Cancellation.ThrowIfCancellationRequested();
         try
         {
-            return OperatingSystem.IsWindows() ? this.RunProcess(start, standardInput, combineOutput) : this.RunOnUnix(start, name, standardInput, combineOutput);
+            return OperatingSystem.IsWindows() ? this.RunOnWindows(start, name, standardInput, combineOutput) : this.RunOnUnix(start, name, standardInput, combineOutput);
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException)
         {
@@ -366,34 +347,62 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
             program.WaitForEnd);
     }
 
+    /// <summary>
+    /// Starts the file found with the command line mlr's Go gives it, so that the program sees <paramref name="name"/> as its own name and
+    /// the system searches for nothing (ADR-0569). A NUL, which would cut a text short, starts nothing, as under Go.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    private string? RunOnWindows(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
+    {
+        string[] words = [name, .. start.ArgumentList];
+        if (words.Any(word => word.Contains('\0', StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        using AnonymousPipeServerStream input = new(PipeDirection.Out, HandleInheritability.None);
+        using AnonymousPipeServerStream output = new(PipeDirection.In, HandleInheritability.None);
+        using AnonymousPipeServerStream error = new(PipeDirection.In, HandleInheritability.None);
+        StartedProgram program = WindowsCommandStart.Start(
+            start.FileName,
+            GoCommandLine.Join(words),
+            start.Environment,
+            new StandardHandles(input.ClientSafePipeHandle, output.ClientSafePipeHandle, error.ClientSafePipeHandle),
+            directory: start.WorkingDirectory.Length == 0 ? null : start.WorkingDirectory);
+        input.DisposeLocalCopyOfClientHandle();
+        output.DisposeLocalCopyOfClientHandle();
+        error.DisposeLocalCopyOfClientHandle();
+        return this.ReadToEnd(program, input, output, error, standardInput, combineOutput);
+    }
+
+    /// <summary>Runs a program with .NET's <c>Process</c>, off Windows, where the C library cannot start it in a directory.</summary>
     private string? RunProcess(ProcessStartInfo start, string? standardInput, bool combineOutput)
     {
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         using Process process = Process.Start(start)!;
+        StartedProgram program = new(process.WaitForExit, () => process.ExitCode, () => process.Kill(entireProcessTree: true));
+        return this.ReadToEnd(program, process.StandardInput.BaseStream, process.StandardOutput.BaseStream, process.StandardError.BaseStream, standardInput, combineOutput);
+    }
 
-        // At once, before the program has had time to start another (ADR-0513).
-        using WindowsProcessJob? job = OperatingSystem.IsWindows() ? WindowsProcessJob.Holding(process.Handle) : null;
-        CopyInBackground(new MemoryStream(MillerTextEncoding.Instance.GetBytes(standardInput ?? string.Empty)), process.StandardInput.BaseStream);
-        using StreamReader outputReader = new(process.StandardOutput.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
-        using StreamReader errorReader = new(process.StandardError.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
+    private string? ReadToEnd(StartedProgram program, Stream input, Stream output, Stream errorOutput, string? standardInput, bool combineOutput)
+    {
+        CopyInBackground(new MemoryStream(MillerTextEncoding.Instance.GetBytes(standardInput ?? string.Empty)), input);
+        using StreamReader outputReader = new(output, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
+        using StreamReader errorReader = new(errorOutput, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
 
         // On a thread of its own: the pipe cannot be read without a thread waiting, and the pool's are not to wait for a program (ADR-0508).
         Task<string> error = Task.Factory.StartNew(errorReader.ReadToEnd, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         return this.WaitOrStop(
             () =>
             {
-                string output = outputReader.ReadToEnd();
-                process.WaitForExit();
-                return process.ExitCode != 0 ? null : combineOutput ? output + error.GetAwaiter().GetResult() : output;
+                string text = outputReader.ReadToEnd();
+                program.WaitForEnd(Timeout.InfiniteTimeSpan);
+                return program.ExitCode() != 0 ? null : combineOutput ? text + error.GetAwaiter().GetResult() : text;
             },
-            () =>
-            {
-                job?.Terminate();
-                process.Kill(entireProcessTree: true);
-            },
-            process.WaitForExit);
+            program.Stop,
+            program.WaitForEnd);
     }
 
     /// <summary>Waits for a program, and once the run is cancelled stops it and everything it started instead.</summary>

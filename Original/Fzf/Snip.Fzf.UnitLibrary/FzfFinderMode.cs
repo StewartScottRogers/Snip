@@ -25,12 +25,22 @@ internal sealed class FzfFinderMode(FzfFinderSystem system)
     /// <summary>Runs the finder until something ends it, then prints the selection.</summary>
     /// <param name="options">The parsed options, without <c>-f</c>.</param>
     /// <param name="invocation">The run's streams and cancellation.</param>
+    /// <param name="popupScript">The script of the popup this finder runs in (<c>--proxy-script</c>), or <see langword="null"/> outside one.</param>
     /// <returns>fzf's exit code: 0 accepted, 1 nothing matched, 2 an error, 130 aborted, or that of a <c>become</c> command.</returns>
-    public async Task<int> RunAsync(FzfOptions options, SnipInvocation invocation)
+    public async Task<int> RunAsync(FzfOptions options, SnipInvocation invocation, string? popupScript)
     {
         if (AsksToListen(options))
         {
             return Fail(invocation, ListenRefusal);
+        }
+
+        // Only a run on this process's own standard input may open a popup: the .NET API and the MCP server give a text.
+        if (popupScript is null
+            && system.Popup is { } machine
+            && machine.InputIsOwn(invocation)
+            && FzfPopupPlan.For(options, system.ReadVariable) is { } plan)
+        {
+            return await new FzfPopupRun(system, machine).RunAsync(plan, invocation).ConfigureAwait(false);
         }
 
         using MemoryStream output = new();
@@ -38,7 +48,7 @@ internal sealed class FzfFinderMode(FzfFinderSystem system)
         int exitCode;
         try
         {
-            exitCode = await FindAsync(options, invocation, output, errorOutput).ConfigureAwait(false);
+            exitCode = await FindAsync(options, invocation, popupScript, output, errorOutput).ConfigureAwait(false);
         }
         catch (Exception failure) when (failure is FzfHistoryException or IOException)
         {
@@ -52,7 +62,7 @@ internal sealed class FzfFinderMode(FzfFinderSystem system)
         return exitCode;
     }
 
-    private async Task<int> FindAsync(FzfOptions options, SnipInvocation invocation, Stream output, Stream errorOutput)
+    private async Task<int> FindAsync(FzfOptions options, SnipInvocation invocation, string? popupScript, Stream output, Stream errorOutput)
     {
         FzfFirstCandidates candidates = new(system, options);
         using FzfOnDemandTerminal terminal = new(
@@ -65,7 +75,9 @@ internal sealed class FzfFinderMode(FzfFinderSystem system)
             TimeProvider = system.Clock,
             ReadEnvironmentVariable = system.ReadVariable,
             IsWindows = system.IsWindows,
-            ProcessRunner = system.ProcessRunner,
+            ProcessRunner = popupScript is null
+                ? system.ProcessRunner
+                : new FzfPopupBecome.Runner(system.ProcessRunner, FzfPopupBecome.FileFor(popupScript)),
         };
 
         // Whatever ended the finder, its command goes before the run does.

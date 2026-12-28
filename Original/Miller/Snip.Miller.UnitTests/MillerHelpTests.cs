@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Snip.Miller.Help;
 using Snip.Miller.VerbWiring;
+using Snip.UserSettings;
 
 namespace Snip.Miller;
 
@@ -12,7 +13,6 @@ public sealed class MillerHelpTests
 
     [TestMethod]
     [DataRow(new[] { "help", "auxents" }, "mlr help auxents", DisplayName = "topic without a text")]
-    [DataRow(new[] { "help", "function", "abs", "--as-json" }, "mlr help function abs --as-json", DisplayName = "--as-json")]
     [DataRow(new[] { "regtest" }, "mlr regtest", DisplayName = "other terminal")]
     public void NotYetPorted_UnportedHelp_AnswersExitTwo(string[] arguments, string what)
     {
@@ -22,30 +22,35 @@ public sealed class MillerHelpTests
     }
 
     [TestMethod]
-    [DataRow(new[] { "--icsv", "tail", "in.csv" }, DisplayName = "first verb")]
-    [DataRow(new[] { "--icsv", "cat", "then", "tail", "in.csv" }, DisplayName = "after then")]
-    public void NotYetPorted_VerbLeftOutOfThePortedVerbs_AnswersExitTwo(string[] arguments)
+    [DataRow(new[] { "help", "--as-json" }, new string[0], DisplayName = "no topic")]
+    [DataRow(new[] { "help", "--as-json", "function", "--as-json", "abs" }, new[] { "function", "abs" }, DisplayName = "--as-json anywhere")]
+    [DataRow(new[] { "help", "find", "--as-json" }, new[] { "find" }, DisplayName = "unsupported topic")]
+    public void Terminal_AsJson_WritesTheJson(string[] arguments, string[] words)
     {
-        FakeMillerSystem system = new();
-        system.PortedVerbs.Remove("tail");
+        (string text, int exitCode) = MillerJsonHelp.Answer(words);
 
-        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, arguments);
-
-        Assert.AreEqual((2, string.Empty, "snip data: verb tail is not yet ported from Miller.\n"), (exitCode, output, error));
+        Assert.AreEqual((exitCode, text, string.Empty), FakeMillerSystem.Run(arguments));
     }
 
     [TestMethod]
-    public void Terminal_HelpVerbNamingAnUnportedVerb_PrintsTheEarlierUsagesThenAnswersExitTwo()
+    [DataRow(new[] { "help" }, new string[0], DisplayName = "no topic")]
+    [DataRow(new[] { "help", "keyword", "all" }, new[] { "keyword", "all" }, DisplayName = "a topic")]
+    public void Terminal_HelpJsonVariable_WritesTheJson(string[] arguments, string[] words)
     {
         FakeMillerSystem system = new();
-        system.PortedVerbs.Remove("tail");
+        system.Variables["MLR_HELP_JSON"] = "1";
 
-        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "help", "verb", "head", "tail", "cat");
+        Assert.AreEqual((0, MillerJsonHelp.Answer(words).Text, string.Empty), FakeMillerSystem.RunWith(system, string.Empty, arguments));
+    }
 
-        Assert.AreEqual(2, exitCode);
-        StringAssert.StartsWith(output, "head\nUsage: mlr head [options]\n");
-        Assert.EndsWith("-h|--help  Show this message.\n", output);
-        Assert.AreEqual("snip data: verb tail is not yet ported from Miller.\n", error);
+    [TestMethod]
+    public void Terminal_HelpJsonVariableWhileSettingsAreIgnored_WritesText()
+    {
+        FakeMillerSystem system = new();
+        system.Variables["MLR_HELP_JSON"] = "1";
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+
+        Assert.AreEqual(FakeMillerSystem.Run("help", "keyword", "all"), FakeMillerSystem.RunWith(system, string.Empty, "help", "keyword", "all"));
     }
 
     [TestMethod]
@@ -122,18 +127,6 @@ public sealed class MillerHelpTests
     }
 
     [TestMethod]
-    public void Information_UsageOfEveryVerbWithOneUnported_WritesTheEarlierUsagesThenAnswersExitTwo()
-    {
-        FakeMillerSystem system = new();
-        system.PortedVerbs.Remove("bootstrap");
-
-        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "-L");
-
-        string expected = $"{VerbSeparator}altkv\n{system.PortedVerbs["altkv"].Usage}\n{VerbSeparator}bar\n{system.PortedVerbs["bar"].Usage}";
-        Assert.AreEqual((2, expected, "snip data: verb bootstrap is not yet ported from Miller.\n"), (exitCode, output, error));
-    }
-
-    [TestMethod]
     [DataRow("flags", "34bdc53cad506d9609ed18ea6ddbb1e4063b6befdc8a55ba3bd50f1673ea996a")]
     [DataRow("comments-in-data-flags", "195f39d03b905b0ac1bd6140ca6161ffef16697f5417053dd344d8705e631376")]
     [DataRow("compressed-data-flags", "3e357ef3fa885967f0ab6ea2bd00b54a32794a14a1a32c844c130396c86d80a1")]
@@ -152,68 +145,30 @@ public sealed class MillerHelpTests
     [DataRow("separator-flags", "b03accb5339e4cdf79ca0a00e0b6d23e70b0c3acfdbbf146b795804fd0441027")]
     public void Answer_FlagTopicWithEveryFlagPorted_WritesMlrsBytes(string topic, string sha256)
     {
-        (int exitCode, string output, string error) = Answer(topic, _ => false);
+        (int exitCode, string output, string error) = Answer(topic);
 
         Assert.AreEqual((0, sha256, string.Empty), (exitCode, Sha256(output), error));
     }
 
     [TestMethod]
-    public void Answer_FlagsWithOneUnported_WritesMlrsBytesBeforeItThenAnswersExitTwo()
-    {
-        string everything = Answer("flags", _ => false).Output;
-
-        (int exitCode, string output, string error) = Answer("flags", flag => flag is "--hi" or "--lazy-quotes" or "--box");
-
-        Assert.AreEqual(
-            (2, everything[..everything.IndexOf("--lazy-quotes ", StringComparison.Ordinal)], "snip data: main flag --lazy-quotes is not yet ported from Miller.\n"),
-            (exitCode, output, error));
-    }
-
-    [TestMethod]
-    public void Answer_FlagSectionWithItsFirstFlagUnported_WritesTheIntroductionThenAnswersExitTwo() =>
-        Assert.AreEqual(
-            (2, "DKVP-ONLY FLAGS\nThese are flags which are applicable to DKVP format.\n\n", "snip data: main flag --incr-key is not yet ported from Miller.\n"),
-            Answer("dkvp-only-flags", flag => flag == "--incr-key"));
-
-    [TestMethod]
-    public void Answer_FlagNamingAnUnportedOne_WritesTheEarlierOnesThenAnswersExitTwo() =>
-        Assert.AreEqual(
-            (2, "--icsv:\nUse CSV format for input data.\n", "snip data: main flag -C is not yet ported from Miller.\n"),
-            Answer("flag", flag => flag == "-C", "--icsv", "-C", "--ojson"));
-
-    [TestMethod]
     [DataRow("-g")]
     [DataRow("help", "flags")]
-    public void Run_EveryFlag_StopsAtTheFirstFlagTheRunDoesNotHonour(params string[] arguments)
-    {
-        string everything = Answer("flags", _ => false).Output;
-
-        (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
-
-        Assert.AreEqual(
-            (2, everything[..(everything.IndexOf("\n--zstdin ", StringComparison.Ordinal) + 1)], "snip data: main flag --zstdin is not yet ported from Miller.\n"),
-            (exitCode, output, error));
-    }
+    public void Run_EveryFlag_WritesEverySection(params string[] arguments) =>
+        Assert.AreEqual((0, Answer("flags").Output, string.Empty), FakeMillerSystem.Run(arguments));
 
     [TestMethod]
-    [DataRow("dkvpx", 2, "snip data: the dkvpx format is not yet ported from Miller.\n")]
-    [DataRow("recutils", 0, "")]
-    public void Answer_FileFormats_StopsAtTheFirstUnportedFormat(string unportedFormat, int expectedExitCode, string expectedError)
+    public void Answer_FileFormats_WritesEveryFormatsText()
     {
-        using StringWriter output = new();
-        using StringWriter error = new();
+        string expected = string.Concat(MillerTopicHelp.FileFormats.Select(format => format.Value));
 
-        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, [unportedFormat], _ => false, name => name, output, error).Answer("file-formats", []);
-
-        string expected = string.Concat(MillerTopicHelp.FileFormats.TakeWhile(format => format.Key != unportedFormat).Select(format => format.Value));
-        Assert.AreEqual((expectedExitCode, expected, expectedError), (exitCode, output.ToString(), error.ToString()));
+        Assert.AreEqual((0, expected, string.Empty), Answer("file-formats"));
     }
 
-    private static (int ExitCode, string Output, string Error) Answer(string topic, Func<string, bool> isUnportedFlag, params string[] names)
+    private static (int ExitCode, string Output, string Error) Answer(string topic, params string[] names)
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, [], isUnportedFlag, name => name, output, error).Answer(topic, names);
+        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, name => name, output, error).Answer(topic, names);
         return (exitCode, output.ToString(), error.ToString());
     }
 

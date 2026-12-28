@@ -69,6 +69,30 @@ public sealed class PtyDriverTests
     }
 
     [TestMethod]
+    public async Task StartAsync_RunningSession_TakesKeysBetweenWaitsAndGivesTheExitCode()
+    {
+        RequireDriver();
+        PtyDriver driver = new(Size) { StandardInputIsTerminal = true, StandardOutputIsTerminal = true };
+
+        await using PtySession session = await driver.StartAsync(Shell("echo ready; read line; echo got $line; exit 3"), TestContext.CancellationToken);
+        await session.WaitForScreenAsync(screen => screen.RowText(0).StartsWith("ready", StringComparison.Ordinal), "ready", TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        session.Send("key\n"u8);
+
+        Assert.IsTrue(await session.WaitForExitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken));
+        PtyResult result = await session.CollectResultAsync([], wasKilled: false);
+        Assert.AreEqual(3, result.ExitCode);
+        Assert.Contains("got key", result.FinalFrame.ToString());
+    }
+
+    [TestMethod]
+    public async Task StartAsync_StandardOutputIsNotTheTerminal_Throws()
+    {
+        PtyDriver driver = new(Size) { StandardInputIsTerminal = true };
+
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => driver.StartAsync(Shell("true"), TestContext.CancellationToken));
+    }
+
+    [TestMethod]
     public async Task RunAsync_ProgramNeverExits_KillsItsProcessGroupWithinTheTimeout()
     {
         RequireDriver();

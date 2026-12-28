@@ -97,6 +97,7 @@ public sealed class FileTypeTable
         {
             LiteralSeparator = true,
             BackslashEscapes = !OperatingSystem.IsWindows(),
+            BackslashIsSeparatorBesideDoubleStar = OperatingSystem.IsWindows(),
             Rules = GlobRules.Ripgrep16,
         };
         List<FileTypeSelection> selections = [];

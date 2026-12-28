@@ -32,13 +32,15 @@ internal static class WordRewriter
     /// <param name="expression">A valid .NET expression.</param>
     /// <param name="options">Its options.</param>
     /// <param name="word">What it matches a word character with, when that is not <c>\w</c>.</param>
-    public static string RewriteBoundaries(string expression, RegexOptions options, string? word)
+    /// <param name="hasStrays">Whether the text has marked stray bytes (<see cref="StrayContinuationBytes"/>), one of which may end a word.</param>
+    public static string RewriteBoundaries(string expression, RegexOptions options, string? word, bool hasStrays)
     {
         string extended = RustWordCharacters.Extend(word ?? "\\w");
+        string before = hasStrays ? $"(?:{extended}|{StrayContinuationBytes.AfterWord})" : extended;
         return Rewrite(expression, options, atom => atom switch
         {
-            "\\b" => $"(?:(?<={extended})(?!{extended})|(?<!{extended})(?={extended}))",
-            "\\B" => $"(?:(?<={extended})(?={extended})|(?<!{extended})(?!{extended}))",
+            "\\b" => $"(?:(?<={before})(?!{extended})|(?<!{before})(?={extended}))",
+            "\\B" => $"(?:(?<={before})(?={extended})|(?<!{before})(?!{extended}))",
             _ => atom,
         });
     }

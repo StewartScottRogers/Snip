@@ -106,7 +106,7 @@ public static class CsvlookTool
         };
         AgateTypeTester tester = CsvkitColumnTypes.Get(TypeArguments(values), timeProvider);
         AgateWarnings warnings = new(streams.Error, CommonArguments.IsTrue(values.GetAttribute("no_header_row")));
-        AgateTable table = AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. inputFile.Lines], inputFile.IsStandardInput), options, tester, warnings);
+        AgateTable table = AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. inputFile.Lines], inputFile.IsStandardInput, inputFile.BufferBytes), options, tester, warnings);
         AgateTablePrintLimits limits = new(
             Limit(values.GetAttribute("max_rows")),
             Limit(values.GetAttribute("max_columns")),

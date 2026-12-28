@@ -23,6 +23,10 @@ internal static class Pcre2Run
         {
             return exception.ErrorText.Replace(FaultStart, "!", StringComparison.Ordinal).TrimEnd('\n');
         }
+        catch (PatternSearchException exception)
+        {
+            return "?" + exception.Message;
+        }
     }
 
     private static string TextOf(MatchSpan? span, string text) => span is MatchSpan found ? text.Substring(found.Index, found.Length) : string.Empty;

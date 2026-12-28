@@ -1,8 +1,9 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 using Snip.ProgramStart;
 using Snip.SideEffects;
 using Snip.UnixPaths;
@@ -19,123 +20,108 @@ internal sealed class SystemChildProcesses : IChildProcesses
     public string? Find(string name) => search.Find(name).Path;
 
     /// <inheritdoc/>
-    public ChildProcessResult RunOnTerminal(ChildProcessRequest request)
-    {
-        using Process process = NewProcess(request, isOnTerminal: true);
-        if (FailureToStart(process, request) is string failure)
-        {
-            return new ChildProcessResult(failure);
-        }
-
-        process.WaitForExit();
-        return new ChildProcessResult(FailureOf(process));
-    }
+    public ChildProcessResult RunOnTerminal(ChildProcessRequest request) => RunAndWait(request, isOnTerminal: true);
 
     /// <inheritdoc/>
-    public ChildProcessResult Run(ChildProcessRequest request)
-    {
-        using Process process = NewProcess(request, isOnTerminal: false);
-        StringBuilder errorOutput = new();
-        process.ErrorDataReceived += (_, line) => errorOutput.Append(line.Data is null ? string.Empty : line.Data + "\n");
-        if (FailureToStart(process, request) is string failure)
-        {
-            return new ChildProcessResult(failure);
-        }
-
-        if (request.DiscardsOutput)
-        {
-            // Read so that it can write as much as it likes, but not waited for: WaitForExit waits only for the two reads below.
-            _ = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
-            _ = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
-        }
-        else
-        {
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-        }
-
-        SendInput(process, request.Input);
-        process.WaitForExit();
-        return new ChildProcessResult(FailureOf(process), errorOutput.ToString());
-    }
+    public ChildProcessResult Run(ChildProcessRequest request) => RunAndWait(request, isOnTerminal: false);
 
     /// <inheritdoc/>
-    public ChildProcessResult Start(ChildProcessRequest request) =>
-        OperatingSystem.IsWindows() ? StartOnWindows(request) : new ChildProcessResult(StartDetached(request));
-
-    private string? StartDetached(ChildProcessRequest request)
+    public ChildProcessResult Start(ChildProcessRequest request)
     {
         if (FailureToFind(request, out string path) is string failure)
         {
-            return failure;
-        }
-
-        int error = UnixDetachedProcess.Start(path, request);
-        return error == 0 ? null : FailureText(path, error);
-    }
-
-    private ChildProcessResult StartOnWindows(ChildProcessRequest request)
-    {
-        // Not disposed: its output is read, and thrown away, for as long as both run.
-        Process process = NewProcess(request, isOnTerminal: false);
-        if (FailureToStart(process, request) is string failure)
-        {
-            process.Dispose();
             return new ChildProcessResult(failure);
         }
 
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-        SendInput(process, string.Empty);
+        // The null device and not pipes, which break when snip ends and with them a program still writing to them.
+        using SafeFileHandle nowhere = OpenNullDevice();
+        return StartOf(request, path, [nowhere, nowhere, nowhere], out SpawnedProgram? program) is string refusal
+            ? new ChildProcessResult(refusal)
+            : LetGo(program!);
+    }
+
+    private static ChildProcessResult LetGo(SpawnedProgram program)
+    {
+        program.Dispose();
         return new ChildProcessResult(null);
     }
 
-    private static Process NewProcess(ChildProcessRequest request, bool isOnTerminal)
+    // The program sees its name as given, as under gdu; .NET's Process would give it the path it was found at.
+    private ChildProcessResult RunAndWait(ChildProcessRequest request, bool isOnTerminal)
     {
-        ProcessStartInfo start = new()
+        if (FailureToFind(request, out string path) is string failure)
         {
-            UseShellExecute = false,
-            RedirectStandardInput = !isOnTerminal,
-            RedirectStandardOutput = !isOnTerminal,
-            RedirectStandardError = !isOnTerminal,
-            StandardInputEncoding = isOnTerminal ? null : new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
-        };
-        foreach (string argument in request.Arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        foreach ((string name, string value) in request.Variables)
-        {
-            start.Environment[name] = value;
-        }
-
-        return new Process { StartInfo = start };
-    }
-
-    private string? FailureToStart(Process process, ChildProcessRequest request)
-    {
-        if (FailureToFind(request, out string path) is string refusal)
-        {
-            return refusal;
+            return new ChildProcessResult(failure);
         }
 
         if (ChildExitSignal.FindWaitRefusal(request.Program) is string unwaitable)
         {
-            return unwaitable;
+            return new ChildProcessResult(unwaitable);
         }
 
-        process.StartInfo.FileName = ProgramStartName.For(request.Program, path, ProgramFileSystem.OfThisProcess);
+        // Output that is thrown away goes to the null device, as Go gives it, so that nothing is waited for but the program.
+        using SafeFileHandle? nowhere = request.DiscardsOutput ? OpenNullDevice() : null;
+        bool isRead = !isOnTerminal && !request.DiscardsOutput;
+        if (StartOf(request, path, [null, nowhere, nowhere], out SpawnedProgram? started, !isOnTerminal, isRead) is string refusal)
+        {
+            return new ChildProcessResult(refusal);
+        }
+
+        using SpawnedProgram program = started!;
+
+        // Both at once and beside the input, so that no full pipe holds the program up.
+        Task output = isRead ? program.Output!.CopyToAsync(Stream.Null) : Task.CompletedTask;
+        Task<string> errors = isRead ? ReadLinesAsync(program.Error!) : Task.FromResult(string.Empty);
+        if (program.Input is Stream input)
+        {
+            SendInput(input, request.Input);
+        }
+
+        program.Running.WaitForExit();
+        output.GetAwaiter().GetResult();
+        return new ChildProcessResult(FailureOf(program.Running.ExitCode), errors.GetAwaiter().GetResult());
+    }
+
+    private static SafeFileHandle OpenNullDevice() =>
+        File.OpenHandle(OperatingSystem.IsWindows() ? "NUL" : "/dev/null", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+
+    // Why it did not start, in gdu's words, or null and the started program.
+    private static string? StartOf(
+        ChildProcessRequest request, string path, IReadOnlyList<SafeHandle?> streams, out SpawnedProgram? program, bool redirectsInput = false, bool redirectsOutput = false)
+    {
+        program = null;
+        if (SideEffectGate.FindProgramRefusal(request.Program) is string refusal)
+        {
+            return refusal;
+        }
+
         try
         {
-            process.Start();
+            PreparedStart start = ChildStart.For(request, path, OperatingSystem.IsWindows());
+            program = SpawnedProgram.Start(start.WithStreams(streams).Redirecting(redirectsInput, redirectsOutput, redirectsOutput));
             return null;
         }
-        catch (Win32Exception failure)
+        catch (ArgumentException)
         {
-            // .NET's own message names the working directory; Go gives the system's text.
-            return FailureText(path, failure.NativeErrorCode);
+            // A NUL in the command line or a variable, which Go refuses too.
+            return $"fork/exec {path}: invalid argument";
         }
+        catch (Win32Exception exception)
+        {
+            return FailureText(path, exception.NativeErrorCode);
+        }
+    }
+
+    private static async Task<string> ReadLinesAsync(Stream stream)
+    {
+        using StreamReader reader = new(stream, Encoding.UTF8);
+        StringBuilder lines = new();
+        while (await reader.ReadLineAsync().ConfigureAwait(false) is string line)
+        {
+            lines.Append(line).Append('\n');
+        }
+
+        return lines.ToString();
     }
 
     private string? FailureToFind(ChildProcessRequest request, out string path)
@@ -153,15 +139,15 @@ internal sealed class SystemChildProcesses : IChildProcesses
 
     private static string FailureText(string path, int error) => $"fork/exec {path}: {GoSystemError.Text(error)}";
 
-    private static string? FailureOf(Process process) =>
-        process.ExitCode == 0 ? null : string.Create(CultureInfo.InvariantCulture, $"exit status {process.ExitCode}");
+    private static string? FailureOf(int exitCode) =>
+        exitCode == 0 ? null : string.Create(CultureInfo.InvariantCulture, $"exit status {exitCode}");
 
-    private static void SendInput(Process process, string input)
+    private static void SendInput(Stream stream, string input)
     {
         try
         {
-            process.StandardInput.BaseStream.Write(PathBytes.Of(input));
-            process.StandardInput.Close();
+            stream.Write(PathBytes.Of(input));
+            stream.Close();
         }
         catch (IOException)
         {

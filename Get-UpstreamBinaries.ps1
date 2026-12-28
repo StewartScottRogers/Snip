@@ -17,14 +17,17 @@ names both hashes and leaves the binary in place. An upstream whose executable i
 -Destination at its pinned version (recorded in <Destination>/.versions/<upstream>) is skipped.
 
 Not downloadable, by design: duff publishes no release (only a source tag), csvkit is a Python
-package installed with pip, and eza publishes no macOS binary. Each is reported as "not published"
+package installed with pip, and eza publishes no macOS binary. On Linux x86_64 eza is fetched twice:
+"eza" is its musl build, and "eza-gnu" the glibc build of the same pinned release, which alone shows
+the time a file was made (ADR-0572). Each is reported as "not published"
 and the script still exits 0; Set-DifferentialEnvironment.ps1 then reports it missing and its
 differential tests end Inconclusive.
 
 Runs under Windows PowerShell 5.1, PowerShell 7 and pwsh on Linux and macOS.
 
 .PARAMETER Upstream
-UpstreamVersions.json keys to fetch (fd, ripgrep, fzf, gdu, eza, bat, jq, Miller). Default: all.
+UpstreamVersions.json keys to fetch (fd, ripgrep, fzf, gdu, eza, bat, jq, Miller), or eza-gnu.
+Default: all, and eza-gnu on Linux x86_64.
 
 .PARAMETER Destination
 The folder the executables go in. Default on Windows: $env:LOCALAPPDATA\Snip\upstream\bin.
@@ -105,6 +108,10 @@ function Get-UpstreamAsset {
             if ($os -eq 'windows') { return @{ Asset = 'eza.exe_x86_64-pc-windows-gnu.zip'; Exe = 'eza.exe' } }
             $ezaLibc = if ($arch -eq 'x64') { 'musl' } else { 'gnu' }
             return @{ Asset = "eza_$cpu-unknown-linux-$ezaLibc.tar.gz"; Exe = 'eza' }
+        }
+        'eza-gnu' {
+            if ($Platform -ne 'linux-x64') { return $null }
+            return @{ Asset = 'eza_x86_64-unknown-linux-gnu.tar.gz'; Exe = 'eza-gnu'; From = 'eza' }
         }
         default { return $null }
     }
@@ -196,6 +203,9 @@ function Invoke-SelfTest {
     & $check 'eza on windows-x64' 'eza.exe_x86_64-pc-windows-gnu.zip' (& $asset 'eza' 'v0.23.5' 'windows-x64')
     & $check 'eza on linux-arm64 is gnu' 'eza_aarch64-unknown-linux-gnu.tar.gz' (& $asset 'eza' 'v0.23.5' 'linux-arm64')
     & $check 'eza on macos is not published' '' (& $asset 'eza' 'v0.23.5' 'macos-arm64')
+    & $check 'eza on linux-x64 is musl' 'eza_x86_64-unknown-linux-musl.tar.gz' (& $asset 'eza' 'v0.23.5' 'linux-x64')
+    & $check 'eza-gnu on linux-x64' 'eza_x86_64-unknown-linux-gnu.tar.gz' (& $asset 'eza-gnu' 'v0.23.5' 'linux-x64')
+    & $check 'eza-gnu only on linux-x64' '' (& $asset 'eza-gnu' 'v0.23.5' 'windows-x64')
     & $check 'duff is not published' '' (& $asset 'duff' '0.5.2' 'linux-x64')
     & $check 'csvkit is not published' '' (& $asset 'csvkit' '2.2.0' 'windows-x64')
     & $check 'repository path' 'sharkdp/fd' (Get-RepositoryPath 'https://github.com/sharkdp/fd')
@@ -210,9 +220,10 @@ if ($PrintDestination) { Write-Output $Destination; exit 0 }
 $pins = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'UpstreamVersions.json') -Raw | ConvertFrom-Json).upstreams
 $names = if ($Upstream.Count) { $Upstream } else { @($pins.PSObject.Properties.Name) }
 $platform = Get-ThisPlatform
+if (-not $Upstream.Count -and $platform -eq 'linux-x64') { $names += 'eza-gnu' }
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 foreach ($name in $names) {
-    $pin = $pins.$name
+    $pin = $pins.($name -replace '-gnu$', '')
     if ($null -eq $pin) { throw "$name is not in UpstreamVersions.json" }
     Write-Output (Install-UpstreamBinary -Name $name -Pin $pin -Platform $platform -Destination $Destination -RequireRecordedHash $RequireRecordedHash.IsPresent)
 }

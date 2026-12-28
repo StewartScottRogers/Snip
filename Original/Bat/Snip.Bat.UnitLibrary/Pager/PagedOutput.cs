@@ -1,3 +1,4 @@
+using Snip.Bat.Pager.Builtin;
 using Snip.Command.Abstractions;
 using Snip.SideEffects;
 
@@ -16,7 +17,7 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
     /// input that fails rather than report it and go on, as bat does under its builtin pager.</param>
     /// <returns>The exit code: that of <paramref name="print"/>, or 0 when the pager quit before everything was printed.</returns>
     /// <exception cref="BatErrorException">The pager's command cannot be split into words, or the pager is bat.</exception>
-    /// <exception cref="BatNotYetPortedException">The builtin pager is asked for at a terminal.</exception>
+    /// <exception cref="SideEffectRefusedException">The builtin pager is asked for where the terminal is refused.</exception>
     public int Print(BatPaging paging, bool coloured, Func<SnipInvocation, bool, int> print)
     {
         BatPager? pager = IsUnpaged(paging.Mode) ? null : BatPager.Choose(paging.PagerOption, system.ReadVariable, system.Windows);
@@ -33,10 +34,16 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
     private static bool IsUnpaged(BatPagingMode mode) =>
         mode == BatPagingMode.Never || (mode == BatPagingMode.QuitIfOneScreen && SideEffectGate.IsRefusing);
 
-    // Without a terminal bat's builtin pager shows nothing and reports nothing (measured); only input errors are seen.
-    private int PrintToBuiltinPager(Func<SnipInvocation, bool, int> print) => system.Pagers.IsTerminal(invocation.Output)
-        ? throw new BatNotYetPortedException("the builtin pager (--pager=builtin)")
-        : print(invocation with { Output = TextWriter.Null }, true);
+    // Without a terminal bat's builtin pager shows nothing and reports nothing (measured); only input errors are seen. At one,
+    // leaving it ends bat with 0.
+    private int PrintToBuiltinPager(Func<SnipInvocation, bool, int> print) =>
+        system.Pagers.IsTerminal(invocation.Output) && ShowInBuiltinPager(print) ? 0 : print(invocation with { Output = TextWriter.Null }, true);
+
+    private bool ShowInBuiltinPager(Func<SnipInvocation, bool, int> print)
+    {
+        BuiltinPager pager = new(system.Terminal, string.Concat(Path.GetFileName(Environment.ProcessPath)), invocation.Cancellation);
+        return pager.TryShow(output => _ = print(invocation with { Output = output }, true));
+    }
 
     private int PrintToProgram(BatPager pager, BatPaging paging, bool coloured, Func<SnipInvocation, bool, int> print)
     {
@@ -72,6 +79,6 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
             system.Terminal.EnableEscapes(invocation.Output);
         }
 
-        return system.Pagers.Start(PagerCommandLine.Build(pager, path, paging, system.Windows, system.Pagers.AskVersion), invocation.Output, invocation.Error, invocation.Cancellation);
+        return system.Pagers.Start(PagerCommandLine.Build(pager, path, paging, system.Windows, found => system.Pagers.AskVersion(pager.Program, found)), invocation.Output, invocation.Error, invocation.Cancellation);
     }
 }

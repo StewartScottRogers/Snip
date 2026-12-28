@@ -6,14 +6,18 @@ namespace Snip.Fzf.Render.Preview;
 
 /// <summary>
 /// Draws the preview's lines, fzf 0.76.0's <c>renderPreviewText</c> and the parts of <c>extractColor</c> it works with. The
-/// colours at the end of a line go on into the next one, unless the line was cut or filled its row exactly.
+/// colours at the end of a line go on into the next one, unless the line was cut or filled its row exactly. A line's
+/// pass-throughs are put where the line starts. A Sixel image takes the rows its pixels need where the terminal reports
+/// its height in pixels, and otherwise, like an iTerm2 image, the preview's full height; one with no room gives fzf's
+/// frame of dashes (<c>makeImageBorder</c>) instead.
 /// </summary>
 /// <param name="window">Where the text is written.</param>
 /// <param name="settings">The preview's settings.</param>
 /// <param name="wrap">Whether long lines wrap.</param>
 /// <param name="wrapWord">Whether they wrap between words.</param>
 /// <param name="plain">The preview's own colours.</param>
-internal sealed class FzfPreviewTextPainter(FzfPreviewTextWindow window, FzfPreviewSettings settings, bool wrap, bool wrapWord, CellStyle plain)
+/// <param name="print">Which drawing of the output this is, for its pass-throughs.</param>
+internal sealed class FzfPreviewTextPainter(FzfPreviewTextWindow window, FzfPreviewSettings settings, bool wrap, bool wrapWord, CellStyle plain, long print)
 {
     private static readonly char[] LineEnds = ['\r', '\n'];
 
@@ -54,19 +58,69 @@ internal sealed class FzfPreviewTextPainter(FzfPreviewTextWindow window, FzfPrev
         return (false, firstEndedLine);
     }
 
-    /// <summary>Draws a line and tells whether it left room in its last row; one with only graphics takes no row.</summary>
+    /// <summary>Draws a line and tells whether it left room in its last row; one with only pass-throughs takes no row.</summary>
     private bool PaintLine(string line)
     {
-        (string text, bool hasPassThrough) = FzfPreviewPassThroughs.Extract(line);
+        (string text, IReadOnlyList<string> passThroughs) = FzfPreviewPassThroughs.Extract(line);
         text = text.TrimEnd(LineEnds).TrimStart('\r');
         lastFill = FzfPreviewFill.RoomLeft;
-        if (hasPassThrough && text.Length == 0)
+        if (!Place(passThroughs))
+        {
+            lastFill = FzfPreviewFill.WindowFull;
+            return false;
+        }
+
+        if (passThroughs.Count > 0 && text.Length == 0)
         {
             return false;
         }
 
         PaintParts(text);
         return lastFill == FzfPreviewFill.RoomLeft;
+    }
+
+    /// <summary>
+    /// Puts each of a line's pass-throughs where the line starts, moves below an image among them, and tells whether the
+    /// window goes on.
+    /// </summary>
+    private bool Place(IReadOnlyList<string> passThroughs)
+    {
+        (int row, int column) = (window.Row, window.Column);
+        foreach (string passThrough in passThroughs)
+        {
+            window.MoveTo(row, column);
+            if (!PlaceOne(passThrough, row))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool PlaceOne(string passThrough, int row)
+    {
+        double rows = FzfPreviewPassThroughs.RowsTaken(passThrough, window.Height, settings.TerminalSize);
+        if (rows > window.Height - row)
+        {
+            window.DrawImageFrame(plain);
+            return false;
+        }
+
+        window.PassThrough(settings.IsInTmux ? FzfPreviewPassThroughs.WrappedForTmux(passThrough) : passThrough, print);
+        if (rows == 0)
+        {
+            return true;
+        }
+
+        if (rows == window.Height - row)
+        {
+            window.MoveToLastRow();
+            return false;
+        }
+
+        window.MoveTo(row + (int)rows, 0);
+        return true;
     }
 
     /// <summary>Draws a line's word-wrapped parts, or the whole line, until the window is full.</summary>

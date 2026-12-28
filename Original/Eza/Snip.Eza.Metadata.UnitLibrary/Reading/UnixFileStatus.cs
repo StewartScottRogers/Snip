@@ -46,17 +46,17 @@ internal static class UnixFileStatus
         (long? links, long? blocks) = ReadLinksAndBlocks(bytes, followLink);
         return new UnixRawStatus(status.Mode, status.UserId, status.GroupId, status.Size, status.Inode, status.DeviceNumber)
         {
-            Modified = Time(status.ModifiedSeconds, status.ModifiedNanoseconds),
-            Accessed = Time(status.AccessedSeconds, status.AccessedNanoseconds),
-            Changed = Time(status.ChangedSeconds, status.ChangedNanoseconds),
-            Created = (status.Flags & HasBirthTimeFlag) != 0 ? Time(status.BirthSeconds, status.BirthNanoseconds) : null,
+            Modified = UnixTimestamp.ToTime(status.ModifiedSeconds, status.ModifiedNanoseconds),
+            Accessed = UnixTimestamp.ToTime(status.AccessedSeconds, status.AccessedNanoseconds),
+            Changed = UnixTimestamp.ToTime(status.ChangedSeconds, status.ChangedNanoseconds),
+            // The runtime fills a birth time on macOS only; Linux has it from statx alone.
+            Created = (status.Flags & HasBirthTimeFlag) != 0 ? UnixTimestamp.ToTime(status.BirthSeconds, status.BirthNanoseconds)
+                : OperatingSystem.IsLinux() ? LinuxBirthTime.Read(bytes, followLink)
+                : null,
             LinkCount = links,
             Blocks = blocks,
         };
     }
-
-    private static DateTimeOffset Time(long seconds, long nanoseconds) =>
-        DateTimeOffset.FromUnixTimeSeconds(seconds).AddTicks(nanoseconds / 100);
 
     private static (long? Links, long? Blocks) ReadLinksAndBlocks(byte[] path, bool followLink)
     {

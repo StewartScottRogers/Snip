@@ -71,6 +71,9 @@ internal sealed class Pcre2ExpressionWriter
         Pcre2Position position => Write(position),
         Pcre2LineBreak { IsUnicode: true } => "(?>\\r\\n|[\\n-\\r\\x85\\u2028\\u2029])",
         Pcre2LineBreak => "(?>\\r\\n|[\\n-\\r])",
+
+        // A mark only says something to (*SKIP:name), with which a pattern is not written for .NET.
+        Pcre2Verb => string.Empty,
         _ => WriteBackReference((Pcre2BackReference)node),
     };
 
@@ -249,7 +252,7 @@ internal sealed class Pcre2ExpressionWriter
     /// <summary>A boundary between what <c>\w</c> matches and what it does not. .NET's own counts other characters as part of words.</summary>
     private string WriteWordBoundary(Pcre2Flags flags, bool isBoundary)
     {
-        string word = Pcre2Characters.Named("word", flags.IsUnicode)!.Write(text);
+        string word = Pcre2Characters.Named("word", flags.IsUnicodeClass(Pcre2AsciiClasses.Word))!.Write(text);
         return isBoundary ? $"(?:(?<={word})(?!{word})|(?<!{word})(?={word}))" : $"(?:(?<={word})(?={word})|(?<!{word})(?!{word}))";
     }
 }

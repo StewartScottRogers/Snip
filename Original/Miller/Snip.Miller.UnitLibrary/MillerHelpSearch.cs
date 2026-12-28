@@ -6,19 +6,15 @@ namespace Snip.Miller;
 /// <summary>
 /// The searches of <c>mlr help</c> in mlr 6.24.0: <c>help {name}...</c> for main flags, verbs, DSL functions and DSL keywords of exactly
 /// that name, and <c>help find {text}...</c> for those with the text in their name. Each prints what it finds in that order, a word at
-/// a time, and stops at the first part snip has not ported, answering that it is not yet ported, exit 2 (ADR-0269).
+/// a time (ADR-0269).
 /// </summary>
-/// <param name="portedVerbs">The verbs snip has ported, by name.</param>
-/// <param name="isUnportedFlag">Tells whether snip has not ported the main flag of a name.</param>
+/// <param name="portedVerbs">The verbs, by name.</param>
 /// <param name="heading">Gives the name that heads a part of the text as it is written, with its colour if it has one.</param>
 /// <param name="output">Standard output.</param>
-/// <param name="error">Standard error.</param>
 internal sealed class MillerHelpSearch(
     IReadOnlyDictionary<string, IMillerVerb> portedVerbs,
-    Func<string, bool> isUnportedFlag,
     Func<string, string> heading,
-    TextWriter output,
-    TextWriter error)
+    TextWriter output)
 {
     /// <summary>Answers <c>mlr help {name}...</c>.</summary>
     /// <param name="names">The names.</param>
@@ -49,11 +45,6 @@ internal sealed class MillerHelpSearch(
             bool isFound = false;
             foreach (FoundPart part in search(word))
             {
-                if (part.Unported is not null)
-                {
-                    return MillerHelp.NotYetPorted(part.Unported, error);
-                }
-
                 output.Write(part.Text);
                 isFound |= part.CountsAsFound;
             }
@@ -91,15 +82,12 @@ internal sealed class MillerHelpSearch(
             .Concat(MillerFunctionHelp.Names.Where(isWanted).Select(name => new FoundPart(MillerFunctionHelp.Usage(name, heading))))
             .Concat(MillerKeywordHelp.Names.Where(isWanted).Select(name => new FoundPart(MillerKeywordHelp.Usage(name, heading))));
 
-    private FoundPart Flag(string name, string description, bool countsAsFound) =>
-        isUnportedFlag(name) ? new(null, $"main flag {name}") : new($"{heading(name)}\n{description}", CountsAsFound: countsAsFound);
+    private FoundPart Flag(string name, string description, bool countsAsFound) => new($"{heading(name)}\n{description}", countsAsFound);
 
-    private FoundPart Verb(string name) =>
-        portedVerbs.TryGetValue(name, out IMillerVerb? verb) ? new($"{heading(name)}\n{verb.Usage}") : new(null, $"verb {name}");
+    private FoundPart Verb(string name) => new($"{heading(name)}\n{portedVerbs[name].Usage}");
 
     /// <summary>A part of Miller that a search found.</summary>
-    /// <param name="Text">What mlr prints about it, or <see langword="null"/> when snip has not ported it.</param>
-    /// <param name="Unported">What snip has not ported, or <see langword="null"/> when it has.</param>
+    /// <param name="Text">What mlr prints about it.</param>
     /// <param name="CountsAsFound">Whether mlr leaves out that it found nothing.</param>
-    private sealed record FoundPart(string? Text, string? Unported = null, bool CountsAsFound = true);
+    private sealed record FoundPart(string? Text, bool CountsAsFound = true);
 }

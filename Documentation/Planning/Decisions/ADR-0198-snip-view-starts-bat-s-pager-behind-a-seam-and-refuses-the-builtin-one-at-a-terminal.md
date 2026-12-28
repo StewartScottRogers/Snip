@@ -1,6 +1,6 @@
 # ADR-0198 — snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal
 
-- **Status:** Accepted
+- **Status:** Accepted; the builtin pager at a terminal is ported since ADR-0535
 - **Date:** 2026-12-22
 - **Decided by:** Claude under Stewart's delegation (BL-293)
 

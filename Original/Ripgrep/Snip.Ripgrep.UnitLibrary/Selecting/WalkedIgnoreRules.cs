@@ -180,7 +180,15 @@ internal sealed class WalkedIgnoreRules
     // Reads one file that belongs to no directory, only to learn whether it can be read and what is wrong with it.
     private IReadOnlyList<IgnoreFileError> ReadAlone(string path)
     {
-        IgnoreOptions alone = new() { Rules = options.Rules, ExplicitIgnoreFiles = [path], UseDotIgnore = false, UseGitIgnore = false, UseGitExclude = false };
+        IgnoreOptions alone = new()
+        {
+            Rules = options.Rules,
+            BackslashIsSeparatorBesideDoubleStar = options.BackslashIsSeparatorBesideDoubleStar,
+            ExplicitIgnoreFiles = [path],
+            UseDotIgnore = false,
+            UseGitIgnore = false,
+            UseGitExclude = false,
+        };
         IReadOnlyList<IgnoreFileError> errors = Open(alone, string.Empty).Errors;
         if (WasRead(errors))
         {

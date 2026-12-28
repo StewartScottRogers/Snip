@@ -219,7 +219,7 @@ public static class CsvjsonTool
                 SniffLimit = sniffLimit == -1 ? null : sniffLimit,
             };
             AgateWarnings warnings = new(standardError, readerArguments.Header == false);
-            return AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. input.Lines], input.IsStandardInput), options, ColumnTypes(), warnings);
+            return AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. input.Lines], input.IsStandardInput, input.BufferBytes), options, ColumnTypes(), warnings);
         }
 
         /// <summary><c>get_column_types</c> (cli.py lines 352-389).</summary>

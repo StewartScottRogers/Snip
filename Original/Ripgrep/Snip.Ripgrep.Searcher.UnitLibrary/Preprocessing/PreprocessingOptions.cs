@@ -12,6 +12,9 @@ public sealed record PreprocessingOptions
     /// <summary>Decompress compressed files (<c>-z/--search-zip</c>).</summary>
     public bool SearchZip { get; init; }
 
+    /// <summary>Whether the globs are read as on Windows, where a backslash beside <c>**</c> separates (ADR-0518).</summary>
+    public bool IsWindows { get; init; }
+
     /// <summary>Ripgrep's current directory, which <c>--pre-glob</c> globs are anchored to.</summary>
     public string WorkingDirectory { get; init; } = ".";
 }

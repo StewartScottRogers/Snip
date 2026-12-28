@@ -49,12 +49,14 @@ internal static class MillerFlagFormats
             FieldSeparator = reader.IfsWasSpecified ? reader.Ifs : null,
             PairSeparator = reader.IpsWasSpecified ? reader.Ips : null,
             RecordSeparator = reader.IrsWasSpecified ? reader.Irs : null,
+            DedupeFieldNames = reader.DedupeFieldNames,
             AllowRepeatFieldSeparator = reader.AllowRepeatIfsWasSpecified ? reader.AllowRepeatIfs : null,
         },
         Csv = new CsvReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, LazyQuotes = reader.CsvLazyQuotes, TrimLeadingSpace = reader.CsvTrimLeadingSpace },
         Tsv = new TsvInputOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput },
         Table = new TableReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput },
         BarredPprintInput = reader.BarredPprintInput,
+        RecutilsArrays = reader.RecutilsArrays,
         JsonList = jsonList,
     };
 

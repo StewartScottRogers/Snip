@@ -9,16 +9,16 @@ namespace Snip.Eza.Metadata.Reading;
 /// <param name="DeviceNumber">The <c>st_rdev</c> of a device, in the platform's own encoding.</param>
 internal readonly record struct UnixRawStatus(int Mode, uint UserId, uint GroupId, long Size, ulong Inode, ulong DeviceNumber)
 {
-    /// <summary>Gets the last modification time.</summary>
-    public DateTimeOffset Modified { get; init; }
+    /// <summary>Gets the last modification time, or null for one no date can hold.</summary>
+    public DateTimeOffset? Modified { get; init; }
 
-    /// <summary>Gets the last access time.</summary>
-    public DateTimeOffset Accessed { get; init; }
+    /// <summary>Gets the last access time, or null for one no date can hold.</summary>
+    public DateTimeOffset? Accessed { get; init; }
 
-    /// <summary>Gets the last status change time.</summary>
-    public DateTimeOffset Changed { get; init; }
+    /// <summary>Gets the last status change time, or null for one no date can hold.</summary>
+    public DateTimeOffset? Changed { get; init; }
 
-    /// <summary>Gets the birth time, or null when the file system does not record it.</summary>
+    /// <summary>Gets the birth time, or null when the file system records none that a date can hold.</summary>
     public DateTimeOffset? Created { get; init; }
 
     /// <summary>Gets the hard link count, or null where this processor's <c>struct stat</c> layout is not known.</summary>

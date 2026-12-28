@@ -219,6 +219,24 @@ public sealed class SystemEntryMetadataReaderTests
         Assert.AreNotEqual(new SystemEntryMetadataReader().Read(target).Inode, metadata.Inode);
     }
 
+    // ext4, btrfs, xfs, tmpfs and overlayfs record a birth time; the temporary directory is on one of them.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
+    public void Read_FileAndLinkOnLinux_GivesEachItsOwnBirthTime()
+    {
+        string target = WriteFile("target.txt", "x");
+        DateTimeOffset? born = new SystemEntryMetadataReader().Read(target).Created;
+        Thread.SpinWait(10_000_000);
+        File.SetLastWriteTimeUtc(target, Modified);
+        string link = Path.Combine(directory, "link");
+        File.CreateSymbolicLink(link, "target.txt");
+
+        Assert.IsNotNull(born);
+        Assert.AreEqual(born, new SystemEntryMetadataReader().Read(target).Created);
+        Assert.IsTrue(new SystemEntryMetadataReader().Read(link).Created > born);
+        Assert.AreEqual(born, new SystemLinkTargetMetadataReader().Read(link)?.Created);
+    }
+
     private string WriteFile(string name, string contents)
     {
         string path = Path.Combine(directory, name);

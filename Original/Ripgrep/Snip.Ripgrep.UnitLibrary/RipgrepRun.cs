@@ -47,7 +47,7 @@ internal sealed class RipgrepRun(
         OutputSettings output = OutputSettings.From(settings, paths, RipgrepPrinterColours.Resolve(settings, environment, toTerminal), toTerminal);
         InputSettings inputs = InputSettings.From(settings, encoding, paths, environment.WorkingDirectory);
         FileTypeMatcher types = FileTypes.Read(settings).Build();
-        EntryRules rules = new(new OverrideGlobs(settings.Globs, settings.CaseInsensitiveGlobs, settings.GlobCaseInsensitive, environment.WorkingDirectory), types, settings.Hidden);
+        EntryRules rules = new(new OverrideGlobs(settings.Globs, settings.CaseInsensitiveGlobs, settings.GlobCaseInsensitive, environment.WorkingDirectory, environment.IsWindows), types, settings.Hidden);
         WalkSettings walk = WalkSettings.From(settings, paths, SearchThreads.Count(settings, paths.IsOneFile, environment, log));
         if (searches && !CanMatch(patterns))
         {

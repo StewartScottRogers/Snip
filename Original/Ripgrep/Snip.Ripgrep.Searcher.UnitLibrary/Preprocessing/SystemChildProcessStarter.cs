@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Snip.ProgramStart;
 using Snip.SideEffects;
@@ -12,6 +11,9 @@ namespace Snip.Ripgrep.Searcher.Preprocessing;
 [ExcludeFromCodeCoverage(Justification = "Needs a real child process; only an Integration test may start one (ADR-0008).")]
 public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildProcessStarter
 {
+    // What GetNamedPipeInfo tells a program rg 16.0.0 starts about its standard output.
+    private const int RustPipeBytes = 65_536;
+
     /// <summary>Creates one that looks for programs as .NET sees this process's disk.</summary>
     public SystemChildProcessStarter()
         : this(ProgramFileSystem.OfThisProcess)
@@ -28,51 +30,67 @@ public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildP
             throw new ChildProcessStartException(refusal) { IsAlwaysAnError = true };
         }
 
-        ProcessStartInfo startInfo = RipgrepProcessStart.For(command, files);
-        startInfo.UseShellExecute = false;
-        startInfo.RedirectStandardInput = command.StandardInputPath is not null;
-        startInfo.RedirectStandardOutput = true;
-        startInfo.RedirectStandardError = true;
-        Process process = new() { StartInfo = startInfo };
+        SpawnedProgram program;
         try
         {
-            process.Start();
+            program = files.IsWindows ? StartOnWindows(command) : StartElsewhere(command);
         }
         catch (Win32Exception exception)
         {
-            process.Dispose();
             throw RipgrepProcessStart.SystemError(exception.NativeErrorCode);
         }
 
-        return new SystemChildProcess(process, command.StandardInputPath);
+        return new SystemChildProcess(program, command.StandardInputPath);
+    }
+
+    private SpawnedProgram StartElsewhere(ChildProcessCommand command)
+    {
+        PreparedStart start = new(RipgrepProcessStart.ForUnix(command, files), null);
+        SideEffectGate.ThrowIfProgramRefused(command.Program);
+        return SpawnedProgram.Start(start.Redirecting(command.StandardInputPath is not null, output: true, error: true));
+    }
+
+    private SpawnedProgram StartOnWindows(ChildProcessCommand command)
+    {
+        WindowsSpawnRequest request = RipgrepProcessStart.ForWindows(command, files);
+        SideEffectGate.ThrowIfProgramRefused(command.Program);
+
+        // .NET's Process makes pipes of 4,096 bytes, and a program then writes in other pieces than for rg (ADR-0340).
+        return WindowsSpawn.Start(request with
+        {
+            RedirectsInput = command.StandardInputPath is not null,
+            RedirectsOutput = true,
+            RedirectsError = true,
+            OutputPipeBytes = RustPipeBytes,
+        });
     }
 
     [ExcludeFromCodeCoverage(Justification = "Needs a real child process; only an Integration test may start one (ADR-0008).")]
     private sealed class SystemChildProcess : IChildProcess
     {
-        private readonly Process process;
+        private readonly SpawnedProgram program;
         private readonly Task<byte[]> standardError;
         private readonly Task standardInput;
 
-        public SystemChildProcess(Process process, string? standardInputPath)
+        public SystemChildProcess(SpawnedProgram program, string? standardInputPath)
         {
-            this.process = process;
-            standardError = ReadAllAsync(process.StandardError.BaseStream);
+            this.program = program;
+            standardError = ReadAllAsync(program.Error!);
             standardInput = standardInputPath is null ? Task.CompletedTask : CopyFileToStandardInputAsync(standardInputPath);
         }
 
-        public Stream StandardOutput => process.StandardOutput.BaseStream;
+        public Stream StandardOutput => program.Output!;
 
         public int CloseOutputAndWaitForExit()
         {
-            process.StandardOutput.BaseStream.Dispose();
-            process.WaitForExit();
-            return process.ExitCode;
+            program.Output!.Dispose();
+            program.Running.WaitForExit();
+            return program.Running.ExitCode;
         }
 
         public byte[] ReadStandardError() => standardError.GetAwaiter().GetResult();
 
-        public void Dispose() => process.Dispose();
+        public void Dispose() => program.Dispose();
 
         private static async Task<byte[]> ReadAllAsync(Stream stream)
         {
@@ -90,7 +108,7 @@ public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildP
 
         private async Task CopyFileToStandardInputAsync(string path)
         {
-            Stream input = process.StandardInput.BaseStream;
+            Stream input = program.Input!;
             try
             {
                 await using FileStream file = OpenToRead(path);

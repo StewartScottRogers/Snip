@@ -23,7 +23,16 @@ internal sealed class FzfPreviewTextWindow(ScreenFrame frame, FzfRectangle area,
     /// <summary>The columns left in the cursor's row.</summary>
     public int ColumnsLeft => area.Width - Column;
 
-    private int Row { get; set; }
+    /// <summary>The rectangle's rows.</summary>
+    public int Height => area.Height;
+
+    /// <summary>The cursor's row in the rectangle, from zero.</summary>
+    public int Row { get; private set; }
+
+    /// <summary>Moves the cursor to a cell of the rectangle.</summary>
+    /// <param name="row">The row, from zero.</param>
+    /// <param name="column">The column, from zero.</param>
+    public void MoveTo(int row, int column) => (Row, Column) = (row, column);
 
     /// <summary>Writes text without line feeds, wrapping it at the right edge.</summary>
     /// <param name="text">The text.</param>
@@ -51,6 +60,36 @@ internal sealed class FzfPreviewTextWindow(ScreenFrame frame, FzfRectangle area,
         }
 
         return LineFeed() == FzfPreviewFill.WindowFull ? FzfPreviewFill.WindowFull : FzfPreviewFill.NextRow;
+    }
+
+    /// <summary>Moves the cursor to the start of the last row, where fzf leaves it after an image.</summary>
+    public void MoveToLastRow() => MoveTo(area.Height - 1, 0);
+
+    /// <summary>Puts a sequence for the terminal at the cursor's cell, or at the row's last one when the row is full.</summary>
+    /// <param name="sequence">The sequence.</param>
+    /// <param name="print">Which drawing of the output this is.</param>
+    public void PassThrough(string sequence, long print)
+    {
+        ScreenArea whole = new(area.Top, area.Left, area.Height, area.Width);
+        frame.AddPassThrough(new ScreenPassThrough(area.Top + Row, area.Left + Math.Min(Column, area.Width - 1), sequence, whole, print));
+    }
+
+    /// <summary>
+    /// fzf's <c>makeImageBorder</c>, what stands for an image with no room: a top edge of dashes in the cursor's row and
+    /// sides of dashes in every row below it.
+    /// </summary>
+    /// <param name="style">The preview's own colours.</param>
+    public void DrawImageFrame(CellStyle style)
+    {
+        (char left, char edge, char right, char side) = settings.Unicode ? ('┌', '╌', '┐', '╎') : ('+', '-', '+', '|');
+        int inner = Math.Max(0, area.Width - 2);
+        string top = left + new string(edge, inner) + right;
+        string sides = side + new string(' ', inner) + side;
+        for (int row = Row; row < area.Height; row++)
+        {
+            string shown = row == Row ? top : sides;
+            FrameText.Print(frame, area.Top + row, area.Left, shown[..Math.Min(shown.Length, area.Width)], style);
+        }
     }
 
     /// <summary>Writes the wrap sign at the start of a row; a sign as wide as the rectangle leaves the cursor at the end of the sign's row.</summary>

@@ -39,6 +39,22 @@ public sealed class ThemeSelectorTests
         Assert.AreEqual("\u001b[33m[bat warning]\u001b[0m: Theme 'auto:system' is only supported on macOS, using default.\n", error.ToString());
     }
 
+    // Where the system's appearance is read; without a colour scheme bat gives its default dark theme.
+    [TestMethod]
+    [DataRow(ColourScheme.Dark, "Nord")]
+    [DataRow(ColourScheme.Light, "GitHub")]
+    [DataRow(null, "Monokai Extended")]
+    public void SelectThemeName_AutoSystemOnMacOs_FollowsTheSystemsColourScheme(ColourScheme? colourScheme, string expected)
+    {
+        using StringWriter error = new();
+        ThemeOptions options = ThemeOptions.FromArguments("auto:system", "Nord", "GitHub", _ => null);
+
+        string selected = ThemeSelector.SelectThemeName(options, null, error, () => colourScheme);
+
+        Assert.AreEqual(expected, selected);
+        Assert.AreEqual(string.Empty, error.ToString());
+    }
+
     [TestMethod]
     [DataRow("auto", true, ColourScheme.Dark, "Nord")]
     [DataRow("auto", true, ColourScheme.Light, "GitHub")]

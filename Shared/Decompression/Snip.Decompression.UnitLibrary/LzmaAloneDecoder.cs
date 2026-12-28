@@ -26,7 +26,7 @@ public static class LzmaAloneDecoder
         ulong size = ReadLittleEndian(input, 8);
         ThrowUnless(size is UnknownSize or < SmallestRefusedSize);
 
-        LzmaDecoder lzma = new(new LzmaWindow(Math.Max(windowSize, SmallestWindowSize)));
+        LzmaDecoder lzma = new(new SlidingWindow(Math.Max(windowSize, SmallestWindowSize)));
         lzma.SetProperties(properties);
         LzmaRangeDecoder bits = new(input);
         bits.Start(long.MaxValue);

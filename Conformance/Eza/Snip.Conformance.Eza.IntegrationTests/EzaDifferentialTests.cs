@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -16,7 +17,8 @@ namespace Snip.Conformance.Eza;
 /// in the same time zone, so the long view's dates agree. Both programs get eza's environment variables removed, so
 /// the developer's own settings never reach either. eza publishes no macOS binary, so there every case ends
 /// Inconclusive. Measured on Windows x64 and on Linux x86_64 (the musl release under WSL); a case whose answer
-/// differs by platform is pinned per platform.
+/// differs by platform is pinned per platform. The created-time cases compare with the glibc build on Linux x86_64,
+/// since the musl build shows no time a file was made (ADR-0572).
 /// </remarks>
 [TestClass]
 [TestCategory("Integration")]
@@ -96,6 +98,11 @@ public sealed class EzaDifferentialTests
         "EZA_ICONS_AUTO", "EZA_STDIN_SEPARATOR", "EZA_CONFIG_DIR",
     ];
 
+    // The eza that asks Linux for the time a file was made. The pinned x86_64 release is built with musl and shows -, so
+    // there it is the same release's glibc build, named by SNIP_UPSTREAM_EZA_GNU; elsewhere the pinned one (ADR-0572).
+    private static readonly string BirthTimeReadingEza =
+        OperatingSystem.IsLinux() && RuntimeInformation.OSArchitecture == Architecture.X64 ? "eza_gnu" : "eza";
+
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
@@ -148,6 +155,15 @@ public sealed class EzaDifferentialTests
             await AssertMatchesEzaAsync(new EzaRun { Tree = TiedTree, SharesOneTree = true, Links = [("Zlink", "d1"), ("Alink", "N1")] }, ["-s", field, .. arguments]);
         }
     }
+
+    // Both programs list one tree: a birth time cannot be set, so two copies never share one.
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("-l", "-U", "--time-style=+%Y-%m-%d %H:%M:%S.%6f %z", ".")]
+    [DataRow("-l", "-U", "-m", "-X", "--time-style=+%Y-%m-%d %H:%M:%S.%6f", "links")]
+    [DataRow("-l", "--time=created", "--sort=created", "-r", "--time-style=+%s.%6f", ".", "links")]
+    public async Task CreatedTimeOnUnix_IsTheBirthTime_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { Upstream = BirthTimeReadingEza, SharesOneTree = true, Links = SymbolicLinks }, arguments);
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
@@ -597,10 +613,10 @@ public sealed class EzaDifferentialTests
 
     private async Task<DifferentialOutcome> RunBothAsync(EzaRun run, params string[] arguments)
     {
-        string? eza = UpstreamEnvironment.Find("eza", System.Environment.GetEnvironmentVariable);
+        string? eza = UpstreamEnvironment.Find(run.Upstream, System.Environment.GetEnvironmentVariable);
         if (eza is null)
         {
-            Assert.Inconclusive($"eza is not installed: set {UpstreamEnvironment.VariableName("eza")} with Set-DifferentialEnvironment.ps1 (eza publishes no macOS binary).");
+            Assert.Inconclusive($"eza is not installed: set {UpstreamEnvironment.VariableName(run.Upstream)} with Set-DifferentialEnvironment.ps1 (eza publishes no macOS binary).");
         }
 
         Dictionary<string, string?> environment = EzaVariables.ToDictionary(name => name, string? (_) => null);
@@ -670,6 +686,9 @@ public sealed class EzaDifferentialTests
 
     private sealed class EzaRun
     {
+        // The upstream's variable to run, without SNIP_UPSTREAM_.
+        public string Upstream { get; init; } = "eza";
+
         public byte[] StandardInput { get; init; } = [];
 
         public FixtureTreeBuilder Tree { get; init; } = Fixture;

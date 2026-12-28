@@ -6,10 +6,10 @@ namespace Snip.Conformance.Gdu;
 /// Compares what <c>snip disk</c> and the pinned gdu 6.0.0 write to a pseudo-terminal, byte for byte: the coloured listing and
 /// what turns its colours off (ADR-0294), and the progress line without <c>-p</c> (ADR-0414). Only the control characters of a name differ (ADR-0415).
 /// </summary>
-/// <remarks>Linux only: the pseudo-terminal is util-linux's <c>script</c>, and macOS's program of that name takes other options.</remarks>
+/// <remarks>Linux and macOS: the pseudo-terminal is the system's <c>script</c>, util-linux's or the BSD one (ADR-0570).</remarks>
 [TestClass]
 [TestCategory("Integration")]
-[OSCondition(OperatingSystems.Linux)]
+[OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
 public sealed class GduTerminalDifferentialTests
 {
     private const string ScriptPath = "/usr/bin/script";
@@ -119,9 +119,13 @@ public sealed class GduTerminalDifferentialTests
             {
                 Environment = new Dictionary<string, string?> { ["TERM"] = term, ["NO_COLOR"] = noColor, ["BLOCK_SIZE"] = null, ["BLOCKSIZE"] = null },
             };
-            UntimedProgressRunner runner = new(new PseudoTerminalRunner(new ChildProcessRunner(), ScriptPath));
-            return await new DifferentialHarness(runner, gdu, Path.Combine(AppContext.BaseDirectory, "snip"))
+            UntimedProgressRunner runner = new(new PseudoTerminalRunner(new ChildProcessRunner(), ScriptPath, OperatingSystem.IsMacOS()));
+            DifferentialOutcome outcome = await new DifferentialHarness(runner, gdu, Path.Combine(AppContext.BaseDirectory, "snip"))
                 .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
+
+            // gdu's own errors reach the terminal. What is written here is script's: it ran neither program, and both would match.
+            Assert.AreEqual(string.Empty, Encoding.UTF8.GetString(outcome.Upstream.StandardError.Span), $"{ScriptPath} failed.");
+            return outcome;
         }
         finally
         {

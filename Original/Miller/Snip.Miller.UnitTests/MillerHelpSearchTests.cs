@@ -6,7 +6,7 @@ using Snip.Miller.VerbWiring;
 
 namespace Snip.Miller;
 
-/// <summary>Pins <c>help {name}</c> and <c>help find {text}</c> against what the pinned mlr 6.24.0 writes, and where they stop at an unported part.</summary>
+/// <summary>Pins <c>help {name}</c> and <c>help find {text}</c> against what the pinned mlr 6.24.0 writes.</summary>
 [TestClass]
 public sealed class MillerHelpSearchTests
 {
@@ -41,29 +41,10 @@ public sealed class MillerHelpSearchTests
         Assert.AreEqual((1, "mlr help find: need one or more things to search for.\n", string.Empty), FakeMillerSystem.Run("help", "find"));
 
     [TestMethod]
-    [DataRow("--zstdin", "main flag --zstdin", "help", "strlen", "--zstdin", "ENV", DisplayName = "name of an unported flag")]
-    [DataRow("--zstdin", "main flag --zstdin", "help", "find", "strle", "zstdin", "ENV", DisplayName = "part of the name of an unported flag")]
-    [DataRow("tail", "verb tail", "help", "strlen", "tail", "ENV", DisplayName = "name of an unported verb")]
-    [DataRow("tail", "verb tail", "help", "find", "strle", "tail", "ENV", DisplayName = "part of the name of an unported verb")]
-    public void Terminal_SearchThatReachesAnUnportedPart_PrintsWhatComesBeforeThenAnswersExitTwo(string unported, string what, params string[] arguments)
-    {
-        FakeMillerSystem system = new();
-        system.PortedVerbs.Remove(unported);
-
-        Assert.AreEqual((2, Strlen, $"snip data: {what} is not yet ported from Miller.\n"), FakeMillerSystem.RunWith(system, string.Empty, arguments));
-    }
-
-    [TestMethod]
-    public void ForPartsOfNames_UnportedFlagAmongThoseFound_PrintsTheEarlierOnesThenAnswersExitTwo() =>
-        Assert.AreEqual(
-            (2, "--icsv\nUse CSV format for input data.\n", "snip data: main flag --icsvlite is not yet ported from Miller.\n"),
-            Search(search => search.ForPartsOfNames(["icsv", "strlen"]), flag => flag == "--icsvlite", name => name));
-
-    [TestMethod]
     public void ForNames_Heading_IsPutRoundTheNameOnly() =>
         Assert.AreEqual(
             (0, "<--icsv>\nUse CSV format for input data.\n<strlen>" + Strlen[6..] + "<ENV>" + Env[3..], string.Empty),
-            Search(search => search.ForNames(["--icsv", "strlen", "ENV"]), _ => false, name => $"<{name}>"));
+            Search(search => search.ForNames(["--icsv", "strlen", "ENV"]), name => $"<{name}>"));
 
     [TestMethod]
     public void NotYetPortedTopics_AreAnsweredByNothingElse()
@@ -86,11 +67,11 @@ public sealed class MillerHelpSearchTests
         }
     }
 
-    private static (int ExitCode, string Output, string Error) Search(Func<MillerHelpSearch, int> search, Func<string, bool> isUnportedFlag, Func<string, string> heading)
+    private static (int ExitCode, string Output, string Error) Search(Func<MillerHelpSearch, int> search, Func<string, string> heading)
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = search(new MillerHelpSearch(MillerVerbCatalogue.Ported, isUnportedFlag, heading, output, error));
+        int exitCode = search(new MillerHelpSearch(MillerVerbCatalogue.Ported, heading, output));
         return (exitCode, output.ToString(), error.ToString());
     }
 }

@@ -27,7 +27,7 @@ namespace Snip.Bat;
 /// <param name="ReadPlatform">Reads what <c>--diagnostic</c> says of the machine.</param>
 /// <param name="CurrentDirectory">Reads the working directory relative paths start from.</param>
 /// <param name="Windows">Whether this is Windows: backslashes separate folders and completion scripts end lines in CRLF.</param>
-/// <param name="MappingPlatform">The operating system whose builtin syntax mapping rules apply.</param>
+/// <param name="MappingPlatform">The operating system: its builtin syntax mapping rules apply, and on macOS <c>--theme=auto:system</c> reads the appearance.</param>
 /// <param name="IsProcessOutput">Whether a run's standard output is the process's own; not so in the .NET API and the MCP server.</param>
 /// <param name="ReadCommandLine">Reads the command line of the process with its quotes. Only for a run whose arguments come from it.</param>
 /// <param name="WildcardFiles">Finds what the wildcards in that command line match.</param>

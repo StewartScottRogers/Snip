@@ -23,6 +23,12 @@ public sealed record FzfProcessRequest(FzfCommandLine CommandLine)
     public FzfOutputMode StandardError { get; init; } = FzfOutputMode.Capture;
 
     /// <summary>
+    /// Gets a value indicating whether the command takes the finder's place (<c>become</c>): on Linux and macOS it then sees the path it
+    /// was found at as its own name, where every other command sees its program's name as given.
+    /// </summary>
+    public bool ReplacesFinder { get; init; }
+
+    /// <summary>
     /// Reads the child's standard output as it arrives when <see cref="StandardOutput"/> is
     /// <see cref="FzfOutputMode.Stream"/>; the run waits for it to return before the child's exit is reported.
     /// It must end when its token is cancelled: a cancelled run can wait for it, and can also end before it has returned.

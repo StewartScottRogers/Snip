@@ -2,7 +2,7 @@ namespace Snip.Jq.Builtins.Dates.UnitTests;
 
 /// <summary>
 /// The local time of jq-1.8.2's macOS builds from zone files and <c>TZ</c> strings. These answers follow Apple's
-/// published Libc source and are not yet measured on a Mac (ADR-0525).
+/// published Libc source (ADR-0525); those of the tests named as measured are what jq wrote on macOS (ADR-0571).
 /// </summary>
 [TestClass]
 public sealed class JqAppleLocalZoneTests
@@ -75,6 +75,41 @@ public sealed class JqAppleLocalZoneTests
         Assert.AreEqual(
             "+1000 AAA|+1100 BBB",
             Run($"-31000000, 1420070400 | {Format}", "AAA-10BBB,M10.1.0,M4.1.0/3", TzifFixture.Source(null)));
+    }
+
+    // The measured rows: -3000000000 is in 1874, before each zone's first change and before mktime makes anything.
+    [TestMethod]
+    [DataRow(-17762, "LMT", -18000, "EST", "1874-12-07 13:43:58 -0500 LMT -1")]
+    [DataRow(-1521, "LMT", 0, "GMT", "1874-12-07 18:14:39 +0000 LMT -1")]
+    [DataRow(-2588, "LMT", 0, "GMT", "1874-12-07 17:56:52 +0000 LMT -1")]
+    [DataRow(19270, "MMT", 19800, "IST", "1874-12-08 00:01:10 +0530 MMT -1")]
+    public void Strflocaltime_BeforeTheFirstChange_NamesTheTimeThenAsMeasuredOnMacOS(
+        int firstOffset, string firstName, int laterOffset, string laterName, string expected)
+    {
+        byte[] file = TzifFixture.Make(
+            [(-1_000_000_000, 1)], [(firstOffset, false, 0), (laterOffset, false, 4)], $"{firstName}\0{laterName}\0");
+        JqZoneSource source = TzifFixture.Source(null, ("/usr/share/zoneinfo/Measured/Zone", file));
+
+        Assert.AreEqual(expected, Run("-3000000000 | strflocaltime(\"%F %T %z %Z %s\")", "Measured/Zone", source));
+    }
+
+    [TestMethod]
+    [DataRow("[1874,11,7,0,0,0] | strflocaltime(\"%Z\")", "EST")]
+    [DataRow("(-3000000000 | localtime) as $old | 1440000000 | localtime | $old | strflocaltime(\"%Z\")", "LMT")]
+    [DataRow("(-3000000000, 0 | localtime) as $any | [1874,11,7,0,0,0] | strflocaltime(\"%Z\")", "LMT|EST")]
+    public void Strflocaltime_FieldsMktimeRefuses_TakeTheStandardNameLocaltimeLastGave(string program, string expected)
+    {
+        JqZoneSource source = TzifFixture.Source(null, (NewYork, TzifFixture.NewYork()));
+
+        Assert.AreEqual(expected, Run(program, "America/New_York", source));
+    }
+
+    [TestMethod]
+    public void LocalTime_SouthernRulesBeforeTheFirstChangeOf1970_IsStandardTimeAsMeasuredOnMacOS()
+    {
+        Assert.AreEqual(
+            "1970-01-01 10:00:00 +1000 AAA 0",
+            Run("0 | strflocaltime(\"%F %T %z %Z %s\")", "AAA-10BBB,M10.1.0,M4.1.0/3", TzifFixture.Source(null)));
     }
 
     [TestMethod]

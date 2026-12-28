@@ -15,6 +15,10 @@ public sealed class FzfPreviewPassThroughsTests
     [DataRow("a\u001bPtmux;\u001b\u001b]1337;A\u001bA\u0007\u001b\\b", "ab", false)]
     [DataRow("a\u001b_G\u0001\u001b\\b", "ab", false)]
     [DataRow("a\u001b_Gnoend", "a\u001b_Gnoend", false)]
-    public void Extract_Graphics_AreTakenOutAndToldWhenSafe(string line, string text, bool hasPassThrough) =>
-        Assert.AreEqual((text, hasPassThrough), FzfPreviewPassThroughs.Extract(line));
+    public void Extract_Graphics_AreTakenOutAndKeptWhenSafe(string line, string text, bool isPassedOn)
+    {
+        (string left, IReadOnlyList<string> passThroughs) = FzfPreviewPassThroughs.Extract(line);
+
+        Assert.AreEqual((text, isPassedOn ? 1 : 0), (left, passThroughs.Count));
+    }
 }

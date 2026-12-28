@@ -89,6 +89,21 @@ public sealed class SystemChildProcessStarterTests
         StringAssert.EndsWith(exception.Message, " (os error 2)");
     }
 
+    // As rg 16.0.0 answers for a --pre in a configuration file (measured); the system gives the code, by what of the path there is.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("probe.exe\" x", 123)]
+    [DataRow("none\\probe.exe\" x", 3)]
+    public void Start_QuoteInTheProgramsPath_StartsNothingAndGivesTheSystemsError(string name, int error)
+    {
+        string program = Path.Combine(temporaryDirectory, name);
+
+        ChildProcessStartException exception = Assert.ThrowsExactly<ChildProcessStartException>(
+            () => new SystemChildProcessStarter().Start(new ChildProcessCommand(program, [], null)));
+
+        StringAssert.EndsWith(exception.Message, $" (os error {error})");
+    }
+
     private static string ReadAllText(Stream stream)
     {
         using MemoryStream buffer = new();

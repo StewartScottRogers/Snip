@@ -13,10 +13,11 @@ public sealed class HelpLinesTests
     }
 
     [TestMethod]
-    public void IsNotYetPorted_IsAKeyWithoutAnAction()
+    public void All_EveryKeyWithAnActionHasItInTheCatalogue()
     {
-        Assert.IsTrue(new HelpLine("", "", '\u0001').IsNotYetPorted);
-        Assert.IsFalse(new HelpLine("", "", 'I').IsNotYetPorted);
-        Assert.IsFalse(new HelpLine("", "").IsNotYetPorted);
+        foreach (HelpLine line in HelpLines.All.Where(line => line.ActionKey != '\0'))
+        {
+            Assert.IsNotNull(KeyActionCatalogue.Find(line.ActionKey), line.Description);
+        }
     }
 }

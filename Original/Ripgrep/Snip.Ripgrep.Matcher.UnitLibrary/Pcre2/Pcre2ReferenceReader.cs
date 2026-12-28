@@ -90,23 +90,22 @@ internal sealed class Pcre2ReferenceReader(Pcre2Cursor cursor, Pcre2GroupTable g
     /// <summary>Reads a call of a group by its name.</summary>
     /// <param name="end">What ends the name.</param>
     /// <param name="flags">The settings.</param>
-    /// <returns>Something in its place; a pattern with a call in it is refused.</returns>
+    /// <returns>The call.</returns>
     public Pcre2Node CallByName(char end, Pcre2Flags flags)
     {
         (int index, string name) = groups.ReadName(end, flags.IsUnicode);
-        return Call(index, new Pcre2GroupReference(index, 0, name));
+        return Call(new Pcre2GroupReference(index, 0, name));
     }
 
     /// <summary>Reads a call of a group by its number, or of the whole pattern as <c>(?R)</c>, up to the closing parenthesis.</summary>
     public Pcre2Node CallByNumber()
     {
-        int start = cursor.Index;
         bool isWhole = cursor.Take("R");
         cursor.Require(isWhole || groups.IsAtNumber(), "digit expected after (?+ or (?-");
         int number = isWhole ? 0 : ReadExisting(tooBigAt: null, missingAt: null);
         Pcre2GroupReference called = new(cursor.Index, number, string.Empty);
         cursor.Require(cursor.Take(")"), isWhole ? "(?R (recursive pattern call) must be followed by a closing parenthesis" : Pcre2Reasons.MissingParenthesis);
-        return Call(start, called);
+        return Call(called);
     }
 
     private Pcre2Node ReadCallAfterG(char end, Pcre2Flags flags)
@@ -125,7 +124,7 @@ internal sealed class Pcre2ReferenceReader(Pcre2Cursor cursor, Pcre2GroupTable g
         }
 
         cursor.Index++;
-        return Call(start, called);
+        return Call(called);
     }
 
     /// <summary>Reads a number that must not count back past the first group.</summary>
@@ -151,13 +150,19 @@ internal sealed class Pcre2ReferenceReader(Pcre2Cursor cursor, Pcre2GroupTable g
     private Pcre2BackReference Refer(Pcre2GroupReference group, Pcre2Flags flags)
     {
         checks.AddReference(group);
-        return new Pcre2BackReference(group, flags.IgnoresCase);
+        if (flags is { IgnoresCase: true, IsCaselessRestricted: true })
+        {
+            // Neither .NET's backreference nor the text made ready for it can keep ASCII apart.
+            checks.AddBacktracking();
+        }
+
+        return new Pcre2BackReference(group, flags.IgnoresCase) { IsCaselessRestricted = flags.IsCaselessRestricted };
     }
 
-    private Pcre2Sequence Call(int index, Pcre2GroupReference called)
+    private Pcre2Call Call(Pcre2GroupReference called)
     {
         checks.AddReference(called);
-        checks.AddUnsupported(index, Recursion);
-        return new Pcre2Sequence([]);
+        checks.AddBacktracking();
+        return new Pcre2Call(called);
     }
 }

@@ -47,7 +47,7 @@ internal static class PagerProgramSearch
 
         return (searchPath ?? DefaultUnixPath)
             .Split(':')
-            .Select(folder => (folder.Length == 0 ? "." : folder.TrimEnd('/')) + '/' + program)
+            .Select(folder => folder.Length == 0 ? program : folder.TrimEnd('/') + '/' + program)
             .FirstOrDefault(isProgram);
     }
 }

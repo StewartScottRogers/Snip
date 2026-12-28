@@ -13,6 +13,12 @@ internal sealed class ScreenWriter(ColourDepth depth)
     /// <summary>What gives the terminal back as it was.</summary>
     public const string Leave = "\e[0m\e[?7h\e[?25h\e[2J\e[?1049l\e[23;0;0t";
 
+    /// <summary>What turns the mouse on, as tcell v2.13.10 does: every report off, then buttons, drags and moves, in SGR form.</summary>
+    public const string MouseOn = MouseOff + "\e[?1000h\e[?1002h\e[?1003h\e[?1006h";
+
+    /// <summary>What turns the mouse off.</summary>
+    public const string MouseOff = "\e[?1000l\e[?1002l\e[?1003l\e[?1006l";
+
     private const string HideCursor = "\e[?25l";
 
     private readonly Dictionary<int, int> nearestEntries = [];

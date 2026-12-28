@@ -5,7 +5,7 @@ using Snip.Fzf.Terminal.Model;
 namespace Snip.Conformance.Gdu;
 
 /// <summary>
-/// Marks items in the terminal UIs of the pinned gdu 6.0.0 and then of <c>snip disk</c>, deletes or empties them, and compares the screens
+/// Marks items in the terminal UIs of the pinned gdu 6.0.0 and then of <c>snip disk</c>, deletes, empties or trashes them, and compares the screens
 /// after each key and the files left. Both run on Windows and Linux, one after the other on the same tree at the same path, made again for each.
 /// </summary>
 /// <remarks>
@@ -27,7 +27,7 @@ public sealed class GduMarkedItemScreenDifferentialTests
     private static readonly DateTime Modified = new(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc);
 
     private static readonly string[] ClearedVariables =
-        ["COLORTERM", "NO_COLOR", "TCELL_TRUECOLOR", "TCELL_ALTSCREEN", "COLUMNS", "LINES", "BLOCK_SIZE", "BLOCKSIZE", "GDU_ALLOW_DELETE_WITH_FILTER"];
+        ["COLORTERM", "NO_COLOR", "TCELL_TRUECOLOR", "TCELL_ALTSCREEN", "COLUMNS", "LINES", "BLOCK_SIZE", "BLOCKSIZE", "GDU_ALLOW_DELETE_WITH_FILTER", "XDG_DATA_HOME"];
 
     private string _top = string.Empty;
 
@@ -127,6 +127,34 @@ public sealed class GduMarkedItemScreenDifferentialTests
         new Step("e", "want to empty 2 "),
         new Step("\t\r", "Can't") { IsCompared = false },
         new Step("\r", "Selected items: 1 "));
+
+    /// <summary>
+    /// D on the selected item and on two marked ones: on Windows both say there is no trash, on Linux both move them into the
+    /// trash below the home directory of the test (<c>XDG_DATA_HOME</c> is cleared).
+    /// </summary>
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("  ")]
+    public async Task Items_MovedToTheTrash_AreAsInGdu(string marking) => await AssertSameAsync(
+        SizeOf(110),
+        DeletionAllowed,
+        [],
+        new Step(marking + "D", "want to move to trash"),
+        new Step("\t\r", "the trash is done", IsTrashingDone));
+
+    /// <summary>A <c>--trash-command</c> that fails, and one that removes the item. On Windows gdu runs neither.</summary>
+    [TestMethod]
+    [DataRow("echo boom >&2; false")]
+    [DataRow("rm -- $1")]
+    public async Task Items_GivenToATrashCommand_AreAsInGdu(string command) => await AssertSameAsync(
+        SizeOf(110),
+        DeletionAllowed,
+        ["--trash-command", command],
+        new Step("D", "want to move to trash"),
+        new Step("\t\r", "the command is done", IsTrashingDone));
+
+    private static bool IsTrashingDone(ScreenFrame screen) =>
+        GduScreenText.Lacks("  yes  ")(screen) && GduScreenText.Lacks("Moving To Trash")(screen) && GduScreenText.Contains("Total disk usage")(screen);
 
     private async Task AssertSameAsync(TerminalSize size, string configuration, string[] options, params Step[] steps)
     {

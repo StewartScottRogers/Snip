@@ -42,7 +42,15 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
         AppendSize(text, row, browser, numberTag);
         AppendOptionalColumns(text, row, browser, numberTag);
         text.Append(MarkColumn(isMarked, browser));
-        AppendName(text, row.Item, DiskItemOrder.IsVirtualTop(browser.Current!), isOneColour);
+        if (row.Collapsed is { } collapsed)
+        {
+            AppendCollapsedName(text, collapsed, DiskItemOrder.IsVirtualTop(browser.Current!), isOneColour);
+        }
+        else
+        {
+            AppendName(text, row.Item, DiskItemOrder.IsVirtualTop(browser.Current!), isOneColour);
+        }
+
         return text.Text;
     }
 
@@ -126,6 +134,10 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
             text.Append(item.Name);
         }
     }
+
+    // A chain from a scanned root starts with its absolute path, which takes no separator before it.
+    private void AppendCollapsedName(TaggedText text, CollapsedPath collapsed, bool isScannedRoot, bool isOneColour) =>
+        text.AppendTagged(isOneColour ? TuiTheme.BoldTag : theme.DirectoryNameTag).Append((isScannedRoot ? string.Empty : "/") + collapsed.Label);
 
     private string ShownTarget(DiskItem item) => options.ShowSymlinkTarget && item is DiskFile file ? file.SymlinkTarget : string.Empty;
 

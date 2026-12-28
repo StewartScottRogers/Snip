@@ -53,6 +53,9 @@ internal static class BatAiHelp
           `--paging=auto` (the default) pages at a
           terminal only; `--paging=never`, `-P` and a later `-pp` page nothing. `--help` and `-h` are paged unless
           `--paging=never` or `-P` is given. A pager that is not found gives a warning and the text is printed unpaged.
+        - `--pager=builtin`: bat's own pager. At a terminal it shows the text until `q` or Ctrl+C, with less's usual keys (arrows, `j`,
+          `k`, `d`, `u`, space, `g`, `G`, Home, End, `/`, `?`, `n`, `p`) and then exits 0, whatever input failed. Elsewhere nothing
+          is printed. It needs a user at the keyboard: do not use it from a script.
         - `--set-terminal-title`: when the output is paged, first set the terminal title to `bat: ` and the input names.
         - `-u`, `--unbuffered`: print pieces of a line of standard input as they arrive; no line numbers.
         - `--diagnostic`: a Markdown report of the system, the environment variables bat reads (with their values), the config
@@ -70,7 +73,6 @@ internal static class BatAiHelp
           a FILE, and `snip view cache --clear` is an error. Run the subcommand from another directory.
 
         Not yet ported (exit 2, "not yet ported from bat"): `snip view cache --build --acknowledgements`.
-        At a terminal `--pager=builtin` gives the same answer; elsewhere it prints without a pager.
 
         Exit codes:
         - 0: every input printed.

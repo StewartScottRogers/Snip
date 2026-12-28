@@ -1,10 +1,11 @@
 namespace Snip.Bat.Pager;
 
 /// <summary>The program and arguments bat starts a pager with, translated from <c>OutputType::try_pager</c> (src/output.rs).</summary>
+/// <param name="ProgramName">The program as given.</param>
 /// <param name="ProgramPath">The program's path.</param>
 /// <param name="Arguments">Its arguments.</param>
 /// <param name="SetsLessCharset">Whether <c>LESSCHARSET=UTF-8</c> is added to its environment, as it is for less.</param>
-internal sealed record PagerCommandLine(string ProgramPath, IReadOnlyList<string> Arguments, bool SetsLessCharset)
+internal sealed record PagerCommandLine(string ProgramName, string ProgramPath, IReadOnlyList<string> Arguments, bool SetsLessCharset)
 {
     // The first versions of less whose -F needs no --no-init.
     private const int FirstVersionWithoutNoInit = 530;
@@ -24,7 +25,7 @@ internal sealed record PagerCommandLine(string ProgramPath, IReadOnlyList<string
         IReadOnlyList<string> arguments = usesBatsArguments
             ? [.. LessArguments(paging, LessVersion.Read(askVersion(programPath)), windows)]
             : pager.Arguments;
-        return new PagerCommandLine(programPath, arguments, isLess);
+        return new PagerCommandLine(pager.Program, programPath, arguments, isLess);
     }
 
     private static IEnumerable<string> LessArguments(BatPaging paging, LessVersion version, bool windows)

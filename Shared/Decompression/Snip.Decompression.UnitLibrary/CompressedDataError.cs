@@ -20,4 +20,19 @@ public enum CompressedDataError
 
     /// <summary>The data may copy from farther back than the decoder is allowed to remember.</summary>
     WindowTooLarge,
+
+    /// <summary>The Zstandard frame needs a dictionary, and none is given.</summary>
+    UnknownDictionary,
+
+    /// <summary>A Zstandard block has the type the format reserves.</summary>
+    ReservedBlockType,
+
+    /// <summary>A Zstandard frame's checksum is not that of its bytes.</summary>
+    WrongChecksum,
+
+    /// <summary>A Zstandard frame holds more bytes than it declares.</summary>
+    ContentSizeExceeded,
+
+    /// <summary>A Zstandard frame holds fewer bytes than it declares.</summary>
+    ContentSizeNotReached,
 }

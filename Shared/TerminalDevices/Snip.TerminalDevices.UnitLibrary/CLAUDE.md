@@ -14,6 +14,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   whatever the standard streams are. Input is VT bytes on both; Ctrl+C arrives as byte 3 (ADR-0169).
 - `ProcessExitWatch` calls back before the process ends, so a program can restore the terminal. A program that ends by itself on a
   signal gives it `takesSignal` (ADR-0524); what a signal does is `ProcessExitSignal`'s.
+- `ITerminalDevice.ReadSize` gives a height in pixels on Linux and macOS, by `TIOCGWINSZ` (`WindowSizeRequest`, ADR-0543), since `stty` says none; 0 elsewhere.
 - `TerminalCellWidth`: 2 columns for East Asian wide characters and emoji, 1 for the rest.
 - Only the operating system call sites are excluded from coverage; the devices are tested with fakes.
 - These ports build against this: change an existing member only as its own task.

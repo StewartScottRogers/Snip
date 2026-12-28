@@ -36,6 +36,12 @@ public static class CsvstackTool
         ArgumentNullException.ThrowIfNull(standardOutput);
         ArgumentNullException.ThrowIfNull(standardError);
         ArgumentNullException.ThrowIfNull(environment);
+        using PythonBufferedOutput buffered = new(standardOutput);
+        return RunOver(arguments, standardInput, buffered, standardError, environment);
+    }
+
+    private static int RunOver(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment)
+    {
         ArgumentParser parser = CsvstackArguments.CreateParser(environment.ReadEnvironmentVariable);
         ArgumentParseOutcome outcome = parser.Parse(arguments, environment.ParserConsole);
         if (outcome.Values is null)
@@ -74,7 +80,7 @@ public static class CsvstackTool
             return WriteOutcome(parser.Error(argumentError, environment.ParserConsole), standardOutput, standardError);
         }
 
-        CsvstackStacker stacker = new(values, readerArguments, CsvstackInput.StandardInput(standardInput), environment.OpenFile, OperatingSystem.IsWindows());
+        CsvstackStacker stacker = new(values, readerArguments, CsvstackInput.StandardInput(standardInput, (string)values.GetAttribute("encoding")!), environment.OpenFile, OperatingSystem.IsWindows());
         stacker.Stack(standardOutput, lineNumbers);
         return 0;
     }

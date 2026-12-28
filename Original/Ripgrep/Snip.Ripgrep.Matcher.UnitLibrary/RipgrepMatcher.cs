@@ -24,6 +24,9 @@ public sealed class RipgrepMatcher
 
     private const string WordThenNot = "\uA66E\uE000";
 
+    // As the bytes of one character look from between them: beside none does a half boundary or \B hold.
+    private static readonly SearchedText BrokenBytes = new("\uFFFF\uFFFF", HasInvalidBytes: true);
+
     /// <summary>A flag group that turns Unicode off, after which a pattern matches bytes.</summary>
     private static readonly Regex ByteFlag = new(@"\(\?[a-zA-Z]*-[a-zA-Z]*u", RegexOptions.CultureInvariant);
 
@@ -74,7 +77,8 @@ public sealed class RipgrepMatcher
     /// Whether the patterns match no text wherever a search stands, as <c>x*</c> does and <c>\b</c> does not. ripgrep then finds an empty
     /// match between the bytes of one character too.
     /// </summary>
-    public bool MatchesEmptyAnywhere => MatchesEmptyInside(NotAWordThenNot) && MatchesEmptyInside(WordThenNot);
+    public bool MatchesEmptyAnywhere =>
+        MatchesEmptyInside(NotAWordThenNot) && MatchesEmptyInside(WordThenNot) && MatchesEmptyInside(BrokenBytes);
 
     /// <summary>Builds the matcher for <paramref name="options"/>.</summary>
     /// <exception cref="RipgrepPatternException">ripgrep refuses the patterns; its error text is on the exception.</exception>
@@ -133,7 +137,7 @@ public sealed class RipgrepMatcher
     /// <param name="line">A line without its terminator.</param>
     public bool SelectsLine(SearchedText line) => (patternFor?.Invoke(line).IsMatch(line.Characters) ?? false) != InvertsMatch;
 
-    private bool MatchesEmptyInside(string text) => FindCapturesFrom(text, 1).Select(match => match.Span).Contains(new MatchSpan(1, 0));
+    private bool MatchesEmptyInside(SearchedText text) => FindCapturesFrom(text, 1).Select(match => match.Span).Contains(new MatchSpan(1, 0));
 
     /// <summary>Builds the matcher for plain texts none of which holds a character that ends a line.</summary>
     /// <param name="options">The search options.</param>

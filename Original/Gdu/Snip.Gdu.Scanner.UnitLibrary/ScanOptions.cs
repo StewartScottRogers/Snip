@@ -43,6 +43,9 @@ public sealed record ScanOptions
     /// <summary>Gets what counts what the scan finds while it runs; <see langword="null"/> when nobody asks. A <see cref="ScanTally"/> counts one scan.</summary>
     public ScanTally? Tally { get; init; }
 
+    /// <summary>Gets what is told of what the scan finds while it runs, so that it can be shown before the scan is over; <see langword="null"/> when nobody asks. A <see cref="ScanFindings"/> serves one scan.</summary>
+    public ScanFindings? Findings { get; init; }
+
     /// <summary>Gets how many directories are read at once, as gdu caps <see cref="MaxCores"/>.</summary>
     /// <param name="processorCount">The machine's processor count.</param>
     /// <returns>The degree of parallelism.</returns>

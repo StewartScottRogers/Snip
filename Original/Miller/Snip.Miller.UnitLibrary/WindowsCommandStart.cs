@@ -47,10 +47,11 @@ internal static class WindowsCommandStart
     /// <param name="environment">All its variables.</param>
     /// <param name="streams">Its standard input, output and error, each <see langword="null"/> for this process's own.</param>
     /// <param name="beforeStart">Called when all that the program could inherit is inheritable, just before it starts; a test starts another program then.</param>
+    /// <param name="directory">The directory it starts in; <see langword="null"/> for this process's own.</param>
     /// <returns>The started program.</returns>
     /// <exception cref="IOException">It did not start; the message is the system's.</exception>
     public static StartedProgram Start(
-        string program, string commandLine, IDictionary<string, string?> environment, StandardHandles streams, Action? beforeStart = null)
+        string program, string commandLine, IDictionary<string, string?> environment, StandardHandles streams, Action? beforeStart = null, string? directory = null)
     {
         nint[] own = [HandleOr(streams.Input, StandardInput), HandleOr(streams.Output, StandardOutput), HandleOr(streams.Error, StandardError)];
         nint[] placeholders = new nint[own.Length];
@@ -63,7 +64,7 @@ internal static class WindowsCommandStart
             }
 
             beforeStart?.Invoke();
-            return Start(program, commandLine, environment, own, placeholders);
+            return Start(program, commandLine, environment, own, placeholders, directory);
         }
         finally
         {
@@ -82,7 +83,7 @@ internal static class WindowsCommandStart
         return directory.IsInvalid ? throw new IOException($"open {path}: {Marshal.GetLastPInvokeErrorMessage()}") : directory;
     }
 
-    private static StartedProgram Start(string program, string commandLine, IDictionary<string, string?> environment, nint[] streams, nint[] placeholders)
+    private static StartedProgram Start(string program, string commandLine, IDictionary<string, string?> environment, nint[] streams, nint[] placeholders, string? directory)
     {
         // Only these handles go to the program, whatever else this process has open for its children.
         nint[] handles = [.. placeholders.Where(IsOpen)];
@@ -103,7 +104,7 @@ internal static class WindowsCommandStart
                 Attributes = attributes,
             };
             ThrowIfFailed(CreateProcess(
-                program, [.. commandLine, '\0'], 0, 0, inheritHandles: true, Suspended | UnicodeEnvironment | ExtendedStartupInfo, block, null, ref startup, out ProcessInformation started));
+                program, [.. commandLine, '\0'], 0, 0, inheritHandles: true, Suspended | UnicodeEnvironment | ExtendedStartupInfo, block, directory, ref startup, out ProcessInformation started));
             return Run(started, streams, placeholders);
         }
         finally
@@ -123,6 +124,7 @@ internal static class WindowsCommandStart
     private static StartedProgram Run(ProcessInformation started, nint[] streams, nint[] placeholders)
     {
         WindowsProcessJob? job = null;
+        Process? process = null;
         try
         {
             try
@@ -136,6 +138,10 @@ internal static class WindowsCommandStart
 
                 // Before it runs, so that all it starts is in the job (ADR-0513).
                 job = WindowsProcessJob.Holding(started.Process);
+
+                // Found before it can end, or a program that ends at once would give no exit code.
+                process = Process.GetProcessById(started.ProcessId);
+                _ = process.SafeHandle;
                 ThrowIfFailed(ResumeThread(started.Thread) != -1);
             }
             catch
@@ -144,8 +150,6 @@ internal static class WindowsCommandStart
                 throw;
             }
 
-            Process process = Process.GetProcessById(started.ProcessId);
-            _ = process.SafeHandle;
             return Started(process, job);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)

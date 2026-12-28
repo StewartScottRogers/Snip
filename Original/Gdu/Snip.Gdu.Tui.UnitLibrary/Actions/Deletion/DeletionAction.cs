@@ -2,19 +2,23 @@ using System.Globalization;
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Tui.Actions.Marking;
+using Snip.Gdu.Tui.Actions.Trash;
 using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Screen;
 using Snip.Gdu.Tui.Widgets;
 
 namespace Snip.Gdu.Tui.Actions.Deletion;
 
-/// <summary>Deletes or empties the marked items, or the selected one when none is marked, after asking, as gdu's <c>handleDelete</c>.</summary>
+/// <summary>
+/// Deletes, empties or moves to the trash the marked items, or the selected one when none is marked, after asking, as
+/// gdu's <c>handleDelete</c>.
+/// </summary>
 /// <param name="mode">What it does with the items.</param>
 /// <param name="files">The disk.</param>
-internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : IKeyAction
+/// <param name="trashOf">The trash of a run of the UI, which <see cref="DeletionMode.Trash"/> needs.</param>
+internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files, Func<TuiSession, ITrash>? trashOf = null) : IKeyAction
 {
-    private readonly string verb = mode == DeletionMode.Delete ? "delete" : "empty";
-    private readonly string acting = mode == DeletionMode.Delete ? "Deleting" : "Emptying";
+    private readonly (string Verb, string Acting) words = WordsFor(mode);
 
     /// <inheritdoc/>
     public void Run(TuiSession session)
@@ -50,7 +54,7 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
     // One item that is refused keeps all of them from being touched.
     private void RunEnabled(TuiSession session, IReadOnlyList<DiskItem> items)
     {
-        ItemDeleter deleter = new(files, session.Options.DeletesInParallel, ChangeFinderOf(session));
+        ItemDeleter deleter = new(files, session.Options.DeletesInParallel, ChangeFinderOf(session), trashOf?.Invoke(session));
         foreach (DiskItem item in items)
         {
             if (deleter.RefusalOf(item, mode) is string refusal)
@@ -77,7 +81,7 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
     private void Ask(TuiSession session, IReadOnlyList<DiskItem> items, ItemDeleter deleter)
     {
         IReadOnlyList<string> answers = ["no", "yes", "don't ask me again"];
-        string question = $"Are you sure you want to {verb} ";
+        string question = $"Are you sure you want to {words.Verb} ";
         if (session.Browser.MarkedItems.Count == 0)
         {
             session.Ask($"{question}\"{NameOf(session, items[0])}\"?", answers, Answer);
@@ -106,7 +110,7 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
     {
         DeletionState state = session.StateOf<DeletionState>();
         DeletionProgress progress = new([.. items.Select(item => NameOf(session, item))]);
-        DeletionProgressPage page = new(session.Theme, acting, progress);
+        DeletionProgressPage page = new(session.Theme, words.Acting, progress);
         IReadOnlyList<Func<DeletionOutcome>> work = [.. items.Select(item => deleter.Prepare(item, mode))];
         StartedDeletion deletion = new(items, work, mode, session.Browser.Top!, session.Options.Database);
         state.Begin(session, progress, deletion);
@@ -165,7 +169,14 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
         }
     }
 
-    private string FailureText(TuiSession session, DiskItem item, string reason) => $"Can't {verb} {NameOf(session, item)}: {reason}";
+    private string FailureText(TuiSession session, DiskItem item, string reason) => $"Can't {words.Verb} {NameOf(session, item)}: {reason}";
 
     private static string NameOf(TuiSession session, DiskItem item) => new DiskItemOrder(session.Options.DirectorySeparator).BaseName(item);
+
+    private static (string Verb, string Acting) WordsFor(DeletionMode mode) => mode switch
+    {
+        DeletionMode.Delete => ("delete", "Deleting"),
+        DeletionMode.Empty => ("empty", "Emptying"),
+        _ => ("move to trash", "Moving To Trash"),
+    };
 }

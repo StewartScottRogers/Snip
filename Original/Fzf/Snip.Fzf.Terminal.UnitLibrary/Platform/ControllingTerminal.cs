@@ -148,7 +148,7 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
         }
     }
 
-    private static TerminalSize ToTerminalSize(TerminalDeviceSize size) => new(size.Columns, size.Rows);
+    private static TerminalSize ToTerminalSize(TerminalDeviceSize size) => new(size.Columns, size.Rows) { PixelHeight = size.PixelHeight };
 
     private void SetRawMode()
     {

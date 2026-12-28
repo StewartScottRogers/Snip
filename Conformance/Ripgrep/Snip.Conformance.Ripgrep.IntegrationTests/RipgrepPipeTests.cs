@@ -33,7 +33,10 @@ public sealed class RipgrepPipeTests
         Assert.AreEqual(0, snip.ExitCode);
     }
 
+    // Not beside other tests: macOS makes a pipe and marks it close-on-exec in two steps, so a program another test
+    // starts in between keeps the read end, and then the reader has not gone.
     [TestMethod]
+    [DoNotParallelize]
     [Timeout(60_000, CooperativeCancellation = true)]
     [DataRow(0, 1, "hello", DisplayName = "less than a block")]
     [DataRow(1, 5_000, "hello", DisplayName = "more than a block")]

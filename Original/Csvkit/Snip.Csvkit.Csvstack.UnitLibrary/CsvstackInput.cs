@@ -44,10 +44,11 @@ internal sealed class CsvstackInput
     public bool BufferHoldsText { get; private set; }
 
     /// <summary>Standard input, read once and shared by every open of it.</summary>
-    /// <param name="standardInput">Standard input, already decoded text.</param>
+    /// <param name="standardInput">Standard input.</param>
+    /// <param name="encoding">The <c>-e</c>/<c>--encoding</c> codec name.</param>
     /// <returns>The input.</returns>
-    public static CsvstackInput StandardInput(TextReader standardInput) =>
-        new("<stdin>", () => CsvkitInputFile.SplitAfterNewlines(standardInput.ReadToEnd()));
+    public static CsvstackInput StandardInput(TextReader standardInput, string encoding) =>
+        new("<stdin>", () => CsvkitInputFile.StandardInput(standardInput, encoding).Lines);
 
     /// <summary>The file at <paramref name="path"/>, opened when its first line is read.</summary>
     /// <param name="path">The path.</param>

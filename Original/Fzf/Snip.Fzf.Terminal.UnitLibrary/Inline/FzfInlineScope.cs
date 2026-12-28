@@ -88,7 +88,7 @@ public sealed class FzfInlineScope
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.Lines, 1, nameof(options));
 
-        FzfStartupAnswers startup = await FzfStartupQuery.AskAsync(terminal, timeProvider, cancellationToken);
+        FzfStartupAnswers startup = await FzfStartupQuery.AskAsync(terminal, options.TerminalProgram, timeProvider, cancellationToken);
         FzfInlineScope scope = new(terminal, options, startup.CursorPosition, startup.WasPasteModeOn);
         await SynchronizedUpdate.WriteAsync(terminal, scope.StartBody(), cancellationToken);
         List<FzfTerminalEvent> pending = [.. startup.OtherEvents];

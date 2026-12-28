@@ -25,6 +25,16 @@ public sealed class CompressedDataException : IOException
 
     internal static CompressedDataException UnsupportedFormat() => new(CompressedDataError.UnsupportedFormat, "The data is not in the compressed format.");
 
+    internal static CompressedDataException UnknownDictionary() => new(CompressedDataError.UnknownDictionary, "The compressed data needs a dictionary.");
+
+    internal static CompressedDataException ReservedBlockType() => new(CompressedDataError.ReservedBlockType, "The compressed data has a block of the reserved type.");
+
+    internal static CompressedDataException WrongChecksum() => new(CompressedDataError.WrongChecksum, "The checksum of the decompressed data is wrong.");
+
+    internal static CompressedDataException ContentSizeExceeded() => new(CompressedDataError.ContentSizeExceeded, "The compressed data holds more bytes than it declares.");
+
+    internal static CompressedDataException ContentSizeNotReached() => new(CompressedDataError.ContentSizeNotReached, "The compressed data holds fewer bytes than it declares.");
+
     internal static CompressedDataException UnsupportedOptions() => new(CompressedDataError.UnsupportedOptions, "The compressed data uses options the format reserves.");
 
     internal static CompressedDataException UnsupportedFilter(long filterId) =>

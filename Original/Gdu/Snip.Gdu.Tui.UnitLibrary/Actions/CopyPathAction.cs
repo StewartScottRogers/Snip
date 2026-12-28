@@ -45,13 +45,13 @@ internal sealed class CopyPathAction(bool isMacOS) : IKeyAction
     private static string? SelectedPath(TuiSession session)
     {
         int row = session.Browser.SelectedRow;
-        if (session.Browser.Current is not DiskItem current || row >= session.Browser.Rows.Count)
+        if (session.Browser.Current is null || row >= session.Browser.Rows.Count)
         {
             return null;
         }
 
-        // The /.. row is shown only below the top, so the listed directory then has a parent.
-        DiskItem item = session.Browser.Rows[row].Item ?? current.Parent!;
+        // The /.. row is shown only below the top, so it then has somewhere to lead.
+        DiskItem item = session.Browser.Rows[row].Item ?? session.Browser.ParentRowItem!;
         return DiskItemOrder.IsVirtualTop(item) ? DiskItemOrder.VirtualTopName : item.FullPath;
     }
 

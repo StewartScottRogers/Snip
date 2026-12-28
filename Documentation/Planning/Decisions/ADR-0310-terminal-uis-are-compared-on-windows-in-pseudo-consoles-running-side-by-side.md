@@ -1,6 +1,6 @@
 # ADR-0310 — Terminal UIs are compared on Windows in pseudo-consoles running side by side
 
-- **Status:** Accepted
+- **Status:** Accepted; ADR-0561 runs the cases of `GduScreenDifferentialTests` on Linux too
 - **Date:** 2026-12-23
 - **Decided by:** Claude under Stewart's delegation (BL-533)
 

@@ -36,6 +36,10 @@ ADR-0152 gave every platform the Windows answers, the only ones measured then.
   before 1970, and a time skipped by a change of standard offset. `DateBuiltins_OfTimesClocksSkip_MatchesJqOnMacOS`
   compares them with jq in real zones, and all six cases passed on the macOS Integration job (run 52048632699, commit
   6325219d) with no change to snip. `JqAppleMktimeCornerTests` pins them on every operating system.
+- **Locale** (BL-816). On macOS, `%x` and `%Ex` are `%m/%d/%Y` in `en_US.UTF-8` and `%m/%d/%y` otherwise, in `strftime`
+  and `strptime`; `%c`, `%X`, `%r` and the English names measured the same as in C. The locale is the first of `LC_ALL`,
+  `LC_TIME` and `LANG` that is set and not empty, as POSIX has `setlocale` choose it, read through `UserSettingsGate`, so
+  an MCP call is in the C locale (ADR-0440). Other languages are not taken on: their names were measured on no Mac.
 - A NUL ends the text and the format on every platform, as measured on all three.
 - The date differential tests run on every platform that has jq, with `LC_ALL=C`. The Integration tests workflow
   installs jq on Linux and, since BL-814, on macOS (ADR-0015); on Windows they end Inconclusive there.
@@ -45,8 +49,11 @@ ADR-0152 gave every platform the Windows answers, the only ones measured then.
 
 - **Zones .NET gives.** A program using `Snippy.Snip.Api` without invariant globalization gets .NET's long zone names in `%Z`
   where the zone comes from `TimeZoneInfo`. On Linux and macOS it comes from zone files and `TZ` instead (ADR-0525).
-- **C locale only.** jq calls `setlocale`; another locale's names are not written. On macOS in `en_US.UTF-8`, `%x` is
-  `03/05/2015` where snip writes `03/05/15`, and `strptime` reads it so.
+- **Locales.** jq calls `setlocale`; snip answers as the C locale but for one case, `%x` on macOS in `en_US.UTF-8`
+  (see Locale). Left different: every other locale, whose date format and day, month and AM/PM names are not written, and
+  on macOS also every other name of the English one (such as `en_US` or `en_US.ISO8859-1`) and `%+` in `en_US.UTF-8`,
+  which were not measured; and Linux and Windows in any locale but C, also not measured. Apple's `setlocale(LC_ALL, "")`
+  keeps the C locale when any category names a locale the system lacks; snip looks at `LC_TIME`'s variables alone.
 - **macOS aborts.** jq's `set_tm_yday` ends the process on an `assert` (exit code 134) when `strptime` reads a `%j` that
   is not the day of the year of the date read, as a lone `%j` never is; snip answers instead, since its .NET API and
   MCP server must not end their host.

@@ -4,7 +4,8 @@ namespace Snip.Csvkit.Sql.UnitTests.Lexing;
 
 /// <summary>
 /// Operators (sqlite.org <c>lang_expr.html</c> section 2, "Operators, and Parse-Affecting Attributes"), punctuation and
-/// comments (<c>lang_comment.html</c>, "SQL Comment Syntax"), SQLite 3.50.4.
+/// comments (<c>lang_comment.html</c>, "SQL Comment Syntax"), SQLite 3.50.4. Rows marked "observed" were run through the
+/// sqlite3 3.50.4 shell.
 /// </summary>
 [TestClass]
 public sealed class SqlSymbolScannerTests

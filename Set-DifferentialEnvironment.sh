@@ -9,7 +9,7 @@
 # Running it ("./Set-DifferentialEnvironment.sh") would set them in a child process that ends at once, so
 # it refuses with a message and changes nothing. Errors are reported on stderr and the script RETURNS (it
 # never calls exit, which would close your shell). It sets no shell option and leaves no variable or
-# function behind but the ten below.
+# function behind but the variables below.
 #
 # For each upstream in UpstreamVersions.json it looks for the upstream's executable, runs its version
 # option, and compares the version it reports with the pinned one. When they match it exports:
@@ -20,6 +20,7 @@
 #   SNIP_UPSTREAM_DUFF     duff
 #   SNIP_UPSTREAM_GDU      gdu (or gdu-go, as some distributions name it)
 #   SNIP_UPSTREAM_EZA      eza
+#   SNIP_UPSTREAM_EZA_GNU  eza-gnu, the glibc build of eza, on Linux x86_64 only (ADR-0572)
 #   SNIP_UPSTREAM_BAT      bat (or batcat, as Debian and Ubuntu name it)
 #   SNIP_UPSTREAM_CSVKIT   the directory holding csvkit's tools (csvcut, csvgrep, csvjson, ...), found by csvcut
 #   SNIP_UPSTREAM_JQ       jq
@@ -158,6 +159,10 @@ _sde_main() {
     _sde_locate duff    SNIP_UPSTREAM_DUFF    -v        0 duff       || failures="$failures duff"
     _sde_locate gdu     SNIP_UPSTREAM_GDU     --version 0 gdu gdu-go || failures="$failures gdu"
     _sde_locate eza     SNIP_UPSTREAM_EZA     --version 0 eza        || failures="$failures eza"
+    # The pinned Linux x86_64 eza is built with musl, which shows no time a file was made (ADR-0572).
+    if [ "$(uname -sm)" = "Linux x86_64" ]; then
+        _sde_locate eza SNIP_UPSTREAM_EZA_GNU --version 0 eza-gnu    || failures="$failures eza-gnu"
+    fi
     _sde_locate bat     SNIP_UPSTREAM_BAT     --version 0 bat batcat || failures="$failures bat"
     _sde_locate csvkit  SNIP_UPSTREAM_CSVKIT  --version 1 csvcut     || failures="$failures csvkit"
     _sde_locate jq      SNIP_UPSTREAM_JQ      --version 0 jq         || failures="$failures jq"

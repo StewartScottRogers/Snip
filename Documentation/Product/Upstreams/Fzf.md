@@ -145,7 +145,7 @@ subject to "Known gaps" below.
 | Header | `--header-lines` | yes | applied |
 | Help | `--version`, `--help`, `--man` | yes | print and exit |
 | Global style | `--style`, `--color`, `--no-color`, `--no-bold` | checked | applied |
-| Display, layout | `--height`, `--min-height`, `--popup`/`--tmux`, `--layout`, `--margin`, `--padding`, `--border`, `--border-label`, `--border-label-pos` | checked | applied, except `--popup`/`--tmux`: the finder draws in the current terminal |
+| Display, layout | `--height`, `--min-height`, `--popup`/`--tmux`, `--layout`, `--margin`, `--padding`, `--border`, `--border-label`, `--border-label-pos` | checked | applied; `--popup`/`--tmux` open a tmux or Zellij popup on Linux and macOS, and on Windows the finder draws in the current terminal (ADR-0538) |
 | List section | `--highlight-line`, `--cycle`, `--wrap`, `--wrap-sign`, `--no-multi-line`, `--raw`, `--track`, `--id-nth`, `--gap`, `--gap-line`, `--freeze-left`, `--freeze-right`, `--keep-right`, `--scroll-off`, `--no-hscroll`, `--hscroll-off`, `--jump-labels`, `--gutter`, `--gutter-raw`, `--pointer`, `--marker`, `--marker-multi-line`, `--ellipsis`, `--tabstop`, `--scrollbar`, `--no-scrollbar`, `--list-border`, `--list-label`, `--list-label-pos` | checked | applied |
 | Input section | `--no-input`, `--prompt`, `--info`, `--info-command`, `--spinner`, `--no-spinner`, `--separator`, `--no-separator`, `--ghost`, `--filepath-word`, `--input-border`, `--input-label`, `--input-label-pos` | checked | applied |
 | Preview | `--preview`, `--preview-window`, `--preview-border`, `--preview-label`, `--preview-label-pos`, `--preview-wrap-sign` | checked | applied: the command's output is shown beside the list |
@@ -315,8 +315,6 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 
 | Gap | Task |
 |---|---|
-| `--tmux` and `--popup` draw in the current terminal inside tmux or Zellij, where fzf opens a popup | BL-525 |
-| A preview shows no Kitty, Sixel or iTerm2 images | BL-443 |
 | A preview or `--ansi` line draws every underline style plain, and drops underline colours and links | BL-442 |
 | `--color=header:strip` and `strip` on the footer, prompt and labels keep the text's own colours | BL-713 |
 | An accented letter in the query does not find the same letter written with a combining mark | BL-894 |

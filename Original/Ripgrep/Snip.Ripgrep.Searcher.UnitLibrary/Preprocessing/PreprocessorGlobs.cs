@@ -16,16 +16,19 @@ internal sealed class PreprocessorGlobs
 
     private readonly List<(GitignoreGlob Glob, bool Excludes)> globs = [];
     private readonly string root;
+    private readonly bool isWindows;
 
     /// <summary>Parses the globs.</summary>
     /// <param name="patterns">The <c>--pre-glob</c> values, in order.</param>
     /// <param name="workingDirectory">The directory the globs are anchored to: ripgrep's current directory.</param>
+    /// <param name="isWindows">Whether a backslash beside <c>**</c> separates, as rg reads it on Windows (ADR-0518).</param>
     /// <exception cref="GlobSyntaxException">
     /// A glob is not valid. The exception is the first such value's, and its pattern is that value with any <c>!</c> but without
     /// the trailing spaces, as ripgrep names it.
     /// </exception>
-    public PreprocessorGlobs(IReadOnlyList<string> patterns, string workingDirectory)
+    public PreprocessorGlobs(IReadOnlyList<string> patterns, string workingDirectory, bool isWindows)
     {
+        this.isWindows = isWindows;
         root = Normalized(workingDirectory).TrimEnd('/') + "/";
         foreach (string pattern in patterns)
         {
@@ -55,14 +58,34 @@ internal sealed class PreprocessorGlobs
             return;
         }
 
-        // GitignoreGlob reads a "[" that nothing closes as itself, so the line is parsed strictly first. Its "!" stays on,
-        // so that the error names it: outside a class "!" is an ordinary character and changes no other error.
-        _ = Glob.Parse(line, StrictOptions);
         bool excludes = line.StartsWith('!');
-        GitignoreGlob glob = GitignoreGlob.Parse(excludes ? line[1..] : line, rules: GlobRules.Ripgrep16);
+        string pattern = excludes ? line[1..] : line;
+        ParseStrictly(pattern, line);
+        GitignoreGlob glob = GitignoreGlob.Parse(pattern, rules: GlobRules.Ripgrep16, backslashIsSeparatorBesideDoubleStar: isWindows);
         if (!glob.IsBlank)
         {
             globs.Add((glob, excludes));
+        }
+    }
+
+    // GitignoreGlob reads a "[" that nothing closes as itself, so the value is parsed strictly first: without its "!", which
+    // would keep a "**" from starting it. rg names a value with its "!", so one that fails is parsed again with it on.
+    private void ParseStrictly(string pattern, string line)
+    {
+        GlobOptions options = StrictOptions with { BackslashIsSeparatorBesideDoubleStar = isWindows };
+        _ = Glob.Parse(IsValid(pattern, options) ? pattern : line, options);
+    }
+
+    private static bool IsValid(string pattern, GlobOptions options)
+    {
+        try
+        {
+            _ = Glob.Parse(pattern, options);
+            return true;
+        }
+        catch (GlobSyntaxException)
+        {
+            return false;
         }
     }
 

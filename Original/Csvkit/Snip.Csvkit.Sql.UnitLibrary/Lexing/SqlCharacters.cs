@@ -5,7 +5,7 @@ internal static class SqlCharacters
 {
     /// <summary>
     /// True for the white space between tokens: space, tab, line feed, form feed and carriage return. A vertical tab is
-    /// not white space to SQLite (observed: <c>select\v1</c> is <c>unrecognized token: "\v"</c>).
+    /// not white space to SQLite (observed, 3.50.4: <c>select\v1</c> is <c>unrecognized token: "\v"</c>).
     /// </summary>
     /// <param name="character">The character.</param>
     /// <returns>Whether it separates tokens.</returns>

@@ -14,30 +14,17 @@ internal sealed class MillerProgramSearch(bool onWindows, Func<string, string?> 
     private const string DefaultExtensions = ".com;.exe;.bat;.cmd";
 
     /// <summary>Finds a program.</summary>
-    /// <param name="program">The name; one that has a directory is given back as it is.</param>
+    /// <param name="program">
+    /// The name. One that has a directory is given back as it is, or on Windows, as Go does, with the extension of <c>PATHEXT</c> that
+    /// makes it a program: the start adds none.
+    /// </param>
     /// <returns>The path, or <see langword="null"/> when there is none that may run.</returns>
     public string? Find(string program)
     {
         bool hasDirectory = program.AsSpan().IndexOfAny(onWindows ? @":\/" : "/") >= 0;
-        return hasDirectory ? program : this.FindInPath(program);
-    }
-
-    /// <summary>
-    /// Finds what to start a program by. That is its name when the operating system would find the same file by it, because
-    /// the program sees it as its own name (<c>$0</c>), and else its path.
-    /// </summary>
-    /// <param name="program">The name.</param>
-    /// <param name="processPath">The process's own <c>PATH</c>, which the operating system searches.</param>
-    /// <param name="directoriesBeforePath">The directories the operating system searches before it.</param>
-    /// <returns>The name or path, or <see langword="null"/> when there is no program that may run.</returns>
-    public string? FindStartName(string program, string? processPath, IEnumerable<string?> directoriesBeforePath)
-    {
-        string? found = this.Find(program);
-        string file = onWindows && !program.Contains('.', StringComparison.Ordinal) ? program + ".exe" : program;
-        bool nameFindsIt = readVariable("PATH") == processPath
-            && this.IsSamePath(Path.GetFileName(found), file)
-            && directoriesBeforePath.Select(directory => Path.Join(directory, file)).All(path => !isProgram(path) || this.IsSamePath(path, found));
-        return nameFindsIt ? program : found;
+        return !hasDirectory ? this.FindInPath(program)
+            : onWindows ? this.FindIn(string.Empty, program) ?? program
+            : program;
     }
 
     private string? FindInPath(string program)
@@ -45,9 +32,6 @@ internal sealed class MillerProgramSearch(bool onWindows, Func<string, string?> 
         string? found = this.Directories().Select(directory => this.FindIn(directory, program)).FirstOrDefault(path => path is not null);
         return found is not null && Path.IsPathFullyQualified(found) && !this.IsHiddenByCurrentDirectory(program, found) ? found : null;
     }
-
-    private bool IsSamePath(string? path, string? other) =>
-        string.Equals(path, other, onWindows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     /// <summary>On Windows the current directory comes first, and Go refuses a program from there, unless <c>PATH</c> gives the same file.</summary>
     private bool IsHiddenByCurrentDirectory(string program, string found) =>

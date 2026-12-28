@@ -4,14 +4,15 @@ using Snip.Gdu.Tui.Actions.Filtering;
 using Snip.Gdu.Tui.Actions.ItemInfo;
 using Snip.Gdu.Tui.Actions.Launching;
 using Snip.Gdu.Tui.Actions.Marking;
+using Snip.Gdu.Tui.Actions.Trash;
 using Snip.Gdu.Tui.Actions.Viewing;
 using Snip.Gdu.Tui.Listing;
 
 namespace Snip.Gdu.Tui.Actions;
 
 /// <summary>
-/// The keys with an action of their own. A key the help names (<see cref="HelpLines"/>) that is not here answers that
-/// it is not yet ported, so porting one is a class beside this and one line below. Two entries are not characters typed:
+/// The keys with an action of their own, among them every one the help gives an action (<see cref="HelpLines"/>), so adding
+/// one is a class beside this and one line below. Two entries are not characters typed:
 /// <c>'\t'</c> runs for Tab during a scan, and <c>'\u001a'</c> for Ctrl+Z whatever is shown.
 /// </summary>
 internal static class KeyActionCatalogue
@@ -32,6 +33,7 @@ internal static class KeyActionCatalogue
         ['/'] = new FilterAction(ListingFilterKind.Name),
         ['T'] = new FilterAction(ListingFilterKind.Type),
         ['d'] = new DeletionAction(DeletionMode.Delete, DeletionFiles.ForThisMachine()),
+        ['D'] = new DeletionAction(DeletionMode.Trash, DeletionFiles.ForThisMachine(), TrashChoice.ForThisMachine().For),
         ['e'] = new DeletionAction(DeletionMode.Empty, DeletionFiles.ForThisMachine()),
         [' '] = new MarkAction(),
         ['p'] = new PrintMarkedAction(),
@@ -41,6 +43,8 @@ internal static class KeyActionCatalogue
         ['\u001a'] = new SuspendAction(new PosixJobControl()),
         ['v'] = new ViewFileAction(ViewedFiles.ForThisMachine()),
         ['i'] = new ItemInfoAction(),
+        ['E'] = new Export.ExportAction(new Export.ExportFiles(OperatingSystem.IsWindows())),
+        ['\t'] = new Loading.ScanPreviewAction(),
     };
 
     /// <summary>The action of a key, or <see langword="null"/>.</summary>

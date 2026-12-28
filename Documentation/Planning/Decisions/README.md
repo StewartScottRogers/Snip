@@ -420,3 +420,34 @@ as one line.
 | [0526](ADR-0526-snip-data-reads-and-writes-dcf-as-mlr-does-clearsigned-input-included.md) | snip data reads and writes DCF as mlr does, clearsigned input included | Accepted | 2026-12-27 |
 | [0530](ADR-0530-snip-data-s-json-errors-follow-mlr-s-message-by-message-from-the-text-snip-already-writes.md) | snip data's JSON errors follow mlr's, message by message, from the text snip already writes | Accepted | 2026-12-27 |
 | [0524](ADR-0524-snip-disk-s-terminal-ui-ends-by-itself-on-a-signal-and-on-a-lost-terminal.md) | snip disk's terminal UI ends by itself on a signal, and on a lost terminal | Accepted | 2026-12-27 |
+| [0533](ADR-0533-snip-csv-decodes-the-bytes-of-a-utf-8-standard-input-reader-with-e.md) | snip csv decodes the bytes of a UTF-8 standard input reader with -e | Accepted | 2026-12-27 |
+| [0535](ADR-0535-snip-view-ports-bat-s-builtin-pager-from-minus.md) | snip view ports bat's builtin pager from minus | Accepted | 2026-12-27 |
+| [0537](ADR-0537-a-screen-frame-carries-the-preview-s-graphics-and-the-writer-sends-them-when-they-change.md) | A screen frame carries the preview's graphics, and the writer sends them when they change | Accepted | 2026-12-27 |
+| [0536](ADR-0536-snip-search-p-backtracks-through-a-pattern-itself-when-dotnet-cannot-match-it-as-pcre2-does.md) | snip search -P backtracks through a pattern itself when .NET cannot match it as PCRE2 does | Accepted | 2026-12-27 |
+| [0539](ADR-0539-snip-view-reads-the-macos-appearance-with-its-own-bounded-property-list-readers.md) | snip view reads the macOS appearance with its own bounded property list readers | Accepted | 2026-12-27 |
+| [0543](ADR-0543-the-terminal-s-pixel-height-is-read-with-tiocgwinsz-and-sizes-a-sixel-image-in-fzf-s-preview.md) | The terminal's pixel height is read with TIOCGWINSZ, and sizes a Sixel image in fzf's preview | Accepted | 2026-12-27 |
+| [0538](ADR-0538-snip-fuzzy-opens-fzfs-popup-by-running-itself-again-in-tmux-or-zellij.md) | snip fuzzy opens fzf's popup by running itself again in tmux or Zellij | Accepted | 2026-12-27 |
+| [0548](ADR-0548-snip-disk-s-export-key-writes-the-name-its-dialog-shows.md) | snip disk's export key writes the name its dialog shows | Accepted | 2026-12-27 |
+| [0544](ADR-0544-one-unixspawn-in-shared-programstart-calls-posix-spawn-for-every-port.md) | One UnixSpawn in Shared/ProgramStart calls posix_spawn for every port | Accepted | 2026-12-27 |
+| [0551](ADR-0551-snip-data-s-json-help-is-mlr-s-catalogue-copied-and-printed-whole.md) | snip data's JSON help is mlr's catalogue, copied and printed whole | Accepted | 2026-12-27 |
+| [0552](ADR-0552-snip-list-reads-the-birth-time-on-linux-with-the-c-library-s-statx.md) | snip list reads the birth time on Linux with the C library's statx | Accepted | 2026-12-27 |
+| [0554](ADR-0554-snip-search-p-takes-script-runs-and-the-options-j-a-and-r-as-rg-was-measured-to.md) | snip search -P takes script runs and the options J, a and r as rg was measured to | Accepted | 2026-12-27 |
+| [0545](ADR-0545-snip-disk-moves-to-the-trash-as-gdu-does-and-never-removes-what-it-did-not-put-there.md) | snip disk moves to the trash as gdu does, and never removes what it did not put there | Accepted | 2026-12-27 |
+| [0557](ADR-0557-fd-s-and-bat-s-programs-start-on-windows-with-createprocessw-and-an-application-name.md) | fd's and bat's programs start on Windows with CreateProcessW and an application name | Accepted | 2026-12-27 |
+| [0561](ADR-0561-snip-disk-s-terminal-ui-is-compared-with-gdu-on-linux-under-script-too.md) | snip disk's terminal UI is compared with gdu on Linux under script too | Accepted | 2026-12-27 |
+| [0559](ADR-0559-snip-disk-reads-the-mouse-as-tcell-does-and-acts-on-it-as-gdu-does.md) | snip disk reads the mouse as tcell does and acts on it as gdu does | Accepted | 2026-12-27 |
+| [0558](ADR-0558-zstd-is-decoded-by-hand-from-rfc-8878-with-mlr-s-512-mib-window-limit.md) | Zstandard is decoded by hand from RFC 8878, with mlr's 512 MiB window limit | Accepted | 2026-12-27 |
+| [0564](ADR-0564-the-bsd-script-of-macos-gets-a-fifo-that-never-ends-as-its-input.md) | The BSD script of macOS gets a FIFO that never ends as its input | Superseded by ADR-0570 | 2026-12-27 |
+| [0560](ADR-0560-snip-disk-previews-a-copy-of-what-its-scan-has-finished.md) | snip disk previews a copy of what its scan has finished | Accepted | 2026-12-27 |
+| [0562](ADR-0562-snip-search-p-takes-grapheme-clusters-and-extended-classes-as-rg-was-measured-to.md) | snip search -P takes grapheme clusters and extended classes as rg was measured to | Accepted | 2026-12-27 |
+| [0563](ADR-0563-on-linux-and-macos-fd-rg-bat-fzf-and-gdu-start-every-program-with-unixspawn.md) | On Linux and macOS fd, rg, bat, fzf and gdu start every program with UnixSpawn | Accepted | 2026-12-27 |
+| [0565](ADR-0565-snip-disk-reads-gdus-badger-database-whole-and-writes-it-as-the-logs-badger-replays.md) | snip disk reads gdu's badger database whole and writes it as the logs badger replays | Accepted | 2026-12-27 |
+| [0567](ADR-0567-fzf-s-and-gdu-s-programs-start-on-windows-with-go-s-command-line.md) | fzf's and gdu's programs start on Windows with Go's command line | Accepted | 2026-12-27 |
+| [0566](ADR-0566-snip-search-marks-the-stray-continuation-bytes-that-rg-s-word-boundaries-read-past.md) | snip search marks the stray continuation bytes that rg's word boundaries read past | Accepted | 2026-12-27 |
+| [0569](ADR-0569-rg-s-and-mlr-s-programs-start-on-windows-with-the-path-apart-from-the-command-line.md) | rg's and mlr's programs start on Windows with the path apart from the command line | Accepted | 2026-12-27 |
+| [0571](ADR-0571-snip-json-keeps-the-name-localtime-last-gave-as-macos-jq-was-measured-to.md) | snip json keeps the name localtime last gave, as macOS jq was measured to | Accepted | 2026-12-28 |
+| [0570](ADR-0570-the-bsd-script-of-macos-reads-a-pipe-from-a-cat-that-ends-after-it.md) | The BSD script of macOS reads a pipe from a cat that ends after it | Accepted | 2026-12-28 |
+| [0572](ADR-0572-the-created-time-comparisons-of-snip-list-use-eza-s-gnu-build-on-linux.md) | The created-time comparisons of snip list use eza's gnu build on Linux x86_64 | Accepted | 2026-12-28 |
+| [0576](ADR-0576-two-miller-comparisons-run-mlr-on-one-processor-where-its-answer-is-fixed.md) | Two Miller comparisons run mlr on one processor, where its answer is fixed | Accepted | 2026-12-28 |
+| [0577](ADR-0577-the-garbage-collector-ends-a-call-s-worker-at-its-first-failed-allocation.md) | The garbage collector ends a call's worker at its first failed allocation | Accepted | 2026-12-28 |
+| [0578](ADR-0578-a-numbered-release-is-tagged-only-after-defender-passes-its-windows-build.md) | A numbered release is tagged only after Defender passes its Windows build | Accepted | 2026-12-28 |

@@ -166,10 +166,14 @@ public sealed class SystemProcessRunnerWindowsCancellationTests
         {
             // The program is started with the shell's own streams, so it holds the command's output open. The shell waits for it
             // to have started before it prints and goes on: a program still starting can miss a CTRL_BREAK or be ended by one it
-            // would handle, and was seen to end when its shell exited at once.
+            // would handle, and was seen to end when its shell exited at once. A shell that is to exit does so only once the test
+            // holds both processes: an exited process cannot be opened by its ID.
+            string releaseName = $"SnipFzfCancellationTest{Guid.NewGuid():N}";
+            using EventWaitHandle release = new(initialState: false, EventResetMode.ManualReset, releaseName);
             string script = $"$start = New-Object Diagnostics.ProcessStartInfo('{program.Replace("SIGNAL", Guid.NewGuid().ToString("N"), StringComparison.Ordinal)}'); $start.UseShellExecute = $false; "
-                + $"$child = [Diagnostics.Process]::Start($start); Start-Sleep -Seconds 2; [Console]::Out.WriteLine(\"{IdsMark}$PID $($child.Id)\")"
-                + (shellExits ? string.Empty : "; $child.WaitForExit()");
+                + $"$release = [Threading.EventWaitHandle]::OpenExisting('{releaseName}'); "
+                + $"$child = [Diagnostics.Process]::Start($start); Start-Sleep -Seconds 2; [Console]::Out.WriteLine(\"{IdsMark}$PID $($child.Id)\"); "
+                + (shellExits ? $"[void]$release.WaitOne({(int)Timeout.TotalMilliseconds})" : "$child.WaitForExit()");
             TaskCompletionSource<string> printed = new(TaskCreationOptions.RunContinuationsAsynchronously);
             RunningCommand running = new(script, newProcessGroup, printed);
             try
@@ -177,6 +181,7 @@ public sealed class SystemProcessRunnerWindowsCancellationTests
                 string[] ids = (await printed.Task.WaitAsync(Timeout, cancellationToken)).Split(' ');
                 running.shell = Hold(int.Parse(ids[0], CultureInfo.InvariantCulture));
                 running.started = Hold(int.Parse(ids[1], CultureInfo.InvariantCulture));
+                release.Set();
                 return running;
             }
             catch

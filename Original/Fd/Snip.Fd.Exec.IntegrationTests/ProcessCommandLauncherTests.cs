@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.ProgramStart;
 
 namespace Snip.Fd.Exec;
 
@@ -73,6 +74,42 @@ public sealed class ProcessCommandLauncherTests
         FdCommandOutcome outcome = await launcher.LaunchAsync([MissingProgram, "x"], TestContext.CancellationToken);
 
         Assert.AreEqual(FdCommandOutcome.ProgramNotFound(), outcome);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task LaunchAsync_Cancelled_EndsTheCommandThatStillRuns()
+    {
+        ProcessCommandLauncher launcher = new(Stream.Null, Stream.Null, writeEachCommandWhole: false);
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromSeconds(2));
+        Task<FdCommandOutcome> launch = launcher.LaunchAsync(["powershell", "-NoProfile", "-Command", "Start-Sleep 120"], cancellation.Token);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => launch.WaitAsync(TimeSpan.FromSeconds(60), TestContext.CancellationToken));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task LaunchAsync_FromAQuotedDirectoryOfPath_GivesTheProgramTheNameAsGiven()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("snip fd path ");
+        try
+        {
+            // A copy of cmd.exe under another name, which says how it was started.
+            File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), Path.Combine(directory.FullName, "tool.exe"));
+            ProgramFileSystem files = ProgramFileSystem.OfThisProcess with { ReadVariable = _ => $"\"{directory.FullName}\"" };
+            using MemoryStream output = new();
+            ProcessCommandLauncher launcher = new(output, Stream.Null, writeEachCommandWhole: true, files);
+
+            FdCommandOutcome outcome = await launcher.LaunchAsync(["tool", "/d", "/c", "echo %CMDCMDLINE%"], TestContext.CancellationToken);
+
+            Assert.AreEqual(FdCommandOutcome.Exited(0), outcome);
+            StringAssert.StartsWith(Encoding.UTF8.GetString(output.ToArray()), "\"tool\" /d /c ");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     [TestMethod]

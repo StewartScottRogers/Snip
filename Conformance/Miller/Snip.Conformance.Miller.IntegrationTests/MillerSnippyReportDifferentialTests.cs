@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Snip.Conformance.Miller;
 
 /// <summary>
@@ -39,8 +37,12 @@ public sealed class MillerSnippyReportDifferentialTests
         }
     }
 
-    /// <summary>A carriage return before a newline stays part of the file name, and a last line with no newline is not read.</summary>
+    /// <summary>
+    /// A carriage return before a newline stays part of the file name, and a last line with no newline is not read. Of two files that do not open, mlr on
+    /// one processor names the last in every run; on more it now and then names the first (ADR-0576).
+    /// </summary>
     [TestMethod]
+    [DoNotParallelize]
     [DataRow("a.dkvp\nb.dkvp\n")]
     [DataRow("a.dkvp\r\nb.dkvp\r\n")]
     [DataRow("a.dkvp\nb.dkvp\r\n")]
@@ -53,6 +55,6 @@ public sealed class MillerSnippyReportDifferentialTests
             .AddFile("b.dkvp", "x=2\n")
             .AddFile("list.txt", list);
 
-        await MillerComparer.AssertMatchesOnFilesAsync(this.TestContext, files, Encoding.UTF8.GetBytes(string.Empty), "--files", "list.txt", "cat");
+        await MillerComparer.AssertMatchesMlrOnOneProcessorAsync(this.TestContext, files, "--files", "list.txt", "cat");
     }
 }

@@ -41,6 +41,9 @@ internal sealed class DevTty : ITtyStream
     /// <inheritdoc/>
     public void Dispose() => stream.Dispose();
 
+    /// <inheritdoc/>
+    public int ReadPixelHeight() => WindowSizeRequest.ReadPixelHeight((int)stream.SafeFileHandle.DangerousGetHandle());
+
     /// <summary>
     /// <c>select</c>, as fzf waits. Not <c>poll</c>, which macOS does not support on <c>/dev/tty</c>. Its set of 1024
     /// bits has one layout on little-endian Linux and macOS.

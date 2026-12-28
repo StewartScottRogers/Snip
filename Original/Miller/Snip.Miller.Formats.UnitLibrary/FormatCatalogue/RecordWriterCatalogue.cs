@@ -23,7 +23,7 @@ namespace Snip.Miller.Formats.FormatCatalogue;
 /// <remarks>Each table holds at most four lambdas: every non-capturing lambda adds a cached-delegate branch to the method that makes it.</remarks>
 public static class RecordWriterCatalogue
 {
-    /// <summary>The formats whose own folder says how to make the writer, or that it is not ported.</summary>
+    /// <summary>The formats whose own folder says how to make the writer.</summary>
     private static readonly RecordWriterRegistration[] Registrations =
     [
         DcfWriterRegistration.Registration,
@@ -32,24 +32,17 @@ public static class RecordWriterCatalogue
         YamlWriterRegistration.Registration,
     ];
 
-    private static readonly HashSet<string> UnportedNames =
-        Registrations.Where(format => format.MakeWriter is null).Select(format => format.FormatName).ToHashSet(StringComparer.Ordinal);
-
     private static readonly Dictionary<string, Func<OutputFormatSettings, IRecordWriter>> Writers =
         new[] { DelimitedWriters(), KeyedWriters(), JsonWriters(), TableWriters(), RegisteredWriters() }.SelectMany(table => table).ToDictionary(StringComparer.Ordinal);
 
-    /// <summary>Gets the output format names that have a writer.</summary>
+    /// <summary>Gets the output format names mlr 6.24.0 accepts, each of which has a writer.</summary>
     public static IReadOnlyCollection<string> PortedFormatNames => Writers.Keys;
-
-    /// <summary>Gets the output format names mlr 6.24.0 accepts whose writer is not ported yet.</summary>
-    public static IReadOnlyCollection<string> NotYetPortedFormatNames => UnportedNames;
 
     /// <summary>Makes the writer for <paramref name="formatName"/>.</summary>
     /// <param name="formatName">The output format name, such as <c>csv</c>, <c>jsonl</c> or <c>pprint</c>.</param>
     /// <param name="settings">The output options.</param>
     /// <returns>The writer.</returns>
     /// <exception cref="MillerFormatException">mlr 6.24.0 does not know the name (<c>mlr: output file format "x" not found</c>), or the writer refuses the options.</exception>
-    /// <exception cref="FormatNotYetPortedException">mlr 6.24.0 knows the name, but its writer is not ported yet.</exception>
     public static IRecordWriter Create(string formatName, OutputFormatSettings settings)
     {
         ArgumentNullException.ThrowIfNull(formatName);
@@ -59,13 +52,11 @@ public static class RecordWriterCatalogue
             return makeWriter(settings);
         }
 
-        throw UnportedNames.Contains(formatName)
-            ? new FormatNotYetPortedException(formatName)
-            : new MillerFormatException($"mlr: output file format \"{formatName}\" not found");
+        throw new MillerFormatException($"mlr: output file format \"{formatName}\" not found");
     }
 
     private static Dictionary<string, Func<OutputFormatSettings, IRecordWriter>> RegisteredWriters() =>
-        Registrations.Select(format => KeyValuePair.Create(format.FormatName, format.MakeWriter)).Where(pair => pair.Value is not null).ToDictionary(StringComparer.Ordinal)!;
+        Registrations.ToDictionary(format => format.FormatName, format => format.MakeWriter, StringComparer.Ordinal);
 
     private static Dictionary<string, Func<OutputFormatSettings, IRecordWriter>> DelimitedWriters() => new(StringComparer.Ordinal)
     {

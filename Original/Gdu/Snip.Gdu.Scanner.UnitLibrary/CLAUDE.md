@@ -10,6 +10,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - The tree is `DiskItem`, `DiskFile` and `DiskDirectory`; children are files first, then directories, each in name order, as gdu lists them.
 - A tree changes only through `DiskDirectory.Remove`, `ReplaceWithEmptyFile` and `ReplaceWithNewScan` (ADR-0197): the first two adjust the totals above as gdu does after a delete, the last adds the whole tree up again.
 - No walk over a tree recurses (ADR-0261): .NET ends the process when a stack is full. A tree read from a file sets `ParentPathSeparator`, and `FullPath` is then joined at each call: never ask for it in a loop over every item.
+- `ScanFindings` hands the terminal UI a copy of what a running scan has finished (ADR-0560). It relies on a finished subtree not changing until `End`, which the scanner calls before it changes the tree in place: keep any such change after it.
 - `ScanTally` counts what a scan finds while it runs, as gdu does for its progress line (ADR-0414); the terminal UI counts for itself in `ScanProgressFilter`.
 - `--no-cross` off Windows leaves out a directory on another device than its parent's, and the mounts below a root unless the mount table gives them
   the root's device (ADR-0521). Read the device from the table, never by asking the mount, which may not answer.
