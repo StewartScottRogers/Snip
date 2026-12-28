@@ -10,6 +10,9 @@ public abstract class RunningProgram : IDisposable
     /// <summary>Gets the exit code of a program that has ended: on Linux and macOS 128 and the signal's number when a signal ended it.</summary>
     public abstract int ExitCode { get; }
 
+    /// <summary>Gets the program's ID, which belongs to no other process while the program is held and has not ended.</summary>
+    public abstract int ProcessId { get; }
+
     /// <summary>Gives a process that .NET holds as a running program.</summary>
     /// <param name="process">The process, which the program disposes.</param>
     /// <returns>The program.</returns>
@@ -22,6 +25,9 @@ public abstract class RunningProgram : IDisposable
     /// <param name="cancellationToken">Stops the wait, and not the program.</param>
     /// <returns>A task that ends with the program.</returns>
     public abstract Task WaitForExitAsync(CancellationToken cancellationToken);
+
+    /// <summary>Kills the program alone, so that what it started goes on. Does nothing once it is gone.</summary>
+    public abstract void Kill();
 
     /// <summary>Kills the program and the descendants found through their parents. Does nothing once it is gone.</summary>
     public abstract void KillTree();
@@ -42,6 +48,10 @@ public abstract class RunningProgram : IDisposable
     private sealed class ProcessRunningProgram(Process process) : RunningProgram
     {
         public override int ExitCode => process.ExitCode;
+
+        public override int ProcessId => process.Id;
+
+        public override void Kill() => process.Kill();
 
         public override void WaitForExit() => process.WaitForExit();
 

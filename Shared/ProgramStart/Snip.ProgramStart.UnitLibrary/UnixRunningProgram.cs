@@ -50,7 +50,15 @@ internal sealed class UnixRunningProgram : RunningProgram
     public override Task WaitForExitAsync(CancellationToken cancellationToken) => ended.Task.WaitAsync(cancellationToken);
 
     /// <inheritdoc/>
-    public override void KillTree()
+    public override int ProcessId => processId;
+
+    /// <inheritdoc/>
+    public override void Kill() => Kill(entireProcessTree: false);
+
+    /// <inheritdoc/>
+    public override void KillTree() => Kill(entireProcessTree: true);
+
+    private void Kill(bool entireProcessTree)
     {
         lock (gate)
         {
@@ -62,7 +70,7 @@ internal sealed class UnixRunningProgram : RunningProgram
             try
             {
                 using Process process = Process.GetProcessById(processId);
-                process.Kill(entireProcessTree: true);
+                process.Kill(entireProcessTree);
             }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or Win32Exception or AggregateException)
             {

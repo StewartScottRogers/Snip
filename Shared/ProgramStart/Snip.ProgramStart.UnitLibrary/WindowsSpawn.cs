@@ -25,6 +25,7 @@ public static class WindowsSpawn
     private const int SameAccess = 2;
     private const int CloseSource = 1;
     private const int Suspended = 4;
+    private const int CreateNewProcessGroup = 0x200;
     private const int UseStandardHandles = 0x100;
     private const int UnicodeEnvironment = 0x400;
     private const int ExtendedStartupInfo = 0x80000;
@@ -49,7 +50,7 @@ public static class WindowsSpawn
         AnonymousPipeServerStream? error = request.RedirectsError ? new(PipeDirection.In) : null;
         try
         {
-            nint[] streams = [EndFor(input, StandardInput), EndFor(output, StandardOutput), EndFor(error, StandardError)];
+            nint[] streams = [EndFor(input, request, 0, StandardInput), EndFor(output, request, 1, StandardOutput), EndFor(error, request, 2, StandardError)];
             Process process = Start(request, streams);
 
             // The program has its own copies now; ours would keep each pipe from ever ending.
@@ -75,14 +76,19 @@ public static class WindowsSpawn
             throw new ArgumentException("The program's path has no directory.", nameof(request));
         }
 
-        if (string.Concat(request.Path, request.CommandLine, request.WorkingDirectory).Contains('\0'))
+        // A NUL in a variable would end it early and make the rest of it another variable.
+        IEnumerable<string> variables = request.AddedVariables.SelectMany(variable => new[] { variable.Key, variable.Value });
+        if (string.Concat(variables.Prepend(request.Path).Append(request.CommandLine).Append(request.WorkingDirectory)).Contains('\0'))
         {
             throw new ArgumentException("A text holds a NUL.", nameof(request));
         }
     }
 
-    private static nint EndFor(AnonymousPipeServerStream? pipe, int standardHandle) =>
-        pipe is null ? GetStdHandle(standardHandle) : pipe.ClientSafePipeHandle.DangerousGetHandle();
+    private static int FlagsFor(WindowsSpawnRequest request) =>
+        Suspended | UnicodeEnvironment | ExtendedStartupInfo | (request.LeadsNewProcessGroup ? CreateNewProcessGroup : 0);
+
+    private static nint EndFor(AnonymousPipeServerStream? pipe, WindowsSpawnRequest request, int index, int standardHandle) =>
+        pipe?.ClientSafePipeHandle.DangerousGetHandle() ?? request.Streams.ElementAtOrDefault(index)?.DangerousGetHandle() ?? GetStdHandle(standardHandle);
 
     private static Process Start(WindowsSpawnRequest request, nint[] streams)
     {
@@ -125,7 +131,7 @@ public static class WindowsSpawn
                 Attributes = attributes,
             };
             ThrowIfFailed(CreateProcess(
-                request.Path, [.. request.CommandLine, '\0'], 0, 0, inheritHandles: true, Suspended | UnicodeEnvironment | ExtendedStartupInfo, block,
+                request.Path, [.. request.CommandLine, '\0'], 0, 0, inheritHandles: true, FlagsFor(request), block,
                 request.WorkingDirectory, ref startup, out ProcessInformation started));
             return Run(started, streams, placeholders);
         }

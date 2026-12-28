@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 using Snip.SideEffects;
 
 namespace Snip.ProgramStart;
@@ -105,6 +106,40 @@ public sealed class WindowsSpawnTests
             () => WindowsSpawn.Start(new WindowsSpawnRequest(CommandInterpreter, $"cmd /c echo x>\"{marker}\"")));
 
         Assert.IsFalse(File.Exists(marker));
+    }
+
+    [TestMethod]
+    public void Start_AVariableWithANul_StartsNothing()
+    {
+        WindowsSpawnRequest request = new(CommandInterpreter, "cmd /c exit")
+        {
+            AddedVariables = new Dictionary<string, string> { ["SNIP_A"] = "a\0SNIP_B=b" },
+        };
+
+        Assert.ThrowsExactly<ArgumentException>(() => WindowsSpawn.Start(request));
+    }
+
+    [TestMethod]
+    public async Task Start_WithHandlesForItsStreams_GivesThemToTheProgram()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("snip spawn ");
+        try
+        {
+            string written = Path.Combine(directory.FullName, "out.txt");
+            using (SafeFileHandle nowhere = File.OpenHandle("NUL", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+            using (SafeFileHandle file = File.OpenHandle(written, FileMode.CreateNew, FileAccess.Write))
+            using (SpawnedProgram program = WindowsSpawn.Start(
+                new WindowsSpawnRequest(CommandInterpreter, "cmd /d /c set /p line=& echo said") { Streams = [nowhere, file, nowhere] }))
+            {
+                await program.Running.WaitForExitAsync(TestContext.CancellationToken);
+            }
+
+            Assert.AreEqual("said", (await File.ReadAllTextAsync(written, TestContext.CancellationToken)).Trim());
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     private async Task<(int ExitCode, string Output)> RunAsync(WindowsSpawnRequest request, string? input = null)

@@ -20,6 +20,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   directory and the current directory before `PATH`.
 - `WindowsSpawn` takes the file and the command line apart, so the program sees the name the upstream gives it (ADR-0557). It takes a path
   with a directory only and asks the gate again. A port holds what to start as a `PreparedStart` and gets a `SpawnedProgram` back.
+- `GoWindowsCommandLine` is Go's command line (fzf, gdu). `cmd.exe` reads it otherwise than `WindowsSpawnTexts`' (fd, bat), so a
+  port writes what its upstream writes (ADR-0567).
 - Off Windows a `PreparedStart` is a `UnixSpawnRequest`, and `SpawnedProgram` makes the pipes and waits. Never start a program there with
   `Process`, which cannot keep its name apart from its file (ADR-0563).
 - `SearchPath` splits `PATH`; `ProgramFileSystem` is the seam: which system, its variables, its directories and what a path is. Every rule is tested for both systems everywhere.
@@ -31,5 +33,5 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Licence
 
-`GoProgramSearch` follows Go's `os/exec` (BSD-3-Clause, Copyright (c) 2009 The Go Authors) and `RustBatchFileCommandLine` Rust's
+`GoWindowsCommandLine` follows Go's `syscall.EscapeArg` and `GoProgramSearch` its `os/exec` (BSD-3-Clause, Copyright (c) 2009 The Go Authors) and `RustBatchFileCommandLine` Rust's
 `library/std` (MIT or Apache-2.0, The Rust Project Developers), both checked against the pinned upstream binaries.

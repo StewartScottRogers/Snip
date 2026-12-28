@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Snip.ProgramStart;
 
 /// <summary>A program ready to start: one of the two is <see langword="null"/>.</summary>
@@ -14,6 +16,14 @@ public sealed record PreparedStart(UnixSpawnRequest? WithUnixSpawn, WindowsSpawn
         WithUnixSpawn is null
             ? this with { WithWindowsSpawn = WithWindowsSpawn! with { RedirectsInput = input, RedirectsOutput = output, RedirectsError = error } }
             : this with { WithUnixSpawn = WithUnixSpawn with { RedirectsInput = input, RedirectsOutput = output, RedirectsError = error } };
+
+    /// <summary>Gives the start with the handles the program gets for the streams that are not redirected.</summary>
+    /// <param name="streams">Standard input, output and error; <see langword="null"/>, and one left out, is this process's own.</param>
+    /// <returns>The start.</returns>
+    public PreparedStart WithStreams(IReadOnlyList<SafeHandle?> streams) =>
+        WithUnixSpawn is null
+            ? this with { WithWindowsSpawn = WithWindowsSpawn! with { Streams = streams } }
+            : this with { WithUnixSpawn = WithUnixSpawn with { Streams = streams } };
 
     /// <summary>Gives the start with a variable set for the program.</summary>
     /// <param name="name">The variable.</param>

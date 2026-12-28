@@ -44,4 +44,16 @@ public sealed class PreparedStartTests
 
         CollectionAssert.AreEqual(new[] { "AB=2", "A=1" }, variables.ToArray());
     }
+
+    [TestMethod]
+    public void WithStreams_EitherSpawn_SetsItsHandles()
+    {
+        System.Runtime.InteropServices.SafeHandle?[] streams = [null, null, null];
+
+        PreparedStart windows = new PreparedStart(null, new WindowsSpawnRequest(@"C:\b\tool.exe", "tool")).WithStreams(streams);
+        PreparedStart unix = new PreparedStart(new UnixSpawnRequest("/b/tool", ["tool"], []), null).WithStreams(streams);
+
+        Assert.AreSame(streams, windows.WithWindowsSpawn!.Streams);
+        Assert.AreSame(streams, unix.WithUnixSpawn!.Streams);
+    }
 }

@@ -6,7 +6,6 @@ using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
 using Snip.ProgramStart;
 using Snip.SideEffects;
-using ChildProcess = System.Diagnostics.Process;
 
 namespace Snip.Fzf.Process.Running;
 
@@ -83,15 +82,14 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         }
 
         TerminalStreams terminal = TerminalStreams.Of(request);
-        ProcessStartInfo startInfo = StartInfoFor(request);
-        if (OperatingSystem.IsWindows())
-        {
-            startInfo.FileName = ProgramStartName.For(request.CommandLine.Program, path, ProgramFileSystem.OfThisProcess);
-        }
-
         try
         {
-            return (OperatingSystem.IsWindows() ? StartOnWindows(request, startInfo, terminal) : StartOnUnix(request, path, startInfo, terminal), null);
+            return (OperatingSystem.IsWindows() ? StartOnWindows(request, path, terminal) : StartOnUnix(request, path, StartInfoFor(request), terminal), null);
+        }
+        catch (ArgumentException)
+        {
+            // A NUL in the command line or a variable, which Go refuses too.
+            return (null, $"fork/exec {path}: invalid argument");
         }
         catch (Win32Exception exception)
         {
@@ -128,25 +126,10 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
     }
 
     [SupportedOSPlatform("windows")]
-    private static ProcessTreeChild StartOnWindows(FzfProcessRequest request, ProcessStartInfo startInfo, TerminalStreams terminal)
+    private static SpawnedWindowsChild StartOnWindows(FzfProcessRequest request, string path, TerminalStreams terminal)
     {
-        startInfo.CreateNewProcessGroup = request.CommandLine.NewProcessGroup;
-        return StartTree(startInfo, terminal, request.CommandLine.NewProcessGroup);
-    }
-
-    private static ProcessTreeChild StartTree(ProcessStartInfo startInfo, TerminalStreams terminal, bool leadsOwnGroup)
-    {
-        ChildProcess child = new() { StartInfo = startInfo };
-        try
-        {
-            terminal.Start(child);
-            return new ProcessTreeChild(child, leadsOwnGroup);
-        }
-        catch
-        {
-            child.Dispose();
-            throw;
-        }
+        WindowsSpawnRequest spawn = FzfWindowsStart.For(request, path);
+        return new SpawnedWindowsChild(terminal.Start(() => WindowsSpawn.Start(spawn)), request.CommandLine.NewProcessGroup);
     }
 
     private static ProcessStartInfo StartInfoFor(FzfProcessRequest request)
@@ -158,11 +141,6 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
             RedirectStandardOutput = !IsPassedOn(request.StandardOutput),
             RedirectStandardError = !IsPassedOn(request.StandardError),
         };
-        if (request.CommandLine.RawArguments is not null)
-        {
-            startInfo.Arguments = request.CommandLine.RawArguments;
-        }
-
         foreach (string argument in request.CommandLine.Arguments)
         {
             startInfo.ArgumentList.Add(argument);

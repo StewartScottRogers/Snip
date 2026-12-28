@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Snip.ProgramStart;
 
 /// <summary>What <see cref="WindowsSpawn"/> starts: the file, and apart from it the command line, whose first word is the name the program sees.</summary>
@@ -10,6 +12,15 @@ public sealed record WindowsSpawnRequest(string Path, string CommandLine)
 
     /// <summary>Gets the variables set for the program over this process's own.</summary>
     public IReadOnlyDictionary<string, string> AddedVariables { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Gets whether the program leads a process group of its own, so that <c>CTRL_BREAK</c> can be sent to it and what it starts.</summary>
+    public bool LeadsNewProcessGroup { get; init; }
+
+    /// <summary>
+    /// Gets the handles the program gets as standard input, output and error: for a stream that is not redirected and has none here
+    /// (none given, or <see langword="null"/>), this process's own.
+    /// </summary>
+    public IReadOnlyList<SafeHandle?> Streams { get; init; } = [];
 
     /// <summary>Gets whether the program reads a pipe rather than this process's standard input.</summary>
     public bool RedirectsInput { get; init; }

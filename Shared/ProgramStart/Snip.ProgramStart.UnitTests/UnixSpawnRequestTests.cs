@@ -32,7 +32,7 @@ public sealed class UnixSpawnRequestTests
     {
         IReadOnlyList<string> variables = UnixSpawnRequest.VariablesOfThisProcess([new("PATH", "/only"), new("SNIP_ADDED", "1")]);
 
-        Assert.AreEqual("PATH=/only", variables.Single(variable => variable.StartsWith("PATH=", StringComparison.OrdinalIgnoreCase)));
+        Assert.AreEqual("PATH=/only", variables.Single(variable => variable.StartsWith("PATH=", StringComparison.Ordinal)));
         CollectionAssert.Contains(variables.ToArray(), "SNIP_ADDED=1");
     }
 }

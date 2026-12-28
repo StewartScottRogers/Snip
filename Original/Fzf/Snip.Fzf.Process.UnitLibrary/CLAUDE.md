@@ -28,8 +28,11 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
 - `FzfInputMode.Terminal` and `FzfOutputMode.InheritOrTerminal` give a child the terminal when the finder's own stream is
   redirected (ADR-0177, `TerminalStreams`). `FzfProgramSearch` finds the program and says why it cannot start, in Go's words;
   one from the current directory is refused (ADR-0380).
+- Every child on Windows is started by `WindowsSpawn` with the command line `FzfWindowsStart` builds: the name as given and each argument
+  as Go writes it (`GoWindowsCommandLine`), for `cmd` fzf's own line alone (ADR-0567). Never write an argument another way: `cmd.exe`
+  would read a batch file's differently from how it reads fzf's.
 - On Windows a request with `NewProcessGroup` starts with `CREATE_NEW_PROCESS_GROUP` and is cancelled with `CTRL_BREAK` to the group;
-  every other child, and one whose event fails, is killed alone (`ProcessTreeChild`, ADR-0514). Send the event only while the child's handle
+  every other child, and one whose event fails, is killed alone (`SpawnedWindowsChild`, ADR-0514). Send the event only while the child's handle
   is open: for an ID no process has, Windows delivers it to every process of the console.
 - On Linux and macOS a request with `NewProcessGroup` is started by `UnixSpawn` (`Snip.ProgramStart`, `posix_spawn`) and leads its own group;
   cancelling kills the group while the child is unreaped, and never after (`UnixProcessGroup`, ADR-0302). A request without it is a
@@ -40,14 +43,11 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
 - A call cancelled before it returns always throws `OperationCanceledException`, in every output mode and also when the command had
   already ended or its reader failed (BL-961). `SystemProcessRunner.CollectOrKillAsync` takes a fake `FzfStartedChild` in the unit tests.
 - `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner`, `TerminalStreams`,
-  `ProcessGroupChild`, `SpawnedTreeChild`, `ProcessTreeChild` and `LibcProcessCalls` are excluded from coverage;
+  `ProcessGroupChild`, `SpawnedTreeChild`, `SpawnedWindowsChild` and `LibcProcessCalls` are excluded from coverage;
   `Snip.Fzf.Process.IntegrationTests` runs all but `TerminalStreams` on Linux and macOS, and streamed output and cancellation on Windows.
 
 ## Known differences from fzf (BCL limits)
 
-- On Windows the child's raw command line starts with the resolved program path, quoted, where Go
-  passes the name as given (fzf's `cmd` line has no program name at all). Only a child that reads its
-  own raw command line (`%CMDCMDLINE%`) can tell.
 - A Windows shell given as a bare UNC share (`\\server\share`) takes its kind from its last element,
   where Go's `filepath.Base` returns `\`.
 
