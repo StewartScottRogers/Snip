@@ -14,13 +14,15 @@ internal sealed record UnixSpawnTexts(byte[] Path, byte[][] Arguments, byte[][] 
     /// <returns>The bytes, or <see langword="null"/>: the C library would end the text at the NUL and start something else.</returns>
     public static UnixSpawnTexts? Of(UnixSpawnRequest request)
     {
-        IEnumerable<string> texts = [request.Path, .. request.Arguments, .. request.Environment, request.WorkingDirectory ?? string.Empty];
+        IEnumerable<string> texts = request.Arguments.Concat(request.Environment).Append(request.Path).Append(request.WorkingDirectory ?? string.Empty);
         return texts.Any(text => text.Contains('\0', StringComparison.Ordinal))
             ? null
             : new UnixSpawnTexts(
                 PathBytes.NullTerminated(request.Path),
-                [.. request.Arguments.Select(PathBytes.NullTerminated)],
-                [.. request.Environment.Select(PathBytes.NullTerminated)],
+                AllTerminated(request.Arguments),
+                AllTerminated(request.Environment),
                 request.WorkingDirectory is string directory ? PathBytes.NullTerminated(directory) : null);
     }
+
+    private static byte[][] AllTerminated(IReadOnlyList<string> texts) => texts.Select(PathBytes.NullTerminated).ToArray();
 }
