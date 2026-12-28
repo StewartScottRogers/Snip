@@ -32,3 +32,4 @@ The rest of BL-920 after BL-999 and BL-1000 (ADR-0557, ADR-0567): `RipgrepProces
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep deferred tasks in the backlog; BL-920 waits on this one
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 8bb37335 dc5384f9.
