@@ -76,33 +76,21 @@ public sealed class MillerProgramSearchTests
         Assert.AreEqual(expected is null ? null : Path.Join(Root, expected, "tool.exe"), found);
     }
 
+    // The start adds no extension to a path, so the search does, as Go's lookExtensions.
     [TestMethod]
-    [DataRow(true, "tool", "tool.exe", null, true)]
-    [DataRow(true, "tool", "tool.exe", "one", true)]
-    [DataRow(true, "tool", "tool.exe", "two", false)]
-    [DataRow(true, "tool.exe", "tool.exe", null, true)]
-    [DataRow(true, "tool", "tool.bat", null, false)]
-    [DataRow(false, "tool", "tool", null, true)]
-    [DataRow(false, "tool", "tool", "two", false)]
-    public void FindStartName_GivesTheNameOnlyWhenItFindsTheSameFile(bool onWindows, string program, string file, string? alsoIn, bool givesName)
-    {
-        string found = Path.Join(One, file);
-        string[] programs = alsoIn is null ? [found] : [found, Path.Join(Root, alsoIn, file)];
-
-        string? start = Search(onWindows, WithPath(One), programs).FindStartName(program, One, [One, Two]);
-
-        Assert.AreEqual(givesName ? program : found, start);
-    }
+    [DataRow("tool", "tool.exe", "tool.exe")]
+    [DataRow("tool", "tool.bat", "tool.bat")]
+    [DataRow("tool.exe", "tool.exe", "tool.exe")]
+    [DataRow("tool.v2", "tool.v2.exe", "tool.v2.exe")]
+    [DataRow("tool", "other.exe", "tool")]
+    public void Find_PathWithADirectoryOnWindows_GetsItsExtension(string program, string file, string expected) =>
+        Assert.AreEqual(
+            Path.Join(One, expected),
+            Search(true, WithPath(Two), [Path.Join(One, file)]).Find(Path.Join(One, program)));
 
     [TestMethod]
-    public void FindStartName_PathChangedByTheRun_GivesThePath() =>
-        Assert.AreEqual(Path.Join(One, "tool"), Search(false, WithPath(One), [Path.Join(One, "tool")]).FindStartName("tool", Two, []));
-
-    [TestMethod]
-    [DataRow("tool", null)]
-    [DataRow("./tool", "./tool")]
-    public void FindStartName_NothingToFind_AnswersAsFind(string program, string? expected) =>
-        Assert.AreEqual(expected, Search(false, WithPath(One), []).FindStartName(program, One, []));
+    public void Find_PathWithADirectoryOffWindows_IsGivenBackAsItIs() =>
+        Assert.AreEqual("./tool", Search(false, WithPath(Two), ["./tool.exe"]).Find("./tool"));
 
     private static Dictionary<string, string> WithPath(string path) => new() { ["PATH"] = path };
 

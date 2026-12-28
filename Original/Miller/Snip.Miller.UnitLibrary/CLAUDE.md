@@ -58,7 +58,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `MillerDiskFiles` has Go's error texts per platform.
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
   - `MillerRunEnvironment`: the run's copy of the environment, for `ENV`, `--tz` and children (ADR-0282).
-  - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
+  - `StartReading` starts a prepipe command: with the file itself as standard input. Windows starts all through `WindowsCommandStart` (ADR-0569).
   - `Start` gives `| command` and `tee -p` a `CommandInput`: quiet while the pipe has room, however slow.
     `EndCommands` ends what was left open (ADR-0359, ADR-0461, ADR-0508).
   - Coverage excludes only what starts, holds or feeds a program. Tests use `FakeMillerSystem` (`PortedVerbs`).
