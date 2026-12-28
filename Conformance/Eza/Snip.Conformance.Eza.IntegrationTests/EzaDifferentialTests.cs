@@ -149,6 +149,15 @@ public sealed class EzaDifferentialTests
         }
     }
 
+    // Both programs list one tree: a birth time cannot be set, so two copies never share one.
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("-l", "-U", "--time-style=+%Y-%m-%d %H:%M:%S.%6f %z", ".")]
+    [DataRow("-l", "-U", "-m", "-X", "--time-style=+%Y-%m-%d %H:%M:%S.%6f", "links")]
+    [DataRow("-l", "--time=created", "--sort=created", "-r", "--time-style=+%s.%6f", ".", "links")]
+    public async Task CreatedTimeOnUnix_IsTheBirthTime_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true, Links = SymbolicLinks }, arguments);
+
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public async Task SortByInodeOnWindows_IsRefusedWithExitTwo_MatchesEza() => await AssertMatchesEzaAsync("-1", "-s", "inode", ".");

@@ -305,3 +305,5 @@ fuzzy: in a popup, change-border-label and toggle-zoom leave the multiplexer's o
 disk: in the terminal UI, E writes the file its dialog shows, export.json, after a name typed into an earlier dialog was closed with Escape or failed, where gdu shows export.json and writes that earlier name (ADR-0548, BL-545)
 disk: in the terminal UI, E with an empty file name breaks its error after "open", where gdu keeps "open :" together on the next line (BL-545)
 disk: going above a root that an imported export names by a relative path does nothing, where gdu scans above the working directory; and '..' in such a root is taken as a name, not resolved (BL-548)
+list: on Linux and macOS a time is kept to 100 nanoseconds, so --time-style=full-iso and %f show 0 in the last two of the nine digits, where eza shows all nine (BL-996)
+list: on Linux and macOS a file time in a year past 9999 (or before 1) shows -, where eza writes the date (BL-996)
