@@ -32,3 +32,4 @@ Part of BL-920, split for size. Uses the shared Windows launcher that BL-999 add
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
