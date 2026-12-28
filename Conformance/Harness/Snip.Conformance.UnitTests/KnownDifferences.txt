@@ -313,3 +313,4 @@ disk: with --mouse, a click in the older form ESC[M does nothing, where gdu take
 data: damage inside a zstd block, or a block larger than the window allows, ends the input as mlr does, but the message JSON, YAML and XTAB report is always "corrupted input", where mlr has one per check (BL-708)
 fuzzy: --bind start:execute(true)+accept prints nothing where fzf 0.76.0 prints the first line, which snip has not read by the start event
 fd: on Linux and macOS with a glibc older than 2.29, a command of --base-directory sees its path as its own name, not the name as given (ADR-0563)
+disk: a --db x.badger database that is damaged, or lacks the record of a directory, is refused with the reason, where gdu shows the directory empty or prints badger's own words; only the words about MANIFEST match (ADR-0565, BL-580)

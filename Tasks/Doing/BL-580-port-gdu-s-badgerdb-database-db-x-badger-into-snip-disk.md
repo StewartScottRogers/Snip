@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-278]
-touches: [Original/Gdu/Snip.Gdu.Storage.UnitLibrary/Badger, Original/Gdu/Snip.Gdu.Storage.UnitTests/Badger, Original/Gdu/Snip.Gdu.Storage.UnitLibrary/ScanDatabase.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs]
+touches: [Original/Gdu/Snip.Gdu.Storage.UnitLibrary, Original/Gdu/Snip.Gdu.Storage.UnitTests, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduDiskRun.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduCommand.cs, Original/Gdu/Snip.Gdu.UnitLibrary/CLAUDE.md, Original/Gdu/Snip.Gdu.UnitTests/GduCommandTests.cs, Original/Gdu/Snip.Gdu.UnitTests/GduUnportedOptionsTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduBadgerDifferentialTests.cs, Documentation/Product/Upstreams/Gdu.md, Documentation/Planning/Decisions, THIRD-PARTY-NOTICES.txt]
 requirement: none
 created: 2026-12-22
 completed:
@@ -27,6 +27,8 @@ BL-278 ported the SQLite form (ADR-0205); a name ending in `.badger` still answe
 - [ ] The build is clean, the fast tests are green and `Measure-CodeQuality.ps1` passes for the libraries changed.
 
 ## Notes
+
+- Touches widened: GduDiskRun.cs and GduCommand.cs held the route to "not yet ported" (edited after BL-549 was Done); the rest of the storage library (ScanDatabase, AnalysisRecord, CLAUDE.md), help, tests, licence record and notices follow from the port.
 
 ## Log
 

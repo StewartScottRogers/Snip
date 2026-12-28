@@ -441,3 +441,4 @@ as one line.
 | [0560](ADR-0560-snip-disk-previews-a-copy-of-what-its-scan-has-finished.md) | snip disk previews a copy of what its scan has finished | Accepted | 2026-12-27 |
 | [0562](ADR-0562-snip-search-p-takes-grapheme-clusters-and-extended-classes-as-rg-was-measured-to.md) | snip search -P takes grapheme clusters and extended classes as rg was measured to | Accepted | 2026-12-27 |
 | [0563](ADR-0563-on-linux-and-macos-fd-rg-bat-fzf-and-gdu-start-every-program-with-unixspawn.md) | On Linux and macOS fd, rg, bat, fzf and gdu start every program with UnixSpawn | Accepted | 2026-12-27 |
+| [0565](ADR-0565-snip-disk-reads-gdus-badger-database-whole-and-writes-it-as-the-logs-badger-replays.md) | snip disk reads gdu's badger database whole and writes it as the logs badger replays | Accepted | 2026-12-27 |

@@ -121,17 +121,6 @@ public sealed class GduCommandTests
     }
 
     [TestMethod]
-    [DataRow("-D", "gdu.badger", "t")]
-    public void Run_OptionNotYetPorted_ReportsNotYetPorted(params string[] arguments)
-    {
-        (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
-
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("snip disk: not yet ported from gdu.\n", error.ReplaceLineEndings("\n"));
-    }
-
-    [TestMethod]
     [DataRow("--self-update", "--self-update")]
     [DataRow("--self-update", "--self-update", "--write-config")]
     [DataRow("--web", "--web", "t")]

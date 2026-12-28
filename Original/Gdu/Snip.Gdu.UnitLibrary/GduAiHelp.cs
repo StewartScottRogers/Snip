@@ -60,8 +60,8 @@ internal static class GduAiHelp
           (`--output-attrs <list>` picks its attributes); `-f`, `--input-file <file|->`: list an export.
           `-s` exports the directory alone with its totals, else `-t <n>` the n largest files by apparent size
           under their directories, which then total only those files, else `--depth <n>` the tree to depth n.
-        - `-D`, `--db <file>`: also store the scan in an SQLite database, replacing the one there; a file gdu did not
-          make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
+        - `-D`, `--db <path>`: also store the scan in a database, replacing the one there: a BadgerDB directory for a
+          name ending in `.badger`, else an SQLite file; gdu reads either. What gdu did not make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
           scanning; it works with every listing option and with `-o`. In the terminal UI, deleting, emptying and
           `r` update the database; a listing from `-r` deletes only what is still as it was stored, until `r`.
         - `-d`, `--show-disks`: instead of a listing, the mounted disks of Linux and macOS as a table (Device, Size,
@@ -108,8 +108,6 @@ internal static class GduAiHelp
           `show-item-count-bar`) and `sorting:` (`by`: `size`, `name`, `itemCount`, `mtime`; `order`: `asc`, `desc`)
           change it. A colour is a W3C name in lower case or `#rrggbb`.
 
-        Not yet ported (exit 2, "not yet ported from gdu"): a database directory such as `--db scan.badger`.
-
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.
 
@@ -119,7 +117,7 @@ internal static class GduAiHelp
         - 1: an error, printed as one `Error: ...` line on standard error: an unknown or malformed
           option, a root that does not exist or is nested in another, contradicting options, a bad
           pattern, time value, export file, JSON input or `--db` database.
-        - 2: an option not yet ported, or refused for good.
+        - 2: an option refused for good.
 
         Example: `snip disk -np .` lists the working directory's entries by size.
 

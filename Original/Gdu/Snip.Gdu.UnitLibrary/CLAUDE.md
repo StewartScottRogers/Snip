@@ -16,7 +16,7 @@ The help and completion texts under `Assets/` are gdu 6.0.0's output, measured f
 
 ## Scope
 
-The first port is gdu's non-interactive mode, which gdu itself uses when standard output is not a terminal: the listing, `--summarize`, `--top`, `--depth`, the scan filters and the JSON export and import. gdu exits 0 on success and 1 on every error (one stderr line starting `Error: `). The terminal UI is `Snip.Gdu.Tui` (ADR-0196), run by `GduTuiRun`; `--db` and `--read-from-storage` are `Snip.Gdu.Storage` (ADR-0205, in the terminal UI ADR-0328), for SQLite only. `--archive-browsing` is the scanner's (ADR-0215, in the terminal UI ADR-0346), for zip, jar and tar, plain or compressed with gzip, bzip2 or xz (ADR-0343). `--show-disks` is `Snip.Gdu.Report`'s `Devices` (ADR-0235); its screen in the terminal UI is `Snip.Gdu.Tui`'s `Devices` (ADR-0356).
+The first port is gdu's non-interactive mode, which gdu itself uses when standard output is not a terminal: the listing, `--summarize`, `--top`, `--depth`, the scan filters and the JSON export and import. gdu exits 0 on success and 1 on every error (one stderr line starting `Error: `). The terminal UI is `Snip.Gdu.Tui` (ADR-0196), run by `GduTuiRun`; `--db` and `--read-from-storage` are `Snip.Gdu.Storage` (SQLite ADR-0205, BadgerDB ADR-0565, in the terminal UI ADR-0328). `--archive-browsing` is the scanner's (ADR-0215, in the terminal UI ADR-0346), for zip, jar and tar, plain or compressed with gzip, bzip2 or xz (ADR-0343). `--show-disks` is `Snip.Gdu.Report`'s `Devices` (ADR-0235); its screen in the terminal UI is `Snip.Gdu.Tui`'s `Devices` (ADR-0356).
 
 ## Wiring (ADR-0132)
 
@@ -26,7 +26,7 @@ The first port is gdu's non-interactive mode, which gdu itself uses when standar
 - `GduTerminalColours` chooses the coloured form at a terminal (ADR-0294); the `snip` executable makes a Windows console act on its escapes (ADR-0450).
 - At a terminal, names go through `ControlCharacterText` of `Snip.Gdu.Report` (ADR-0415): in a listing by `TextListingOptions.ShowControlsAsText`, on standard error by `GduEnvironment.WriteErrorLines`. Write every message that can quote a name through it or `GduExit.Failure`, one item a line, so that a line feed in a path is told from gdu's own.
 - `GduProgressLine` shows what gdu shows at a terminal without `-p` (ADR-0414). Nothing may be written to standard output or error inside the work it runs: print once it has returned.
-- An option not yet ported is one line in `GduUnportedOptions`, answered with `NotYetPorted.Report` (exit 2). When it is ported, remove its line and list it in `GduAiHelp`.
+- Every command-line option gdu acts on is ported; the terminal UI's keys that are not yet are listed by `GduTuiKeys.NotYetPorted`.
 - `--web`, `--enable-profiling` and `--self-update` are refused for good through `GduRefusedOptions` (exit 2, ADR-0188, Stewart's decision): do not port them.
 - `--write-config` and `--log-file` (ADR-0279): `GduConfigWriter` and `GduLogFile`, both through `GduTruncatedFile`, the one place that opens them and asks the gate. The scanner reports to the log through `IScanLog`. Tests and measurements name a config file or a private home, never the user's.
 - `-o` (ADR-0366): `GduOutputFile` is made for each path, checks it before the scan and writes the export through `Snip.Gdu.Storage`'s

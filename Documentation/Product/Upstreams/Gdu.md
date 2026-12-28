@@ -14,6 +14,13 @@ The repository root has no `NOTICE` file at that tag. GitHub's detection also na
 Snip takes gdu under the MIT licence, the same licence as Snip's own code. The attribution this
 requires is in `Original/Gdu/Snip.Gdu.UnitLibrary/CLAUDE.md`.
 
+### badger, the database behind `--db x.badger`
+
+`github.com/dgraph-io/badger/v4` v4.9.6, the version in gdu's `go.mod`, is under the Apache License 2.0, confirmed on 2026-12-27
+(BL-580) from `LICENSE` at tag v4.9.6, before its source was read; the repository has no `NOTICE` file there. Snip's reader and
+writer in `Snip.Gdu.Storage` follow its formats (ADR-0565), and its notice is in `THIRD-PARTY-NOTICES.txt`. Snappy's block format
+is read from its description; no Snappy, FlatBuffers or protobuf source was used.
+
 ### The modules behind the command line and the config file
 
 Versions from `go.mod` at tag v6.0.0, the same as the pinned `gdu.exe` names. Licences confirmed on 2026-12-23 (BL-643) from the licence
@@ -40,9 +47,8 @@ non-interactively by itself (measured: every run below, output to a pipe, printe
 exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
 columns, ignoring, help, scan progress) followed in ADR-0196, deleting and emptying in ADR-0204, scanning again (`r`) in ADR-0315, marking items to delete them or print their paths in ADR-0316, the shell,
-opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, the config file's `style:` and `sorting:` in ADR-0320, and the disk screen of `--show-disks` in ADR-0356 (the table is ADR-0235); the mouse (`--mouse`) in ADR-0559; its other keys, the web UI (`--web`), BadgerDB storage (`--db x.badger`)
-and `--self-update` are later
-work, filed as their own tasks by the wiring task.
+opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, the config file's `style:` and `sorting:` in ADR-0320, and the disk screen of `--show-disks` in ADR-0356 (the table is ADR-0235); the mouse (`--mouse`) in ADR-0559, and BadgerDB storage (`--db x.badger`) in ADR-0565. Its other keys are later work; the
+web UI (`--web`) and `--self-update` are refused by design (ADR-0188).
 
 ## Measurements
 
@@ -192,7 +198,7 @@ flags `-npa`, list flags split on commas):
 | `--collapse-path` | | Collapse single-child directory chains (interactive; no change measured) |
 | `--config-file` | path | Config file (default `$HOME/.gdu.yaml`) |
 | `--ctrl-c-quits` | | Interactive only |
-| `-D`, `--db` | path | Also store the scan: a name ending in `.badger` is a BadgerDB directory (later work), any other an SQLite file (ADR-0205) |
+| `-D`, `--db` | path | Also store the scan: a name ending in `.badger` is a BadgerDB directory (ADR-0565), any other an SQLite file (ADR-0205) |
 | `--depth` | int | Listing to that depth (0 ignores it) |
 | `--enable-profiling` | | pprof on localhost:6060 (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `-E`, `--exclude-type` | list | Exclude files by extension |

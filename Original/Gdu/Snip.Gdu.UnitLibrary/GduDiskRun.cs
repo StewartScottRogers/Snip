@@ -21,10 +21,9 @@ namespace Snip.Gdu;
 /// export of a scan, which <c>--db</c> stores (<see cref="ScanDatabase"/>) and <c>--read-from-storage</c> loads, a
 /// listing of an imported JSON export, or the mounted disks (<c>--show-disks</c>).
 /// </summary>
-/// <param name="command">The command, named by a not-yet-ported answer.</param>
 /// <param name="environment">The machine.</param>
 /// <param name="invocation">The run's arguments and streams.</param>
-internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environment, SnipInvocation invocation)
+internal sealed class GduDiskRun(GduEnvironment environment, SnipInvocation invocation)
 {
     /// <summary>gdu's <c>--version</c>, as the pinned release prints it.</summary>
     public const string VersionText = "Version:\t v6.0.0\nBuilt time:\t Mon Dec  7 09:09:20 PM UTC 2026\nBuilt user:\t runner\n";
@@ -45,7 +44,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     /// <summary>Runs gdu's root command over <paramref name="arguments"/>.</summary>
     /// <param name="arguments">The arguments after <c>snip disk</c>.</param>
-    /// <returns>gdu's exit code, or 2 for an option refused or not yet ported.</returns>
+    /// <returns>gdu's exit code, or 2 for an option refused.</returns>
     public int Run(IReadOnlyList<string> arguments)
     {
         if (GduUnreachableFiles.RefusalOfCommandLine(arguments, environment) is string unreachable)
@@ -173,7 +172,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduRefusedOptions.Report(refused, invocation);
         }
 
-        return GduUnportedOptions.StopsTheRun(options) ? NotYetPorted.Report(command, invocation) : RunSettled(options, paths, roots, inTerminalUi);
+        return RunSettled(options, paths, roots, inTerminalUi);
     }
 
     // gdu checks that the database is there after the options that need others, and before how many roots there are.
