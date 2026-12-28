@@ -75,3 +75,4 @@ Found in BL-485:
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work the deferred tasks, best first
 - 2026-12-27: Backlog -> Doing. Criteria at claim: edc03e87 6fca4f83 db405df1.
 - 2026-12-27: Doing -> Deferred. Items 3, 6, 7, 9, 10, 11 and 14 give rg's bytes. Items 12, 13 and a few corners cannot be or were not done and are listed in KnownDifferences.txt, so the first criterion stays open.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to cherry pick more deferred tasks into the backlog

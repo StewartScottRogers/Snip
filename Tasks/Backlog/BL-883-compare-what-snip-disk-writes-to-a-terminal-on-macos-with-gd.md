@@ -31,3 +31,4 @@ BL-869 brought gdu to that job. `GduTerminalDifferentialTests` runs on Linux alo
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to cherry pick more deferred tasks into the backlog
