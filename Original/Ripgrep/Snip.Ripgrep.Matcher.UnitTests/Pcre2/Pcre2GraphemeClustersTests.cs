@@ -137,8 +137,29 @@ public sealed class Pcre2GraphemeClustersTests
     [TestMethod]
     public void Find_TooMuchToGoThrough_GivesUp()
     {
+        // Every place reads the rest of the text once: little for each attempt, 5 thousand million characters in all, so only the time limit
+        // ends it. It is set far below what that takes, because a fast computer gets through it within the default 30 seconds.
+        RipgrepMatcher matcher = BuildPcre2("\\Xz", TimeSpan.FromMilliseconds(50));
         string marks = new('\u0300', 100_000);
 
-        Assert.StartsWith("?PCRE2: error matching", Pcre2Run.Of(string.Empty, "\\Xz", marks));
+        PatternSearchException gaveUp = Assert.ThrowsExactly<PatternSearchException>(() => matcher.FindMatches(marks));
+
+        Assert.AreEqual("PCRE2: error matching: match limit exceeded", gaveUp.Message);
     }
+
+    [TestMethod]
+    public void Find_ClustersReadAgainAndAgainInOneAttempt_ReachTheMatchLimit()
+    {
+        // The look-ahead reads to the end from every place within one attempt. The characters it reads count against that attempt's limit,
+        // so it is given up long before any clock would.
+        RipgrepMatcher matcher = BuildPcre2("^(?:(?=\\X).)*+(?!)", TimeSpan.FromHours(1));
+        string marks = new('\u0300', 100_000);
+
+        PatternSearchException gaveUp = Assert.ThrowsExactly<PatternSearchException>(() => matcher.FindMatches(marks));
+
+        Assert.AreEqual("PCRE2: error matching: match limit exceeded", gaveUp.Message);
+    }
+
+    private static RipgrepMatcher BuildPcre2(string pattern, TimeSpan limit) =>
+        RipgrepMatcher.Build(new MatcherOptions { Patterns = [pattern], Pcre2 = true, BacktrackingLimit = limit });
 }

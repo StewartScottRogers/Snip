@@ -315,3 +315,4 @@ fd: on Linux and macOS with a glibc older than 2.29, a command of --base-directo
 disk: a --db x.badger database that is damaged, or lacks the record of a directory, is refused with the reason, where gdu shows the directory empty or prints badger's own words; only the words about MANIFEST match (ADR-0565, BL-580)
 list: on Linux x86_64 -U and --time=created show the time a file was made, where the pinned eza, built with musl, shows - (BL-1005)
 search: on Intel macOS, --debug --version writes other standard output than rg's; seen on a macos-15-intel runner, while the macOS integration job runs on arm64 (BL-1007)
+search: -P '\Xz' on 100,000 combining marks and no z: rg looks for the z first and answers at once; snip reads every place and, on a computer too slow to finish within 30 s, gives up with the match limit error (BL-1008)

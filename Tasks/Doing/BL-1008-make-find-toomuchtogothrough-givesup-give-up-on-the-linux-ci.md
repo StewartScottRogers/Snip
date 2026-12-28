@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests]
+touches: [Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-28
 completed:
@@ -25,6 +25,14 @@ CI run 52301608124 (commit 5a5b3551), job 161749626641: `\Xz` over `marks` retur
 - [ ] `Find_TooMuchToGoThrough_GivesUp` passes in the Linux "Build and test" job, well inside its time budget, with nothing it checks weakened.
 
 ## Notes
+
+- No match was missed: the empty result is right. The text holds no `z`, and the pinned rg 16.0.0 also finds nothing (exit 1, at once,
+  because PCRE2 looks for the `z` first; 13 to 17 s and still no error for `\X(?:z|y)`). Snip reads 5 thousand million characters here and
+  only its 30 s time limit ended that, which a fast runner does not reach. Reproduced in a Linux container with 4 processors: unloaded
+  it fails after 23 s with `""`; with 4 busy loops it passes after 30 s.
+- The test now sets a 50 ms limit for the same pattern and text and asserts the whole message; a second test holds that the characters
+  `\X` reads count against one attempt's 10 million, with no clock involved. No production code changed.
+- `KnownDifferences.txt` was added to `touches` for one line about the slow-computer case.
 
 ## Log
 
