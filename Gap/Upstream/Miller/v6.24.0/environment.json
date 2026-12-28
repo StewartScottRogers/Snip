@@ -1,0 +1,47 @@
+{
+  "area": "environment",
+  "upstream": "Miller",
+  "version": "v6.24.0",
+  "items": [
+    {
+      "key": "environment:Miller:MLRRC",
+      "upstream": "Miller",
+      "name": "MLRRC"
+    },
+    {
+      "key": "environment:Miller:MLR_ALWAYS_COLOR",
+      "upstream": "Miller",
+      "name": "MLR_ALWAYS_COLOR"
+    },
+    {
+      "key": "environment:Miller:MLR_FAIL_COLOR",
+      "upstream": "Miller",
+      "name": "MLR_FAIL_COLOR"
+    },
+    {
+      "key": "environment:Miller:MLR_HELP_COLOR",
+      "upstream": "Miller",
+      "name": "MLR_HELP_COLOR"
+    },
+    {
+      "key": "environment:Miller:MLR_KEY_COLOR",
+      "upstream": "Miller",
+      "name": "MLR_KEY_COLOR"
+    },
+    {
+      "key": "environment:Miller:MLR_NO_COLOR",
+      "upstream": "Miller",
+      "name": "MLR_NO_COLOR"
+    },
+    {
+      "key": "environment:Miller:MLR_PASS_COLOR",
+      "upstream": "Miller",
+      "name": "MLR_PASS_COLOR"
+    },
+    {
+      "key": "environment:Miller:MLR_VALUE_COLOR",
+      "upstream": "Miller",
+      "name": "MLR_VALUE_COLOR"
+    }
+  ]
+}
