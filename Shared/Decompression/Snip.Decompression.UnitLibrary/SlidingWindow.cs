@@ -1,14 +1,14 @@
-namespace Snip.Decompression.Lzma;
+namespace Snip.Decompression;
 
 /// <summary>
-/// The last decompressed bytes, which LZMA's matches copy from and from which the caller takes what is new. Its memory
+/// The last decompressed bytes, which LZMA's and Zstandard's matches copy from and from which the caller takes what is new. Its memory
 /// grows with what is written, up to the window's size, never with a size that the data merely declares.
 /// </summary>
 /// <param name="declaredSize">The most bytes back that the data says a match may copy from.</param>
 /// <param name="mostHeld">The most bytes to hold, at least <see cref="SmallestLimit"/>.</param>
-internal sealed class LzmaWindow(uint declaredSize, int mostHeld = LzmaWindow.MostHeld)
+internal sealed class SlidingWindow(uint declaredSize, int mostHeld = SlidingWindow.MostHeld)
 {
-    /// <summary>How many new bytes to write before they are taken. The largest single write may go past it.</summary>
+    /// <summary>How many new bytes to write before they are taken. A write may go past it, up to <see cref="SmallestLimit"/> new bytes in all.</summary>
     internal const int SegmentSize = 64 * 1024;
 
     /// <summary>The least a window may hold: room for the new bytes, however small the declared size.</summary>
@@ -53,7 +53,7 @@ internal sealed class LzmaWindow(uint declaredSize, int mostHeld = LzmaWindow.Mo
         Length++;
     }
 
-    /// <summary>Writes <paramref name="bytes"/>, at most <see cref="SegmentSize"/> of them.</summary>
+    /// <summary>Writes <paramref name="bytes"/>; with the bytes not yet taken they must not be more than <see cref="SmallestLimit"/>.</summary>
     /// <param name="bytes">The bytes.</param>
     internal void Write(ReadOnlySpan<byte> bytes)
     {

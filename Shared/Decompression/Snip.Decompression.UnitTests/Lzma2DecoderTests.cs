@@ -83,7 +83,7 @@ public sealed class Lzma2DecoderTests
     }
 
     private static string Decode(byte[] data, uint windowSize = 4096) =>
-        Encoding.ASCII.GetString(Decompressed.Join(new Lzma2Decoder(Decompressed.Input(data), new LzmaWindow(windowSize)).Decode()));
+        Encoding.ASCII.GetString(Decompressed.Join(new Lzma2Decoder(Decompressed.Input(data), new SlidingWindow(windowSize)).Decode()));
 
     private static void AssertCorrupt(byte[] data, string reason)
     {

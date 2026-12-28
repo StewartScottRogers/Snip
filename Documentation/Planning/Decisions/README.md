@@ -436,3 +436,4 @@ as one line.
 | [0557](ADR-0557-fd-s-and-bat-s-programs-start-on-windows-with-createprocessw-and-an-application-name.md) | fd's and bat's programs start on Windows with CreateProcessW and an application name | Accepted | 2026-12-27 |
 | [0561](ADR-0561-snip-disk-s-terminal-ui-is-compared-with-gdu-on-linux-under-script-too.md) | snip disk's terminal UI is compared with gdu on Linux under script too | Accepted | 2026-12-27 |
 | [0559](ADR-0559-snip-disk-reads-the-mouse-as-tcell-does-and-acts-on-it-as-gdu-does.md) | snip disk reads the mouse as tcell does and acts on it as gdu does | Accepted | 2026-12-27 |
+| [0558](ADR-0558-zstd-is-decoded-by-hand-from-rfc-8878-with-mlr-s-512-mib-window-limit.md) | Zstandard is decoded by hand from RFC 8878, with mlr's 512 MiB window limit | Accepted | 2026-12-27 |

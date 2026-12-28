@@ -67,7 +67,7 @@ public sealed class XzDecoder(uint maximumWindowSize = uint.MaxValue)
         using XzIntegrityCheck check = new(checkId);
         long dataStart = input.Position;
         long uncompressedSize = 0;
-        foreach (ReadOnlyMemory<byte> segment in new Lzma2Decoder(input, new LzmaWindow(header.WindowSize)).Decode())
+        foreach (ReadOnlyMemory<byte> segment in new Lzma2Decoder(input, new SlidingWindow(header.WindowSize)).Decode())
         {
             check.Append(segment.Span);
             uncompressedSize += segment.Length;

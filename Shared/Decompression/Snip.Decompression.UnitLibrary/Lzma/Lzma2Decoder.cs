@@ -3,7 +3,7 @@ namespace Snip.Decompression.Lzma;
 /// <summary>Decodes LZMA2 data: chunks of LZMA or uncompressed data up to an end marker, as liblzma 5.8.4's <c>lzma2_decoder.c</c> does.</summary>
 /// <param name="input">The compressed data.</param>
 /// <param name="window">The bytes that matches copy from.</param>
-internal sealed class Lzma2Decoder(CompressedInput input, LzmaWindow window)
+internal sealed class Lzma2Decoder(CompressedInput input, SlidingWindow window)
 {
     private const int EndOfData = 0;
     private const int UncompressedWithWindowReset = 1;

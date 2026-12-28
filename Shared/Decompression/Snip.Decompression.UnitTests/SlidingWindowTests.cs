@@ -1,10 +1,8 @@
-using Snip.Decompression.Lzma;
-
 namespace Snip.Decompression.UnitTests;
 
 /// <summary>The window that matches copy from, against the whole text it was given.</summary>
 [TestClass]
-public sealed class LzmaWindowTests
+public sealed class SlidingWindowTests
 {
     [TestMethod]
     [DataRow(4096u, 4000)]
@@ -12,7 +10,7 @@ public sealed class LzmaWindowTests
     [DataRow(200_000u, 100_000)]
     public void CopyFromBack_TextLongerThanTheWindow_CopiesWhatWasWritten(uint size, int distance)
     {
-        LzmaWindow window = new(size);
+        SlidingWindow window = new(size);
         List<byte> expected = [];
         List<byte> taken = [];
         for (int index = 0; expected.Count < 500_000; index++)
@@ -43,7 +41,7 @@ public sealed class LzmaWindowTests
     [TestMethod]
     public void CopyFromBack_OverlappingBytes_RepeatsThem()
     {
-        LzmaWindow window = new(4096);
+        SlidingWindow window = new(4096);
         window.Write("ab"u8);
 
         window.CopyFromBack(1, 5);
@@ -55,7 +53,7 @@ public sealed class LzmaWindowTests
     [TestMethod]
     public void CopyFromBack_OutsideTheWindow_IsCorrupt()
     {
-        LzmaWindow window = new(4096);
+        SlidingWindow window = new(4096);
         window.Write("ab"u8);
         DataErrorAssert.IsCorrupt(() => window.CopyFromBack(2, 1));
 
@@ -70,14 +68,14 @@ public sealed class LzmaWindowTests
     [TestMethod]
     public void CopyFromBack_FartherThanTheMostThatIsHeld_IsWindowTooLarge()
     {
-        LzmaWindow window = new(uint.MaxValue, LzmaWindow.SmallestLimit);
-        for (int written = 0; written <= LzmaWindow.SmallestLimit; written += 1000)
+        SlidingWindow window = new(uint.MaxValue, SlidingWindow.SmallestLimit);
+        for (int written = 0; written <= SlidingWindow.SmallestLimit; written += 1000)
         {
             window.Write(new byte[1000]);
         }
 
-        window.CopyFromBack(LzmaWindow.SmallestLimit - 1, 1);
+        window.CopyFromBack(SlidingWindow.SmallestLimit - 1, 1);
 
-        DataErrorAssert.Is(CompressedDataError.WindowTooLarge, () => window.CopyFromBack(LzmaWindow.SmallestLimit, 1));
+        DataErrorAssert.Is(CompressedDataError.WindowTooLarge, () => window.CopyFromBack(SlidingWindow.SmallestLimit, 1));
     }
 }
