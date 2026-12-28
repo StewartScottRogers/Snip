@@ -2,7 +2,10 @@ using Snip.Csvkit.Sql.Lexing;
 
 namespace Snip.Csvkit.Sql.UnitTests.Lexing;
 
-/// <summary>Bare names: keywords and identifiers (sqlite.org <c>lang_keywords.html</c>, SQLite 3.50.4).</summary>
+/// <summary>
+/// Bare names: keywords and identifiers (sqlite.org <c>lang_keywords.html</c>, SQLite 3.50.4). Rows marked "observed" were
+/// run through the sqlite3 3.50.4 shell.
+/// </summary>
 [TestClass]
 public sealed class SqlWordScannerTests
 {

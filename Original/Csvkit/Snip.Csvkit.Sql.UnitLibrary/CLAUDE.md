@@ -23,8 +23,8 @@ csvkit's `sqlite://` runs on CPython 3.14's `sqlite3`, whose Windows and macOS i
 
 SQLite and its documentation are public domain (sqlite.org/copyright.html). Only the documentation is read: **no SQLite
 source is read**, so nothing here translates SQLite's code. No binary is pinned. Where the pages are silent (error text,
-token extents) behaviour was observed from a sqlite3 shell (3.53.2 for the lexer, which agrees with the 3.50.4 pages;
-3.50.4 for the rest) and each such test says "observed". Errors carry SQLite's text in a `SqlException`.
+token extents) behaviour was observed from a sqlite3 3.50.4 shell
+and each such test says "observed". Errors carry SQLite's text in a `SqlException`.
 
 ## Layout: one folder per stage
 

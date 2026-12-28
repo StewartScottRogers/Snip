@@ -6,8 +6,8 @@ namespace Snip.Csvkit.Sql.UnitTests.Lexing;
 /// The lexer: white space, positions, the end of input and SQLite's error for a token it does not recognize. Token
 /// shapes are from sqlite.org's SQLite 3.50.4 documentation (<c>lang_expr.html</c> sections 2 to 4,
 /// <c>lang_keywords.html</c>, <c>lang_comment.html</c>). No documentation page words the error, and no SQLite binary is
-/// pinned, so each message was observed from a sqlite3 3.53.2 command-line shell (<c>Parse error near line 1:
-/// unrecognized token: "@"</c>), whose tokenizer agrees with those pages; Python's sqlite3 raises the same text.
+/// pinned, so each message was observed from the sqlite3 3.50.4 command-line shell (<c>unrecognized token: "@"</c>);
+/// Python's sqlite3 raises the same text.
 /// </summary>
 [TestClass]
 public sealed class SqlLexerTests
@@ -141,6 +141,8 @@ public sealed class SqlLexerTests
     [DataRow("select 1._5", "1._5", DisplayName = "A separator after the point")]
     [DataRow("select 1_e5", "1_e5", DisplayName = "A separator before the exponent")]
     [DataRow("select 1e5_", "1e5_", DisplayName = "A trailing separator in the exponent")]
+    [DataRow("select 1e_5", "1e_5", DisplayName = "A separator between the e and the exponent's digits")]
+    [DataRow("select 1e+_5", "1e", DisplayName = "A separator after the exponent's sign ends before the sign")]
     public void Tokenize_AMalformedLiteral_ThrowsSqlitesMessage(string sql, string token)
     {
         SqlException exception = Assert.ThrowsExactly<SqlException>(() => SqlLexer.Tokenize(sql));
