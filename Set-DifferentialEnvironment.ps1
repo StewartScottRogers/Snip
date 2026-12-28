@@ -17,6 +17,7 @@ current process only:
   SNIP_UPSTREAM_DUFF     duff
   SNIP_UPSTREAM_GDU      gdu (or gdu-go, as some distributions name it)
   SNIP_UPSTREAM_EZA      eza
+  SNIP_UPSTREAM_EZA_GNU  eza-gnu, the glibc build of eza, on Linux x86_64 only (ADR-0572)
   SNIP_UPSTREAM_BAT      bat (or batcat, as Debian and Ubuntu name it)
   SNIP_UPSTREAM_CSVKIT   the directory holding csvkit's tools (csvcut, csvgrep, csvjson, ...), found by csvcut
   SNIP_UPSTREAM_JQ       jq
@@ -64,6 +65,11 @@ param([string]$UpstreamDirectory, [switch]$RequireAll)
         @{ Key = 'jq';      Variable = 'SNIP_UPSTREAM_JQ';      Names = @('jq');            VersionOption = '--version'; Folder = $false }
         @{ Key = 'Miller';  Variable = 'SNIP_UPSTREAM_MILLER';  Names = @('mlr');           VersionOption = '--version'; Folder = $false }
     )
+
+    # The pinned Linux x86_64 eza is built with musl, which shows no time a file was made (ADR-0572).
+    if ($PSVersionTable.PSVersion.Major -ge 6 -and $IsLinux -and "$(& uname -m)" -eq 'x86_64') {
+        $upstreams += @{ Key = 'eza'; Variable = 'SNIP_UPSTREAM_EZA_GNU'; Names = @('eza-gnu'); VersionOption = '--version'; Folder = $false }
+    }
 
     $pinsPath = Join-Path $Root 'UpstreamVersions.json'
     if (-not (Test-Path -LiteralPath $pinsPath -PathType Leaf)) { throw "Set-DifferentialEnvironment.ps1: '$pinsPath' does not exist." }

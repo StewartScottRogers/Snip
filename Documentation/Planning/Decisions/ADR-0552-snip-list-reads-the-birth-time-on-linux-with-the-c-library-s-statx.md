@@ -6,7 +6,7 @@
 
 ## Context
 
-eza 0.23.5 on Linux shows a birth time wherever the file system records one (measured on overlayfs and tmpfs: a link has
+The gnu build of eza 0.23.5 on Linux (its musl build shows none, ADR-0572) shows a birth time wherever the file system records one (measured on overlayfs and tmpfs: a link has
 its own, and `-X` shows its target's), and `-` where it records none (`/proc`, a Windows folder mounted into a container)
 and where a seccomp filter refuses `statx`, with ENOSYS or EPERM; the other times stay. Snip takes `lstat` from the .NET
 runtime's shim (ADR-0014), which gives a birth time on macOS and not on Linux, and the base class library's
