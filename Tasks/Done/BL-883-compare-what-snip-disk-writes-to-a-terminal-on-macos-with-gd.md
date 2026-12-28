@@ -8,7 +8,7 @@ depends-on: [BL-869, BL-920, BL-995]
 touches: [Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduTerminalDifferentialTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/PseudoTerminalRunner.cs, Documentation/Planning/Decisions/ADR-0564-the-bsd-script-of-macos-gets-a-fifo-that-never-ends-as-its-input.md, Documentation/Planning/Decisions/ADR-0570-the-bsd-script-of-macos-reads-a-pipe-from-a-cat-that-ends-after-it.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-28
 ---
 # BL-883 — Compare what snip disk writes to a terminal on macOS with gdu
 
@@ -22,7 +22,7 @@ BL-869 brought gdu to that job. `GduTerminalDifferentialTests` runs on Linux alo
 
 ## Acceptance criteria
 
-- [ ] In a run on GitHub, the macOS job's log names the rows of `GduTerminalDifferentialTests` as passed, or each row that failed has a fix or a task.
+- [x] In a run on GitHub, the macOS job's log names the rows of `GduTerminalDifferentialTests` as passed, or each row that failed has a fix or a task.
 - [x] The same rows still pass on Linux with the pinned gdu.
 
 ## Notes
@@ -54,3 +54,4 @@ BL-869 brought gdu to that job. `GduTerminalDifferentialTests` runs on Linux alo
 - 2026-12-28: Doing -> Blocked. Fix pushed (ADR-0570); no macOS machine arrived. Read the macos-latest Integration tests job for a commit with it (run 52250467506, job 161580326845 on subagent/BL-883): the 46 rows of GduTerminalDifferentialTests must be named as passed; see Notes.
 - 2026-12-28: Blocked -> Backlog. Stewart asked on 2026-12-28 to move the blocked tasks to the backlog and do them
 - 2026-12-28: Backlog -> Doing. Verifying on a macos-15 runner Criteria at claim: 3debaab7 997bdcec.
+- 2026-12-28: Doing -> Done. Passed in the macos-15 job 161632463256 of run 52266413930

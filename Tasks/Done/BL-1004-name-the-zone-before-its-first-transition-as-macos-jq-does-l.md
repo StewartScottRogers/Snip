@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Jq/Snip.Jq.Builtins.Dates.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Dates.UnitTests, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests, Documentation/Planning/Decisions/ADR-0571-snip-json-keeps-the-name-localtime-last-gave-as-macos-jq-was-measured-to.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-1004 — Name the zone before its first transition as macOS jq does (LMT)
 
@@ -25,7 +25,7 @@ The macOS Integration job of run 52239487864 (commit 67267fc8) is green but hold
 
 ## Acceptance criteria
 
-- [ ] All rows of `DateBuiltins_OfZoneFilesAndTzStrings_MatchesJqOnLinuxAndMacOS` pass in the macOS Integration job and still pass on Linux.
+- [x] All rows of `DateBuiltins_OfZoneFilesAndTzStrings_MatchesJqOnLinuxAndMacOS` pass in the macOS Integration job and still pass on Linux.
 
 ## Notes
 
@@ -43,3 +43,4 @@ The macOS Integration job of run 52239487864 (commit 67267fc8) is green but hold
 - 2026-12-28: Doing -> Blocked. The fix is pushed; its criterion needs the macOS and Linux Integration jobs of that commit, which only CI can run. The coordinating session ticks it and moves it to Done when they pass.
 - 2026-12-28: Blocked -> Backlog. Stewart asked on 2026-12-28 to move the blocked tasks to the backlog and do them
 - 2026-12-28: Backlog -> Doing. Verifying on a macos-15 runner Criteria at claim: bc228764.
+- 2026-12-28: Doing -> Done. Passed in the macos-15 job 161632463256 of run 52266413930
