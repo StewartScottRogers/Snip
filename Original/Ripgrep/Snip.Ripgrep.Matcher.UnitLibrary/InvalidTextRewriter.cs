@@ -47,26 +47,38 @@ internal static class InvalidTextRewriter
     {
         if (text == "\\B")
         {
-            // Before the place only a byte that no boundary reads past; behind it any broken byte.
-            string behind = broken.Length > Invalid.Length ? $"[{broken}]" : broken;
-            return $"(?:(?<!{Invalid})\\B(?!{behind}))";
+            return RewriteNonBoundary(broken);
         }
 
-        if (text != "\\w" && !text.StartsWith("[\\w", StringComparison.Ordinal))
-        {
-            return null;
-        }
+        // A class that starts with \w has what stands for letters past U+FFFF too.
+        return text == "\\w" ? RewriteWordInLookAround(before, text, isWordStart, broken)
+            : text.StartsWith("[\\w", StringComparison.Ordinal) ? RewriteWordInLookAround(before, text[1..^1], isWordStart, broken)
+            : null;
+    }
 
-        // With what stands for letters past U+FFFF.
-        string members = text == "\\w" ? text : text[1..^1];
+    // Before the place only a byte that no boundary reads past; behind it any broken byte.
+    private static string RewriteNonBoundary(string broken)
+    {
+        string behind = broken.Length > Invalid.Length ? $"[{broken}]" : broken;
+        return $"(?:(?<!{Invalid})\\B(?!{behind}))";
+    }
+
+    // The word of a look-around: what ends a word behind a place has the stray bytes that do, and what starts none after it has every broken byte.
+    private static string? RewriteWordInLookAround(string before, string word, bool isWordStart, string broken)
+    {
         string strays = broken.Length > Invalid.Length ? "\\uFDD0" : string.Empty;
-        return before switch
+        return before == "(?!" ? $"[{word}{broken}]" : RewriteWordInLookBehind(before, word + strays, isWordStart, strays.Length > 0);
+    }
+
+    private static string? RewriteWordInLookBehind(string before, string word, bool isWordStart, bool hasStrays)
+    {
+        if (before == "(?<!")
         {
-            "(?<=" => strays.Length > 0 ? $"[{members}{strays}]" : null,
-            "(?<!" => isWordStart ? $"[{members}{strays}]" : $"[{members}{strays}{Invalid}]",
-            "(?!" => $"[{members}{broken}]",
-            _ => null,
-        };
+            string unread = isWordStart ? string.Empty : Invalid;
+            return $"[{word}{unread}]";
+        }
+
+        return before == "(?<=" && hasStrays ? $"[{word}]" : null;
     }
 
     private static string RewriteAtom(PatternAtom atom, string broken)

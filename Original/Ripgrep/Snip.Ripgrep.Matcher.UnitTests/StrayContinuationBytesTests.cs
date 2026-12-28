@@ -58,6 +58,13 @@ public sealed class StrayContinuationBytesTests
     }
 
     [TestMethod]
+    public void FindFirstInRest_TextWithStrayBytes_SearchesItAsMarked() =>
+        Assert.AreEqual(new MatchSpan(2, 0), RipgrepMatcher.Build(new MatcherOptions { Patterns = [@"\B"] }).FindFirstInRest(SearchedText.Decode(AfterLetter), 0));
+
+    [TestMethod]
+    public void Slice_TextWithoutStrayBytes_IsThePartAlone() => Assert.AreEqual(SearchedText.FromString("b"), SearchedText.FromString("abc").Slice(1, 2));
+
+    [TestMethod]
     public void Decode_StrayByteWithNothingBeforeItToReadPastTo_MarksNone() =>
         Assert.IsNull(SearchedText.Decode([0x80, (byte)'a', 0xFF, 0x80, 0xC0, 0x80, 0xE2, 0x82]).CharactersWithStraysMarked);
 

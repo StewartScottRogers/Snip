@@ -40,7 +40,7 @@ internal sealed class PrintedMatchFinder(RipgrepMatcher matcher, ReplacementTemp
     }
 
     // A word boundary reads past stray continuation bytes at the start of a line to the end of the line before them.
-    private bool SeesBefore(byte[] line) => matcher.SeesPrecedingText || (line.Length > 0 && IsContinuation(line[0]));
+    private bool SeesBefore(byte[] line) => matcher.SeesPrecedingText || line.AsSpan().IndexOfAnyExceptInRange((byte)0x80, (byte)0xBF) != 0;
 
     /// <summary>
     /// The matches in a line ripgrep reported without looking for matches in it, looked for once and no further ahead than ripgrep does.

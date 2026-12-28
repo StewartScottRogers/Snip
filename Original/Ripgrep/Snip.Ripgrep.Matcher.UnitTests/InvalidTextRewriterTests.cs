@@ -21,6 +21,8 @@ public sealed class InvalidTextRewriterTests
     [DataRow("(?<!b)a(?!\\u0062)", false, "(?<!b)a(?!\\u0062)")]
     [DataRow("a\\B", false, "a(?:(?<!\\uFFFF)\\B(?!\\uFFFF))")]
     [DataRow("a\\b", false, "a\\b")]
+    [DataRow("(?<=\\w)(?!\\w)", false, "(?<=\\w)(?![\\w\\uFFFF])")]
+    [DataRow("(?<!\\w)(?=\\w)", false, "(?<![\\w])(?=\\w)")]
     public void Rewrite_Expression_LeavesOutWhatStandsForInvalidBytes(string expression, bool isDotAll, string expected) =>
         Assert.AreEqual(expected, InvalidTextRewriter.Rewrite(expression, isDotAll));
 
