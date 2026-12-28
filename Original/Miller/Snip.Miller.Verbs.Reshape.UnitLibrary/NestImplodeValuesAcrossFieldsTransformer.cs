@@ -17,7 +17,7 @@ internal sealed class NestImplodeValuesAcrossFieldsTransformer(string fieldName,
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
         MillerMap kept = new();
-        List<string> pieces = [];
+        List<MillerValue> pieces = [];
         string? anchor = null;
         foreach (KeyValuePair<string, MillerValue> field in record)
         {
@@ -27,11 +27,11 @@ internal sealed class NestImplodeValuesAcrossFieldsTransformer(string fieldName,
                 continue;
             }
 
-            pieces.Add(RecordText.Of(field.Value));
+            pieces.Add(field.Value);
             anchor ??= kept.Count == 0 ? null : kept.Names[^1];
         }
 
-        sink.Emit(pieces.Count == 0 ? record : Implode(kept, anchor, MillerValue.FromString(string.Join(fieldSeparator, pieces))));
+        sink.Emit(pieces.Count == 0 ? record : Implode(kept, anchor, MillerValue.FromString(RecordText.Joined(pieces, fieldSeparator))));
     }
 
     /// <inheritdoc/>

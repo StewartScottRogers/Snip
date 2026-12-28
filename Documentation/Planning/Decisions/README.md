@@ -406,3 +406,17 @@ as one line.
 | [0505](ADR-0505-snip-find-takes-the-ls-of-list-details-only-from-a-directory-path-gives-in-full.md) | snip find takes the ls of -l only from a directory PATH gives in full | Accepted | 2026-12-27 |
 | [0506](ADR-0506-a-program-snip-find-starts-is-given-snips-terminal-where-fds-sees-one.md) | A program snip find starts is given snip's terminal where fd's sees one | Accepted | 2026-12-27 |
 | [0508](ADR-0508-snip-data-waits-for-no-thread-of-the-pool-while-a-command-runs.md) | snip data waits for no thread of the pool while a command runs | Accepted | 2026-12-27 |
+| [0513](ADR-0513-snip-data-holds-each-command-it-starts-on-windows-in-a-job-object-and-stops-the-job.md) | snip data holds each command it starts on Windows in a job object, and stops the job | Accepted | 2026-12-27 |
+| [0511](ADR-0511-seqgen-stops-a-batch-after-head-is-done-and-one-more-for-each-verb-between.md) | seqgen stops a batch after head is done, and one more for each verb between | Accepted | 2026-12-27 |
+| [0514](ADR-0514-on-windows-snip-fuzzy-ends-a-cancelled-command-as-fzf-does-the-shell-alone-or-ctrl-break-to-its-group.md) | On Windows snip fuzzy ends a cancelled command as fzf does: the shell alone, or CTRL_BREAK to its group | Accepted | 2026-12-27 |
+| [0520](ADR-0520-snip-list-groups-a-size-s-thousands-on-windows-only-as-eza-s-builds-do.md) | snip list groups a size's thousands on Windows only, as eza's builds do | Accepted | 2026-12-27 |
+| [0518](ADR-0518-a-caller-says-whether-a-backslash-beside-a-globs-double-star-separates.md) | A caller says whether a backslash beside a glob's ** separates | Accepted | 2026-12-27 |
+| [0521](ADR-0521-snip-disk-x-leaves-out-directories-on-another-device-and-keeps-mounts-of-the-roots-own.md) | snip disk -x leaves out directories on another device, and keeps mounts of the root's own | Accepted | 2026-12-27 |
+| [0522](ADR-0522-the-command-catalogue-makes-a-command-when-more-than-its-name-is-asked-of-it.md) | The command catalogue makes a command when more than its name is asked of it | Accepted | 2026-12-27 |
+| [0525](ADR-0525-snip-json-reads-zone-files-and-tz-strings-for-local-time-on-linux-and-macos.md) | snip json reads zone files and TZ strings for local time on Linux and macOS | Accepted | 2026-12-27 |
+| [0527](ADR-0527-snip-csv-reads-pythonioencoding-as-python-and-csvkit-each-do.md) | snip csv reads PYTHONIOENCODING as Python and csvkit each do | Accepted | 2026-12-27 |
+| [0519](ADR-0519-snip-search-s-printer-looks-for-matches-with-the-buffer-before-a-line-in-view.md) | snip search's printer looks for matches with the buffer before a line in view, as ripgrep's does | Accepted | 2026-12-27 |
+| [0532](ADR-0532-snip-disk-s-y-key-runs-gdus-clipboard-program-and-refuses-a-path-with-control-characters.md) | snip disk's y key runs gdu's clipboard program and refuses a path with control characters | Accepted | 2026-12-27 |
+| [0526](ADR-0526-snip-data-reads-and-writes-dcf-as-mlr-does-clearsigned-input-included.md) | snip data reads and writes DCF as mlr does, clearsigned input included | Accepted | 2026-12-27 |
+| [0530](ADR-0530-snip-data-s-json-errors-follow-mlr-s-message-by-message-from-the-text-snip-already-writes.md) | snip data's JSON errors follow mlr's, message by message, from the text snip already writes | Accepted | 2026-12-27 |
+| [0524](ADR-0524-snip-disk-s-terminal-ui-ends-by-itself-on-a-signal-and-on-a-lost-terminal.md) | snip disk's terminal UI ends by itself on a signal, and on a lost terminal | Accepted | 2026-12-27 |

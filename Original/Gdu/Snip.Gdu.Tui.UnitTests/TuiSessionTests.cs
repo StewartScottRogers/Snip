@@ -226,6 +226,33 @@ public sealed class TuiSessionTests
     }
 
     [TestMethod]
+    public void ReceiveSignal_InterruptDuringAScan_StopsItOnce_AndTheNextOneQuits()
+    {
+        SessionDriver driver = new();
+        driver.Session.Scan(FixtureTree.Load("/work/t"), driver.Session.List);
+
+        driver.Session.ReceiveSignal(isInterrupt: true);
+
+        Assert.IsNull(driver.Session.Outcome);
+        driver.Session.ReceiveSignal(isInterrupt: true);
+        Assert.IsTrue(driver.Session.Outcome!.ClearsProgressIndicator);
+    }
+
+    [TestMethod]
+    [DataRow(true, true)]
+    [DataRow(false, false)]
+    public void ReceiveSignal_DuringAScan_QuitsWithoutAsking(bool isInterrupt, bool interruptQuits)
+    {
+        SessionDriver driver = new(new GduTuiOptions { InterruptQuits = interruptQuits });
+        driver.Session.Scan(FixtureTree.Load("/work/t"), driver.Session.List);
+        driver.Clock.Advance(TimeSpan.FromSeconds(4));
+
+        driver.Session.ReceiveSignal(isInterrupt);
+
+        Assert.IsNotNull(driver.Session.Outcome);
+    }
+
+    [TestMethod]
     public void Press_QDuringAShortScan_QuitsAtOnce()
     {
         SessionDriver driver = new();

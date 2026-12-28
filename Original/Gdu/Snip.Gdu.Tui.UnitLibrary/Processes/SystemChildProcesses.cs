@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using Snip.ProgramStart;
 using Snip.SideEffects;
+using Snip.UnixPaths;
 
 namespace Snip.Gdu.Tui.Processes;
 
@@ -41,8 +42,18 @@ internal sealed class SystemChildProcesses : IChildProcesses
             return new ChildProcessResult(failure);
         }
 
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
+        if (request.DiscardsOutput)
+        {
+            // Read so that it can write as much as it likes, but not waited for: WaitForExit waits only for the two reads below.
+            _ = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+            _ = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
+        }
+        else
+        {
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+        }
+
         SendInput(process, request.Input);
         process.WaitForExit();
         return new ChildProcessResult(FailureOf(process), errorOutput.ToString());
@@ -149,7 +160,7 @@ internal sealed class SystemChildProcesses : IChildProcesses
     {
         try
         {
-            process.StandardInput.Write(input);
+            process.StandardInput.BaseStream.Write(PathBytes.Of(input));
             process.StandardInput.Close();
         }
         catch (IOException)

@@ -24,7 +24,9 @@ internal sealed class IgnoreRules
     /// <param name="caseInsensitive">Whether ASCII letters match in either case.</param>
     /// <param name="globRules">Which upstream releases' reading to follow: see <see cref="IgnoreOptions.Rules"/>.</param>
     /// <param name="errors">Receives the errors.</param>
-    public static IgnoreRules Parse(string path, ReadOnlySpan<byte> content, bool caseInsensitive, GlobRules globRules, List<IgnoreFileError> errors)
+    /// <param name="backslashSeparates">As <see cref="IgnoreOptions.BackslashIsSeparatorBesideDoubleStar"/>.</param>
+    public static IgnoreRules Parse(
+        string path, ReadOnlySpan<byte> content, bool caseInsensitive, GlobRules globRules, List<IgnoreFileError> errors, bool backslashSeparates = false)
     {
         IgnoreRules rules = new();
         ReadOnlySpan<byte> remaining = WithoutByteOrderMarks(content);
@@ -37,7 +39,7 @@ internal sealed class IgnoreRules
             try
             {
                 line = WithoutTrailingBlanks(DecodeLine(remaining[range], endsInLineFeed), globRules);
-                rules.AddLine(path, line, caseInsensitive, globRules);
+                rules.AddLine(path, line, caseInsensitive, globRules, backslashSeparates);
             }
             catch (Exception exception) when (exception is GlobSyntaxException or DecoderFallbackException)
             {
@@ -96,7 +98,7 @@ internal sealed class IgnoreRules
         return isSpaceEscaped ? trimmed + " " : trimmed;
     }
 
-    private void AddLine(string path, string line, bool caseInsensitive, GlobRules globRules)
+    private void AddLine(string path, string line, bool caseInsensitive, GlobRules globRules, bool backslashSeparates)
     {
         if (line.Length == 0 || line[0] == '#')
         {
@@ -104,7 +106,7 @@ internal sealed class IgnoreRules
         }
 
         bool isWhitelist = line[0] == '!';
-        GitignoreGlob glob = GitignoreGlob.Parse(isWhitelist ? line[1..] : line, caseInsensitive, globRules);
+        GitignoreGlob glob = GitignoreGlob.Parse(isWhitelist ? line[1..] : line, caseInsensitive, globRules, backslashSeparates);
         if (globRules == GlobRules.Ripgrep16 && glob.IsBlank)
         {
             return;

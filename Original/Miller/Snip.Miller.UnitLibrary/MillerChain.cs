@@ -47,12 +47,16 @@ internal sealed class MillerChain
         for (int index = 0; index < transformers.Count; index++)
         {
             IRecordTransformer transformer = transformers[index];
+            (transformer as BatchedSourceTransformer)?.JoinChain(this, index);
             int next = index + 1;
             this.links.Add(new Link(this, index, (record, recordContext) => transformer.TransformRecord(record, recordContext, this.links[next])));
         }
 
         this.links.Add(new Link(this, transformers.Count, (record, recordContext) => writer.Emit(record, recordContext)));
     }
+
+    /// <summary>Gets what is told where each record from the input sits, just before the first verb takes it (<c>--nr-progress-mod</c>).</summary>
+    public Action<RecordContext> BeforeFirstVerb { get; init; } = _ => { };
 
     /// <summary>
     /// Gets a value indicating whether a verb of the chain ignores every further record, so that an input without end may
@@ -64,6 +68,25 @@ internal sealed class MillerChain
     public int VerbsIgnoringFurtherRecords => this.transformers
         .Take(this.firstOutputVerb)
         .Count(transformer => transformer is IInputLimitingTransformer { IgnoresFurtherRecords: true });
+
+    /// <summary>
+    /// Counts the verbs between the one at <paramref name="position"/> and the first after it that ignores every further record. mlr 6.24.0
+    /// passes that news back one verb at a time, up to a <c>tee</c> (measured); a <c>split</c> ends it too, for its files.
+    /// </summary>
+    /// <param name="position">The position of the verb that asks.</param>
+    /// <returns>The count, or <see langword="null"/> when no verb that the news comes back from ignores further records.</returns>
+    public int? VerbsUpToOneIgnoringFurtherRecords(int position)
+    {
+        for (int index = position + 1; index < this.transformers.Count && this.transformers[index] is not OutputVerbTransformer; index++)
+        {
+            if (this.transformers[index] is IInputLimitingTransformer { IgnoresFurtherRecords: true })
+            {
+                return index - position - 1;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Gets a value indicating whether a comment passed now comes out at the end of the chain: not once a verb or the writer has failed,
@@ -98,6 +121,7 @@ internal sealed class MillerChain
     public void Send(MillerMap record, RecordContext recordContext)
     {
         this.context = recordContext;
+        this.BeforeFirstVerb(recordContext);
         this.links[0].Emit(record);
     }
 

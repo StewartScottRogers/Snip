@@ -104,11 +104,11 @@ public sealed class EntryMetadataTests
     {
         EntryMetadata device = LinuxLink.ShownByTarget(new EntryMetadata(EntryKind.CharacterDevice, 0) { DeviceMajor = 1, DeviceMinor = 3 });
 
-        Assert.AreEqual("5.0k", EntrySizeFormatter.FormatSize(LinuxLink.ShownByTarget(LinuxFile), SizeFormat.Decimal));
-        Assert.AreEqual("8.2k", EntrySizeFormatter.FormatBlocks(LinuxLink.ShownByTarget(LinuxFile), SizeFormat.Decimal));
-        Assert.AreEqual("1,3", EntrySizeFormatter.FormatSize(device, SizeFormat.Decimal));
-        Assert.AreEqual("-", EntrySizeFormatter.FormatBlocks(device, SizeFormat.Decimal));
-        Assert.AreEqual("0", EntrySizeFormatter.FormatSize(new EntryMetadata(EntryKind.Directory, 0) { HoldsTotals = true }, SizeFormat.Decimal));
+        Assert.AreEqual("5.0k", EntrySizeFormatter.FormatSize(LinuxLink.ShownByTarget(LinuxFile), SizeFormat.Decimal, groupsDigits: true));
+        Assert.AreEqual("8.2k", EntrySizeFormatter.FormatBlocks(LinuxLink.ShownByTarget(LinuxFile), SizeFormat.Decimal, groupsDigits: true));
+        Assert.AreEqual("1,3", EntrySizeFormatter.FormatSize(device, SizeFormat.Decimal, groupsDigits: true));
+        Assert.AreEqual("-", EntrySizeFormatter.FormatBlocks(device, SizeFormat.Decimal, groupsDigits: true));
+        Assert.AreEqual("0", EntrySizeFormatter.FormatSize(new EntryMetadata(EntryKind.Directory, 0) { HoldsTotals = true }, SizeFormat.Decimal, groupsDigits: true));
     }
 
     [TestMethod]

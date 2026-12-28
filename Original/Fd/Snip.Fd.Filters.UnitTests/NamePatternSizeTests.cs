@@ -37,24 +37,27 @@ public sealed class NamePatternSizeTests
     public void Create_ATextTooLargeToCompileWithoutCase_IsRefused(PatternSyntax syntax) =>
         Assert.ThrowsExactly<RegexSizeException>(() => NamePattern.Create(new string('a', 200_000), syntax, CaseMode.Insensitive));
 
+    // Each is refused in well under a second on an idle machine. The bound is far above that because the fast tests of every
+    // project run side by side, and tells a refusal from the work of building what the pattern describes: 1,000,000,000 letters.
     [TestMethod]
     [DoNotParallelize]
-    public void Create_HostilePatterns_AreRefusedInLessThanASecond()
+    [Timeout(60_000)]
+    public void Create_HostilePatterns_AreRefusedWithinThirtySeconds()
     {
         string nested = new string('(', 100_000) + "a" + new string(')', 100_000);
-        // The first refusal of each kind compiles the code that refuses, which is not what is timed.
+        // The plain forms of the two refusals: a repetition past the size limit, and groups past the nesting limit.
         Assert.ThrowsExactly<RegexSizeException>(() => NamePattern.Create("a{4000000}", PatternSyntax.Regex, CaseMode.Smart));
         Assert.ThrowsExactly<RegexSyntaxException>(() => NamePattern.Create(new string('(', 251) + new string(')', 251), PatternSyntax.Regex, CaseMode.Smart));
 
-        AssertRefusedInLessThanASecond<RegexSizeException>("((a{1000}){1000}){1000}");
-        AssertRefusedInLessThanASecond<RegexSyntaxException>(nested);
+        AssertRefusedWithinThirtySeconds<RegexSizeException>("((a{1000}){1000}){1000}");
+        AssertRefusedWithinThirtySeconds<RegexSyntaxException>(nested);
 
-        static void AssertRefusedInLessThanASecond<TRefusal>(string pattern)
+        static void AssertRefusedWithinThirtySeconds<TRefusal>(string pattern)
             where TRefusal : FormatException
         {
             Stopwatch watch = Stopwatch.StartNew();
             Assert.ThrowsExactly<TRefusal>(() => NamePattern.Create(pattern, PatternSyntax.Regex, CaseMode.Smart));
-            Assert.IsLessThan(TimeSpan.FromSeconds(1), watch.Elapsed);
+            Assert.IsLessThan(TimeSpan.FromSeconds(30), watch.Elapsed);
         }
     }
 

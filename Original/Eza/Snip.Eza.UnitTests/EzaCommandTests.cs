@@ -472,11 +472,13 @@ public sealed class EzaCommandTests
     }
 
     [TestMethod]
-    [DataRow("-b", "2.0Ki")]
-    [DataRow("-B", "2,000")]
-    public void Run_LongSizeFormats_PrintTheSizeAsMeasured(string option, string size)
+    [DataRow(true, "-b", "2.0Ki")]
+    [DataRow(false, "-b", "2.0Ki")]
+    [DataRow(true, "-B", "2,000")]
+    [DataRow(false, "-B", "2000")]
+    public void Run_LongSizeFormats_PrintTheSizeAsMeasured(bool windows, string option, string size)
     {
-        using EzaFixture fixture = new();
+        using EzaFixture fixture = new() { Windows = windows };
 
         (_, string output, _) = fixture.Run("-l", option, "--no-time", "--no-permissions", "--no-user", fixture.PathOf("big.bin"));
 

@@ -355,7 +355,7 @@ internal sealed class JqAppleStrptime : JqStrptimeReader
             return true;
         }
 
-        return MatchZoneName(library.StandardZoneName, length) || MatchZoneName(library.Zone.DaylightName, length);
+        return MatchZoneName(library.LocalZone.StandardName, length) || MatchZoneName(library.LocalZone.DaylightName, length);
     }
 
     private bool MatchZoneName(string name, int length) => name.Length == length && Remainder.StartsWith(name, StringComparison.Ordinal) && MatchWord(name);

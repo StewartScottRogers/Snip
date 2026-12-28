@@ -84,7 +84,7 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
 | `SqliteUnfinishedTransaction`, `SqliteFileContents` | a journal or `-wal` file beside the database; whether the file has changed |
 | `SqliteDatabaseWriter` | one b-tree per `SqlCatalogue.MainObjects` entry, then `sqlite_schema` on page 1, then the header |
 | `SqliteFileSettings` | the header fields a rewrite keeps |
-| `SqliteTreeWriter`, `SqlitePageCells`, `SqlitePageWriter` | b-trees from the leaves up (1.6), overflow (1.7), page numbers past the lock-byte page (1.4) |
+| `SqliteTreeWriter`, `SqlitePageCells`, `SqlitePageWriter`, `SqlitePointerMap` | b-trees from the leaves up (1.6), overflow (1.7), page numbers past the lock-byte page (1.4), pointer-map pages (1.8) |
 | `SqliteRecordEncoder`, `SqliteVarintEncoder` | the record format (2.1) |
 | `SqliteIndexOrder` | index entries and WITHOUT ROWID rows in the order of the file's text encoding |
 
@@ -98,7 +98,9 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
   keys repeat the largest rowid to their left.
 - Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
 - After a change here, check files with the shell's `PRAGMA integrity_check`: the reader does not check indexes.
-- Not kept: auto-vacuum (BL-474). Refused: anything in `NotLoaded`.
+- Auto-vacuum and incremental vacuum are kept (1.8): `SqlitePointerMap`, and every root page reserved before any other page, or
+  SQLite's own vacuum would find a root it cannot move. `PRAGMA incremental_vacuum` after a DROP in the shell checks both.
+- Refused: anything in `NotLoaded`.
 
 ## Connections/ (ADR-0179)
 

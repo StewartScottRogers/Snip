@@ -357,6 +357,16 @@ public sealed class BatOptionsParserTests
     }
 
     [TestMethod]
+    public void Parse_CacheWithoutTheSubcommand_IsAFile()
+    {
+        BatOptionsParseResult result = BatOptionsParser.Parse(Program, ["cache", "-n"], _ => null, UserFileOnly(_ => null), hasCacheSubcommand: false);
+
+        Assert.IsNull(result.Cache);
+        CollectionAssert.AreEqual(new[] { "cache" }, result.Options!.Files.ToArray());
+        Assert.IsTrue(result.Options.Number);
+    }
+
+    [TestMethod]
     public void Parse_CacheNotFirst_IsAFile()
     {
         BatOptions options = ParseOptions("-n", "cache");

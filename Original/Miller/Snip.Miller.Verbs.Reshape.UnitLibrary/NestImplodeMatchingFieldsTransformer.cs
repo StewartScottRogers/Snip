@@ -19,11 +19,8 @@ internal sealed class NestImplodeMatchingFieldsTransformer(string outputName, Re
         string[] matching = [.. record.Names.Where(name => fieldRegex.IsMatch(name))];
         if (matching.Length != 0)
         {
-            IEnumerable<string> values = matching
-                .Select(record.Get)
-                .Where(value => value.Kind != MillerValueKind.Empty)
-                .Select(RecordText.Of);
-            record.Put(matching[0], MillerValue.FromString(string.Join(fieldSeparator, values)));
+            MillerValue[] values = [.. matching.Select(record.Get).Where(value => value.Kind != MillerValueKind.Empty)];
+            record.Put(matching[0], MillerValue.FromString(RecordText.Joined(values, fieldSeparator)));
             foreach (string fieldName in matching.Skip(1))
             {
                 record.Remove(fieldName);

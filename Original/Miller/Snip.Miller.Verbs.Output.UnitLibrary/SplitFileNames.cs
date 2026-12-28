@@ -19,6 +19,7 @@ internal sealed class SplitFileNames(SplitSettings settings, string suffix, Func
     /// <param name="record">The record.</param>
     /// <param name="groupByNames">The <c>-g</c> fields.</param>
     /// <returns>The path.</returns>
+    /// <exception cref="MillerTextTooLongException">The joined values, or their escaped text, are longer than a .NET string can be.</exception>
     public string OfGroup(MillerMap record, IReadOnlyList<string> groupByNames)
     {
         if (!groupByNames.All(record.Contains))
@@ -26,13 +27,31 @@ internal sealed class SplitFileNames(SplitSettings settings, string suffix, Func
             return this.InFolder($"{settings.Prefix}_ungrouped.{suffix}");
         }
 
+        MillerJoinedText.ThrowIfTooLong(MillerJoinedText.LengthOf(groupByNames.Select(name => MillerValueString.LengthOf(record.Get(name))), settings.Joiner.Length));
         string values = string.Join(settings.Joiner, groupByNames.Select(name => textOf(record.Get(name))));
         string name = settings.EscapesValues ? QueryEscape(values) : values;
         string start = settings.Prefix.Length == 0 ? string.Empty : settings.Prefix + settings.Joiner;
         return this.InFolder($"{start}{name}.{suffix}");
     }
 
-    private static string QueryEscape(string text) => Uri.EscapeDataString(text).Replace("%20", "+", StringComparison.Ordinal);
+    /// <summary>Counts the characters escaping a text gives, without joining them.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The length of the escaped text.</returns>
+    internal static long EscapedLengthOf(string text) => MillerTextEncoding.Characters(text).Sum(character => (long)Escaped(character).Length);
+
+    private static string QueryEscape(string text)
+    {
+        MillerJoinedText.ThrowIfTooLong(EscapedLengthOf(text));
+        return string.Concat(MillerTextEncoding.Characters(text).Select(Escaped));
+    }
+
+    // Go escapes bytes, so a byte that is not UTF-8 is written as itself (ADR-0420), not as the bytes of U+FFFD.
+    private static string Escaped(string character) => character switch
+    {
+        " " => "+",
+        _ when MillerTextEncoding.IsLoneByte(character[0]) => $"%{(byte)character[0]:X2}",
+        _ => Uri.EscapeDataString(character),
+    };
 
     private string InFolder(string name) => settings.Folder.Length == 0 ? name : GoFilePath.Join(settings.Folder, name);
 }

@@ -447,8 +447,12 @@ accepted and only `--target` counts. ADR-0239 says what `snip view` does for eac
 
 Measured on Windows on 2026-12-23: with custom files below the config directory and one of its three cache files missing, bat builds the
 cache before a file run, `-L`, `--list-themes` and `--help`, its progress on standard error; not before `--config-dir`, `--diagnostic` or
-`--version`. A cache of another minor version is an error (exit 1), a damaged `themes.bin` is ignored, and a folder named `cache` in
-the working directory makes `bat cache` take it for a file to print. bat never ends on a syntax whose `main` includes itself.
+`--version`. A cache of another minor version is an error (exit 1), a damaged `themes.bin` is ignored. bat never ends on a syntax whose `main` includes itself.
+
+Measured on Windows on 2026-12-27: where the working directory has a file or folder named `cache` (a link counts when its target exists),
+bat has no `cache` subcommand. `cache` is then a FILE, as is every later `cache`; `cache --clear` and `cache --build` are unexpected
+arguments (exit 2); `-h` is unchanged and `--help` loses its closing note about `bat cache`. snip view does the same
+(`BatCacheEntryDifferentialTests`).
 
 ### Wildcards on Windows
 

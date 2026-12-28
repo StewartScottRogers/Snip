@@ -10,4 +10,7 @@ public sealed record SearchedLine(long LineNumber, long AbsoluteOffset, byte[] B
 {
     /// <summary>Gets how many lines <see cref="Bytes"/> holds: one, except where matches cross lines.</summary>
     public int LineCount { get; init; } = 1;
+
+    /// <summary>Gets whether no context separator precedes the line although lines are left out before it, because ripgrep's searcher reported no break.</summary>
+    public bool FollowsGapWithoutBreak { get; init; }
 }

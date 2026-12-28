@@ -66,7 +66,8 @@ For example `Original/Fd/Snip.Fd.Filters.UnitLibrary`, `Shared/Walk/Snip.Walk.Un
    contracts and nothing else horizontal:
    `dotnet add <Folder>/Snip.<Upstream>.<Part>.UnitLibrary reference CommandLine/Abstractions/Snip.Command.Abstractions.UnitLibrary`
    and, from `Snip.<Upstream>.UnitLibrary`, a reference to the new part. A new upstream command
-   is registered with one line in `CommandLine/Composition/Snip.Composition.UnitLibrary/CommandCatalogue.cs`.
+   is registered with one line in `CommandLine/Composition/Snip.Composition.UnitLibrary/CommandCatalogue.cs`,
+   `new DeferredSnipCommand("<name>", () => new <Upstream>Command()),`, so its library is loaded only when used (ADR-0522).
    Check each written `ProjectReference`: its relative path counts `..\` from the new project's
    own folder (`..\..\..\CommandLine\...` from `Original/<Upstream>/<Project>`).
 9. Strip any `Version` attributes and settings duplicated by `Directory.Build.props` /

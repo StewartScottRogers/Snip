@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
 using System.Text;
 using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Screen;
@@ -5,7 +7,10 @@ using Snip.TerminalDevices;
 
 namespace Snip.Gdu.Tui.Terminal;
 
-/// <summary>The terminal while the UI has it: the alternate screen in raw mode, given back when disposed or when the process ends.</summary>
+/// <summary>
+/// The terminal while the UI has it: the alternate screen in raw mode, given back when disposed or when the process ends.
+/// Off Windows it keeps the signals that would end the process for the UI to end by (<see cref="TryTakeSignal"/>).
+/// </summary>
 internal sealed class TerminalScreen : IDisposable
 {
     /// <summary>The longest one read waits, and so how late a finished scan or a resize is noticed.</summary>
@@ -19,6 +24,8 @@ internal sealed class TerminalScreen : IDisposable
     private readonly TimeProvider clock;
     private readonly ColourDepth colours;
     private readonly Lock gate = new();
+    private readonly ConcurrentQueue<bool> signalsAreInterrupts = new();
+    private readonly bool isWindows;
     private readonly IDisposable sizeWatch;
     private readonly IDisposable exitWatch;
     private ScreenWriter writer;
@@ -39,10 +46,11 @@ internal sealed class TerminalScreen : IDisposable
         this.device = device;
         readVariable = machine.ReadVariable;
         clock = machine.Clock;
+        isWindows = machine.IsWindows;
         colours = TerminalColourDepth.From(machine.IsWindows, machine.ReadVariable);
         writer = new ScreenWriter(colours);
         sizeWatch = device.WatchSize(() => sizeMayHaveChanged = true);
-        exitWatch = machine.WatchExit(GiveBack, () => isLent || IsJustBack());
+        exitWatch = machine.WatchExit(GiveBack, () => isLent || IsJustBack(), KeepSignal);
         try
         {
             Take();
@@ -69,6 +77,14 @@ internal sealed class TerminalScreen : IDisposable
         }
     }
 
+    /// <summary>Gets a value indicating whether the terminal could not be read or written any more, as after it was closed.</summary>
+    public bool IsLost { get; private set; }
+
+    /// <summary>Takes the oldest signal that asked the program to end and was kept, if there is one.</summary>
+    /// <param name="isInterrupt">Whether it is <c>SIGINT</c>.</param>
+    /// <returns>False when there is none.</returns>
+    public bool TryTakeSignal(out bool isInterrupt) => signalsAreInterrupts.TryDequeue(out isInterrupt);
+
     /// <summary>Shows a frame.</summary>
     /// <param name="frame">The frame.</param>
     public void Show(ScreenBuffer frame)
@@ -78,7 +94,7 @@ internal sealed class TerminalScreen : IDisposable
         {
             if (isOpen && changes.Length > 0)
             {
-                Write(changes);
+                WriteUnlessLost(changes);
             }
         }
     }
@@ -87,7 +103,17 @@ internal sealed class TerminalScreen : IDisposable
     /// <returns>The keys pressed; none when the time is up.</returns>
     public IReadOnlyList<KeyPress> ReadKeys()
     {
-        byte[] bytes = device.Read(LongestRead);
+        byte[] bytes;
+        try
+        {
+            bytes = device.Read(LongestRead);
+        }
+        catch (IOException)
+        {
+            IsLost = true;
+            return [];
+        }
+
         return bytes.Length == 0 ? decoder.Expire() : decoder.Decode(bytes);
     }
 
@@ -157,9 +183,33 @@ internal sealed class TerminalScreen : IDisposable
             if (isOpen)
             {
                 isOpen = false;
-                Write(ScreenWriter.Leave);
+                WriteUnlessLost(ScreenWriter.Leave);
                 device.RestoreMode();
             }
+        }
+    }
+
+    // gdu takes SIGHUP, SIGINT, SIGQUIT and SIGTERM for keys and ends by itself. Windows was not measured: there they end the process.
+    private bool KeepSignal(PosixSignal signal)
+    {
+        if (isWindows)
+        {
+            return false;
+        }
+
+        signalsAreInterrupts.Enqueue(signal == PosixSignal.SIGINT);
+        return true;
+    }
+
+    private void WriteUnlessLost(string text)
+    {
+        try
+        {
+            Write(text);
+        }
+        catch (IOException)
+        {
+            IsLost = true;
         }
     }
 

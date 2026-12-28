@@ -7,6 +7,10 @@ public interface IScanLog
     /// <param name="fullPath">The directory's absolute path.</param>
     void DirectoryIgnored(string fullPath);
 
+    /// <summary>A directory was left out by <c>--no-cross</c> for lying on another device than the directory that holds it.</summary>
+    /// <param name="fullPath">The directory's absolute path.</param>
+    void DirectoryOnAnotherDeviceIgnored(string fullPath);
+
     /// <summary>A file was left out by its name alone.</summary>
     /// <param name="name">The file's name.</param>
     void FileIgnoredByName(string name);

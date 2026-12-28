@@ -13,6 +13,24 @@ public sealed record SearchEvent(SearchEventKind Kind, long LineNumber, long Byt
     /// </summary>
     public ReadOnlyMemory<byte> WholeText { get; init; }
 
+    /// <summary>
+    /// Whether ripgrep's buffer holds text before the line, which its printer's matcher then sees: the line is not where the text searched
+    /// starts for <c>\A</c>. False under <c>-U</c> where the file is searched as one text.
+    /// </summary>
+    public bool FollowsText { get; init; }
+
+    /// <summary>
+    /// Whether the line was reported as one without a match only because <c>-m</c>'s limit stopped the search for matches, so that it may
+    /// hold some after all: under <c>-U -v -m</c>.
+    /// </summary>
+    public bool MayHoldMatches { get; init; }
+
+    /// <summary>
+    /// Whether ripgrep reports no break before the line although it does not follow the line reported before it: context after a match,
+    /// where <c>--stop-on-nonmatch</c> under <c>-v</c> passed over the line between them.
+    /// </summary>
+    public bool FollowsGapWithoutBreak { get; init; }
+
     /// <summary>The event for a gap between two runs of printed lines.</summary>
     public static SearchEvent ContextBreak { get; } = new(SearchEventKind.ContextBreak, 0, 0, ReadOnlyMemory<byte>.Empty);
 

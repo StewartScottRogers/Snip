@@ -34,7 +34,7 @@ internal sealed class StandardLineWriter
             WriteFilePrelude(path);
         }
 
-        if (previousLineNumber is long previous && line.LineNumber != previous + 1)
+        if (previousLineNumber is long previous && line.LineNumber != previous + 1 && !line.FollowsGapWithoutBreak)
         {
             WriteContextBreak();
         }

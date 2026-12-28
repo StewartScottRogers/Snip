@@ -140,6 +140,15 @@ public sealed class JsonExportShapeTests
     }
 
     [TestMethod]
+    public void Select_TopCancelled_StopsLookingForTheFiles()
+    {
+        DiskDirectory root = Import("[{\"name\":\"/r\"},{\"name\":\"f\",\"asize\":1}]");
+
+        Assert.ThrowsExactly<OperationCanceledException>(
+            () => JsonExportShape.Select(root, new ListingOptions { Top = 1 }, new CancellationToken(canceled: true)));
+    }
+
+    [TestMethod]
     public void Select_NullArguments_Throw()
     {
         DiskDirectory root = Import("[{\"name\":\"/r\"}]");

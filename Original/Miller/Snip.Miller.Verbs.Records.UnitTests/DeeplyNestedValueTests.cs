@@ -32,5 +32,17 @@ public sealed class DeeplyNestedValueTests
     public void Grep_DeepValues_MatchesTheirText(string[] flags, string expected) =>
         Assert.AreEqual(expected, Numbers(new VerbTestRun(GrepVerb.Entry).RunOn(VerbTestRun.DeepRecords(3_000, 3_000), flags)));
 
+    /// <summary>The length in the message is the whole text's, with the short field, so the run stopped before the deep value's own text was made.</summary>
+    [TestMethod]
+    [DataRow(new[] { "x=1" }, "20000000006")]
+    [DataRow(new[] { "-a", "1" }, "20000000002")]
+    public void Grep_TextTooLong_Throws(string[] flags, string length)
+    {
+        MillerTextTooLongException exception = Assert.ThrowsExactly<MillerTextTooLongException>(
+            () => new VerbTestRun(GrepVerb.Entry).RunOn(VerbTestRun.DeepRecords(Levels), flags).Count());
+
+        Assert.AreEqual($"mlr: a text joined from several values would be {length} characters, which is too long.", exception.Message);
+    }
+
     private static string Numbers(IEnumerable<MillerMap> records) => string.Join(',', records.Select(record => record.Get("x").OutputText));
 }

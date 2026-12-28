@@ -61,6 +61,16 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
 
     public IReadOnlyList<string> GetMountPoints() => MountPoints;
 
+    public Dictionary<string, ulong> MountedDevices { get; } = new(StringComparer.Ordinal);
+
+    public IReadOnlyDictionary<string, ulong> GetMountedDeviceNumbers() => MountedDevices;
+
+    public InMemoryScanFileSystem OnDevice(string fullPath, ulong device)
+    {
+        _entries[fullPath] = _entries[fullPath] with { Device = device };
+        return this;
+    }
+
     public InMemoryScanFileSystem AddDirectory(string fullPath, long ownSize = 0, DateTimeOffset? modified = null)
     {
         _entries[fullPath] = Directory(fullPath) with { ApparentSize = ownSize, DiskUsage = ownSize, ModificationTime = modified ?? Epoch };

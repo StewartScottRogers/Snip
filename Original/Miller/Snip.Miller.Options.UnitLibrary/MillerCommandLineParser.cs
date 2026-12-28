@@ -105,7 +105,7 @@ public static class MillerCommandLineParser
         {
             if (argument != "--")
             {
-                return MillerCommandLine.ForError(MillerOptionMessages.NotRecognized(argument));
+                return MillerCommandLine.ForError(MillerOptionMessages.NotRecognized(argument)) with { UnknownFlag = argument };
             }
 
             index++;
@@ -142,7 +142,7 @@ public static class MillerCommandLineParser
 
             if (scan.Outcome == MillerVerbScanOutcome.NotFound)
             {
-                return MillerCommandLine.ForError(MillerOptionMessages.VerbNotFound(verb));
+                return MillerCommandLine.ForError(MillerOptionMessages.VerbNotFound(verb)) with { UnknownVerb = verb };
             }
 
             return scan.Outcome == MillerVerbScanOutcome.Exited

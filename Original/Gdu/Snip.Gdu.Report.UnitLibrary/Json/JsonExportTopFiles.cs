@@ -15,12 +15,13 @@ internal sealed class JsonExportTopFiles : JsonExportShape
     /// <param name="root">The scanned root directory.</param>
     /// <param name="count">How many files to keep, at least 1.</param>
     /// <param name="separator">The separator between names in a scanned path.</param>
-    public JsonExportTopFiles(DiskDirectory root, int count, char separator)
+    /// <param name="cancellationToken">Stops the look for the files.</param>
+    public JsonExportTopFiles(DiskDirectory root, int count, char separator, CancellationToken cancellationToken)
     {
         KeptDirectory keptRoot = new();
         _kept.Add(root, keptRoot);
         ListingOptions largestFiles = new() { Top = count, ShowApparentSize = true, DirectorySeparator = separator };
-        foreach (ListingEntry file in DiskListingSelector.Select(root, largestFiles).Entries)
+        foreach (ListingEntry file in DiskListingSelector.Select(root, largestFiles, cancellationToken).Entries)
         {
             Keep(file.Item.Parent!).Children.Add(file.Item);
         }

@@ -14,14 +14,16 @@ internal abstract class JqCLibrary(TimeZoneInfo zone)
 
     /// <summary>Gets the C library a platform's jq runs on.</summary>
     /// <param name="platform">The platform.</param>
-    /// <param name="zone">The time zone local time is in, unless <paramref name="zoneVariable"/> gives Windows another.</param>
-    /// <param name="zoneVariable">The value of <c>TZ</c>, which only the Windows library reads itself (ADR-0230), or <see langword="null"/>.</param>
+    /// <param name="zone">The time zone local time is in, unless the platform's C library finds another.</param>
+    /// <param name="zoneVariable">The value of <c>TZ</c>, or <see langword="null"/> when it is not set.</param>
+    /// <param name="zoneSource">Where Linux and macOS find zone files, or <see langword="null"/> to answer from <paramref name="zone"/> alone.</param>
     /// <returns>The library.</returns>
-    public static JqCLibrary For(JqDatePlatform platform, TimeZoneInfo zone, string? zoneVariable = null) => platform switch
+    public static JqCLibrary For(JqDatePlatform platform, TimeZoneInfo zone, string? zoneVariable = null, JqZoneSource? zoneSource = null) => platform switch
     {
         JqDatePlatform.Windows => new JqWindowsCLibrary(zone, zoneVariable),
-        JqDatePlatform.MacOS or JqDatePlatform.MacOSX64 => new JqAppleCLibrary(zone, isNaNZero: platform == JqDatePlatform.MacOS),
-        _ => new JqGlibcCLibrary(zone),
+        JqDatePlatform.MacOS or JqDatePlatform.MacOSX64 => new JqAppleCLibrary(
+            zone, isNaNZero: platform == JqDatePlatform.MacOS, zoneSource is null ? null : JqLocalZone.OfApple(zoneVariable, zoneSource)),
+        _ => new JqGlibcCLibrary(zone, zoneSource is null ? null : JqLocalZone.OfGlibc(zoneVariable, zoneSource)),
     };
 
     /// <summary>Gets jq's error for an input of <c>gmtime</c> or <c>localtime</c> that is not a number.</summary>

@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Snip.Gdu.Tui;
 
 /// <summary>A <see cref="TuiMachine"/> with a <see cref="FakeTerminalDevice"/> and no other programs, whose work beside the UI waits for the test.</summary>
@@ -15,6 +17,9 @@ internal sealed class FakeMachine
 
     public List<string> WorkingDirectories { get; } = [];
 
+    /// <summary>Gives the directory the process is in before it moves.</summary>
+    public Func<string> ReadStartDirectory { get; set; } = () => "/start";
+
     /// <summary>A directory the process cannot move to.</summary>
     public string? ClosedDirectory { get; set; }
 
@@ -22,15 +27,21 @@ internal sealed class FakeMachine
 
     public Func<bool> IgnoresInterrupt { get; private set; } = () => true;
 
+    /// <summary>Raises a signal that asks the process to end; false when the signal would end the process.</summary>
+    public Func<PosixSignal, bool> RaiseSignal { get; private set; } = _ => false;
+
+    public bool IsWindows { get; set; } = true;
+
     public TuiMachine Machine => new(
         () => Device,
         WatchExit,
         Variables.GetValueOrDefault,
-        IsWindows: true,
+        IsWindows,
         Clock,
         KeepWork,
         ChildProcesses,
-        ChangeWorkingDirectory);
+        ChangeWorkingDirectory,
+        ReadStartDirectory);
 
     /// <summary>Does the work started beside the UI so far.</summary>
     public void DoWorkBeside()
@@ -57,10 +68,11 @@ internal sealed class FakeMachine
         }
     }
 
-    private IDisposable WatchExit(Action beforeExit, Func<bool> ignoresInterrupt)
+    private IDisposable WatchExit(Action beforeExit, Func<bool> ignoresInterrupt, Func<PosixSignal, bool> takesSignal)
     {
         BeforeExit = beforeExit;
         IgnoresInterrupt = ignoresInterrupt;
+        RaiseSignal = takesSignal;
         return new FakeTerminalDevice.Watch(() => Device.Calls.Add("stop exit watch"));
     }
 }

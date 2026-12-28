@@ -9,7 +9,7 @@ public sealed class BatWindowsArgumentsTests
     [DataRow("*.txt b.rs", 2, "a.txt|c.txt|b.rs")]
     [DataRow("\"*.txt\" -r *", 3, "*.txt|-r|.\\-n|.\\--pager=x|a.txt|b.rs|c.txt|cache", DisplayName = "a match is never an option")]
     [DataRow("-- *", 2, "--|--pager=x|-n|a.txt|b.rs|c.txt|cache")]
-    [DataRow("cach?", 1, ".\\cache", DisplayName = "a match is never the subcommand")]
+    [DataRow("cach?", 1, "cache", DisplayName = "a match named cache keeps its name")]
     [DataRow("-n cach?", 2, "-n|cache")]
     [DataRow("cache --clear", 2, "cache|--clear")]
     [DataRow("--style=*", 1, "--style=*")]

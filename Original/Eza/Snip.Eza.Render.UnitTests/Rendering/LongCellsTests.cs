@@ -101,7 +101,20 @@ public sealed class LongCellsTests
 
         GridCell size = Cells(settings, thousand).Row(thousand)[0];
 
-        Assert.AreEqual(Theme["nb"].Paint("1,000"), size.Text);
+        Assert.AreEqual(Theme["nb"].Paint("1000"), size.Text);
+    }
+
+    [TestMethod]
+    [DataRow(true, "5,063")]
+    [DataRow(false, "5063")]
+    public void Row_BytesFormat_GroupsDigitsOnWindowsOnly(bool windows, string expected)
+    {
+        ListedEntry entry = UnixFile() with { Metadata = UnixFile().Metadata with { Length = 5063, AllocatedBytes = 5063 } };
+        RenderSettings settings = Unix(colour: false) with { Columns = [LongColumn.Size, LongColumn.Blocks], SizeFormat = SizeFormat.Bytes, Windows = windows };
+
+        IReadOnlyList<GridCell> row = Cells(settings, entry).Row(entry);
+
+        CollectionAssert.AreEqual(new[] { expected, expected }, row.Select(cell => cell.Text).ToArray());
     }
 
     [TestMethod]

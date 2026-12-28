@@ -13,8 +13,17 @@ internal static class BatInformationTexts
 
     private static readonly Assembly ResourceAssembly = typeof(BatInformationTexts).Assembly;
 
-    /// <summary>Gets what <c>--help</c> prints.</summary>
-    public static string LongHelp => ReadResource("LongHelp.txt");
+    // What follows the last option where the cache subcommand is offered.
+    private const string CacheNote = "\nYou can use 'bat cache' to customize syntaxes and themes. See 'bat cache --help' for more\ninformation\n";
+
+    /// <summary>What <c>--help</c> prints.</summary>
+    /// <param name="hasCacheSubcommand">Whether <c>cache</c> is a subcommand here: the text ends with a note on it.</param>
+    /// <returns>The text.</returns>
+    public static string LongHelp(bool hasCacheSubcommand)
+    {
+        string text = ReadResource("LongHelp.txt");
+        return hasCacheSubcommand ? text : text.Replace(CacheNote, string.Empty, StringComparison.Ordinal);
+    }
 
     /// <summary>Gets what <c>-h</c> prints.</summary>
     public static string ShortHelp => ReadResource("ShortHelp.txt");

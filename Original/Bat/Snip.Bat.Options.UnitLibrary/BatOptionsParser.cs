@@ -11,12 +11,15 @@ public static class BatOptionsParser
     /// <param name="commandLine">The command-line arguments, without the program name.</param>
     /// <param name="readVariable">Reads an environment variable, or null when it is not set.</param>
     /// <param name="configFiles">Where the config files are, and how to read them.</param>
+    /// <param name="hasCacheSubcommand">Whether a first argument <c>cache</c> is the subcommand. bat has none where the working directory
+    /// has a file or folder of that name, and then takes <c>cache</c> for a FILE like any other.</param>
     /// <returns>The options, the cache subcommand's options, or the error bat reports.</returns>
     public static BatOptionsParseResult Parse(
         string programName,
         IReadOnlyList<string> commandLine,
         Func<string, string?> readVariable,
-        BatConfigFiles configFiles)
+        BatConfigFiles configFiles,
+        bool hasCacheSubcommand = true)
     {
         ArgumentNullException.ThrowIfNull(programName);
         ArgumentNullException.ThrowIfNull(commandLine);
@@ -24,7 +27,7 @@ public static class BatOptionsParser
         ArgumentNullException.ThrowIfNull(configFiles);
         try
         {
-            return commandLine.Count > 0 && commandLine[0] == "cache"
+            return hasCacheSubcommand && commandLine.Count > 0 && commandLine[0] == "cache"
                 ? BatOptionsParseResult.ForCache(BatOptionsBuilder.BuildCacheOptions(BatCommandLineParser.Parse(BatArgumentTables.Cache, [.. commandLine.Skip(1)], programName)))
                 : ParseMain(programName, commandLine, readVariable, configFiles);
         }

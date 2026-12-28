@@ -91,6 +91,15 @@ public sealed class GduLogFileTests
     }
 
     [TestMethod]
+    public void Run_LogOfNoCross_NamesADirectoryOnAnotherDevice()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.OnDevice("/work/t", 1).OnDevice("/work/t/a", 1).OnDevice("/work/t/c", 2);
+
+        CollectionAssert.Contains(LogLines(machine, "-np", "-x", "t"), Info + "\"directory ignored, on another filesystem\" path=/work/t/c");
+    }
+
+    [TestMethod]
     public void Run_LogOfAnUnreadableDirectory_WarnsWithGosError()
     {
         GduTestMachine machine = new();

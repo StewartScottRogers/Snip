@@ -92,7 +92,7 @@ internal static class GduAiHelp
         - Options: `-a`, `-B`, `-C`, `-M` start with those columns; `-c` no colours; `-u` ASCII bars; `--si`;
           `--show-symlink-target`; `--no-confirm-quit`; `--ctrl-c-quits`; `--shell <program>`;
           `--no-spawn-shell` turns `b` and `o` off; `-f` browses an export; the config file's `change-cwd` moves the
-          process to each directory listed.
+          process to each directory listed, and it is moved back when the UI ends.
         - The config file's `style:` (colours, `header`'s `hidden`, `use-old-size-bar`, `show-bar-percentage`,
           `show-item-count-bar`) and `sorting:` (`by`: `size`, `name`, `itemCount`, `mtime`; `order`: `asc`, `desc`)
           change it. A colour is a W3C name in lower case or `#rrggbb`.

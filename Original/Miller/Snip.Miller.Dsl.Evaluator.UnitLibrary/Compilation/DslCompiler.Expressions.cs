@@ -46,7 +46,13 @@ internal sealed partial class DslCompiler
         ["Constant"] = node => DslLiterals.Constant(MillerValue.FromFloat(node.TokenText == "M_PI" ? Math.PI : Math.E)),
         ["FullSrec"] = _ => state => state.Record is null ? state.AbsentRead("$*") : MillerValue.FromMap(state.Record),
         ["FullOosvar"] = _ => state => MillerValue.FromMap(state.Oosvars),
+        ["Panic"] = _ => EvaluatePanicToken,
     };
+
+    // mlr's %%%panic%%% token, there to show that an operand was short-circuited: evaluating it is a Go panic, whose
+    // first line snip writes without the goroutine trace (ADR-0124).
+    private static MillerValue EvaluatePanicToken(DslState state) =>
+        throw new MillerDslException("panic: Internal coding error detected at file leaves.go line 740: Panic token was evaluated, not short-circuited.\n") { ExitCode = 2 };
 
     private Dictionary<string, Func<DslNode, DslEvaluable>> BuildExpressionCompilers()
     {

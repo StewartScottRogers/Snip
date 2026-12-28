@@ -12,6 +12,7 @@ internal sealed class DirectoryScan(
     bool followSymlinks,
     bool showAnnexedSize,
     HashSet<string> skippedMounts,
+    bool leaveOutOtherDevices,
     IScanLog? log,
     ScanTally? tally,
     SemaphoreSlim gate,
@@ -105,21 +106,30 @@ internal sealed class DirectoryScan(
     private bool IsHiddenForHoldingNoFile(DiskItem child) =>
         child is DiskDirectory { Children.Count: 0, Flag: not DiskItemFlag.ReadError } && filter.HidesDirectoriesWithoutFiles;
 
-    private async Task<DiskItem?> ScanChildAsync(DiskDirectory directory, ScanEntry child)
-    {
-        if (child.Kind == ScanEntryKind.Directory)
-        {
-            if (skippedMounts.Contains(child.FullPath) || !filter.IncludesDirectory(child))
-            {
-                log?.DirectoryIgnored(child.FullPath);
-                return null;
-            }
+    private async Task<DiskItem?> ScanChildAsync(DiskDirectory directory, ScanEntry child) =>
+        child.Kind == ScanEntryKind.Directory ? await ScanChildDirectoryAsync(directory, child).ConfigureAwait(false) : ScanFile(directory, child);
 
-            return await ScanDirectoryAsync(child.Name, child).ConfigureAwait(false);
+    // As gdu asks: first whether the directory is left out by its path, name or mount, then whether it is on another device. A device
+    // that is not known, as on Windows, leaves nothing out.
+    private async Task<DiskItem?> ScanChildDirectoryAsync(DiskDirectory directory, ScanEntry child)
+    {
+        if (skippedMounts.Contains(child.FullPath) || !filter.IncludesDirectory(child))
+        {
+            log?.DirectoryIgnored(child.FullPath);
+            return null;
         }
 
-        return ScanFile(directory, child);
+        if (IsOnAnotherDevice(directory, child))
+        {
+            log?.DirectoryOnAnotherDeviceIgnored(child.FullPath);
+            return null;
+        }
+
+        return await ScanDirectoryAsync(child.Name, child).ConfigureAwait(false);
     }
+
+    private bool IsOnAnotherDevice(DiskDirectory directory, ScanEntry child) =>
+        leaveOutOtherDevices && directory.Device != 0 && child.Device is { } device && device != directory.Device;
 
     private DiskFile? ScanFile(DiskDirectory directory, ScanEntry child)
     {

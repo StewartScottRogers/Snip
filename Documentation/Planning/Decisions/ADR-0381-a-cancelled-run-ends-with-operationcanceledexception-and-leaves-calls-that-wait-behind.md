@@ -35,6 +35,6 @@ opening a named pipe, a write nobody reads, the end of a command). .NET cannot i
 - A port follows this by making one `CancellableCalls` per run and giving its token to the evaluator; `Shared/Cancellation` has the rules.
 - A call that was left behind keeps its thread and its handle until the other end acts. That is the price of returning at all.
 - Closing such a stream may wait as well: on Linux it waits for the read that was left behind (measured). A cancelled run waits half a second for it.
-- A program that has left its parent's process tree is not stopped. That includes, on Windows with `MSYSTEM` set, what MSYS2's `sh` runs: MSYS2
-  starts a program through a process that then goes, so .NET does not find it. `sh` itself is stopped.
+- Off Windows a program that has left its parent's process tree is not stopped. On Windows a job object holds it, also what MSYS2's `sh` runs
+  (ADR-0513).
 - What `tee`, `split` and redirects had written to their files stays.

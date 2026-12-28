@@ -29,7 +29,7 @@ public sealed class EzaDetailOptionTests
         (int exitCode, string output, _) = fixture.Run([.. SizesOnly, "-S", "--total-size", "-I", "main.rs|big.bin", fixture.Root]);
 
         Assert.AreEqual(0, exitCode);
-        Assert.AreEqual(" 6   512 a.txt\n 0     0 empty\n34 4,608 src\n", output);
+        Assert.AreEqual(" 6  512 a.txt\n 0    0 empty\n34 4608 src\n", output);
     }
 
     [TestMethod]

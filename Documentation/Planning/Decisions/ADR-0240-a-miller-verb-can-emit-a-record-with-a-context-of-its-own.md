@@ -36,4 +36,4 @@ Ten verb ports are about to be written against the sink, several of them of the 
   record of `join` comes with its number in the left file as `NR` and `FNR`, that file's name, and 2 as `FILENUM` whatever the main files are (measured).
 - A held record keeps its context in memory, one small object for each record read.
 - `seqgen --stop 1000000000 then head -n 2` counts to the end in snip, where mlr stops early: nothing tells a verb that
-  the ones after it want no more. The output is the same: BL-656.
+  the ones after it want no more. The output is the same: BL-656. Since ADR-0511 the counting stops early.

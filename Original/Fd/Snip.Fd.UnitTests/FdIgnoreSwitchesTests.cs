@@ -128,4 +128,16 @@ public sealed class FdIgnoreSwitchesTests
         Assert.AreEqual(string.Empty, error.ToString());
         return string.Join(' ', output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(line => line == ".hid" || line[0] != '.'));
     }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("")]
+    [DataRow("--ignore-file ../stars")]
+    public void Run_IgnoreLineOfDoubleStarAndBackslashOnWindows_IgnoresEverything(string switches)
+    {
+        Write("stars", "**\\");
+        Write("plain/.ignore", switches.Length == 0 ? "**\\" : string.Empty);
+
+        Assert.AreEqual(string.Empty, Find("plain", switches));
+    }
 }

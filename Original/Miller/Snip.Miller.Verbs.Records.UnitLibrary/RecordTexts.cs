@@ -19,13 +19,23 @@ internal static class RecordTexts
     /// <summary>Writes the record as <c>a=1,b=2</c>, whatever the main options' separators are, as Go's <c>ToDKVPString</c>.</summary>
     /// <param name="record">The record.</param>
     /// <returns>The text.</returns>
-    /// <exception cref="MillerTextTooLongException">A field's text is longer than a .NET string can be.</exception>
-    public static string NamesAndValues(MillerMap record) =>
-        string.Join(',', record.Select(field => $"{field.Key}={MillerValueString.Of(field.Value)}"));
+    /// <exception cref="MillerTextTooLongException">The text is longer than a .NET string can be.</exception>
+    public static string NamesAndValues(MillerMap record)
+    {
+        ThrowIfTooLong(record, field => field.Key.Length + 1 + MillerValueString.LengthOf(field.Value));
+        return string.Join(',', record.Select(field => $"{field.Key}={MillerValueString.Of(field.Value)}"));
+    }
 
     /// <summary>Writes the record's values as <c>1,2</c>: Go's <c>ToNIDXString</c> joins them with commas, not spaces.</summary>
     /// <param name="record">The record.</param>
     /// <returns>The text.</returns>
-    /// <exception cref="MillerTextTooLongException">A field's text is longer than a .NET string can be.</exception>
-    public static string Values(MillerMap record) => string.Join(',', record.Select(field => MillerValueString.Of(field.Value)));
+    /// <exception cref="MillerTextTooLongException">The text is longer than a .NET string can be.</exception>
+    public static string Values(MillerMap record)
+    {
+        ThrowIfTooLong(record, field => MillerValueString.LengthOf(field.Value));
+        return string.Join(',', record.Select(field => MillerValueString.Of(field.Value)));
+    }
+
+    private static void ThrowIfTooLong(MillerMap record, Func<KeyValuePair<string, MillerValue>, long> lengthOf) =>
+        MillerJoinedText.ThrowIfTooLong(MillerJoinedText.LengthOf(record.Select(lengthOf), 1));
 }

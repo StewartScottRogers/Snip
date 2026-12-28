@@ -15,6 +15,24 @@ public sealed class JsonStringifyVerbTests
         Assert.AreEqual(expected, JsonVerbRun.Run(new VerbTestRun(JsonStringifyVerb.Entry), """{"a":{"x":[1,{"y":2}]},"b":[1,2],"c":"s","d":1.50,"e":null}""", flags));
 
     [TestMethod]
+    public void Run_StackedTextOfADeepList_ThrowsBeforeItIsMade()
+    {
+        MillerValue nested = MillerValue.FromArray([]);
+        for (int level = 1; level < 100_000; level++)
+        {
+            nested = MillerValue.FromArray([nested]);
+        }
+
+        MillerMap record = new();
+        record.Put("a", nested);
+
+        MillerTextTooLongException exception = Assert.ThrowsExactly<MillerTextTooLongException>(
+            () => new VerbTestRun(JsonStringifyVerb.Entry).RunOn([record], "--jvstack").Count());
+
+        Assert.AreEqual("mlr: a deeply nested value's JSON text would be 20000000000 characters, which is too long.", exception.Message);
+    }
+
+    [TestMethod]
     public void Run_AbsentInside_IsAnError()
     {
         IRecordTransformer transformer = new VerbTestRun(JsonStringifyVerb.Entry).Parse().Construct(new VerbTestRun(JsonStringifyVerb.Entry).Surroundings());

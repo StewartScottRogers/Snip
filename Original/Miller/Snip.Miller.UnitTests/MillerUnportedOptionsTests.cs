@@ -6,11 +6,6 @@ public sealed class MillerUnportedOptionsTests
 {
     [TestMethod]
     [DataRow(new[] { "--zstdin", "cat" }, "--zstdin")]
-    [DataRow(new[] { "--load", "x.mlr", "cat" }, "--load and --mload")]
-    [DataRow(new[] { "--nr-progress-mod", "10", "cat" }, "--nr-progress-mod")]
-    [DataRow(new[] { "--no-auto-unsparsify", "cat" }, "--no-auto-unsparsify")]
-    [DataRow(new[] { "--errors-json", "cat" }, "--errors-json")]
-    [DataRow(new[] { "--time", "cat" }, "--time")]
     public void Find_UnhonouredFlag_AnswersNotYetPorted(string[] arguments, string flag)
     {
         (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
@@ -20,15 +15,18 @@ public sealed class MillerUnportedOptionsTests
 
     [TestMethod]
     [DataRow("--zstdin")]
-    [DataRow("--mload")]
-    [DataRow("--nr-progress-mod")]
-    [DataRow("--load")]
     [DataRow("--ixtab", DisplayName = "unported input format")]
     [DataRow("--c2p", DisplayName = "unported output format")]
     public void IsUnportedFlag_FlagTheRunWouldRefuse_IsTrue(string flag) => Assert.IsTrue(MillerUnportedOptions.IsUnportedFlag(flag, ["xtab"], ["pprint"]));
 
     [TestMethod]
     [DataRow("--icsv")]
+    [DataRow("--load")]
+    [DataRow("--mload")]
+    [DataRow("--nr-progress-mod")]
+    [DataRow("--no-auto-unsparsify")]
+    [DataRow("--time")]
+    [DataRow("--errors-json")]
     [DataRow("--p2c", DisplayName = "format unported for output only")]
     [DataRow("--oxtab", DisplayName = "format unported for input only")]
     [DataRow("-I")]

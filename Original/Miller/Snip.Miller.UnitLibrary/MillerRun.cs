@@ -1,3 +1,4 @@
+using System.Globalization;
 using Snip.Command.Abstractions;
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
@@ -35,8 +36,14 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         DirectMessages = system.IsTerminal(invocation.Output) ? new MillerMessageWriter(invocation.Output) : invocation.Output,
     };
 
+    /// <summary>When this run started, on the clock that <c>--time</c> reads.</summary>
+    private readonly long startedAt = system.Clock.GetTimestamp();
+
     /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
     private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get)("MLR_NO_SHELL"));
+
+    /// <summary>Whether an error of the command line is written as JSON (<c>--errors-json</c>); never for the runs of <c>-I</c>'s files, as in mlr.</summary>
+    private readonly bool errorsAreJson = rewritten is null && MillerStructuredError.IsAskedFor(invocation.Arguments, UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get));
 
     /// <summary>What each verb of the chain says of type inference (<see cref="MillerVerbAnswer.TypeInference"/>), in chain order.</summary>
     private readonly List<MillerTypeInference> verbTypeInferences = [];
@@ -72,8 +79,13 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             MillerCommandLineOutcome.Run or MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.FailOnUnusableFloatFormat(commandLine.Options.Writer.FloatOutputFormat) ?? this.RunChainOrTerminal(commandLine),
             MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, portedVerbs, this.HelpHeading(commandLine.Options), invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
-            _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
+            _ => this.FailOnCommandLine(commandLine),
         };
+
+    private int FailOnCommandLine(MillerCommandLine commandLine) =>
+        this.Fail(this.errorsAreJson ? MillerStructuredError.OfCommandLine(commandLine) : commandLine.ErrorMessage + "\n", commandLine.ExitCode);
+
+    private int PrintStoppedBuild(MillerVerbAnswer answer) => this.Print(this.Reported(answer, MillerStructuredError.OfRunError));
 
     private int RunChainOrTerminal(MillerCommandLine commandLine) =>
         commandLine.Outcome == MillerCommandLineOutcome.Run
@@ -92,7 +104,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
 
         string? error = new MillerTimeZoneVariable(system.Environment, system.TimeZones).Error();
-        return error is null ? null : this.Fail(error, 1);
+        return error is null ? null : this.FailBeforeRecords(error);
     }
 
     /// <summary>Puts <c>--ofmt</c> or <c>MLR_OFMT</c> in force, as mlr does before it builds a verb, and gives the exit code when it cannot be used.</summary>
@@ -111,8 +123,16 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
         // mlr writes this line twice: where it finds the fault, and as the error that ends the run.
         invocation.Output.Write(error + "\n");
-        return this.Fail(error + "\n", 1);
+        return this.FailBeforeRecords(error + "\n");
     }
+
+    private int FailBeforeRecords(string standardError) => this.Fail(this.errorsAreJson ? MillerStructuredError.OfRunError(standardError) : standardError, 1);
+
+    /// <summary>Gives a verb's answer with the error of one that ends the run as JSON, when that is asked for. Exit 2 is mlr's panic, which stays text.</summary>
+    private MillerVerbAnswer Reported(MillerVerbAnswer answer, Func<string, string> asJson) =>
+        this.errorsAreJson && !answer.Continues && answer.ExitCode == 1 && answer.StandardError.Length > 0
+            ? answer with { StandardError = asJson(answer.StandardError) }
+            : answer;
 
     private MillerVerbScan ScanVerb(string verb, IReadOnlyList<string> arguments, int verbIndex)
     {
@@ -127,7 +147,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         this.commandsAreDisabled |= answer.DisablesCommands;
         this.verbTypeInferences.Add(answer.TypeInference);
         this.verbColours.Add(answer.Colours);
-        return answer.Continues ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput) : MillerVerbScan.Exited(this.Print(answer));
+        return answer.Continues
+            ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput)
+            : MillerVerbScan.Exited(this.Print(this.Reported(answer, text => MillerStructuredError.OfVerbArguments(verb, text))));
     }
 
     /// <summary>Runs the chain, ending as mlr does when the program reading its output has gone: an error on Windows, killed by the signal elsewhere.</summary>
@@ -176,9 +198,36 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return verbExit;
         }
 
-        return this.OnlyChecks(options)
+        int exitCode = this.OnlyChecks(options)
             ? this.RewriteFiles(options)
             : this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context), segments[^1].Name == "flatten");
+        this.ReportElapsedTime(options, exitCode);
+        return exitCode;
+    }
+
+    /// <summary>
+    /// Writes <c>--time</c>'s line after a chain that ran and succeeded: the seconds and the command line, an argument with a space or a tab in
+    /// single quotes (measured). The runs of <c>-I</c>'s files write none; the run of the whole command line writes one.
+    /// </summary>
+    private void ReportElapsedTime(MillerOptions options, int exitCode)
+    {
+        if (exitCode != 0 || !options.PrintElapsedTime || rewritten is not null)
+        {
+            return;
+        }
+
+        double seconds = system.Clock.GetElapsedTime(this.startedAt).TotalSeconds;
+        string arguments = string.Join(' ', invocation.Arguments.Select(argument => argument.AsSpan().IndexOfAny(' ', '\t') < 0 ? argument : "'" + argument + "'"));
+        invocation.Error.Write(string.Create(CultureInfo.InvariantCulture, $"{seconds:F6} snip data {arguments}\n"));
+    }
+
+    /// <summary>Writes <c>--nr-progress-mod</c>'s line for a record from the input whose number is a multiple of <paramref name="every"/>; none when it is zero.</summary>
+    private void ReportProgress(long every, RecordContext record)
+    {
+        if (every > 0 && record.RecordNumber % every == 0)
+        {
+            invocation.Error.Write(string.Create(CultureInfo.InvariantCulture, $"NR={record.RecordNumber} FNR={record.FileRecordNumber} FILENAME={record.FileName}\n"));
+        }
     }
 
     /// <summary>Tells whether this run builds the verbs only to check them, before each file of <c>-I</c> gets a run of its own.</summary>
@@ -255,7 +304,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             MillerVerbAnswer answer = verb.Build([segment.Name, .. segment.Arguments], seams);
             if (!answer.Continues)
             {
-                return this.Print(answer);
+                return this.PrintStoppedBuild(answer);
             }
 
             this.Print(answer);
@@ -276,7 +325,10 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return writerExit;
         }
 
-        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText, lastVerbIsFlatten), invocation.Cancellation);
+        MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText, lastVerbIsFlatten), invocation.Cancellation)
+        {
+            BeforeFirstVerb = record => this.ReportProgress(options.NrProgressMod, record),
+        };
         MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, Clock = system.Clock, StopsAtLostInput = rewritten is not null };
         try
         {
@@ -300,7 +352,10 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
         catch (MillerFormatException exception)
         {
-            return this.Fail(exception.Message + "\n", 1);
+            // mlr checks the input format while it reads the command line, and everything else here once the records stream.
+            return exception.Message.StartsWith("mlr: unrecognized input format ", StringComparison.Ordinal)
+                ? this.FailBeforeRecords(exception.Message + "\n")
+                : this.Fail(exception.Message + "\n", 1);
         }
         catch (FormatNotYetPortedException exception)
         {

@@ -40,6 +40,7 @@ public sealed class JqSystemTests
         Assert.IsFalse(string.IsNullOrEmpty(system.RuntimeIdentifier));
         Assert.AreEqual(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), system.JqOrigin);
         Assert.IsInstanceOfType<JqDiskFiles>(system.Files);
+        Assert.IsNotNull(system.ReadZoneFile);
     }
 
     private static void Add(Dictionary<string, string> environment, string name, string? value)

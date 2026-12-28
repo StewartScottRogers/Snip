@@ -44,7 +44,18 @@ internal sealed class FakeTerminalDevice : ITerminalDevice
         return Input.TryDequeue(out string? text) ? Encoding.UTF8.GetBytes(text) : [];
     }
 
-    public void Write(ReadOnlySpan<byte> bytes) => Written.Append(Encoding.UTF8.GetString(bytes));
+    /// <summary>Whether every write fails, as on a terminal that was closed.</summary>
+    public bool RefusesWrites { get; set; }
+
+    public void Write(ReadOnlySpan<byte> bytes)
+    {
+        if (RefusesWrites)
+        {
+            throw new IOException("Input/output error");
+        }
+
+        Written.Append(Encoding.UTF8.GetString(bytes));
+    }
 
     public IDisposable WatchSize(Action sizeMayHaveChanged)
     {

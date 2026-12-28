@@ -34,7 +34,18 @@ internal static class JsonStringifyVerb
         return VerbFlagLoop.Run(cursor, settings, Flags, Usage)
             ?? VerbParseResult.Parsed(cursor.Index, _ => RecordMappingTransformer.OfValues(
                 settings.FieldNames,
-                value => MillerAbsentValues.IsIn(value) ? MillerValue.Error : MillerValue.FromString(JsonText.Write(value, settings.MultiLine))));
+                value => MillerAbsentValues.IsIn(value) ? MillerValue.Error : MillerValue.FromString(TextOf(value, settings.MultiLine))));
+    }
+
+    // Stacked, a deep value's text grows with the square of its depth, so its length is counted before it is made.
+    private static string TextOf(MillerValue value, bool multiLine)
+    {
+        if (multiLine)
+        {
+            MillerValueString.ThrowIfTooLong(value);
+        }
+
+        return JsonText.Write(value, multiLine);
     }
 
     private static VerbParseResult? SetMultiLine(Settings settings, bool multiLine)

@@ -84,6 +84,12 @@ public sealed class CsvkitCommand : ISnipCommand
         }
 
         CsvkitToolEnvironment environment = environmentFor(invocation);
+        if (PythonStartupEncoding.Refusal(environment.ReadEnvironmentVariable) is { } refusal)
+        {
+            invocation.Error.Write(refusal);
+            return 1;
+        }
+
         WindowsArgumentExpander expander = new(environment.ReadEnvironmentVariable, argumentFileSystem);
         IReadOnlyList<string> toolArguments = expander.Expand([.. invocation.Arguments.Skip(1)], isWindows);
         return run(toolArguments, invocation.Input, invocation.Output, invocation.Error, environment, databaseFiles);

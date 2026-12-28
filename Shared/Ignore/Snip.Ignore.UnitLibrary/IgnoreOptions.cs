@@ -60,6 +60,12 @@ public sealed record IgnoreOptions
     /// </summary>
     public GlobRules Rules { get; init; }
 
+    /// <summary>
+    /// Whether <c>**\</c> in an ignore file's line means <c>**/</c>, as ripgrep and fd read it on Windows: see
+    /// <see cref="GlobOptions.BackslashIsSeparatorBesideDoubleStar"/>. The caller sets it; off by default.
+    /// </summary>
+    public bool BackslashIsSeparatorBesideDoubleStar { get; init; }
+
     /// <summary>Whether hidden entries are kept.</summary>
     public bool IncludeHidden { get; init; }
 }

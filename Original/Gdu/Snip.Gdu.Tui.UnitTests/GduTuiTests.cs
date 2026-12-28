@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Loading;
@@ -125,5 +126,113 @@ public sealed class GduTuiTests
             () => new GduTui(new GduTuiOptions(), broken).Browse(new TreeLoadResult(null, "x"), CancellationToken.None));
     }
 
+    [TestMethod]
+    public void Browse_QuitAfterFollowingADirectory_MovesBackToTheStartDirectory()
+    {
+        fake.Device.Input.Enqueue("jlq");
+
+        Following().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.AreSequenceEqual(["/work/t", "/work/t/a", "/start"], fake.WorkingDirectories);
+    }
+
+    [TestMethod]
+    public void Browse_ExceptionAfterFollowingADirectory_MovesBackToTheStartDirectory()
+    {
+        fake.Device.OnRead = () =>
+        {
+            if (fake.WorkingDirectories.Count > 0)
+            {
+                throw new InvalidOperationException();
+            }
+        };
+
+        Assert.ThrowsExactly<InvalidOperationException>(
+            () => Following().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None));
+
+        Assert.AreSequenceEqual(["/work/t", "/start"], fake.WorkingDirectories);
+    }
+
+    [TestMethod]
+    public void Browse_StartDirectoryClosedByTheEnd_StaysAndEnds()
+    {
+        fake.ClosedDirectory = "/start";
+        fake.Device.Input.Enqueue("q");
+
+        GduTuiOutcome outcome = Following().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.IsNull(outcome.Error);
+        Assert.AreSequenceEqual(["/work/t", "/start"], fake.WorkingDirectories);
+    }
+
+    [TestMethod]
+    public void Browse_StartDirectoryThatCannotBeRead_IsNotMovedBackTo()
+    {
+        fake.ReadStartDirectory = () => throw new IOException("deleted");
+        fake.Device.Input.Enqueue("q");
+
+        Following().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.AreSequenceEqual(["/work/t"], fake.WorkingDirectories);
+    }
+
+    [TestMethod]
+    [DataRow(PosixSignal.SIGINT)]
+    [DataRow(PosixSignal.SIGTERM)]
+    [DataRow(PosixSignal.SIGHUP)]
+    [DataRow(PosixSignal.SIGQUIT)]
+    public void Browse_ASignalOffWindows_EndsTheUiAndGivesTheTerminalBack(PosixSignal signal)
+    {
+        fake.IsWindows = false;
+        fake.Device.OnRead = () => fake.RaiseSignal(signal);
+
+        GduTuiOutcome outcome = NewTui().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.IsTrue(outcome.ClearsProgressIndicator);
+        Assert.IsFalse(outcome.HasLostTerminal);
+        Assert.EndsWith(ScreenWriter.Leave, fake.Device.Written.ToString());
+    }
+
+    [TestMethod]
+    public void Browse_ASignalOnAPage_EndsTheUiWithoutAsking()
+    {
+        fake.IsWindows = false;
+        fake.Device.Input.Enqueue("?");
+        fake.Device.OnRead = () => fake.RaiseSignal(PosixSignal.SIGTERM);
+
+        GduTuiOutcome outcome = NewTui().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.IsTrue(outcome.ClearsProgressIndicator);
+    }
+
+    [TestMethod]
+    public void Browse_TheTerminalHangsUp_EndsWithTheTerminalLost()
+    {
+        fake.Device.OnRead = () => throw new EndOfStreamException();
+
+        GduTuiOutcome outcome = NewTui().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.IsTrue(outcome.HasLostTerminal);
+        Assert.IsEmpty(outcome.PrintedLines);
+    }
+
+    [TestMethod]
+    public void Browse_ASignalAndALostTerminalAtOnce_EndsByTheSignal()
+    {
+        fake.IsWindows = false;
+        fake.Device.OnRead = () =>
+        {
+            fake.RaiseSignal(PosixSignal.SIGHUP);
+            throw new EndOfStreamException();
+        };
+
+        GduTuiOutcome outcome = NewTui().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
+
+        Assert.IsFalse(outcome.HasLostTerminal);
+        Assert.IsTrue(outcome.ClearsProgressIndicator);
+    }
+
     private GduTui NewTui() => new(new GduTuiOptions(), fake.Machine);
+
+    private GduTui Following() => new(new GduTuiOptions { ChangesWorkingDirectory = true }, fake.Machine);
 }

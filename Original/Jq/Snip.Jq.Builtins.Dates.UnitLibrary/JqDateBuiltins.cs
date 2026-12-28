@@ -20,12 +20,15 @@ public static class JqDateBuiltins
     /// <c>localtime</c>, <c>strflocaltime</c>, <c>%s</c>, <c>%z</c> and <c>%Z</c> use.</param>
     /// <param name="platform">The jq release build whose answers to give.</param>
     /// <param name="zoneVariable">The value of <c>TZ</c>, or <see langword="null"/> when it is not set. On Windows it replaces
-    /// the clock's zone as the C runtime reads it (ADR-0230); elsewhere the clock's zone already follows it.</param>
-    public static void Register(JqBuiltinCatalogue catalogue, TimeProvider clock, JqDatePlatform platform, string? zoneVariable = null)
+    /// the clock's zone as the C runtime reads it (ADR-0230).</param>
+    /// <param name="zoneSource">Where jq's Linux and macOS builds find the zone <c>TZ</c> names (ADR-0525), or <see langword="null"/>
+    /// to use the clock's zone there. Windows reads no zone file.</param>
+    public static void Register(
+        JqBuiltinCatalogue catalogue, TimeProvider clock, JqDatePlatform platform, string? zoneVariable = null, JqZoneSource? zoneSource = null)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(clock);
-        JqCLibrary library = JqCLibrary.For(platform, clock.LocalTimeZone, zoneVariable);
+        JqCLibrary library = JqCLibrary.For(platform, clock.LocalTimeZone, zoneVariable, zoneSource);
         IJqBuiltin[] builtins =
         [
             new JqNowBuiltin(clock), new JqMktimeBuiltin(library), new JqGmtimeBuiltin(library), new JqLocaltimeBuiltin(library),

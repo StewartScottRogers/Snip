@@ -71,7 +71,7 @@ public sealed class BatCommand : ISnipCommand
 
     private int RunToItsEnd(SnipInvocation invocation)
     {
-        BatOptionsParseResult parsed = BatOptionsParser.Parse(ProgramName, ArgumentsOf(invocation), system.ReadVariable, system.ConfigFiles);
+        BatOptionsParseResult parsed = BatOptionsParser.Parse(ProgramName, ArgumentsOf(invocation), system.ReadVariable, system.ConfigFiles, system.HasCacheSubcommand);
         if (parsed.ErrorMessage is not null)
         {
             invocation.Error.Write(parsed.ErrorMessage);

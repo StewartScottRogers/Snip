@@ -17,3 +17,4 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   a port of ripgrep, `BeforeRipgrep16` (the default) for fd and bat.
 - ripgrep 16.0.0 adds no rule for a `-g` glob that is blank once its `!` is removed: a ripgrep caller skips a
   `GitignoreGlob` whose `IsBlank` is true.
+- On Windows upstream reads `**\` as `**/`. A port sets `BackslashIsSeparatorBesideDoubleStar` for it (ADR-0518).

@@ -35,7 +35,7 @@ internal sealed class ScriptedTerminal : ITerminalDevice
     public Exception? OpenFailure { get; set; }
 
     // The clock stands still: after a scan of three seconds the UI asks before it quits, so on a busy machine q would never end it.
-    public TuiMachine Machine => new(() => OpenFailure is null ? this : throw OpenFailure, (_, _) => this, _ => null, IsWindows: true, new FixedTimeProvider(DateTimeOffset.UnixEpoch), RunBeside, null!, _ => { });
+    public TuiMachine Machine => new(() => OpenFailure is null ? this : throw OpenFailure, (_, _, _) => this, _ => null, IsWindows: true, new FixedTimeProvider(DateTimeOffset.UnixEpoch), RunBeside, null!, _ => { }, () => "/work");
 
     // On a thread of its own: side by side such tests can leave the thread pool none for the work they wait for.
     private static Task RunBeside(Action work) => Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);

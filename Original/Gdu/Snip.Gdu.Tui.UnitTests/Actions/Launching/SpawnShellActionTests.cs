@@ -27,6 +27,16 @@ public sealed class SpawnShellActionTests
     }
 
     [TestMethod]
+    public void Run_ThenTheUiEnds_MovesBackToTheStartDirectory()
+    {
+        LaunchingSession session = new LaunchingSession(isWindows: false).Showing("/work/t").Run(action);
+
+        session.Session.Finish();
+
+        Assert.AreSequenceEqual(["/work/t", "/start"], session.Fake.WorkingDirectories);
+    }
+
+    [TestMethod]
     public void Run_LaunchingDisabled_SaysSoAndStartsNothing()
     {
         LaunchingSession session = new LaunchingSession(isWindows: false, new GduTuiOptions { LaunchingIsDisabled = true }).Showing("/work/t").Run(action);

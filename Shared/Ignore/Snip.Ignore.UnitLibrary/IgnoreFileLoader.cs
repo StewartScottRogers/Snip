@@ -65,7 +65,7 @@ internal sealed class IgnoreFileLoader(IgnoreOptions options, IIgnoreFileSystem 
         {
             try
             {
-                loaded.Add(IgnoreRules.Parse(path, ReadExisting(Path.Combine(workingDirectory, path)), caseInsensitive: false, options.Rules, errors));
+                loaded.Add(IgnoreRules.Parse(path, ReadExisting(Path.Combine(workingDirectory, path)), caseInsensitive: false, options.Rules, errors, options.BackslashIsSeparatorBesideDoubleStar));
             }
             catch (Exception exception) when (IsReadFailure(exception))
             {
@@ -124,7 +124,7 @@ internal sealed class IgnoreFileLoader(IgnoreOptions options, IIgnoreFileSystem 
         }
 
         List<IgnoreFileError> found = [];
-        IgnoreRules rules = IgnoreRules.Parse(path, content, options.CaseInsensitive, options.Rules, found);
+        IgnoreRules rules = IgnoreRules.Parse(path, content, options.CaseInsensitive, options.Rules, found, options.BackslashIsSeparatorBesideDoubleStar);
         if (!IsOnlyALineNotUtf8(found))
         {
             errors.AddRange(found);

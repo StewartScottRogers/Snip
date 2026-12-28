@@ -23,7 +23,7 @@ internal sealed class NestImplodeValuesAcrossRecordsTransformer(string fieldName
         }
 
         Bucket bucket = this.groups.GetOrAdd(RecordText.NamesJoined(record, fieldName), RecordText.ValuesJoined(record, fieldName), () => new Bucket(record));
-        bucket.Values.Add(RecordText.Of(record.Get(fieldName)));
+        bucket.Add(record.Get(fieldName), fieldSeparator.Length);
     }
 
     /// <inheritdoc/>
@@ -41,5 +41,16 @@ internal sealed class NestImplodeValuesAcrossRecordsTransformer(string fieldName
         public MillerMap Representative { get; } = representative;
 
         public List<string> Values { get; } = [];
+
+        private long joinedLength;
+
+        /// <summary>Keeps a value's text, unless the joined texts would then be too long, so that no more are held than can be joined.</summary>
+        public void Add(MillerValue value, int separatorLength)
+        {
+            MillerValueString.ThrowIfTooLong(value);
+            this.joinedLength += (this.Values.Count == 0 ? 0 : separatorLength) + MillerValueString.LengthOf(value);
+            MillerJoinedText.ThrowIfTooLong(this.joinedLength);
+            this.Values.Add(RecordText.Of(value));
+        }
     }
 }

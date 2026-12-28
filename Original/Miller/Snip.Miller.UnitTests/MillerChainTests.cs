@@ -27,6 +27,18 @@ public sealed class MillerChainTests
     }
 
     [TestMethod]
+    public void Send_EachRecord_TellsWhereItSitsBeforeTheFirstVerbTakesIt()
+    {
+        CollectingSink writer = new();
+        List<(long Number, int Written)> told = [];
+        MillerChain chain = new(PassOnVerbs(1), writer) { BeforeFirstVerb = context => told.Add((context.RecordNumber, writer.Values.Count)) };
+
+        SendTwoRecordsAndEnd(chain);
+
+        Assert.AreSequenceEqual([(1L, 0), (2L, 1)], told);
+    }
+
+    [TestMethod]
     public void Send_ThirtyThousandVerbsOnASmallStack_GivesTheWriterEachRecordInOrder()
     {
         CollectingSink writer = new();

@@ -21,7 +21,7 @@ internal static class MillerAiHelp
         Main flags:
         - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd --ibox` (input),
           `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd --obox` (output), `--csv`,
-          `--tsv`, `--json`, `--box`, `-i <format>`, `-o <format>`, `--io <format>`, and savers of two letters (`--c2j`, `--c2p`,
+          `--tsv`, `--json`, `--box`, `--dkvpx`, `-i <format>`, `-o <format>`, `--io <format>`, and savers of two letters (`--c2j`, `--c2p`,
           `--t2j`, `--j2c`, ...; `u` is box: `--c2u`, `--u2j`). Default DKVP in and out.
         - Format names for `-i`: {Names(RecordReaderCatalogue.PortedFormatNames)}; for `-o`: {Names(RecordWriterCatalogue.PortedFormatNames)}.
           Not yet ported (exit 2): {Names(RecordReaderCatalogue.NotYetPortedFormatNames, "-i ")}; {Names(RecordWriterCatalogue.NotYetPortedFormatNames, "-o ")}.
@@ -85,8 +85,14 @@ internal static class MillerAiHelp
           comments included; standard output gets only `put -v` trees and what `tee`, `emit` or `fmtnum` sends there. A run that fails keeps its
           file as it was and stops, exit 1; files before it stay rewritten. `.gz` and `.z` files are compressed again. Refused: no file, `-n`, `--prepipe`,
           `.bz2`, `.zst`, `file://`, folders, JSON that is not UTF-8, and a verb that writes the file itself. A link is replaced by a file.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--load <file>`,
-          `--mload <file> --`, `--nr-progress-mod <n>`, `--no-auto-unsparsify`, `--errors-json`, `--time`, `snip data help auxents`,
+        - `--nr-progress-mod <n>` writes `NR=... FNR=... FILENAME=...` to standard error for every nth record read, none for `seqgen` or `-n`.
+          `--time` ends a run that succeeded with a standard error line: the seconds, then the command line.
+        - `--load <file>`, `--mload <file>... --` and `--no-auto-unsparsify` are accepted and do nothing, as in mlr: no file is read.
+        - `--errors-json`, or `MLR_ERRORS_JSON` set to `1`, `true` or `yes`, writes a command-line error to standard error as a JSON object:
+          `error`, `kind` (`unknown-verb`, `unknown-flag`, `verb-option-error`, `dsl-parse-error` or `generic`), and where they apply
+          `token`, `verb`, `hint` and `did_you_mean`. A verb's usage and `cannot parse DSL expression.` still come first as text.
+          Errors while records are read stay text.
+        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `snip data help auxents`,
           `snip data help terminals` and `snip data help --as-json`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.

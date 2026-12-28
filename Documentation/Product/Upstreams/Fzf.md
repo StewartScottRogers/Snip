@@ -299,8 +299,9 @@ The entries for `fuzzy` in `Conformance/Harness/Snip.Conformance.UnitTests/Known
 - `become` is a child of the finder, which keeps its own process ID (ADR-0177).
 - A `reload` command still running is killed before a `become` command starts; fzf leaves it running
   (ADR-0177).
-- On Windows no process group is created for a command; cancelling kills its process tree, where fzf sends the group `CTRL_BREAK`
-  (`Snip.Fzf.Process.UnitLibrary/CLAUDE.md`, which also lists two Windows command-line differences).
+- On Windows, a preview whose cancelled `cmd` or `powershell` command left a program holding its output shows the next
+  preview at once, where fzf shows none until that program ends.
+- Two Windows command-line differences are listed in `Snip.Fzf.Process.UnitLibrary/CLAUDE.md`.
 
 - A terminal's bracketed paste mode report that is broken off or never ends is dropped; fzf types it into the
   query. On Windows a finder that ends or runs a command leaves the mode on when the terminal reported it on; fzf turns it off
@@ -328,7 +329,6 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | A long search shows no percentage | BL-463 |
 | `trigger` lists that end the finder, and `bg-transform` output events | BL-431 |
 | `focus` after a reload with `--id-nth` | BL-462 |
-| On Windows, a background child of a finished shell survives cancelling | BL-740 |
 | The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-638 |
 | `--history` under `-f`, and the order and wording of its errors | BL-471 |
 | `--no-listen-unsafe` is refused as unknown | BL-524 |

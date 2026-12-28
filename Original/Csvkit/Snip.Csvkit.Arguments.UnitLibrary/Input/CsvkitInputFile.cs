@@ -39,18 +39,24 @@ public sealed class CsvkitInputFile
 
     /// <summary><c>_open_input_file(path)</c>: standard input, or the file at <paramref name="path"/>, opened lazily.</summary>
     /// <param name="path">The <c>FILE</c> operand, or <see langword="null"/>.</param>
-    /// <param name="encoding">The <c>-e</c>/<c>--encoding</c> codec name, used for a file.</param>
+    /// <param name="encoding">The <c>-e</c>/<c>--encoding</c> codec name, which decodes a file; for standard input it is only looked up.</param>
     /// <param name="standardInput">Standard input, already decoded text.</param>
     /// <param name="openFile">Opens a file for reading.</param>
     /// <returns>The input file.</returns>
+    /// <exception cref="PythonException">Standard input with an unknown encoding (<c>LookupError</c>), as
+    /// <c>sys.stdin.reconfigure</c> raises it (cli.py line 276).</exception>
     public static CsvkitInputFile Open(string? path, string encoding, TextReader standardInput, Func<string, Stream> openFile)
     {
         ArgumentNullException.ThrowIfNull(encoding);
         ArgumentNullException.ThrowIfNull(standardInput);
         ArgumentNullException.ThrowIfNull(openFile);
-        return string.IsNullOrEmpty(path) || path == "-"
-            ? new CsvkitInputFile(null, () => SplitAfterNewlines(standardInput.ReadToEnd()))
-            : new CsvkitInputFile(path, () => ReadFileLines(path, encoding, openFile));
+        if (!string.IsNullOrEmpty(path) && path != "-")
+        {
+            return new CsvkitInputFile(path, () => ReadFileLines(path, encoding, openFile));
+        }
+
+        _ = PythonCodecs.Decode([], encoding);
+        return new CsvkitInputFile(null, () => SplitAfterNewlines(standardInput.ReadToEnd()));
     }
 
     /// <summary>Python's <c>os.path.splitext(path)[1]</c> on POSIX: the last extension of the last path component, ignoring its leading dots.</summary>

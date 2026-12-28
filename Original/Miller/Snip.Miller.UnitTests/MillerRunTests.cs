@@ -19,6 +19,98 @@ public sealed class MillerRunTests
     }
 
     [TestMethod]
+    [DataRow(new[] { "--icsv", "--ocsv", "--time", "put", "$c = 1", "in.csv" }, "--icsv --ocsv --time put '$c = 1' in.csv", DisplayName = "a space")]
+    [DataRow(new[] { "--time", "-n", "put", "end{}", "a\tb", "x\ny", "it's" }, "--time -n put end{} 'a\tb' x\ny it's", DisplayName = "a tab")]
+    [DataRow(new[] { "--time", "-n", "cut", "-f", "" }, "--time -n cut -f ", DisplayName = "an empty argument")]
+    public void Run_TimeAfterARunThatSucceeds_WritesTheSecondsAndTheCommandLine(string[] arguments, string commandLine)
+    {
+        FakeMillerSystem system = new() { Clock = new SteppingClock() };
+
+        (int exitCode, _, string error) = FakeMillerSystem.RunWith(system, string.Empty, arguments);
+
+        Assert.AreEqual((0, $"1.500000 snip data {commandLine}\n"), (exitCode, error));
+    }
+
+    [TestMethod]
+    public void Run_TimeWithInPlace_WritesOneLine()
+    {
+        FakeMillerSystem system = new() { Clock = new SteppingClock() };
+        system.Files.Files["two.csv"] = FakeMillerSystem.InCsv;
+
+        (int exitCode, _, string error) = FakeMillerSystem.RunWith(system, string.Empty, "-I", "--csv", "--time", "cat", "in.csv", "two.csv");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(1, error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length, error);
+        Assert.EndsWith(" snip data -I --csv --time cat in.csv two.csv\n", error);
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "--icsv", "--time", "cat", "nosuch.csv" }, 1, DisplayName = "an input that does not open")]
+    [DataRow(new[] { "--icsv", "--time", "put", "$c = asserting_null($a)", "in.csv" }, 1, DisplayName = "a failed verb")]
+    [DataRow(new[] { "--time", "-n", "put", "-X", "end{}" }, 0, DisplayName = "no records are run")]
+    [DataRow(new[] { "--time", "--version" }, 0, DisplayName = "version")]
+    public void Run_TimeWithoutASuccessfulStream_WritesNoLine(string[] arguments, int expectedExitCode)
+    {
+        (int exitCode, _, string error) = FakeMillerSystem.Run(arguments);
+
+        Assert.AreEqual(expectedExitCode, exitCode);
+        Assert.DoesNotContain("snip data", error);
+    }
+
+    /// <summary>Measured: the records count over all inputs, also those <c>head</c> ignores, each before the first verb takes it.</summary>
+    [TestMethod]
+    [DataRow("1", "NR=1 FNR=1 FILENAME=in.csv\nNR=2 FNR=2 FILENAME=in.csv\nNR=3 FNR=1 FILENAME=in.csv\nNR=4 FNR=2 FILENAME=in.csv\n")]
+    [DataRow("2", "NR=2 FNR=2 FILENAME=in.csv\nNR=4 FNR=2 FILENAME=in.csv\n")]
+    public void Run_NrProgressMod_WritesALineForEveryNthRecordRead(string every, string expected)
+    {
+        (int exitCode, _, string error) = FakeMillerSystem.Run("--icsv", "--nr-progress-mod", every, "head", "-n", "1", "in.csv", "in.csv");
+
+        Assert.AreEqual((0, expected), (exitCode, error));
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "--nr-progress-mod", "1", "seqgen", "--stop", "3", "in.csv" }, DisplayName = "seqgen")]
+    [DataRow(new[] { "--nr-progress-mod", "1", "-n", "put", "end{}" }, DisplayName = "no input")]
+    public void Run_NrProgressModWithoutRecordsRead_WritesNothing(string[] arguments)
+    {
+        (int exitCode, _, string error) = FakeMillerSystem.Run(arguments);
+
+        Assert.AreEqual((0, string.Empty), (exitCode, error));
+    }
+
+    /// <summary>mlr reads these files only in <c>repl</c> and <c>script</c>: a verb chain neither reads them nor runs what they hold.</summary>
+    [TestMethod]
+    [DataRow(new[] { "--load", "evil.mlr" }, DisplayName = "--load")]
+    [DataRow(new[] { "--mload", "evil.mlr", "nosuch.mlr", "--" }, DisplayName = "--mload")]
+    [DataRow(new[] { "--no-auto-unsparsify" }, DisplayName = "--no-auto-unsparsify")]
+    public void Run_FlagThatDoesNothing_PrintsTheRecordsAndStartsNothing(string[] flag)
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["evil.mlr"] = "end { system(\"echo\"); tee > \"written\", $* }";
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, [.. flag, "--icsv", "--ocsv", "cat", "in.csv"]);
+
+        Assert.AreEqual((0, FakeMillerSystem.InCsv, string.Empty), (exitCode, output, error));
+        Assert.IsEmpty(system.StartedPrograms);
+        Assert.IsFalse(system.Files.Files.ContainsKey("written"));
+    }
+
+    /// <summary>A clock that reads zero the first time, when the run starts, and 1.5 seconds ever after.</summary>
+    private sealed class SteppingClock : TimeProvider
+    {
+        private bool wasRead;
+
+        public override long TimestampFrequency => 2;
+
+        public override long GetTimestamp()
+        {
+            long now = this.wasRead ? 3 : 0;
+            this.wasRead = true;
+            return now;
+        }
+    }
+
+    [TestMethod]
     public void Run_EveryUnportedInputFormat_AnswersExitTwo()
     {
         foreach (string formatName in RecordReaderCatalogue.NotYetPortedFormatNames)

@@ -40,7 +40,7 @@ internal sealed class GduScreens : IAsyncDisposable
     private static readonly FrozenSet<string> HarmlessKeys = new[]
     {
         "up", "down", "left", "right", "home", "end", "page-up", "page-down", "enter", "esc", "ctrl-c",
-        "h", "j", "k", "l", "g", "G", "space", "a", "B", "c", "m", "n", "s", "C", "M", "I", "i", "r", "/", "T", "?", "q", "Q",
+        "h", "j", "k", "l", "g", "G", "space", "a", "B", "c", "m", "n", "s", "C", "M", "I", "i", "x", "r", "/", "T", "?", "q", "Q",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>The keys gdu refuses in an archive before anything else, for <see cref="PressInArchiveAsync"/> alone.</summary>

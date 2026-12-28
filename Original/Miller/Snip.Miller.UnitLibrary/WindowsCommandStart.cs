@@ -63,7 +63,7 @@ internal static class WindowsCommandStart
             }
 
             beforeStart?.Invoke();
-            return Started(Start(program, commandLine, environment, own, placeholders));
+            return Start(program, commandLine, environment, own, placeholders);
         }
         finally
         {
@@ -82,7 +82,7 @@ internal static class WindowsCommandStart
         return directory.IsInvalid ? throw new IOException($"open {path}: {Marshal.GetLastPInvokeErrorMessage()}") : directory;
     }
 
-    private static Process? Start(string program, string commandLine, IDictionary<string, string?> environment, nint[] streams, nint[] placeholders)
+    private static StartedProgram Start(string program, string commandLine, IDictionary<string, string?> environment, nint[] streams, nint[] placeholders)
     {
         // Only these handles go to the program, whatever else this process has open for its children.
         nint[] handles = [.. placeholders.Where(IsOpen)];
@@ -119,9 +119,10 @@ internal static class WindowsCommandStart
         }
     }
 
-    /// <summary>Gives the process its streams, lets it run, and finds it: its number cannot be another's while its handle is open.</summary>
-    private static Process? Run(ProcessInformation started, nint[] streams, nint[] placeholders)
+    /// <summary>Gives the process its streams and its job, lets it run, and finds it: its number cannot be another's while its handle is open.</summary>
+    private static StartedProgram Run(ProcessInformation started, nint[] streams, nint[] placeholders)
     {
+        WindowsProcessJob? job = null;
         try
         {
             try
@@ -133,6 +134,8 @@ internal static class WindowsCommandStart
                     ReplacePlaceholder(started.Process, placeholders[index], streams[index], mostCopies);
                 }
 
+                // Before it runs, so that all it starts is in the job (ADR-0513).
+                job = WindowsProcessJob.Holding(started.Process);
                 ThrowIfFailed(ResumeThread(started.Thread) != -1);
             }
             catch
@@ -143,11 +146,11 @@ internal static class WindowsCommandStart
 
             Process process = Process.GetProcessById(started.ProcessId);
             _ = process.SafeHandle;
-            return process;
+            return Started(process, job);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
-            return null; // It has ended.
+            return Started(null, job); // It has ended, though what it started may not have.
         }
         finally
         {
@@ -211,8 +214,15 @@ internal static class WindowsCommandStart
         throw new IOException(message);
     }
 
-    private static StartedProgram Started(Process? process) =>
-        new(time => process?.WaitForExit(time) ?? true, () => process?.ExitCode, () => process?.Kill(entireProcessTree: true));
+    private static StartedProgram Started(Process? process, WindowsProcessJob? job) =>
+        new(
+            time => process?.WaitForExit(time) ?? true,
+            () => process?.ExitCode,
+            () =>
+            {
+                job?.Terminate();
+                process?.Kill(entireProcessTree: true);
+            });
 
     private static nint HandleOr(SafeHandle? handle, int standardHandle) => handle?.DangerousGetHandle() ?? GetStdHandle(standardHandle);
 

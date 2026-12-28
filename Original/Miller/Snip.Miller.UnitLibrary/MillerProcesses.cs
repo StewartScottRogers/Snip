@@ -372,6 +372,9 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         using Process process = Process.Start(start)!;
+
+        // At once, before the program has had time to start another (ADR-0513).
+        using WindowsProcessJob? job = OperatingSystem.IsWindows() ? WindowsProcessJob.Holding(process.Handle) : null;
         CopyInBackground(new MemoryStream(MillerTextEncoding.Instance.GetBytes(standardInput ?? string.Empty)), process.StandardInput.BaseStream);
         using StreamReader outputReader = new(process.StandardOutput.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
         using StreamReader errorReader = new(process.StandardError.BaseStream, MillerTextEncoding.Instance, detectEncodingFromByteOrderMarks: false);
@@ -385,7 +388,11 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, Func<strin
                 process.WaitForExit();
                 return process.ExitCode != 0 ? null : combineOutput ? output + error.GetAwaiter().GetResult() : output;
             },
-            () => process.Kill(entireProcessTree: true),
+            () =>
+            {
+                job?.Terminate();
+                process.Kill(entireProcessTree: true);
+            },
             process.WaitForExit);
     }
 

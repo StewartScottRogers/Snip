@@ -20,8 +20,10 @@ public abstract class JsonExportShape
     /// </summary>
     /// <param name="root">The scanned root directory, with its totals computed.</param>
     /// <param name="options">The options that cut the export.</param>
+    /// <param name="cancellationToken">Stops the look for the <c>--top</c> files.</param>
     /// <returns>The shape, for an export of <paramref name="root"/> only.</returns>
-    public static JsonExportShape Select(DiskDirectory root, ListingOptions options)
+    /// <exception cref="OperationCanceledException">The look for the largest files was cancelled.</exception>
+    public static JsonExportShape Select(DiskDirectory root, ListingOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(options);
@@ -32,7 +34,7 @@ public abstract class JsonExportShape
 
         if (options.Top > 0)
         {
-            return new JsonExportTopFiles(root, options.Top, options.DirectorySeparator);
+            return new JsonExportTopFiles(root, options.Top, options.DirectorySeparator, cancellationToken);
         }
 
         return options.Depth > 0 ? new TreeToDepth(options.Depth, new DiskItemOrder(options.DirectorySeparator)) : Whole;

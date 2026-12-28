@@ -19,6 +19,10 @@ internal sealed class InvertedSearchPosition(RipgrepMatcher matcher, LineReader 
 
     private long BufferEnd => mappedLength ?? lines.LinesEnd;
 
+    /// <summary>Whether the buffer holds more after a line. A memory-mapped file is one buffer.</summary>
+    /// <param name="line">The line.</param>
+    internal bool IsFollowedInBuffer(ReadLine line) => line.End < BufferEnd;
+
     /// <summary>Takes a line before <c>-m</c>'s limit is reached.</summary>
     /// <param name="line">The line.</param>
     internal void TakeLine(ReadLine line) => lineStart = line.ByteOffset;

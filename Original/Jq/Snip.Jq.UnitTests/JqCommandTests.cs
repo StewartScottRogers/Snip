@@ -663,6 +663,30 @@ public sealed class JqCommandTests
     }
 
     [TestMethod]
+    public void Run_LocalTimeOnLinux_ReadsTheZoneFileTzAndTzdirName()
+    {
+        List<string> asked = [];
+        Dictionary<string, string> environment = new() { ["TZ"] = "EST5EDT", ["TZDIR"] = "/zones" };
+        JqCommand command = new(JqRunner.System(new FakeJqFiles(), windows: false, environment) with
+        {
+            ReadZoneFile = path =>
+            {
+                asked.Add(path);
+                return null;
+            },
+        });
+        using StringReader input = new(string.Empty);
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = command.Run(new SnipInvocation(["-n", "1425599621 | strflocaltime(\"%H %Z %z\")"], input, output, error, CancellationToken.None));
+
+        // No file, so the text is read as glibc reads a POSIX zone.
+        Assert.AreEqual((0, "\"18 EST -0500\"\n"), (exitCode, output.ToString()));
+        CollectionAssert.AreEqual(new[] { "/zones/EST5EDT" }, asked);
+    }
+
+    [TestMethod]
     [DataRow(true, -1073740791, "1\r\n", "jq: error: cannot allocate memory\r\n")]
     [DataRow(false, 134, "1\n", "jq: error: cannot allocate memory\n")]
     public void Run_EndlessRecursion_EndsAsJqAbortsAndReadsNoFurtherInput(bool windows, int expectedExitCode, string expectedOutput, string expectedError)

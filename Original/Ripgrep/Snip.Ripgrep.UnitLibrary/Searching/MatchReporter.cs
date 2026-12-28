@@ -105,29 +105,39 @@ internal sealed class MatchReporter(
         byte[] bytes = found.Line.ToArray();
 
         // Under -v it is the context lines that match.
-        bool findsMatches = (output.NeedsMatches || output.CountsMatches) && isContext == invertsMatch;
-        IReadOnlyList<PrintedMatch> matches = findsMatches ? FindMatches(found, bytes) : [];
+        IReadOnlyList<PrintedMatch> matches = FindsMatches(found, isContext) ? FindMatches(found, bytes) : [];
         if (matches.Count == 0 && !output.PrintsLines)
         {
             // A counted line counts as one match at least.
             matches = [default];
         }
 
-        return new SearchedLine(found.LineNumber, found.ByteOffset, bytes, matches, isContext) { LineCount = CountLines(bytes) };
+        return new SearchedLine(found.LineNumber, found.ByteOffset, bytes, matches, isContext) { LineCount = CountLines(bytes), FollowsGapWithoutBreak = found.FollowsGapWithoutBreak };
     }
+
+    // Under -v it is the context lines that match. A matched line can hold matches too: past -m's limit, and where a record by
+    // itself matches what it does not beside its NULs.
+    private bool FindsMatches(SearchEvent found, bool isContext) =>
+        (output.NeedsMatches || output.CountsMatches)
+        && (isContext == invertsMatch || (!isContext && (found.MayHoldMatches || matcher.SeesAroundRecords)));
 
     private IReadOnlyList<PrintedMatch> FindMatches(SearchEvent found, byte[] bytes)
     {
         if (!matcher.SearchesAcrossLines)
         {
-            return finder.FindInLine(bytes);
+            // ripgrep's printer is given a line of context alone, without the buffer it is in.
+            return finder.FindInLine(bytes, found.FollowsText && found.Kind != SearchEventKind.Context);
         }
 
         // ripgrep looks at a context line by itself, but with its terminator.
         int start = (int)found.ByteOffset;
-        return found.Kind == SearchEventKind.Context
-            ? finder.FindInText(bytes, ..bytes.Length)
-            : finder.FindInText(found.WholeText, start..(start + bytes.Length));
+        if (found.Kind == SearchEventKind.Context)
+        {
+            return finder.FindInText(bytes, ..bytes.Length);
+        }
+
+        Range lines = start..(start + bytes.Length);
+        return found.MayHoldMatches ? finder.FindNearLine(found.WholeText, lines) : finder.FindInText(found.WholeText, lines);
     }
 
     private int CountLines(byte[] bytes)

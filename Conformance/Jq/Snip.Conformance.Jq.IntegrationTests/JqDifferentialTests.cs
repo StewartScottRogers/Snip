@@ -385,6 +385,26 @@ public sealed class JqDifferentialTests
             "-c",
             "(1425599621, 1436000000 | localtime, strflocaltime(\"%c %z %Z %s\"), strftime(\"%c %z %Z %s\")), ([2015,2,8,2,30,0], [2015,10,1,1,30,0] | strflocaltime(\"%F %T %Z %s\")), (\"2015-03-05 7:05 PM\" | strptime(\"%F %I:%M %p\"))");
 
+    // Times before a zone's first change and after its last, and TZ read as a string (ADR-0525). The times are after
+    // 1900, the first year macOS's mktime takes, and the instant before it shows what both then write.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
+    [DataRow("America/New_York")]
+    [DataRow("Europe/Dublin")]
+    [DataRow("Africa/Monrovia")]
+    [DataRow(":Asia/Kolkata")]
+    [DataRow("IST-5:30")]
+    [DataRow("EST5EDT,M3.2.0,M11.1.0")]
+    [DataRow("AAA-10BBB,M10.1.0,M4.1.0/3")]
+    [DataRow("Bogus/Zone")]
+    [DataRow("")]
+    public async Task DateBuiltins_OfZoneFilesAndTzStrings_MatchesJqOnLinuxAndMacOS(string zone) =>
+        await AssertMatchesJqAsync(
+            new JqRun { Environment = { ["TZ"] = zone, ["LC_ALL"] = "C" } },
+            "-n",
+            "-c",
+            "-3000000000, -1500000000, 0, 1425599621, 1440000000, 4000000000 | localtime, strflocaltime(\"%F %T %z %Z %s\")");
+
     // The corners of Apple's mktime that JqAppleMktimeCornerTests pins (ADR-0211), in real zones. New York's clocks
     // skipped an hour for daylight saving time in 1960 too; Pyongyang's and Caracas's skipped half an hour when their
     // standard offset changed.

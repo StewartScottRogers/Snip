@@ -163,4 +163,17 @@ public sealed class GitignoreGlobTests
         Assert.ThrowsExactly<ArgumentNullException>(() => GitignoreGlob.Parse(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => GitignoreGlob.Parse("a").IsMatch(null!, isDirectory: false));
     }
+
+    /// <summary>Measured with <c>--ignore-file</c> on rg 16.0.0 and fd 10.5.2 for Windows.</summary>
+    [TestMethod]
+    [DataRow("**\\", "a/y/b", true)]
+    [DataRow("/**\\", "a/y/b", true)]
+    [DataRow("**\\*.txt", "d/e.txt", true)]
+    [DataRow("a/**\\b", "a/y/b", true)]
+    [DataRow("a/**\\", "a/b", false)]
+    [DataRow("**\\a/b", "a/b", true)]
+    [DataRow("**\\b", "a/y/b", true)]
+    [DataRow("**\\b", "ab", false)]
+    public void IsMatch_WithBackslashBesideDoubleStarAsASeparator_ReadsItAsASlash(string pattern, string path, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse(pattern, backslashIsSeparatorBesideDoubleStar: true).IsMatch(path, isDirectory: false));
 }

@@ -264,14 +264,14 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
 
         return options.OutputFile.Length > 0
-            ? Export(options, attributes, AnalysisOf(options, database, roots[0], () => ScanAsDirectories(options, filters.All, roots, [], invocation.Cancellation)), roots[0], database)
+            ? Export(options, attributes, AnalysisOf(options, database, roots[0], () => ScanAsDirectories(options, filters.All, roots, [], false, invocation.Cancellation)), roots[0], database)
             : List(options, filters, AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation)), roots);
     }
 
     // The scans of the terminal UI. A database holds one root (gdu's checkMultiPathSupport), and so does an export.
     private Func<IReadOnlyList<string>, ScanTreeLoad> NewScansOf(
-        GduOptions options, GduScanFilters filters, ScanDatabase? database, Func<IReadOnlyList<string>> findLeftOutMountPoints) => scanned => new ScanTreeLoad(
-        filter => ScanAsDirectories(options, filter, scanned, findLeftOutMountPoints(), CancellationToken.None),
+        GduOptions options, GduScanFilters filters, ScanDatabase? database, Func<IReadOnlyList<string>> findLeftOutMountPoints, bool leavesOutOtherDevices = false) => scanned => new ScanTreeLoad(
+        filter => ScanAsDirectories(options, filter, scanned, findLeftOutMountPoints(), leavesOutOtherDevices, CancellationToken.None),
         filters.All,
         scanned,
         database is null ? null : (scan, isStopped) => database.StoreScan(scanned[0], scan, isStopped));
@@ -287,7 +287,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             .. environment.MountedDisks.OtherMountPointsBelow(disk.MountPoint, listed, path => environment.ScanFiles.GetEntry(path)?.Device),
             .. options.NoCross ? ScanRoots.MountPointsBelow(roots, environment.ScanFiles) : [],
         ]);
-        return NewScansOf(options with { NoCross = false }, filters, database, () => leftOut.Value);
+        return NewScansOf(options with { NoCross = false }, filters, database, () => leftOut.Value, options.NoCross);
     }
 
     // A run that scans replaces what the database holds.
@@ -372,7 +372,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(environment, invocation, outcome.Error!);
         }
 
-        return WriteShowingProgress(() => write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock)));
+        return WriteShowingProgress(() => write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options), invocation.Cancellation), attributes, environment.Clock)));
     }
 
     private int WriteShowingProgress(Func<IReadOnlyList<string>?> write) =>
@@ -439,10 +439,16 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     // For the terminal UI and an export, whose roots are checked by then. What the UI scans again may be gone.
     private ScanOutcome ScanAsDirectories(
-        GduOptions options, IScanFilter filter, IReadOnlyList<string> fullPaths, IReadOnlyList<string> leftOutMountPoints, CancellationToken cancellationToken) =>
-        NewScanner(options, filter, options.ArchiveBrowsing, leftOutMountPoints).ScanAsDirectoriesAsync(fullPaths, cancellationToken).GetAwaiter().GetResult();
+        GduOptions options,
+        IScanFilter filter,
+        IReadOnlyList<string> fullPaths,
+        IReadOnlyList<string> leftOutMountPoints,
+        bool leavesOutOtherDevices,
+        CancellationToken cancellationToken) =>
+        NewScanner(options, filter, options.ArchiveBrowsing, leftOutMountPoints, leavesOutOtherDevices).ScanAsDirectoriesAsync(fullPaths, cancellationToken).GetAwaiter().GetResult();
 
-    private DirectoryScanner NewScanner(GduOptions options, IScanFilter filter, bool browsesArchives, IReadOnlyList<string> leftOutMountPoints)
+    private DirectoryScanner NewScanner(
+        GduOptions options, IScanFilter filter, bool browsesArchives, IReadOnlyList<string> leftOutMountPoints, bool leavesOutOtherDevices = false)
     {
         ScanOptions scanOptions = new()
         {
@@ -450,6 +456,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             MaxCores = (int)Math.Clamp(options.MaxCores, int.MinValue, int.MaxValue),
             NoCross = options.NoCross,
             LeftOutMountPoints = leftOutMountPoints,
+            LeaveOutOtherDevices = leavesOutOtherDevices,
             FollowSymlinks = options.FollowSymlinks,
             ShowAnnexedSize = options.ShowAnnexedSize,
             SharedUsageMeter = options.ExclusiveSize ? environment.NewSharedUsageMeter() : null,
@@ -464,7 +471,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private int PrintListing(DiskItem root, GduOptions options)
     {
-        DiskListing listing = DiskListingSelector.Select(root, ListingOf(options));
+        DiskListing listing = DiskListingSelector.Select(root, ListingOf(options), invocation.Cancellation);
         TextListingOptions text = TextOptions(options);
         return PrintLines(GduTerminalColours.Choose(options, environment, invocation) is BoldColourText colours
             ? ColouredTextListingFormatter.FormatLines(listing, text, colours)

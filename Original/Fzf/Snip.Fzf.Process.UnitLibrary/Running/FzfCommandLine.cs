@@ -9,7 +9,8 @@ namespace Snip.Fzf.Process.Running;
 /// </param>
 /// <param name="NewProcessGroup">
 /// Whether fzf starts the child in a process group of its own (<c>Setpgid</c> on Unix,
-/// <c>CREATE_NEW_PROCESS_GROUP</c> on Windows), so cancelling it reaches its children too.
+/// <c>CREATE_NEW_PROCESS_GROUP</c> on Windows), so cancelling it reaches its children too. On Windows cancelling a child
+/// without a group ends the child alone.
 /// </param>
 public sealed record FzfCommandLine(string Program, IReadOnlyList<string> Arguments, string? RawArguments, bool NewProcessGroup)
 {

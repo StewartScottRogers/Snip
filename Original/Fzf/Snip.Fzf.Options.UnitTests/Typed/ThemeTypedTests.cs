@@ -334,7 +334,6 @@ public sealed class ThemeTypedTests
     [DataRow("alt-bg", E.AltBg)]
     [DataRow("selected-fg", E.SelectedFg)]
     [DataRow("selected-bg", E.SelectedBg)]
-    [DataRow("nth", E.Nth)]
     [DataRow("nomatch", E.Nomatch)]
     [DataRow("gutter", E.Gutter)]
     [DataRow("alt-gutter", E.AltGutter)]
@@ -375,6 +374,15 @@ public sealed class ThemeTypedTests
         FzfColorTheme theme = ThemeOf($"--color={name}:#000001:underline").Theme;
 
         Assert.AreEqual(new FzfColorAttribute(FzfColor.Rgb(1), A.Underline), theme[element]);
+    }
+
+    [TestMethod]
+    public void From_NthElement_SetsItsAttributesWithoutAColor()
+    {
+        // fzf refuses a colour for nth.
+        FzfColorTheme theme = ThemeOf("--color=nth:underline").Theme;
+
+        Assert.AreEqual(new FzfColorAttribute(FzfColor.Undefined, A.Underline), theme[E.Nth]);
     }
 
     [TestMethod]

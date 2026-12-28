@@ -171,6 +171,10 @@ public sealed class SystemScanFileSystemTests
     }
 
     [TestMethod]
+    public void GetMountedDeviceNumbers_ThisMachine_GivesTheMountTableOnLinuxAlone() =>
+        Assert.AreEqual(OperatingSystem.IsLinux(), new SystemScanFileSystem().GetMountedDeviceNumbers().Count > 0);
+
+    [TestMethod]
     public void GetMountPoints_ThisMachine_ListsAtLeastOneAbsolutePath()
     {
         IReadOnlyList<string> mounts = new SystemScanFileSystem().GetMountPoints();

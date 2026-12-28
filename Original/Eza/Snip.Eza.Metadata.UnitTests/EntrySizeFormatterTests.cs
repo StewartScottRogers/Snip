@@ -32,7 +32,7 @@ public sealed class EntrySizeFormatterTests
     [DataRow(long.MaxValue, "9.2E")]
     public void FormatBytes_Decimal_MatchesEza(long bytes, string expected)
     {
-        string text = EntrySizeFormatter.FormatBytes(bytes, SizeFormat.Decimal);
+        string text = EntrySizeFormatter.FormatBytes(bytes, SizeFormat.Decimal, groupsDigits: true);
 
         Assert.AreEqual(expected, text);
     }
@@ -61,7 +61,7 @@ public sealed class EntrySizeFormatterTests
     [DataRow(long.MaxValue, "8.0Ei")]
     public void FormatBytes_Binary_MatchesEza(long bytes, string expected)
     {
-        string text = EntrySizeFormatter.FormatBytes(bytes, SizeFormat.Binary);
+        string text = EntrySizeFormatter.FormatBytes(bytes, SizeFormat.Binary, groupsDigits: true);
 
         Assert.AreEqual(expected, text);
     }
@@ -73,9 +73,36 @@ public sealed class EntrySizeFormatterTests
     [DataRow(1000000000L, "1,000,000,000")]
     public void FormatBytes_Bytes_GroupsThousands(long bytes, string expected)
     {
-        string text = EntrySizeFormatter.FormatBytes(bytes, SizeFormat.Bytes);
+        string text = EntrySizeFormatter.FormatBytes(bytes, SizeFormat.Bytes, groupsDigits: true);
 
         Assert.AreEqual(expected, text);
+    }
+
+    [TestMethod]
+    [DataRow(5063L, SizeFormat.Bytes, "5063")]
+    [DataRow(1234567L, SizeFormat.Bytes, "1234567")]
+    [DataRow(long.MaxValue, SizeFormat.Bytes, "9223372036854775807")]
+    [DataRow(999500L, SizeFormat.Decimal, "1000k")]
+    [DataRow(999500000L, SizeFormat.Decimal, "1000M")]
+    [DataRow(1000L, SizeFormat.Binary, "1000")]
+    [DataRow(1047552L, SizeFormat.Binary, "1023Ki")]
+    [DataRow(1060000000L, SizeFormat.Binary, "1011Mi")]
+    public void FormatBytes_WithoutDigitGrouping_MatchesEzaOnLinux(long bytes, SizeFormat format, string expected)
+    {
+        string text = EntrySizeFormatter.FormatBytes(bytes, format, groupsDigits: false);
+
+        Assert.AreEqual(expected, text);
+    }
+
+    [TestMethod]
+    [DataRow(true, "5,063", "8,192")]
+    [DataRow(false, "5063", "8192")]
+    public void FormatSizeAndBlocks_Bytes_GroupDigitsOnlyWhenAsked(bool groupsDigits, string size, string blocks)
+    {
+        EntryMetadata entry = new(EntryKind.File, 5063) { AllocatedBytes = 8192 };
+
+        Assert.AreEqual(size, EntrySizeFormatter.FormatSize(entry, SizeFormat.Bytes, groupsDigits));
+        Assert.AreEqual(blocks, EntrySizeFormatter.FormatBlocks(entry, SizeFormat.Bytes, groupsDigits));
     }
 
     [TestMethod]
@@ -83,7 +110,7 @@ public sealed class EntrySizeFormatterTests
     {
         EntryMetadata entry = new(EntryKind.File, 2000);
 
-        string text = EntrySizeFormatter.FormatSize(entry, SizeFormat.Decimal);
+        string text = EntrySizeFormatter.FormatSize(entry, SizeFormat.Decimal, groupsDigits: true);
 
         Assert.AreEqual("2.0k", text);
     }
@@ -97,7 +124,7 @@ public sealed class EntrySizeFormatterTests
     {
         EntryMetadata entry = new(kind, 4096);
 
-        string text = EntrySizeFormatter.FormatSize(entry, SizeFormat.Bytes);
+        string text = EntrySizeFormatter.FormatSize(entry, SizeFormat.Bytes, groupsDigits: true);
 
         Assert.AreEqual("-", text);
     }
@@ -109,7 +136,7 @@ public sealed class EntrySizeFormatterTests
     {
         EntryMetadata entry = new(kind, 0) { DeviceMajor = major, DeviceMinor = minor };
 
-        string text = EntrySizeFormatter.FormatSize(entry, SizeFormat.Decimal);
+        string text = EntrySizeFormatter.FormatSize(entry, SizeFormat.Decimal, groupsDigits: true);
 
         Assert.AreEqual(expected, text);
     }
@@ -119,8 +146,8 @@ public sealed class EntrySizeFormatterTests
     {
         EntryMetadata entry = new(EntryKind.File, 2000) { AllocatedBytes = 4096 };
 
-        Assert.AreEqual("4.1k", EntrySizeFormatter.FormatBlocks(entry, SizeFormat.Decimal));
-        Assert.AreEqual("4.0Ki", EntrySizeFormatter.FormatBlocks(entry, SizeFormat.Binary));
+        Assert.AreEqual("4.1k", EntrySizeFormatter.FormatBlocks(entry, SizeFormat.Decimal, groupsDigits: true));
+        Assert.AreEqual("4.0Ki", EntrySizeFormatter.FormatBlocks(entry, SizeFormat.Binary, groupsDigits: true));
     }
 
     [TestMethod]
@@ -129,14 +156,14 @@ public sealed class EntrySizeFormatterTests
         EntryMetadata directory = new(EntryKind.Directory, 4096) { AllocatedBytes = 4096 };
         EntryMetadata windowsFile = new(EntryKind.File, 6);
 
-        Assert.AreEqual("-", EntrySizeFormatter.FormatBlocks(directory, SizeFormat.Decimal));
-        Assert.AreEqual("-", EntrySizeFormatter.FormatBlocks(windowsFile, SizeFormat.Decimal));
+        Assert.AreEqual("-", EntrySizeFormatter.FormatBlocks(directory, SizeFormat.Decimal, groupsDigits: true));
+        Assert.AreEqual("-", EntrySizeFormatter.FormatBlocks(windowsFile, SizeFormat.Decimal, groupsDigits: true));
     }
 
     [TestMethod]
     public void FormatSizeAndBlocks_NullEntry_Throw()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => EntrySizeFormatter.FormatSize(null!, SizeFormat.Decimal));
-        Assert.ThrowsExactly<ArgumentNullException>(() => EntrySizeFormatter.FormatBlocks(null!, SizeFormat.Decimal));
+        Assert.ThrowsExactly<ArgumentNullException>(() => EntrySizeFormatter.FormatSize(null!, SizeFormat.Decimal, groupsDigits: true));
+        Assert.ThrowsExactly<ArgumentNullException>(() => EntrySizeFormatter.FormatBlocks(null!, SizeFormat.Decimal, groupsDigits: true));
     }
 }

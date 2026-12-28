@@ -122,7 +122,9 @@ internal sealed class LineReader(Stream input, byte terminator, SearcherOptions 
 
     private void TakeLine(int lineEnd)
     {
-        lines.Add(new ReadLine(buffer[taken..lineEnd], bufferOffset + taken));
+        // A mapped file is one buffer.
+        bool startsBuffer = options.DetectBinaryInFirstBufferOnly ? bufferOffset + taken == 0 : taken == 0;
+        lines.Add(new ReadLine(buffer[taken..lineEnd], bufferOffset + taken) { StartsBuffer = startsBuffer });
         taken = lineEnd;
     }
 }

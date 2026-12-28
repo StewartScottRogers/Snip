@@ -168,6 +168,9 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     public IReadOnlyList<string> GetMountPoints() =>
         [.. DriveInfo.GetDrives().Select(drive => GetFullPath(drive.RootDirectory.FullName))];
 
+    /// <inheritdoc/>
+    public IReadOnlyDictionary<string, ulong> GetMountedDeviceNumbers() => LinuxMountNumbers.Read(LinuxMountNumbers.TablePath);
+
     /// <summary>The bytes a file of this apparent size occupies, as gdu reports it on each platform.</summary>
     /// <param name="apparentSize">The apparent size.</param>
     /// <param name="windows">Whether gdu runs on Windows (usage equals the apparent size, but see <see cref="WindowsDiskUsage"/>) or Linux and macOS.</param>

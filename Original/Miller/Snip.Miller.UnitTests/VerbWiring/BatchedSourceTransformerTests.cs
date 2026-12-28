@@ -52,6 +52,57 @@ public sealed class BatchedSourceTransformerTests
         Assert.AreEqual((1, "mlr: open nosuch.csv: The system cannot find the file specified.\n"), (exitCode, error));
     }
 
+    /// <summary>A sequence that would count for ever ends once <c>head</c> is done, as mlr 6.24.0's does (measured).</summary>
+    [TestMethod]
+    [Timeout(60_000)]
+    [DataRow(new[] { "head", "-n", "2" }, "i=1\ni=2\n", DisplayName = "head")]
+    [DataRow(new[] { "cat", "then", "head", "-n", "2" }, "i=1\ni=2\n", DisplayName = "cat before head")]
+    [DataRow(new[] { "head", "-n", "2", "then", "put", "end{print NR.FILENAME}" }, "i=1\ni=2\n1000seqgen\n", DisplayName = "NR in an end block after head")]
+    [DataRow(new[] { "head", "-n", "500", "then", "put", "-q", "end{print NR}" }, "1500\n", DisplayName = "done in the second batch")]
+    [DataRow(new[] { "head", "-n", "0", "then", "put", "end{print NR}" }, "1000\n", DisplayName = "head of nothing")]
+    [DataRow(new[] { "put", "-q", "@c += 1; end{print @c}", "then", "head", "-n", "1" }, "2000\n", DisplayName = "quiet put before head, which never ends it")]
+    public void Run_SeqgenWithoutEndAndAVerbThatIsDone_Ends(string[] verbs, string expected)
+    {
+        string stop = verbs[0] == "put" ? "2000" : "9000000000000000000";
+
+        (int exitCode, string output, string error) = FakeMillerSystem.Run(["seqgen", "--stop", stop, "then", .. verbs]);
+
+        Assert.AreEqual((0, expected, string.Empty), (exitCode, output, error));
+    }
+
+    /// <summary>One batch of 500 more is made for each verb the news has to come back through.</summary>
+    [TestMethod]
+    [DataRow(new[] { "put", "-q", "@c += 1; emit $*; end{print @c}", "then", "head", "-n", "1" }, "i=1\n1500\n", DisplayName = "one verb")]
+    [DataRow(new[] { "put", "-q", "@c += 1; emit $*; end{print @c}", "then", "cat", "then", "head", "-n", "1" }, "i=1\n2000\n", DisplayName = "two verbs")]
+    [DataRow(new[] { "put", "-q", "@c += 1; emit $*; end{print @c}", "then", "head", "-n", "1", "-g", "i", "then", "head", "-n", "1" }, "i=1\n2000\n", DisplayName = "a grouped head is a verb like any other")]
+    public void Run_SeqgenWithVerbsBeforeHead_CountsABatchMoreForEach(string[] verbs, string expected)
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run(["seqgen", "--stop", "1000000", "then", .. verbs]);
+
+        Assert.AreEqual((0, expected), (exitCode, output));
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "tee", "out", "then", "head", "-n", "1" }, DisplayName = "tee before head")]
+    [DataRow(new[] { "head", "-n", "1", "-g", "i" }, DisplayName = "grouped head")]
+    public void Run_SeqgenWithNoVerbToEndIt_CountsToItsStop(string[] verbs)
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run(["seqgen", "--stop", "3000", "then", .. verbs, "then", "put", "-q", "end{print NR}"]);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.EndsWith("3000\n", output);
+    }
+
+    /// <summary>A failure held back for the files of <c>tee</c> ends an endless sequence at the end of its batch.</summary>
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_SeqgenWithoutEndAndAVerbAfterTeeFails_Ends()
+    {
+        (int exitCode, _, string error) = FakeMillerSystem.Run("seqgen", "--stop", "9000000000000000000", "then", "tee", "out", "then", "put", "asserting_null($i)");
+
+        Assert.AreEqual((1, "mlr: is_null type-assertion failed at NR=1 FNR=1 FILENAME=seqgen\n"), (exitCode, error));
+    }
+
     private sealed class Source(int count, bool withOwnContext) : IRecordTransformer
     {
         public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)

@@ -135,6 +135,9 @@ internal sealed class GduLogFile : IScanLog, IDisposable
     public void DirectoryIgnored(string fullPath) => Write("INFO", "directory ignored", ("path", fullPath));
 
     /// <inheritdoc/>
+    public void DirectoryOnAnotherDeviceIgnored(string fullPath) => Write("INFO", "directory ignored, on another filesystem", ("path", fullPath));
+
+    /// <inheritdoc/>
     public void FileIgnoredByName(string name)
     {
         // gdu says nothing of a file that -T leaves out for having no extension at all.

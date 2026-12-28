@@ -33,6 +33,9 @@ internal sealed class CsvkitToolComparer(string tool, FixtureTreeBuilder fixture
     /// <summary>Gets a value indicating whether the files each program leaves are compared too. True unless set.</summary>
     public bool ComparesWrittenFiles { get; init; } = true;
 
+    /// <summary>Gets the <c>PYTHONIOENCODING</c> both programs run with; null, as unless set, leaves it unset.</summary>
+    public string? PythonIoEncoding { get; init; }
+
     /// <summary>
     /// Gets the arguments of a <c>csvsql</c> run that each program makes with its own csvsql before the tool runs;
     /// null, as unless set, when there is none.
@@ -74,7 +77,7 @@ internal sealed class CsvkitToolComparer(string tool, FixtureTreeBuilder fixture
             DifferentialCase differentialCase = new(["csv", tool], arguments)
             {
                 StandardInput = standardInput,
-                Environment = FixedEnvironment,
+                Environment = new Dictionary<string, string?>(FixedEnvironment) { ["PYTHONIOENCODING"] = PythonIoEncoding },
                 ComparesWrittenFiles = ComparesWrittenFiles,
             };
             IProcessRunner runner = CsvsqlArgumentsFirst is null

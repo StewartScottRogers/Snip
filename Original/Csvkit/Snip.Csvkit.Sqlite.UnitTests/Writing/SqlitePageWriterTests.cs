@@ -19,6 +19,33 @@ public sealed class SqlitePageWriterTests
         Assert.AreEqual(16387u, pages.PageCount);
     }
 
+    /// <summary>
+    /// 1.8: page 2 and each page after the J it covers is a pointer-map page, J being the usable size / 5. 1.4 and 1.8: the
+    /// one that would be the lock-byte page, as page 1048577 of 1024-byte pages would, is the page after it.
+    /// </summary>
+    [TestMethod]
+    public void Allocate_WithAPointerMap_PassesItsPagesOver()
+    {
+        SqlitePageWriter pages = new(new MemoryStream(), 1024, 1024, hasPointerMap: true);
+
+        uint[] numbers = [.. Enumerable.Range(0, 1_043_500).Select(_ => pages.Allocate())];
+
+        Assert.AreEqual(3u, numbers[0]);
+        Assert.IsFalse(numbers.Contains(207u), "the second pointer-map page");
+        Assert.IsTrue(numbers.Contains(1_048_576u));
+        Assert.IsFalse(numbers.Contains(1_048_577u), "the lock-byte page");
+        Assert.IsFalse(numbers.Contains(1_048_578u), "the pointer-map page it moves");
+        Assert.IsTrue(numbers.Contains(1_048_579u));
+    }
+
+    [TestMethod]
+    public void AllocateRoot_WithoutAPointerMap_TakesTheNextPage()
+    {
+        SqlitePageWriter pages = new(new MemoryStream(), 512, 512);
+
+        Assert.AreEqual(2u, pages.AllocateRoot());
+    }
+
     /// <summary>1.6: a content area that starts at 65536 is written as 0.</summary>
     [TestMethod]
     public void WriteTreePage_EmptyLargestPage_WritesItsContentStartAsZero()
@@ -39,7 +66,7 @@ public sealed class SqlitePageWriterTests
         MemoryStream file = new();
         SqlitePageWriter pages = new(file, 512, 500);
 
-        pages.WriteTreePage(2, 0x05, [[0, 0, 0, 3, 1], [0, 0, 0, 4, 0x81, 2]], 9);
+        pages.WriteTreePage(2, 0x05, [new([0, 0, 0, 3, 1]), new([0, 0, 0, 4, 0x81, 2])], 9);
 
         byte[] page = file.ToArray()[512..];
         Assert.AreEqual("05" + "0000" + "0002" + "01E9" + "00" + "00000009" + "01EF" + "01E9" + "0000", Convert.ToHexString(page.AsSpan(0, 18)));
@@ -52,7 +79,7 @@ public sealed class SqlitePageWriterTests
     {
         MemoryStream file = new();
 
-        new SqlitePageWriter(file, 512, 512).WriteTreePage(2, 0x0A, [[2, 2, 8], [2, 2, 9]], null);
+        new SqlitePageWriter(file, 512, 512).WriteTreePage(2, 0x0A, [new([2, 2, 8]), new([2, 2, 9])], null);
 
         byte[] page = file.ToArray()[512..];
         Assert.AreEqual("0A" + "0000" + "0002" + "01F8" + "00" + "01FC" + "01F8", Convert.ToHexString(page.AsSpan(0, 12)));

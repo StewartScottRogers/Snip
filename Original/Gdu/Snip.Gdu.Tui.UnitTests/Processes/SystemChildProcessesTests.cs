@@ -13,10 +13,11 @@ public sealed class SystemChildProcessesTests
         {
             string marker = Path.Combine(directory, "started");
             ChildProcessRequest request = new(ProgramThatWrites(directory, marker));
+            ChildProcessRequest copying = request with { Input = "a path", DiscardsOutput = true };
             SystemChildProcesses processes = new();
             using SideEffectRefusalScope refusing = SideEffectGate.StartRefusing();
 
-            ChildProcessResult[] results = [processes.RunOnTerminal(request), processes.Run(request), processes.Start(request)];
+            ChildProcessResult[] results = [processes.RunOnTerminal(request), processes.Run(request), processes.Run(copying), processes.Start(request)];
 
             foreach (ChildProcessResult result in results)
             {

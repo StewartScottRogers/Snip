@@ -11,7 +11,8 @@ namespace Snip.Ripgrep.Matcher;
 /// <param name="terminator">What <c>^</c> and <c>$</c> take for the end of a line.</param>
 /// <param name="isDotAll">Whether <c>.</c> matches what ends a line at the start of the expression.</param>
 /// <param name="acrossLines">Whether a match may cross lines (<c>-U</c>).</param>
-internal sealed class LineTerminatorRewriter(LineTerminator terminator, bool isDotAll, bool acrossLines)
+/// <param name="looksBesideNuls">Whether a record is searched with the NULs around it, so that <c>^</c> and <c>$</c> for a NUL look for them.</param>
+internal sealed class LineTerminatorRewriter(LineTerminator terminator, bool isDotAll, bool acrossLines, bool looksBesideNuls = false)
 {
     private const string TextStart = "\\A";
     private const string TextEnd = "\\z";
@@ -46,14 +47,14 @@ internal sealed class LineTerminatorRewriter(LineTerminator terminator, bool isD
     private string LineStart() => terminator switch
     {
         LineTerminator.CarriageReturnLineFeed => "(?:(?<=\\A|[\\r\\n])(?!(?<=\\r)\\n))",
-        LineTerminator.Nul => TextStart,
+        LineTerminator.Nul => looksBesideNuls ? "(?<![^\\x00])" : TextStart,
         _ => "^",
     };
 
     private string LineEnd() => terminator switch
     {
         LineTerminator.CarriageReturnLineFeed => "(?:(?=\\z|[\\r\\n])(?!(?<=\\r)\\n))",
-        LineTerminator.Nul => TextEnd,
+        LineTerminator.Nul => looksBesideNuls ? "(?![^\\x00])" : TextEnd,
         _ => "$",
     };
 
