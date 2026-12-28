@@ -17,6 +17,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Every start that .NET's `Process` waits for asks `ChildExitSignal.FindWaitRefusal` first: in a process that ignores `SIGCHLD` that wait never returns (ADR-0480).
 - Never give `Process.Start` a bare name that was not first through `ProgramStartName.For`: `CreateProcess` and .NET look in snip's own
   directory and the current directory before `PATH`.
+- `WindowsSpawn` takes the file and the command line apart, so the program sees the name the upstream gives it (ADR-0557). It takes a path
+  with a directory only and asks the gate again. A port holds what to start as a `PreparedStart` and gets a `SpawnedProgram` back.
 - `SearchPath` splits `PATH`; `ProgramFileSystem` is the seam: which system, its variables, its directories and what a path is. Every rule is tested for both systems everywhere.
 - `GoProgramSearch` is Go's `exec.LookPath` (fzf, gdu). fd's search is Rust's and lives in `Snip.Fd.Exec`; bat's is grep-cli's and lives in
   `Snip.Bat`. A program snip itself needs (`stty`, `tput`) comes from `ProgramFileSystem.FindInFullPathDirectories`.

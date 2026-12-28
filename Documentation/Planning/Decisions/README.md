@@ -433,3 +433,4 @@ as one line.
 | [0552](ADR-0552-snip-list-reads-the-birth-time-on-linux-with-the-c-library-s-statx.md) | snip list reads the birth time on Linux with the C library's statx | Accepted | 2026-12-27 |
 | [0554](ADR-0554-snip-search-p-takes-script-runs-and-the-options-j-a-and-r-as-rg-was-measured-to.md) | snip search -P takes script runs and the options J, a and r as rg was measured to | Accepted | 2026-12-27 |
 | [0545](ADR-0545-snip-disk-moves-to-the-trash-as-gdu-does-and-never-removes-what-it-did-not-put-there.md) | snip disk moves to the trash as gdu does, and never removes what it did not put there | Accepted | 2026-12-27 |
+| [0557](ADR-0557-fd-s-and-bat-s-programs-start-on-windows-with-createprocessw-and-an-application-name.md) | fd's and bat's programs start on Windows with CreateProcessW and an application name | Accepted | 2026-12-27 |
