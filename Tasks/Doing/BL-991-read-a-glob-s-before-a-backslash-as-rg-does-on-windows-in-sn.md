@@ -38,3 +38,4 @@ parses; `PreprocessedInputOpener` passes the platform) and `FileTypes/FileTypeTa
 - 2026-12-27: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
 - 2026-12-27: Removed the dependency on BL-755: it was there for overlapping folders, and BL-755's code is pushed (29df9d1d); what keeps it in Deferred does not touch this task.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 781a9381 8bc61cdd 33b7f596.
