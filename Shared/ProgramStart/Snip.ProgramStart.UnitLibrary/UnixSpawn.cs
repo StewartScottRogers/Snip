@@ -10,6 +10,7 @@ namespace Snip.ProgramStart;
 /// can do none of these. It gets no other open file of this process's that is closed on a start, and <c>SIGPIPE</c>'s usual effect,
 /// which .NET turns off in this process. The caller waits for it.
 /// </summary>
+[ExcludeFromCodeCoverage(Justification = "Starts a real child process, off Windows only; Snip.ProgramStart.IntegrationTests run it.")]
 public static class UnixSpawn
 {
     // EINVAL, and from spawn.h, fcntl.h and signal.h; the same on Linux and macOS.
@@ -29,7 +30,6 @@ public static class UnixSpawn
     /// <returns>The system's error number, 0 for none. A text with a NUL in it is <c>EINVAL</c>, as Go answers it.</returns>
     /// <exception cref="SideEffectRefusedException">Programs are refused here; nothing was started.</exception>
     /// <exception cref="EntryPointNotFoundException">The C library cannot start a program in another directory: glibc can from 2.29 on.</exception>
-    [ExcludeFromCodeCoverage(Justification = "Starts a real child process, off Windows only; Snip.ProgramStart.IntegrationTests run it.")]
     public static int Start(UnixSpawnRequest request, out int processId)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -75,7 +75,6 @@ public static class UnixSpawn
     // The texts and the null that ends the list.
     private static nint[] AllocateTexts(byte[][] texts) => [.. texts.Select(Allocate), 0];
 
-    [ExcludeFromCodeCoverage(Justification = "Used only to start a real child process.")]
     private static nint Allocate(byte[] bytes)
     {
         nint copy = Marshal.AllocHGlobal(bytes.Length);
@@ -83,7 +82,6 @@ public static class UnixSpawn
         return copy;
     }
 
-    [ExcludeFromCodeCoverage(Justification = "Used only to start a real child process.")]
     private static int SetAttributes(nint attributes, UnixSpawnRequest request)
     {
         byte[] signals = new byte[NativeStructureSize];
@@ -105,7 +103,6 @@ public static class UnixSpawn
         return FirstError(error, AddSignal(signals, BrokenPipeSignal), SetDefaults(attributes, signals), SetFlags(attributes, flags));
     }
 
-    [ExcludeFromCodeCoverage(Justification = "Used only to start a real child process.")]
     private static int AddFileActions(nint fileActions, UnixSpawnRequest request, byte[]? directory)
     {
         int error = directory is null ? 0 : AddChangeDirectory(fileActions, directory);
