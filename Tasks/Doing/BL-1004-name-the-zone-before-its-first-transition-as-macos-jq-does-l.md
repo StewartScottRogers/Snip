@@ -42,3 +42,4 @@ The macOS Integration job of run 52239487864 (commit 67267fc8) is green but hold
 - 2026-12-28: Backlog -> Doing. Criteria at claim: bc228764.
 - 2026-12-28: Doing -> Blocked. The fix is pushed; its criterion needs the macOS and Linux Integration jobs of that commit, which only CI can run. The coordinating session ticks it and moves it to Done when they pass.
 - 2026-12-28: Blocked -> Backlog. Stewart asked on 2026-12-28 to move the blocked tasks to the backlog and do them
+- 2026-12-28: Backlog -> Doing. Verifying on a macos-15 runner Criteria at claim: bc228764.
