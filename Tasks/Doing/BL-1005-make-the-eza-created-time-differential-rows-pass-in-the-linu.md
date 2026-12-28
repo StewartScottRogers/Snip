@@ -29,3 +29,4 @@ Job 161635896072 of run 52267467910 (commit bad0bf6b) is green but 3 rows of `Cr
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing. Criteria at claim: 25525435.
