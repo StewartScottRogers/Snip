@@ -35,3 +35,4 @@ BCL survey: System.Text only.
 - 2026-12-18: Created (BL-158).
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 895a7472 393e6938 f8e0fa2e.
