@@ -30,22 +30,18 @@ internal sealed class ZstdLiterals
 
     private static ReadOnlyMemory<byte> ReadPlain(ReadOnlyMemory<byte> block, int type, int format, int largest, out int consumed)
     {
-        int headerSize = format switch
-        {
-            1 => 2,
-            3 => 3,
-            _ => 1,
-        };
+        // Formats 0 and 2 are one byte of header, with a count of five bits.
+        int headerSize = (format & 1) == 0 ? 1 : (format + 3) / 2;
         int count = (int)(ReadHeader(block, headerSize) >> (headerSize == 1 ? 3 : 4));
         consumed = headerSize + (type == Raw ? count : 1);
         ThrowIf(count > largest || consumed > block.Length);
-        if (type == Raw)
-        {
-            return block.Slice(headerSize, count);
-        }
+        return type == Raw ? block.Slice(headerSize, count) : Repeat(block.Span[headerSize], count);
+    }
 
+    private static byte[] Repeat(byte value, int count)
+    {
         byte[] repeated = new byte[count];
-        repeated.AsSpan().Fill(block.Span[headerSize]);
+        repeated.AsSpan().Fill(value);
         return repeated;
     }
 

@@ -52,25 +52,21 @@ internal sealed class ZstdSequenceAlphabet
     /// <exception cref="CompressedDataException">The table is damaged, or there is none to use again.</exception>
     internal int ReadTable(int mode, ReadOnlySpan<byte> data)
     {
-        int consumed = 0;
-        if (mode == Predefined)
+        if (mode == Described)
         {
-            Table = predefined;
-        }
-        else if (mode == RunLength)
-        {
-            Table = !data.IsEmpty && data[0] <= largestCode ? ZstdFseTable.Repeating(data[0]) : throw CompressedDataException.Corrupt();
-            consumed = 1;
-        }
-        else if (mode == Described)
-        {
-            Table = ZstdProbabilities.ReadTable(data, largestCode, largestLog, out consumed);
-        }
-        else if (Table is null)
-        {
-            throw CompressedDataException.Corrupt();
+            Table = ZstdProbabilities.ReadTable(data, largestCode, largestLog, out int consumed);
+            return consumed;
         }
 
-        return consumed;
+        Table = mode switch
+        {
+            Predefined => predefined,
+            RunLength => RepeatingTheCode(data),
+            _ => Table ?? throw CompressedDataException.Corrupt(),
+        };
+        return mode == RunLength ? 1 : 0;
     }
+
+    private ZstdFseTable RepeatingTheCode(ReadOnlySpan<byte> data) =>
+        !data.IsEmpty && data[0] <= largestCode ? ZstdFseTable.Repeating(data[0]) : throw CompressedDataException.Corrupt();
 }

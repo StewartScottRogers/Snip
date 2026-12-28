@@ -27,18 +27,28 @@ internal readonly record struct ZstdFrameHeader(uint WindowSize, ulong? ContentS
 
         bool isSingleSegment = (descriptor & SingleSegmentBit) != 0;
         ulong windowSize = isSingleSegment ? 0 : WindowSizeOf(input.ReadByte());
-        ulong dictionary = ReadLittleEndian(input, (descriptor & 3) == 3 ? 4 : descriptor & 3);
+        ulong dictionary = ReadDictionary(input, descriptor & 3);
         ulong? contentSize = ReadContentSize(input, descriptor >> 6, isSingleSegment);
         windowSize = isSingleSegment ? Math.Max(contentSize.GetValueOrDefault(), SmallestSegmentWindow) : windowSize;
+        ThrowIfUnsupported(windowSize, dictionary);
+        return new((uint)windowSize, contentSize, (descriptor & ChecksumBit) != 0);
+    }
+
+    private static void ThrowIfUnsupported(ulong windowSize, ulong dictionary)
+    {
         if (windowSize > ZstdDecoder.MaximumWindowSize)
         {
             throw CompressedDataException.WindowTooLarge(ZstdDecoder.MaximumWindowSize);
         }
 
-        return dictionary == 0
-            ? new((uint)windowSize, contentSize, (descriptor & ChecksumBit) != 0)
-            : throw CompressedDataException.UnknownDictionary();
+        if (dictionary != 0)
+        {
+            throw CompressedDataException.UnknownDictionary();
+        }
     }
+
+    /// <summary>The dictionary's ID, of 0, 1, 2 or 4 bytes.</summary>
+    private static ulong ReadDictionary(CompressedInput input, int flag) => ReadLittleEndian(input, flag == 3 ? 4 : flag);
 
     /// <summary>A power of two from 1 KiB, plus up to seven eighths of it.</summary>
     private static ulong WindowSizeOf(byte windowDescriptor)
