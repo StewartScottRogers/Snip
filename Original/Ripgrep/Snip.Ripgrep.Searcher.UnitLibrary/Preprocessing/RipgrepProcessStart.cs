@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using Snip.ProgramStart;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
@@ -11,6 +10,7 @@ namespace Snip.Ripgrep.Searcher.Preprocessing;
 internal static class RipgrepProcessStart
 {
     private const int FileNotFound = 2;
+    private const int InvalidName = 123;
     private const int UnixPermissionDenied = 13;
     private const int UnixNotADirectory = 20;
 
@@ -35,7 +35,7 @@ internal static class RipgrepProcessStart
     /// <param name="files">The system to start it on.</param>
     /// <returns>What to start.</returns>
     /// <exception cref="ChildProcessStartException">rg starts nothing for this command.</exception>
-    public static ProcessStartInfo ForWindows(ChildProcessCommand command, ProgramFileSystem files)
+    public static WindowsSpawnRequest ForWindows(ChildProcessCommand command, ProgramFileSystem files)
     {
         if (command.Program.EndsWith('\\') || command.Program.EndsWith('/'))
         {
@@ -43,9 +43,15 @@ internal static class RipgrepProcessStart
         }
 
         string path = FileRustStarts(command.Program, files);
-        return RustBatchFileCommandLine.IsBatchFile(path)
-            ? new ProcessStartInfo(files.CommandInterpreter, BatchFileArguments(path, files, command.Arguments))
-            : new ProcessStartInfo(ProgramStartName.For(path, path, files), command.Arguments);
+        if (RustBatchFileCommandLine.IsBatchFile(path))
+        {
+            return new WindowsSpawnRequest(files.CommandInterpreter, "cmd.exe " + BatchFileArguments(path, files, command.Arguments));
+        }
+
+        // A file's name holds no quote, and CreateProcess refuses a path that has one.
+        return command.Program.Contains('"')
+            ? throw SystemError(InvalidName)
+            : new WindowsSpawnRequest(files.FullPath(path), WindowsSpawnTexts.CommandLineOf(command.Program, command.Arguments));
     }
 
     // For a path that does not end in .exe, the file with .exe behind it when there is one.

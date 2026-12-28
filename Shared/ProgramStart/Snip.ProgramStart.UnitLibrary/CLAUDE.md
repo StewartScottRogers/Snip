@@ -19,7 +19,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Never give `Process.Start` a bare name that was not first through `ProgramStartName.For`: `CreateProcess` and .NET look in snip's own
   directory and the current directory before `PATH`.
 - `WindowsSpawn` takes the file and the command line apart, so the program sees the name the upstream gives it (ADR-0557). It takes a path
-  with a directory only and asks the gate again. A port holds what to start as a `PreparedStart` and gets a `SpawnedProgram` back.
+  with a directory only and asks the gate again. `OutputPipeBytes` sizes the output pipe: rg's is 64 KiB (ADR-0340). A port holds what
+  to start as a `PreparedStart` and gets a `SpawnedProgram` back.
 - `GoWindowsCommandLine` is Go's command line (fzf, gdu). `cmd.exe` reads it otherwise than `WindowsSpawnTexts`' (fd, bat), so a
   port writes what its upstream writes (ADR-0567).
 - Off Windows a `PreparedStart` is a `UnixSpawnRequest`, and `SpawnedProgram` makes the pipes and waits. Never start a program there with

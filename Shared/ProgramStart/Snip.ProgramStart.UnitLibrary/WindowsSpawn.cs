@@ -46,7 +46,7 @@ public static class WindowsSpawn
         SideEffectGate.ThrowIfProgramRefused(request.Path);
         ThrowIfUnfit(request);
         AnonymousPipeServerStream? input = request.RedirectsInput ? new(PipeDirection.Out) : null;
-        AnonymousPipeServerStream? output = request.RedirectsOutput ? new(PipeDirection.In) : null;
+        AnonymousPipeServerStream? output = request.RedirectsOutput ? new(PipeDirection.In, HandleInheritability.None, request.OutputPipeBytes) : null;
         AnonymousPipeServerStream? error = request.RedirectsError ? new(PipeDirection.In) : null;
         try
         {

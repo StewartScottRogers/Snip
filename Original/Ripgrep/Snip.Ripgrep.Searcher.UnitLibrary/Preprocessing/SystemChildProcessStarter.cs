@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Snip.ProgramStart;
 using Snip.SideEffects;
@@ -12,6 +11,9 @@ namespace Snip.Ripgrep.Searcher.Preprocessing;
 [ExcludeFromCodeCoverage(Justification = "Needs a real child process; only an Integration test may start one (ADR-0008).")]
 public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildProcessStarter
 {
+    // What GetNamedPipeInfo tells a program rg 16.0.0 starts about its standard output.
+    private const int RustPipeBytes = 65_536;
+
     /// <summary>Creates one that looks for programs as .NET sees this process's disk.</summary>
     public SystemChildProcessStarter()
         : this(ProgramFileSystem.OfThisProcess)
@@ -50,25 +52,17 @@ public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildP
 
     private SpawnedProgram StartOnWindows(ChildProcessCommand command)
     {
-        ProcessStartInfo startInfo = RipgrepProcessStart.ForWindows(command, files);
-        startInfo.UseShellExecute = false;
-        startInfo.RedirectStandardInput = command.StandardInputPath is not null;
-        startInfo.RedirectStandardOutput = true;
-        startInfo.RedirectStandardError = true;
+        WindowsSpawnRequest request = RipgrepProcessStart.ForWindows(command, files);
         SideEffectGate.ThrowIfProgramRefused(command.Program);
-        Process process = new() { StartInfo = startInfo };
-        try
-        {
-            process.Start();
-        }
-        catch
-        {
-            process.Dispose();
-            throw;
-        }
 
-        Stream? input = startInfo.RedirectStandardInput ? process.StandardInput.BaseStream : null;
-        return new SpawnedProgram(RunningProgram.Of(process), input, process.StandardOutput.BaseStream, process.StandardError.BaseStream);
+        // .NET's Process makes pipes of 4,096 bytes, and a program then writes in other pieces than for rg (ADR-0340).
+        return WindowsSpawn.Start(request with
+        {
+            RedirectsInput = command.StandardInputPath is not null,
+            RedirectsOutput = true,
+            RedirectsError = true,
+            OutputPipeBytes = RustPipeBytes,
+        });
     }
 
     [ExcludeFromCodeCoverage(Justification = "Needs a real child process; only an Integration test may start one (ADR-0008).")]

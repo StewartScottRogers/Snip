@@ -28,6 +28,9 @@ public sealed record WindowsSpawnRequest(string Path, string CommandLine)
     /// <summary>Gets whether the program writes its output to a pipe rather than to this process's.</summary>
     public bool RedirectsOutput { get; init; }
 
+    /// <summary>Gets how many bytes the pipe the program writes its output to holds; 0 for the system's own, 4096.</summary>
+    public int OutputPipeBytes { get; init; }
+
     /// <summary>Gets whether the program writes its errors to a pipe rather than to this process's.</summary>
     public bool RedirectsError { get; init; }
 }

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 
 namespace Snip.Conformance.Ripgrep;
@@ -25,12 +26,18 @@ public sealed class RipgrepProgramStartDifferentialTests
         .AddFile("names/f^g.txt", "body\n")
         .AddFile("names/(h)!OS!,;='.txt", "body\n")
         .AddFile("names/-dash.txt", "body\n")
-        .AddFile("one/a.gz", [0x1F, 0x8B, 0x08, 0x00]);
+        .AddFile("one/a.gz", [0x1F, 0x8B, 0x08, 0x00])
+        .AddFile("late/nul.gz", Compressed(Filler(20_000) + "hello\0nul\n" + Filler(100_000)));
 
     private static readonly string SnipExecutablePath =
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
 
     public TestContext TestContext { get; set; } = null!;
+
+    // gzip writes 32 KiB at a time, and rg reads each of its writes whole. Without gzip both search the compressed bytes.
+    [TestMethod]
+    public async Task NulByteBehindTheFirstReads_PrintsNoMoreLinesThanRg() =>
+        await AssertMatchesRgAsync(Environment.GetEnvironmentVariable("PATH")!, 0, "-z", "hello", "late/nul.gz");
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
@@ -94,6 +101,19 @@ public sealed class RipgrepProgramStartDifferentialTests
     [DataRow("/none", 1)]
     public async Task DecompressionProgramOfTheCurrentDirectory_RunsOnlyWhereRgRunsIt(string searchPath, int exitCode) =>
         await AssertMatchesRgAsync(searchPath, exitCode, "-z", "planted", "one/a.gz");
+
+    private static string Filler(int bytes) => string.Concat(Enumerable.Repeat("hello world filler filler filler\n", (bytes / 33) + 1));
+
+    private static byte[] Compressed(string text)
+    {
+        using MemoryStream compressed = new();
+        using (GZipStream gzip = new(compressed, CompressionMode.Compress))
+        {
+            gzip.Write(Encoding.ASCII.GetBytes(text));
+        }
+
+        return compressed.ToArray();
+    }
 
     private async Task<ProcessResult> AssertMatchesRgAsync(string searchPath, int exitCode, params string[] arguments)
     {

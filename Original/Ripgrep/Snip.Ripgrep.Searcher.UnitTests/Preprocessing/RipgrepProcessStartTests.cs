@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using Snip.ProgramStart;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
@@ -24,11 +23,10 @@ public sealed class RipgrepProcessStartTests
     [DataRow(@"C:\t\pre.bat", "-dash.txt", @"""C:\t\pre.bat"" -dash.txt")]
     public void For_BatchFileOnWindows_GivesCmdNothingToRunInTheArgument(string program, string argument, string expected)
     {
-        ProcessStartInfo start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, [argument], argument), OnWindows(program));
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, [argument], argument), OnWindows(program));
 
-        Assert.AreEqual(@"C:\Windows\System32\cmd.exe", start.FileName);
-        Assert.AreEqual($"/e:ON /v:OFF /d /c \"{expected}\"", start.Arguments);
-        Assert.IsEmpty(start.ArgumentList);
+        Assert.AreEqual(@"C:\Windows\System32\cmd.exe", start.Path);
+        Assert.AreEqual($"cmd.exe /e:ON /v:OFF /d /c \"{expected}\"", start.CommandLine);
     }
 
     [TestMethod]
@@ -37,9 +35,9 @@ public sealed class RipgrepProcessStartTests
     [DataRow(@"\\?\UNC\server\share\pre.bat", @"\\?\UNC\server\share\pre.bat")]
     public void For_BatchFileOnWindows_GivesCmdItsFullPath(string program, string expected)
     {
-        ProcessStartInfo start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, [], null), OnWindows(program));
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, [], null), OnWindows(program));
 
-        Assert.AreEqual($"/e:ON /v:OFF /d /c \"\"{expected}\"\"", start.Arguments);
+        Assert.AreEqual($"cmd.exe /e:ON /v:OFF /d /c \"\"{expected}\"\"", start.CommandLine);
     }
 
     [TestMethod]
@@ -69,23 +67,27 @@ public sealed class RipgrepProcessStartTests
     [DataRow(@"C:\t\pre.exe", @"C:\t\pre.exe")]
     [DataRow(@"C:\t\my.tool", @"C:\t\my.tool.exe")]
     [DataRow(@"C:\t\pre%.bat", @"C:\t\pre%.bat.exe")]
-    [DataRow(@"sub\pre.exe", @"sub\pre.exe")]
-    public void For_ProgramOnWindows_StartsTheExeRustWouldWithTheArgumentsAsTheyAre(string program, string expected)
+    public void For_ProgramOnWindows_StartsTheExeRustWouldUnderTheNameAsGiven(string program, string expected)
     {
-        ProcessStartInfo start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, ["d&ver&e.txt"], null), OnWindows(expected, @"C:\here\" + expected));
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, ["d&ver&e.txt", "a b"], null), OnWindows(expected));
 
-        Assert.AreEqual(expected, start.FileName);
-        CollectionAssert.AreEqual(new[] { "d&ver&e.txt" }, start.ArgumentList);
+        Assert.AreEqual(expected, start.Path);
+        Assert.AreEqual($"\"{program}\" d&ver&e.txt \"a b\"", start.CommandLine);
     }
 
     [TestMethod]
     public void For_RelativeProgramAlsoBesideSnip_StartsTheOneOfTheCurrentDirectory()
     {
-        ProcessStartInfo start = RipgrepProcessStart.ForWindows(
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(
             new ChildProcessCommand(@"sub\pre.exe", [], null), OnWindows(@"C:\here\sub\pre.exe", @"C:\app\sub\pre.exe"));
 
-        Assert.AreEqual(@"C:\here\sub\pre.exe", start.FileName);
+        Assert.AreEqual(@"C:\here\sub\pre.exe", start.Path);
+        Assert.AreEqual("\"sub\\pre.exe\"", start.CommandLine);
     }
+
+    [TestMethod]
+    public void For_ProgramWithAQuoteInItsPath_IsRefusedAsAnInvalidName() =>
+        AssertRefused($"{new Win32Exception(123).Message} (os error 123)", "C:\\t\\a\"b.exe", OnWindows("C:\\t\\a\"b.exe"));
 
     [TestMethod]
     [DataRow("/bin:/usr/bin", "/usr/bin/gzip", "/usr/bin/gzip")]
