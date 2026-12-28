@@ -32,3 +32,4 @@ snip data help --as-json, and help with MLR_HELP_JSON set, print mlr 6.24.0's JS
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 367fdcd5 84305944.
