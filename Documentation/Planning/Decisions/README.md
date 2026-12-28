@@ -448,3 +448,4 @@ as one line.
 | [0571](ADR-0571-snip-json-keeps-the-name-localtime-last-gave-as-macos-jq-was-measured-to.md) | snip json keeps the name localtime last gave, as macOS jq was measured to | Accepted | 2026-12-28 |
 | [0570](ADR-0570-the-bsd-script-of-macos-reads-a-pipe-from-a-cat-that-ends-after-it.md) | The BSD script of macOS reads a pipe from a cat that ends after it | Accepted | 2026-12-28 |
 | [0572](ADR-0572-the-created-time-comparisons-of-snip-list-use-eza-s-gnu-build-on-linux.md) | The created-time comparisons of snip list use eza's gnu build on Linux x86_64 | Accepted | 2026-12-28 |
+| [0576](ADR-0576-two-miller-comparisons-run-mlr-on-one-processor-where-its-answer-is-fixed.md) | Two Miller comparisons run mlr on one processor, where its answer is fixed | Accepted | 2026-12-28 |

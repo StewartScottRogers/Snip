@@ -187,6 +187,49 @@ internal static class MillerComparer
     }
 
     /// <summary>
+    /// Compares the two programs beside files of the case's own, and also the files each leaves, with mlr on one processor, where it gives one answer to a
+    /// command line it answers now one way, now another on more (ADR-0576). A test that calls this does not run beside others
+    /// (<see cref="OneProcessorUpstreamRunner" />).
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static async Task<ProcessResult> AssertMatchesMlrOnOneProcessorAsync(TestContext context, FixtureTreeBuilder files, params string[] arguments)
+    {
+        DifferentialCase differentialCase = new(["data"], arguments)
+        {
+            Environment = NeutralEnvironment,
+            ComparesWrittenFiles = true,
+            UpstreamGaveNoAnswer = result =>
+            {
+                bool countedElsewhere = IsOtherBatchCount(Encoding.UTF8.GetString(result.StandardOutput.Span));
+                if (countedElsewhere)
+                {
+                    context.WriteLine($"mlr itself counted to another batch: mlr {string.Join(' ', arguments)}");
+                }
+
+                return countedElsewhere;
+            },
+        };
+        OneProcessorUpstreamRunner runner = new(FindMlrOrEndInconclusive(), new ChildProcessRunner());
+        return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files, runner: runner));
+    }
+
+    /// <summary>
+    /// Tells whether the last line of an output is the count of some whole batches of 500 records, but not of two, which is where mlr 6.24.0 on one processor
+    /// ends <c>seqgen</c> after <c>head</c> in all but about one run in a thousand (ADR-0576). The count is what the line holds, or what it holds before its
+    /// first colon.
+    /// </summary>
+    /// <param name="output">The output.</param>
+    /// <returns>True for another batch.</returns>
+    public static bool IsOtherBatchCount(string output)
+    {
+        string lastLine = output.TrimEnd('\n').Split('\n')[^1].Split(':')[0];
+        return int.TryParse(lastLine, NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count > 0 && count % 500 == 0 && count != 1000;
+    }
+
+    /// <summary>
     /// Compares the two programs as <see cref="AssertMatchesWithWrittenFilesAsync(TestContext, FixtureTreeBuilder, IProcessRunner, string[])" />, for a chain
     /// that mlr 6.24.0 itself sometimes deadlocks on: a run of mlr that <see cref="IsMlrDeadlock" /> recognises is written to the test's output and repeated,
     /// up to <see cref="DifferentialHarness.UpstreamRunLimit" /> runs. When mlr deadlocks in all of them, the test fails.
