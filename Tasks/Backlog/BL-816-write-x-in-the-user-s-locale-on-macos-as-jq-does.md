@@ -4,7 +4,7 @@ title: Write %x in the user's locale on macOS as jq does
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: []
+depends-on: [BL-920, BL-995]
 touches: [Original/Jq/Snip.Jq.Builtins.Dates.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Dates.UnitTests, Original/Jq/Snip.Jq.UnitLibrary/JqRun.cs, Original/Jq/Snip.Jq.UnitTests/JqCommandTests.cs, Shared/UserSettings, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/JqDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0211-jq-date-builtins-answer-as-each-platform-s-own-jq-build.md, Documentation/Planning/Decisions/ADR-0440-an-mcp-call-reads-no-configuration-file-or-option-variable-of-the-upstreams.md]
 requirement: none
 created: 2026-12-23
@@ -38,3 +38,4 @@ Filed by BL-595. jq calls `setlocale`, and a Mac's terminal normally has `en_US.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 10d12060 53705073.
 - 2026-12-27: Doing -> Blocked. Code committed; CI's macOS Integration job has yet to run DateBuiltins_InUnitedStatesEnglish_MatchesJqOnMacOS. No Mac here: tick the first criterion from that run.
+- 2026-12-27: Blocked -> Backlog. Stewart asked on 2026-12-27 to put the blocked tasks at the end of the backlog; still needs a macOS CI run

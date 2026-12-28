@@ -4,7 +4,7 @@ title: Compare what snip disk writes to a terminal on macOS with gdu
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-869]
+depends-on: [BL-869, BL-920, BL-995]
 touches: [Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduTerminalDifferentialTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/PseudoTerminalRunner.cs, Documentation/Planning/Decisions/ADR-0564-the-bsd-script-of-macos-gets-a-fifo-that-never-ends-as-its-input.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-24
@@ -46,3 +46,4 @@ BL-869 brought gdu to that job. `GduTerminalDifferentialTests` runs on Linux alo
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to cherry pick more deferred tasks into the backlog
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 3debaab7 997bdcec.
 - 2026-12-27: Doing -> Blocked. Code landed; waiting for a GitHub run: the macOS Integration tests job must name the 46 rows of GduTerminalDifferentialTests as passed (see Notes). No Mac here; the next session reads the log.
+- 2026-12-27: Blocked -> Backlog. Stewart asked on 2026-12-27 to put the blocked tasks at the end of the backlog; still needs a macOS CI run
