@@ -29,3 +29,4 @@ Job 161632463256 of run 52266413930 (a `macos-15` runner) is green but the row `
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing. Criteria at claim: 33727bab.
