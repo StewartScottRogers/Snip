@@ -309,3 +309,4 @@ list: on Linux and macOS a time is kept to 100 nanoseconds, so --time-style=full
 list: on Linux and macOS a file time in a year past 9999 (or before 1) shows -, where eza writes the date (BL-996)
 disk: in the terminal UI, D with --trash-command says exit status 137 or the like where gdu says signal: killed for a shell ended by a signal, and refuses an item below a directory that became a link to a place inside the root, which gdu follows (ADR-0545)
 find, view: on Windows a program fd or bat starts gets its three standard streams and no other handle, where the upstream also passes on every handle its own parent left inheritable (ADR-0557)
+disk: with --mouse, a click in the older form ESC[M does nothing, where gdu takes its three bytes for keys, and a click on a filter's line after Enter left it types into it, where gdu still takes q, d and its other keys for the listing (ADR-0559, BL-546)

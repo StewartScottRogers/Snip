@@ -26,6 +26,7 @@ internal sealed class TerminalScreen : IDisposable
     private readonly Lock gate = new();
     private readonly ConcurrentQueue<bool> signalsAreInterrupts = new();
     private readonly bool isWindows;
+    private readonly bool usesMouse;
     private readonly IDisposable sizeWatch;
     private readonly IDisposable exitWatch;
     private ScreenWriter writer;
@@ -40,13 +41,15 @@ internal sealed class TerminalScreen : IDisposable
     /// <summary>Takes the terminal.</summary>
     /// <param name="device">The open terminal, which this closes when disposed.</param>
     /// <param name="machine">The machine it belongs to.</param>
+    /// <param name="usesMouse">Whether the terminal reports the mouse while this has it (<c>--mouse</c>). It is turned off again however the terminal is given back.</param>
     /// <exception cref="IOException">The terminal refused raw mode; the device is closed.</exception>
-    public TerminalScreen(ITerminalDevice device, TuiMachine machine)
+    public TerminalScreen(ITerminalDevice device, TuiMachine machine, bool usesMouse = false)
     {
         this.device = device;
         readVariable = machine.ReadVariable;
         clock = machine.Clock;
         isWindows = machine.IsWindows;
+        this.usesMouse = usesMouse;
         colours = TerminalColourDepth.From(machine.IsWindows, machine.ReadVariable);
         writer = new ScreenWriter(colours);
         sizeWatch = device.WatchSize(() => sizeMayHaveChanged = true);
@@ -168,7 +171,7 @@ internal sealed class TerminalScreen : IDisposable
         {
             isOpen = true;
             device.EnterRawMode();
-            Write(ScreenWriter.Enter);
+            Write(usesMouse ? ScreenWriter.Enter + ScreenWriter.MouseOn : ScreenWriter.Enter);
         }
 
         writer = new ScreenWriter(colours);
@@ -183,7 +186,7 @@ internal sealed class TerminalScreen : IDisposable
             if (isOpen)
             {
                 isOpen = false;
-                WriteUnlessLost(ScreenWriter.Leave);
+                WriteUnlessLost(usesMouse ? ScreenWriter.MouseOff + ScreenWriter.Leave : ScreenWriter.Leave);
                 device.RestoreMode();
             }
         }

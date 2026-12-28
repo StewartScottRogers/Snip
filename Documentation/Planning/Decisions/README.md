@@ -435,3 +435,4 @@ as one line.
 | [0545](ADR-0545-snip-disk-moves-to-the-trash-as-gdu-does-and-never-removes-what-it-did-not-put-there.md) | snip disk moves to the trash as gdu does, and never removes what it did not put there | Accepted | 2026-12-27 |
 | [0557](ADR-0557-fd-s-and-bat-s-programs-start-on-windows-with-createprocessw-and-an-application-name.md) | fd's and bat's programs start on Windows with CreateProcessW and an application name | Accepted | 2026-12-27 |
 | [0561](ADR-0561-snip-disk-s-terminal-ui-is-compared-with-gdu-on-linux-under-script-too.md) | snip disk's terminal UI is compared with gdu on Linux under script too | Accepted | 2026-12-27 |
+| [0559](ADR-0559-snip-disk-reads-the-mouse-as-tcell-does-and-acts-on-it-as-gdu-does.md) | snip disk reads the mouse as tcell does and acts on it as gdu does | Accepted | 2026-12-27 |

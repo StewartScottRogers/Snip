@@ -290,6 +290,32 @@ internal sealed class GduScreens : IAsyncDisposable
         await WaitForSameScreenAsync(condition, $"{expectation} at {size.Columns} by {size.Rows}", KeyTimeout);
     }
 
+    /// <summary>
+    /// Sends what a terminal reports of the mouse and compares the screens. It waits first, so that the click before makes no
+    /// double click of this one.
+    /// </summary>
+    /// <param name="mouse">The clicks and turns of the wheel, which delete, view and start nothing with the config file of <see cref="GduScreenCase.KeysTurnedOff"/>.</param>
+    /// <param name="condition">What the screens then show.</param>
+    /// <param name="expectation">What the condition asks for, for a failure message.</param>
+    /// <returns>A task that ends when both meet it and are the same.</returns>
+    public async Task SendMouseAsync(MouseInput mouse, Func<ScreenFrame, bool> condition, string expectation)
+    {
+        Assert.IsTrue(areKeysTurnedOff, "The config file has to turn deleting, viewing and starting programs off.");
+        await Task.Delay(CompareInterval * 32, cancellation);
+        // One report at a time, as a terminal writes them: gdu has missed one of several written at once.
+        foreach (string report in mouse.Reports.Split('\e', StringSplitOptions.RemoveEmptyEntries))
+        {
+            byte[] bytes = Encoding.ASCII.GetBytes("\e" + report);
+            gdu.Send(bytes);
+            snip.Send(bytes);
+            await Task.Delay(CompareInterval, cancellation);
+        }
+
+        // Long enough for the report to be drawn; a screen drawn later still is compared after the next one.
+        await Task.Delay(CompareInterval * 8, cancellation);
+        await WaitForSameScreenAsync(condition, expectation, KeyTimeout);
+    }
+
     /// <summary>Writes a file into the tree both programs list, for a key that scans again.</summary>
     /// <param name="path">The file's path, relative to the root of the tree.</param>
     /// <param name="size">Its size in bytes.</param>

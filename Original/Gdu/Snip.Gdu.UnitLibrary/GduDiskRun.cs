@@ -173,11 +173,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduRefusedOptions.Report(refused, invocation);
         }
 
-        return IsUnported(options, inTerminalUi) ? NotYetPorted.Report(command, invocation) : RunSettled(options, paths, roots, inTerminalUi);
+        return GduUnportedOptions.StopsTheRun(options) ? NotYetPorted.Report(command, invocation) : RunSettled(options, paths, roots, inTerminalUi);
     }
-
-    private bool IsUnported(GduOptions options, bool inTerminalUi) =>
-        GduUnportedOptions.StopsTheRun(options) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options));
 
     // gdu checks that the database is there after the options that need others, and before how many roots there are.
     private string? ValidationError(GduOptions options, int rootCount) =>

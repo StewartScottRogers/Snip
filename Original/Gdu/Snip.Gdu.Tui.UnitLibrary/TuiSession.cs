@@ -1,5 +1,6 @@
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Tui.Actions;
+using Snip.Gdu.Tui.Actions.Filtering;
 using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Listing;
@@ -38,6 +39,7 @@ internal sealed class TuiSession
     private string followedDirectory = string.Empty;
     private readonly string? startDirectory;
     private bool hasMoved;
+    private readonly TuiMouse mouse;
 
     /// <summary>Initializes a new instance of the <see cref="TuiSession"/> class, with nothing to list yet.</summary>
     /// <param name="options">The UI's options.</param>
@@ -56,7 +58,23 @@ internal sealed class TuiSession
         NewScan = options.NewScan;
         Disks = options.Disks is null ? null : new DiskScreen(this, options.Disks);
         view = new ListingView(options, Theme, Browser, Disks);
+        mouse = new TuiMouse(this);
     }
+
+    /// <summary>Gets the size of the frame drawn last.</summary>
+    public (int Columns, int Rows) ScreenSize { get; private set; }
+
+    /// <summary>Gets the rows of the screen that hold the table.</summary>
+    public (int FirstRow, int Height) TableRows => view.TableRows(ScreenSize.Rows);
+
+    /// <summary>Gets or sets a value indicating whether the table takes its own keys, the moves and Enter: a click on a bar takes them away until a click on the table or a page.</summary>
+    public bool TableHasFocus { get; set; } = true;
+
+    /// <summary>Gets a value indicating whether a page is shown over the listing, the filters' lines, which lie beside it, not counted.</summary>
+    public bool IsCoveredByAPage => pages.Any(page => page is not FilterInputLines);
+
+    /// <summary>Gets the filters' input lines, or <see langword="null"/> before the first filter key.</summary>
+    public FilterInputLines? FilterLines => pages.OfType<FilterInputLines>().FirstOrDefault();
 
     /// <summary>Gets the UI's options.</summary>
     public GduTuiOptions Options { get; }
@@ -98,7 +116,11 @@ internal sealed class TuiSession
 
     /// <summary>Shows a page over everything else. It gets the keys first until <see cref="ClosePage"/>.</summary>
     /// <param name="page">The page.</param>
-    public void OpenPage(IPage page) => pages.Add(page);
+    public void OpenPage(IPage page)
+    {
+        TableHasFocus = true;
+        pages.Add(page);
+    }
 
     /// <summary>Takes a page away; does nothing when it is not shown.</summary>
     /// <param name="page">The page.</param>
@@ -302,12 +324,19 @@ internal sealed class TuiSession
             return;
         }
 
+        if (key.Kind == KeyKind.Mouse)
+        {
+            mouse.Receive(key.Mouse);
+            FollowListedDirectory();
+            return;
+        }
+
         bool isOfAPage = pages.ToArray().Reverse().Any(page => page.Press(key));
         if (key.Kind == KeyKind.Interrupt)
         {
             Interrupt(isOfAPage);
         }
-        else if (!isOfAPage)
+        else if (!isOfAPage && !IsForTheTableWithoutFocus(key))
         {
             PressInListing(key);
         }
@@ -325,6 +354,7 @@ internal sealed class TuiSession
             message = null;
         }
 
+        ScreenSize = (columns, rows);
         ScreenBuffer screen = new(columns, rows);
         view.Draw(screen, message ?? ListingView.HeaderText);
         pages.ForEach(page => page.Draw(screen));
@@ -382,6 +412,9 @@ internal sealed class TuiSession
         }
     }
 
+    // A click on a bar leaves the table's own keys, the moves and Enter, reaching nothing; the others are the whole UI's.
+    private bool IsForTheTableWithoutFocus(KeyPress key) => !TableHasFocus && (key.Kind == KeyKind.Enter || MovementKeys.Of(key) != Movement.None);
+
     // Above the top there is only what --browse-parent-dirs scans; the disk screen has taken the key before this.
     private void GoUp()
     {
@@ -404,7 +437,9 @@ internal sealed class TuiSession
         }
     }
 
-    private void RunAction(char key)
+    /// <summary>Does what a character key of the listing does beside moving, or says that it is not ported.</summary>
+    /// <param name="key">The character.</param>
+    public void RunAction(char key)
     {
         if (KeyActionCatalogue.Find(key) is IKeyAction action)
         {

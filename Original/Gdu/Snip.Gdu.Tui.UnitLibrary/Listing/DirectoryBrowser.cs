@@ -264,6 +264,10 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
         ListFiltered();
     }
 
+    /// <summary>Selects a row clicked. As in gdu, a click below the rows selects the first.</summary>
+    /// <param name="row">The row, or a number past the last.</param>
+    public void SelectRow(int row) => Select(row < rows.Count ? row : 0);
+
     /// <summary>Moves the selection.</summary>
     /// <param name="movement">Where to.</param>
     public void Move(Movement movement) => Select(movement switch

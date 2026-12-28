@@ -23,13 +23,22 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
     private readonly ListingRowFormatter formatter = new(options, theme);
     private readonly DiskTableView? diskTable = disks is null ? null : new DiskTableView(options, theme, disks.Disks);
 
+    /// <summary>The rows of the screen that hold the table: below the header and the path, above the footer.</summary>
+    /// <param name="screenRows">The screen's height.</param>
+    /// <returns>The first of them and how many there are.</returns>
+    public (int FirstRow, int Height) TableRows(int screenRows)
+    {
+        int pathRow = options.HeaderIsHidden ? 0 : 1;
+        return (pathRow + 1, Math.Max(0, screenRows - pathRow - RowsAroundTable));
+    }
+
     /// <summary>Draws the whole screen.</summary>
     /// <param name="screen">The frame.</param>
     /// <param name="header">The header's text.</param>
     public void Draw(ScreenBuffer screen, string header)
     {
-        int pathRow = options.HeaderIsHidden ? 0 : 1;
-        int tableHeight = Math.Max(0, screen.Rows - pathRow - RowsAroundTable);
+        (int firstRow, int tableHeight) = TableRows(screen.Rows);
+        int pathRow = firstRow - 1;
         if (!options.HeaderIsHidden)
         {
             DrawBar(screen, 0, 0, theme.Header, new StyledText().Append(header, theme.Header));

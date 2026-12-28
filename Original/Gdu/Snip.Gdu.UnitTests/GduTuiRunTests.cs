@@ -175,12 +175,15 @@ public sealed class GduTuiRunTests
     }
 
     [TestMethod]
-    public void Run_OptionOfTheUiNotYetPorted_SaysSo()
+    public void Run_Mouse_TurnsTheMouseOnForTheUiAndOffAsItEnds()
     {
-        (int exitCode, _, string error) = machine.Run("--mouse", "t");
+        (int exitCode, _, _) = machine.Run("--mouse", "t");
 
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        StringAssert.Contains(error, "not yet ported from gdu");
+        Assert.AreEqual(0, exitCode);
+        StringAssert.Contains(machine.Terminal.Written, "\e[?1000h\e[?1002h\e[?1003h\e[?1006h");
+        Assert.IsGreaterThan(
+            machine.Terminal.Written.LastIndexOf("\e[?1006h", StringComparison.Ordinal),
+            machine.Terminal.Written.LastIndexOf("\e[?1006l", StringComparison.Ordinal));
     }
 
     [TestMethod]

@@ -46,7 +46,7 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
         TerminalScreen screen;
         try
         {
-            screen = new TerminalScreen(machine.OpenTerminal(), machine);
+            screen = new TerminalScreen(machine.OpenTerminal(), machine, options.UseMouse);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {

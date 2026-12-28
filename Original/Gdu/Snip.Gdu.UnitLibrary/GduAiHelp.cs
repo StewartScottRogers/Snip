@@ -91,6 +91,8 @@ internal static class GduAiHelp
           item's path as `$1` and `GDU_TRASH_PATH`, the path appended unless the command names it; else into the FreeDesktop
           trash (`$XDG_DATA_HOME/Trash`, else `~/.local/share/Trash`), on macOS through `/usr/bin/trash`. On Windows it only
           says that moving to the trash is not supported. `--no-delete` turns it off.
+        - `--mouse` (config `mouse`): a click selects a row, a double click opens the selected item and the wheel moves
+          the selection. The mouse does nothing over a dialog or another page, so no click deletes or confirms anything.
         - Ctrl+Z suspends it, except on Windows. The shell is `--shell`, else `SHELL` (`COMSPEC` on Windows): a name in
           `PATH` or an absolute path. On Windows `o` runs a program or script, as opening it in Explorer does.
         - Options: `-a`, `-B`, `-C`, `-M` start with those columns; `-c` no colours; `-u` ASCII bars; `--si`;
@@ -104,8 +106,7 @@ internal static class GduAiHelp
           `show-item-count-bar`) and `sorting:` (`by`: `size`, `name`, `itemCount`, `mtime`; `order`: `asc`, `desc`)
           change it. A colour is a W3C name in lower case or `#rrggbb`.
 
-        Not yet ported (exit 2, "not yet ported from gdu"): `--interactive --mouse` (at a terminal also without
-        the first), and a database directory such as `--db scan.badger`.
+        Not yet ported (exit 2, "not yet ported from gdu"): a database directory such as `--db scan.badger`.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.
