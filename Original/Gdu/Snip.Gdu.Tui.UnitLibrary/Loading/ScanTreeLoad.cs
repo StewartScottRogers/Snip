@@ -14,7 +14,8 @@ public sealed class ScanTreeLoad
     /// <param name="filter">Which entries to keep.</param>
     /// <param name="roots">The absolute paths scanned, in order.</param>
     /// <param name="store">Runs the scan it is given and stores the result, as stopped when its second argument then says so; <see langword="null"/> stores nothing.</param>
-    public ScanTreeLoad(Func<IScanFilter, ScanOutcome> scan, IScanFilter filter, IReadOnlyList<string> roots, Func<Func<ScanOutcome>, Func<bool>, ScanOutcome>? store = null)
+    /// <param name="findings">What <paramref name="scan"/> tells of what it finds, which Tab then previews; <see langword="null"/> previews nothing.</param>
+    public ScanTreeLoad(Func<IScanFilter, ScanOutcome> scan, IScanFilter filter, IReadOnlyList<string> roots, Func<Func<ScanOutcome>, Func<bool>, ScanOutcome>? store = null, ScanFindings? findings = null)
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(filter);
@@ -23,7 +24,14 @@ public sealed class ScanTreeLoad
         this.store = store ?? ((run, _) => run());
         this.filter = new ScanProgressFilter(filter, roots);
         RootCount = roots.Count;
+        Findings = findings;
     }
+
+    /// <summary>Gets what the scan has found while it runs, or <see langword="null"/>.</summary>
+    internal ScanFindings? Findings { get; }
+
+    /// <summary>Gets or sets the preview of what the scan has found that Tab showed last.</summary>
+    internal ScanPreview? Preview { get; set; }
 
     /// <summary>Gets how many roots are scanned.</summary>
     internal int RootCount { get; }

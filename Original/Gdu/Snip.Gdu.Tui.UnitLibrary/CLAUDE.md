@@ -55,7 +55,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | `Devices/` | The disk screen: its keys (`DiskScreen`), order and selection (`DiskBrowser`), table (`DiskTableView`) and the progress of a disk's scan |
 | `Input/` | Bytes to keys and mouse reports (`KeyDecoder`), clicks of the reports (`MouseTracker`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |
-| `Loading/` | The scan running beside the UI: its progress, and stopping it |
+| `Loading/` | The scan running beside the UI: its progress, stopping it, its preview (ADR-0560), and the box of `-f` |
 | `Processes/` | Child processes (`IChildProcesses`); `Snip.ProgramStart` finds the program as Go does (ADR-0380) |
 | `Screen/` | Cells, frames, colours and the escape sequences that draw them |
 | `Terminal/` | The terminal taken and given back (`TerminalScreen`) |
@@ -84,6 +84,8 @@ What an action does goes through `TuiSession` (ADR-0200):
 - Pages get the keys from the top down until one takes the key, then the listing does. A page that takes Ctrl+C makes it end
   the UI at once. Ctrl+Z never goes to a page.
 - Tab during a scan is the catalogue's `'\t'`, and Ctrl+Z its `'\u001a'`.
+- The preview (`Loading/ScanPreview`) has its own `DirectoryBrowser` over a copy of the tree and takes every key but q, Q and
+  Ctrl+C. A key it is to act on is added there, and only if it changes nothing.
 - A page such as the name filter, which stays open while the listing has the keys, returns false for the keys it leaves.
 
 ## Licences (ADR-0003)

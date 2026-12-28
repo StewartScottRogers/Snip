@@ -125,7 +125,7 @@ public sealed class TuiSessionTests
         Assert.Contains("═ gdu help ═", help);
         Assert.Contains("     up/down, k/j    Move cursor up/down   ", help);
         Assert.Contains(" a     Toggle between showing disk usage and apparent size  ", help);
-        Assert.Contains(" tab     Preview results found so far (not ported)", help);
+        Assert.Contains(" tab     Preview results found so far", help);
     }
 
     [TestMethod]
@@ -150,15 +150,14 @@ public sealed class TuiSessionTests
     [TestMethod]
     public void Press_KeyNotYetPorted_SaysSoForTwoSeconds()
     {
-        // Tab, a preview during a scan, is such a key.
-        SessionDriver driver = new(Defaults);
-        driver.Session.Scan(FixtureTree.Load("/work/t"), driver.Session.List);
-        driver.Press(KeyKind.Tab);
+        // D, which moves to the trash, is such a key.
+        SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t");
+        driver.Type("D");
 
         string shown = driver.Rows()[0];
         driver.Clock.Advance(TimeSpan.FromSeconds(2));
 
-        Assert.AreEqual(" Preview results found so far: not yet ported from gdu", shown);
+        Assert.AreEqual(" Move file or directory to trash: not yet ported from gdu", shown);
         Assert.AreEqual(ListingView.HeaderText.TrimEnd(), driver.Rows()[0]);
         Assert.AreEqual(ListingView.HeaderText.TrimEnd(), driver.Type("x").Rows()[0]);
     }
@@ -271,11 +270,10 @@ public sealed class TuiSessionTests
         SessionDriver driver = new();
         driver.Session.Scan(FixtureTree.Load("/work/t"), driver.Session.List);
 
-        string before = driver.Press(KeyKind.Tab).Type("s").All(rows: 20);
+        string before = driver.Type("s").All(rows: 20);
         string stopping = driver.Press(KeyKind.Escape, KeyKind.Escape).All(rows: 20);
         driver.FinishWork();
 
-        Assert.Contains(" Preview results found so far: not yet ported from gdu", before);
         Assert.Contains("─ Scanning... ─", before);
         Assert.Contains("─ Stopping scan... ─", stopping);
         Assert.AreEqual(" --- /work/t ---", driver.Rows()[1]);

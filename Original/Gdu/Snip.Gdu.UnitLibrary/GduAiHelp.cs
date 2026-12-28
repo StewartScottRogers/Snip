@@ -93,6 +93,10 @@ internal static class GduAiHelp
           says that moving to the trash is not supported. `--no-delete` turns it off.
         - `--mouse` (config `mouse`): a click selects a row, a double click opens the selected item and the wheel moves
           the selection. The mouse does nothing over a dialog or another page, so no click deletes or confirms anything.
+        - Tab during a scan lists what was found when it was pressed (the files of the directory scanned and its
+          finished directories): the keys move, sort, toggle columns and show the help there, none deletes, writes or starts
+          anything, and Tab, Esc or left at its top go back to the progress. It does nothing once only the totals, the
+          archives or the shared usage are left to work out. `-f` shows `Reading...` while the export is read.
         - Ctrl+Z suspends it, except on Windows. The shell is `--shell`, else `SHELL` (`COMSPEC` on Windows): a name in
           `PATH` or an absolute path. On Windows `o` runs a program or script, as opening it in Explorer does.
         - Options: `-a`, `-B`, `-C`, `-M` start with those columns; `-c` no colours; `-u` ASCII bars; `--si`;

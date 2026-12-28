@@ -35,7 +35,8 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
     /// <summary>Draws the whole screen.</summary>
     /// <param name="screen">The frame.</param>
     /// <param name="header">The header's text.</param>
-    public void Draw(ScreenBuffer screen, string header)
+    /// <param name="pathNote">What follows the path, with its tags, or <see langword="null"/>.</param>
+    public void Draw(ScreenBuffer screen, string header, string? pathNote = null)
     {
         (int firstRow, int tableHeight) = TableRows(screen.Rows);
         int pathRow = firstRow - 1;
@@ -46,7 +47,7 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
 
         if (browser.Current is not null)
         {
-            DrawPath(screen, pathRow, browser.CurrentPath);
+            DrawPath(screen, pathRow, browser.CurrentPath, pathNote);
             DrawRows(screen, pathRow + 1, tableHeight);
         }
         else if (diskTable is not null)
@@ -60,11 +61,13 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
     }
 
     // Before the first scan of a disk gdu has no path to show.
-    private void DrawPath(ScreenBuffer screen, int row, string path)
+    private void DrawPath(ScreenBuffer screen, int row, string path, string? note = null)
     {
         if (path.Length > 0 || browser.Current is not null)
         {
-            DrawLine(screen, row, 0, new StyledText().Append($" --- {path} ---", theme.Strong));
+            // The path is never read for tags; the note is.
+            TaggedText line = new TaggedText(theme.Strong).Append($" --- {path} ---");
+            DrawLine(screen, row, 0, line.AppendTagged(note ?? string.Empty).Text);
         }
     }
 

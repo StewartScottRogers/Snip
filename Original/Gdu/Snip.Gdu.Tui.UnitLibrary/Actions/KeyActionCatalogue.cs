@@ -44,6 +44,7 @@ internal static class KeyActionCatalogue
         ['v'] = new ViewFileAction(ViewedFiles.ForThisMachine()),
         ['i'] = new ItemInfoAction(),
         ['E'] = new Export.ExportAction(new Export.ExportFiles(OperatingSystem.IsWindows())),
+        ['\t'] = new Loading.ScanPreviewAction(),
     };
 
     /// <summary>The action of a key, or <see langword="null"/>.</summary>

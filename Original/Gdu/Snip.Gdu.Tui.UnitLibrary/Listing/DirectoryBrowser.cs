@@ -14,7 +14,15 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     private List<ListingRow> rows = [];
     private int visibleRows;
 
-    private int FirstItemRow => IsAtTop ? 0 : 1;
+    private int FirstItemRow => ListsParentRow ? 1 : 0;
+
+    private bool ListsParentRow => !IsAtTop || ListsParentRowAtTop;
+
+    /// <summary>
+    /// Gets a value indicating whether the top of the tree has a <c>/..</c> row too, which leads nowhere: gdu's preview of a
+    /// scan has one while the tree it previews is not the one listed before.
+    /// </summary>
+    public bool ListsParentRowAtTop { get; init; }
 
     /// <summary>Gets what joins the names of a chain of single directories that is one row (<c>--collapse-path</c>), or <see langword="null"/> when none is.</summary>
     public char? CollapsedNameSeparator { get; init; }
@@ -332,7 +340,7 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     // Gives the items the totals count: those listed that are not ignored. A collapsed row counts as the start of its chain.
     private List<DiskItem> ListRows(IReadOnlyList<DiskItem> items)
     {
-        rows = IsAtTop ? [] : [new ListingRow(null, IsIgnored: false)];
+        rows = ListsParentRow ? [new ListingRow(null, IsIgnored: false)] : [];
         List<DiskItem> counted = [];
         if (Current is not null)
         {

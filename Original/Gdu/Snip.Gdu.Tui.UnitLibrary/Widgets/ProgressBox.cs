@@ -8,8 +8,8 @@ using Snip.Gdu.Tui.Screen;
 namespace Snip.Gdu.Tui.Widgets;
 
 /// <summary>
-/// The box that shows how far a scan is. Esc stops the scan; q, Q and Ctrl+C are not the box's. gdu writes hints below
-/// the counts, which its box is too low to show.
+/// The box that shows how far a scan is. Tab shows what was found so far in its place (<see cref="ScanPreview"/>), Esc stops
+/// the scan; q, Q and Ctrl+C are not the box's. gdu writes hints below the counts, which its box is too low to show.
 /// </summary>
 /// <param name="theme">The colours.</param>
 /// <param name="scan">The scan.</param>
@@ -20,6 +20,9 @@ namespace Snip.Gdu.Tui.Widgets;
 internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListingOptions sizeText, Func<TimeSpan> elapsed, Action onTab, DiskScanProgress? diskProgress = null) : IPage
 {
     private const int BoxHeight = 8;
+
+    /// <summary>Gets the scan whose progress this shows.</summary>
+    public ScanTreeLoad Scan => scan;
 
     /// <summary>Gets a value indicating whether the scan has been told to stop.</summary>
     public bool IsStopping { get; private set; }
@@ -37,6 +40,19 @@ internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListing
     /// <inheritdoc/>
     public void Draw(ScreenBuffer screen)
     {
+        // As in gdu, the preview stays behind the box once it has been left.
+        scan.Preview?.Draw(screen);
+        if (scan.Preview is not { IsShown: true })
+        {
+            DrawBox(screen);
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool Press(KeyPress key) => scan.Preview is { IsShown: true } preview ? preview.Press(key) : PressOnBox(key);
+
+    private void DrawBox(ScreenBuffer screen)
+    {
         int left = screen.Columns / 52;
         int height = BoxHeight + (diskProgress is null ? 0 : DiskScanProgress.Rows);
         ScreenArea area = new((screen.Rows - height) / 2, left, BoxHeight, (screen.Columns - left) * 50 / 51);
@@ -51,8 +67,7 @@ internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListing
         diskProgress?.Draw(screen, area with { Row = area.Row + BoxHeight, Rows = DiskScanProgress.Rows });
     }
 
-    /// <inheritdoc/>
-    public bool Press(KeyPress key)
+    private bool PressOnBox(KeyPress key)
     {
         if (key.Kind == KeyKind.Escape)
         {

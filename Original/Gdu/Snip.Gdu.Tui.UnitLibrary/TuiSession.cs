@@ -97,6 +97,9 @@ internal sealed class TuiSession
     /// <summary>Gets or sets a value indicating whether what is listed was scanned by an earlier run and may no longer be what is on the disk.</summary>
     public bool ListsEarlierRun { get; set; }
 
+    /// <summary>Gets the scan whose progress is shown, or <see langword="null"/>.</summary>
+    public ScanTreeLoad? RunningScan => progress?.Scan;
+
     /// <summary>Gets how the UI ended, or <see langword="null"/> while it runs.</summary>
     public GduTuiOutcome? Outcome { get; private set; }
 
@@ -482,7 +485,10 @@ internal sealed class TuiSession
         });
     }
 
-    private string ShownPath => Disks is { IsShown: true } ? Disks.LastPath : Browser.CurrentPath;
+    // While a scan runs, gdu's Q prints the directory its preview showed last.
+    private string ShownPath => RunningScan?.Preview is { } preview ? preview.ShownPath : ListedPath;
+
+    private string ListedPath => Disks is { IsShown: true } ? Disks.LastPath : Browser.CurrentPath;
 
     private string? QuitQuestion()
     {
