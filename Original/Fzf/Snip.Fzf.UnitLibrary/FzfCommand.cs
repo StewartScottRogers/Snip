@@ -56,7 +56,17 @@ public sealed class FzfCommand : ISnipCommand
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
-        FzfOptionsParseResult parsed = FzfOptionsParser.Parse(invocation.Arguments, readEnvironmentVariable, readDefaultOptionsFile);
+
+        // The script of a popup ends the finder's arguments with fzf's hidden --proxy-script and its own path.
+        IReadOnlyList<string> arguments = invocation.Arguments;
+        string? popupScript = null;
+        if (arguments.Count >= 2 && arguments[^2] == FzfPopupBecome.ScriptOption)
+        {
+            popupScript = arguments[^1];
+            arguments = [.. arguments.SkipLast(2)];
+        }
+
+        FzfOptionsParseResult parsed = FzfOptionsParser.Parse(arguments, readEnvironmentVariable, readDefaultOptionsFile);
         if (parsed.Options is not { } options)
         {
             invocation.Error.Write(parsed.ErrorMessage + "\n");
@@ -70,7 +80,7 @@ public sealed class FzfCommand : ISnipCommand
         }
 
         // ISnipCommand.Run is synchronous; both modes run on the thread pool, so waiting cannot deadlock.
-        return Task.Run(() => FzfFilterMode.Handles(options) ? filterMode.RunAsync(options, invocation) : finderMode.RunAsync(options, invocation))
+        return Task.Run(() => FzfFilterMode.Handles(options) ? filterMode.RunAsync(options, invocation) : finderMode.RunAsync(options, invocation, popupScript))
             .GetAwaiter().GetResult();
     }
 

@@ -30,6 +30,9 @@ internal sealed record FzfFinderSystem(
     TimeProvider Clock,
     Func<FzfWalkerSystem> ReadWalkerSystem)
 {
+    /// <summary>Gets what a tmux or Zellij popup uses of the machine, or <see langword="null"/> where none can open.</summary>
+    public FzfPopupMachine? Popup { get; init; }
+
     /// <summary>The real machine this process runs on.</summary>
     /// <returns>The system.</returns>
     [ExcludeFromCodeCoverage(Justification = "Only names the real terminal, console, disk and processes; FzfFinderModeTests replace each.")]
@@ -43,7 +46,11 @@ internal sealed record FzfFinderSystem(
         OperatingSystem.IsWindows(),
         new SystemProcessRunner(),
         TimeProvider.System,
-        () => FzfWalkerSystem.ForThisProcess(Environment.GetEnvironmentVariable));
+        () => FzfWalkerSystem.ForThisProcess(Environment.GetEnvironmentVariable))
+    {
+        // Windows has no named pipes a shell can open (ADR-0538).
+        Popup = OperatingSystem.IsWindows() ? null : FzfPopupMachine.ForThisMachine(),
+    };
 
     /// <summary>Creates the walker that lists the candidates when neither standard input nor a command gives them.</summary>
     /// <param name="options">The parsed options.</param>

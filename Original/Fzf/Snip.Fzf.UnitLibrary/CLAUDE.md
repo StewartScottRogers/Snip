@@ -36,6 +36,13 @@ Besides `Options`, `Query`, `Algorithm` and `Filter`, the finder is seven part l
 - `-f`/`--filter` (`FzfFilterMode`): candidates from `FzfFilterCandidates`, ranked matches to standard output, exit 0 (a match), 1 (no match) or 2 (an error).
 - Without it (`FzfFinderMode`): the interactive finder of `Snip.Fzf.Finder`, exit 0, 1, 2 or 130, or the code of a `become` command.
 
+## The tmux and Zellij popup (ADR-0538)
+
+- `FzfPopupPlan` (the `tmux`/`zellij` arguments and the script), `FzfPopupRun` (runs it), `FzfPopupFiles` (the private directory), `FzfPopupBecome` (hands `become`
+  back), `FzfPopupMachine` (its seams; null on Windows). Only a run on this process's own standard input opens one.
+- Every word of the script that is not fzf's own goes through `FzfPopupPlan.Quote`. The script holds the whole environment,
+  so it stays in the run's private directory, and everything made there is removed however the run ends.
+
 ## Where -f reads its candidates (measured on Linux, 2026-12-23)
 
 - `FzfFilterCandidates`, first that applies: the last `reload` or `reload-sync` bound to `start`, unless its command is empty; standard

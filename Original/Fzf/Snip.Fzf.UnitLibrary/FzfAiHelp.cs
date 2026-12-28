@@ -48,7 +48,10 @@ internal static class FzfAiHelp
         Interactive options (`--height`, `--layout`, `--bind`, `--preview`, `-m`/`--multi`, `-q`/`--query`, `--history`,
         `--expect`, `--color` and the rest) work as in fzf; under `-f` they are checked and ignored, except `start:reload`, `--with-shell`, `--walker`, `--walker-root` and `--walker-skip`.
         Not supported: `--listen` and `--listen-unsafe` exit 2 in the interactive finder, because snip never opens a network port.
-        Not yet as in fzf: `--tmux`/`--popup` inside tmux or Zellij draw in the current terminal, and a preview shows no images.
+        On Linux and macOS, inside tmux or Zellij (`TMUX` or `ZELLIJ` set), `--tmux`/`--popup` given after any `--height` open the
+        finder in a popup: `snip` runs `tmux` or `zellij` and itself again inside it. A tmux popup is used where fzf opens a
+        floating pane (tmux 3.7 or above), and in a popup `change-border-label` and `toggle-zoom` leave the native border as it is.
+        On Windows the finder draws in the current terminal.
 
         Exit codes: 0 at least one match, 1 no match, 2 an error (the message on stderr, no prefix),
         130 the finder was aborted; `become` gives its command's exit code.
