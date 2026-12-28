@@ -31,3 +31,4 @@ BL-443 gives a Sixel image the preview's full height, which is what fzf does whe
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 3d2947b9 90cea46b 55c6bf00.
