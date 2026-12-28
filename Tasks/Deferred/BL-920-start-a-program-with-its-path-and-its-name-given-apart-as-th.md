@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Shared/ProgramStart, Original/Fd/Snip.Fd.Exec.UnitLibrary, Original/Bat/Snip.Bat.UnitLibrary/Pager, Original/Fzf/Snip.Fzf.Process.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Processes, Shared/UnixProcesses, Snip.slnx]
+touches: [Shared/ProgramStart, Original/Fd/Snip.Fd.Exec.UnitLibrary, Original/Bat/Snip.Bat.UnitLibrary/Pager, Original/Fzf/Snip.Fzf.Process.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Processes, Original/Miller/Snip.Miller.UnitLibrary/UnixCommandStart.cs, Documentation/Planning/Decisions, Snip.slnx]
 requirement: none
 created: 2026-12-24
 completed:
@@ -26,10 +26,17 @@ BL-769, which was to share those two, was merged into this task on 2026-12-24 (B
 
 - [ ] A program that fd, bat, fzf and gdu each start on Windows and Linux from a quoted directory of `PATH` sees the same `argv[0]` as from the upstream.
 - [ ] No port gives `Process.Start` a name without a directory.
-- [ ] One library under `Shared/` calls `posix_spawn`, and no port declares it itself.
-- [ ] `Snip.Fzf.Process.IntegrationTests` pass on Linux, and `snip disk`'s `o` still passes a name that is not UTF-8 unchanged.
+- [x] One library under `Shared/` calls `posix_spawn`, and no port declares it itself.
+- [x] `Snip.Fzf.Process.IntegrationTests` pass on Linux, and `snip disk`'s `o` still passes a name that is not UTF-8 unchanged.
 
 ## Notes
+
+- 2026-12-27: split for size. Done here: `Snip.ProgramStart.UnixSpawn` is the one `posix_spawn` (ADR-0544), used by fzf, gdu and Miller.
+  It went in `Shared/ProgramStart`, so no `Shared/UnixProcesses`. Miller had gained a third copy since the task was written, so
+  `touches` names its file. Linux (container): the new integration tests and `Snip.Fzf.Process.IntegrationTests` pass; Miller's
+  integration tests ran without `mlr` there, so their differential cases were Inconclusive. `snip disk`'s `o`, driven in a terminal,
+  gave the opener the byte 0xFF of a name unchanged.
+- The rest: BL-996 (fd, bat on Windows), BL-997 (fzf, gdu on Windows), BL-998 (what still uses `Process` on Linux and macOS).
 
 ## Log
 
@@ -37,3 +44,4 @@ BL-769, which was to share those two, was merged into this task on 2026-12-24 (B
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 114e9cae dc5384f9 472631d1 2bcd6220.
+- 2026-12-27: Doing -> Deferred. Split for size: the one posix_spawn is done; BL-996, BL-997 and BL-998 hold the rest.
