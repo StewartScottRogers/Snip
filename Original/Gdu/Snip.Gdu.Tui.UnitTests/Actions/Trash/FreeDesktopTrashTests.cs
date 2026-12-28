@@ -242,6 +242,23 @@ public sealed class FreeDesktopTrashTests
     }
 
     [TestMethod]
+    public void Move_OriginalThatCannotBeLookedAtOnceCopied_IsKept()
+    {
+        MakeTree();
+        files.BeforeChange = call =>
+        {
+            if (call == "copy /work/t/dir/sub/deep")
+            {
+                files.Failures["lstat /work/t/dir"] = FakeTrashFiles.Denied;
+            }
+        };
+
+        Assert.AreEqual("unlinkat /work/t/dir: permission denied", Move("/work/t/dir", "dir").Failure);
+
+        Assert.IsTrue(files.Entries.ContainsKey("/work/t/dir/sub/deep"));
+    }
+
+    [TestMethod]
     public void Move_DirectoryThatHoldsTheTrash_IsNotCopiedIntoItself()
     {
         files.Failures["rename /home/u"] = FakeTrashFiles.OtherDevice;
