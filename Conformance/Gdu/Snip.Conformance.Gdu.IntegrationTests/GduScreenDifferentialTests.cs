@@ -221,6 +221,83 @@ public sealed class GduScreenDifferentialTests
     }
 
     [TestMethod]
+    public async Task Listing_ScannedAgainAfterTheRootIsGone_CountsItAsGdu()
+    {
+        await using GduScreens screens = await StartAsync("t");
+        await screens.ShowAsync("big.bin");
+        screens.DeleteDirectory("t");
+        await screens.PressAsync("r", GduScreenText.Lacks("big.bin"), "a listing without big.bin");
+        await screens.QuitAsync("q");
+    }
+
+    [TestMethod]
+    public async Task Listing_SeveralRootsScannedAgainAtMultiple_CorrectsTheChangedOneAsGdu()
+    {
+        await using GduScreens screens = await StartAsync("t/a", "t/c");
+        await screens.ShowAsync("Total disk usage");
+        screens.WriteFile("t/c/new.bin", 600_000);
+        // The roots' paths are too long for their rows, so the size tells that t/c is scanned again.
+        await screens.PressAsync("r", "586.9 KiB");
+        await screens.PressAsync("enter", "new.bin");
+        await screens.QuitAsync("q");
+    }
+
+    [TestMethod]
+    public async Task Listing_OneOfSeveralRootsScannedAgain_CorrectsTheTotalsAboveAsGdu()
+    {
+        await using GduScreens screens = await StartAsync("t/a", "t/c");
+        await screens.ShowAsync("Total disk usage");
+        await screens.PressAsync("enter", "one.txt");
+        screens.WriteFile("t/a/new.bin", 600_000);
+        await screens.PressAsync("r", "new.bin");
+        await screens.PressAsync("left", GduScreenText.Lacks("new.bin"), "the roots");
+        await screens.QuitAsync("q");
+    }
+
+    /// <summary>The export names the tree on the disk but lists a file the disk does not have; <c>r</c> lists what the disk holds.</summary>
+    [TestMethod]
+    public async Task Export_ScannedAgain_ListsWhatTheDiskHoldsAsGdu()
+    {
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "-f", "export-of-t.json") { ExportOfTree = "export-of-t.json" });
+        await screens.ShowAsync("exported-only.txt");
+        await screens.PressAsync("r", "big.bin");
+        await screens.PressAsync("down", GduScreenText.Selects("/a"), "/a selected");
+        await screens.PressAsync("enter", "one.txt");
+        await screens.QuitAsync("q");
+    }
+
+    [TestMethod]
+    public async Task Export_WhoseTreeIsNotOnTheDisk_ScannedAgain_IsListedAsGdu()
+    {
+        await using GduScreens screens = await StartAsync("-f", "export.json");
+        await screens.ShowAsync("first.txt");
+        await screens.PressAsync("r", GduScreenText.Lacks("first.txt"), "a listing without first.txt");
+        await screens.QuitAsync("q");
+    }
+
+    /// <summary>
+    /// The order and the columns stay, and so does the ignored row's index: the second row is ignored, whichever item the new scan
+    /// puts there.
+    /// </summary>
+    [TestMethod]
+    public async Task Listing_ScannedAgainWithSortOrderColumnsAndAnIgnoredRow_KeepsThemAsGdu()
+    {
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "t") { Size = Wide });
+        await screens.ShowAsync("big.bin");
+        await screens.PressAsync("n", "Sorting by: name asc");
+        await screens.PressAsync("m", "▏2024-");
+        await screens.PressAsync("c", "  3 2024-");
+        await screens.PressAsync("down", GduScreenText.Selects("big.bin"), "big.bin selected");
+        await screens.PressAsync("I", GduScreenText.Lacks("Total disk usage: 367.2 KiB"), "a total without big.bin");
+
+        // By name, the new file comes between /a and big.bin, so it takes the second row.
+        screens.WriteFile("t/b.bin", 40_000);
+        await screens.PressAsync("r", "b.bin");
+        await screens.PressAsync("down", GduScreenText.Selects("b.bin"), "b.bin selected");
+        await screens.QuitAsync("q");
+    }
+
+    [TestMethod]
     public async Task Listing_NarrowTerminal_IsCutOffAsGdu()
     {
         await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "-C", "-M", "t") { Size = new TerminalSize(Columns: 40, Rows: 10) });

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
 using System.Text;
+using System.Text.Json;
 using Snip.Conformance.PseudoTerminal;
 using Snip.Fzf.Terminal.Model;
 
@@ -100,6 +101,11 @@ internal sealed class GduScreens : IAsyncDisposable
             // New files take their folder's compression, and the space a compressed file occupies changes until the disk has written it.
             await new ChildProcessRunner().RunAsync(new ProcessCommand(Path.Combine(Environment.SystemDirectory, "compact.exe"), ["/u", temporary.FullName], temporary.FullName), cancellation);
             screenCase.Tree.WriteTo(Path.Combine(temporary.FullName, "tree"));
+            if (screenCase.ExportOfTree is string export)
+            {
+                WriteExportOfTree(Path.Combine(temporary.FullName, "tree"), export);
+            }
+
             Directory.CreateDirectory(Path.Combine(temporary.FullName, HomeDirectory));
             File.WriteAllText(Path.Combine(temporary.FullName, ConfigFile), screenCase.Configuration);
             return new GduScreens(temporary, gdu, screenCase, cancellation);
@@ -109,6 +115,16 @@ internal sealed class GduScreens : IAsyncDisposable
             temporary.Delete(recursive: true);
             throw;
         }
+    }
+
+    private static void WriteExportOfTree(string tree, string name)
+    {
+        string root = JsonEncodedText.Encode(Path.Combine(tree, "t")).ToString();
+        File.WriteAllText(Path.Combine(tree, name), $$"""
+            [1,2,{"progname":"gdu","progver":"v6.0.0","timestamp":1704164645},
+            [{"name":"{{root}}","mtime":1704164645},
+            {"name":"exported-only.txt","asize":3000,"dsize":4096,"mtime":1704264645}]]
+            """);
     }
 
     /// <summary>Waits for the first screen.</summary>
