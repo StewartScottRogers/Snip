@@ -29,3 +29,4 @@ Found checking `preview.6`: with `PYTHONIOENCODING=utf-8:surrogateescape`, `snip
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing. Criteria at claim: c94bf0db.
