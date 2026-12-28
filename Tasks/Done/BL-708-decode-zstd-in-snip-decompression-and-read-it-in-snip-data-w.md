@@ -8,7 +8,7 @@ depends-on: [BL-426, BL-707]
 touches: [Original/Miller/Snip.Miller.UnitLibrary, Original/Miller/Snip.Miller.UnitTests, Shared/Decompression/Snip.Decompression.UnitLibrary, Shared/Decompression/Snip.Decompression.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerCompressedInputDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-27
 ---
 # BL-708 — Decode zstd in Snip.Decompression and read it in snip data with --zstdin and .zst
 
@@ -35,11 +35,11 @@ Test files: Node's `zlib.zstdCompressSync` makes them; keep the bytes in the tes
 
 ## Acceptance criteria
 
-- [ ] Unit tests decode raw, RLE and compressed blocks, each literals and sequence table mode, repeated offsets, several frames, a skippable frame and a checksum.
-- [ ] Unit tests pin that a frame declaring a window over the limit is refused, and that one declaring a large window with little data allocates no more than it writes.
-- [ ] `MillerCompressedInputDifferentialTests` compares the measured cases above with mlr byte for byte.
-- [ ] `--zstdin` is gone from `MillerUnportedOptions`, `.zst` files are read, and `snip --ai-help` says so.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for Snip.Decompression.UnitLibrary and Snip.Miller.UnitLibrary.
+- [x] Unit tests decode raw, RLE and compressed blocks, each literals and sequence table mode, repeated offsets, several frames, a skippable frame and a checksum.
+- [x] Unit tests pin that a frame declaring a window over the limit is refused, and that one declaring a large window with little data allocates no more than it writes.
+- [x] `MillerCompressedInputDifferentialTests` compares the measured cases above with mlr byte for byte.
+- [x] `--zstdin` is gone from `MillerUnportedOptions`, `.zst` files are read, and `snip --ai-help` says so.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for Snip.Decompression.UnitLibrary and Snip.Miller.UnitLibrary.
 
 ## Notes
 
@@ -53,3 +53,4 @@ Test files: Node's `zlib.zstdCompressSync` makes them; keep the bytes in the tes
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
 - 2026-12-27: Backlog -> Doing. Criteria at claim: c9afef0a ce90574a 803ef1f6 1748a31b 85cdaaee.
+- 2026-12-27: Doing -> Done. snip data reads zstd with --zstdin and from .zst names, as mlr does
