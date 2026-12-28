@@ -13,7 +13,7 @@ public sealed class ByteKeepingCommandLineTests
     [TestMethod]
     public void For_ArgumentNotUtf8_OnUnix_StartsTheShellWithItsBytesSpelled()
     {
-        (ProcessStartInfo? start, _) = FdProcessStart.For(["tool", "bad" + ByteFf], ProgramFiles.OnUnix("/b", "/b/tool"));
+        ProcessStartInfo? start = FdProcessStart.For(["tool", "bad" + ByteFf], ProgramFiles.OnUnix("/b", "/b/tool")).Start?.WithProcess;
 
         Assert.AreEqual("/bin/sh", start!.FileName);
         CollectionAssert.AreEqual(new[] { "xtool", "bbad\\0377" }, start.ArgumentList.Skip(3).ToArray());
@@ -25,7 +25,7 @@ public sealed class ByteKeepingCommandLineTests
     {
         string program = "/b/tool" + ByteFf;
 
-        (ProcessStartInfo? start, _) = FdProcessStart.For([program], ProgramFiles.OnUnix(null, program));
+        ProcessStartInfo? start = FdProcessStart.For([program], ProgramFiles.OnUnix(null, program)).Start?.WithProcess;
 
         Assert.AreEqual("/bin/sh", start!.FileName);
         CollectionAssert.AreEqual(new[] { "b/b/tool\\0377" }, start.ArgumentList.Skip(3).ToArray());
@@ -34,10 +34,10 @@ public sealed class ByteKeepingCommandLineTests
     [TestMethod]
     public void For_HalfASurrogatePair_OnWindows_StartsTheProgramItself()
     {
-        (ProcessStartInfo? start, _) = FdProcessStart.For(["tool", "bad" + ByteFf], ProgramFiles.OnWindows(@"C:\b", @"C:\b\tool.exe"));
+        (PreparedStart? start, _) = FdProcessStart.For(["tool", "bad" + ByteFf], ProgramFiles.OnWindows(@"C:\b", @"C:\b\tool.exe"));
 
-        Assert.AreEqual("tool", start!.FileName);
-        CollectionAssert.AreEqual(new[] { "bad" + ByteFf }, start.ArgumentList.ToArray());
+        Assert.AreEqual(@"C:\b\tool.exe", start!.WithWindowsSpawn!.Path);
+        Assert.AreEqual("\"tool\" bad" + ByteFf, start.WithWindowsSpawn.CommandLine);
     }
 
     [TestMethod]

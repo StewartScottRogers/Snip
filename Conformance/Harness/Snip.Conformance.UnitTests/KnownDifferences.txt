@@ -308,3 +308,4 @@ disk: going above a root that an imported export names by a relative path does n
 list: on Linux and macOS a time is kept to 100 nanoseconds, so --time-style=full-iso and %f show 0 in the last two of the nine digits, where eza shows all nine (BL-996)
 list: on Linux and macOS a file time in a year past 9999 (or before 1) shows -, where eza writes the date (BL-996)
 disk: in the terminal UI, D with --trash-command says exit status 137 or the like where gdu says signal: killed for a shell ended by a signal, and refuses an item below a directory that became a link to a place inside the root, which gdu follows (ADR-0545)
+find, view: on Windows a program fd or bat starts gets its three standard streams and no other handle, where the upstream also passes on every handle its own parent left inheritable (ADR-0557)

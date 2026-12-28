@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Snip.ProgramStart;
 
 namespace Snip.Fd.Exec;
 
@@ -12,44 +13,46 @@ public sealed class FdProcessStartDirectoryTests
     [DataRow("/b/tool", "/b/tool")]
     public void For_ProgramGivenByAPath_IsStartedByItsFullPathInTheDirectory(string program, string started)
     {
-        (ProcessStartInfo? start, _) = FdProcessStart.For([program], ProgramFiles.OnUnix("/b", started), "/base");
+        ProcessStartInfo start = FdProcessStart.For([program], ProgramFiles.OnUnix("/b", started), "/base").Start!.WithProcess!;
 
-        Assert.AreEqual(started, start!.FileName);
+        Assert.AreEqual(started, start.FileName);
         Assert.AreEqual("/base", start.WorkingDirectory);
     }
 
     [TestMethod]
     public void For_NameFoundInPath_KeepsTheNameTheProgramSees()
     {
-        (ProcessStartInfo? start, _) = FdProcessStart.For(["tool"], ProgramFiles.OnUnix("/b", "/b/tool"), "/base");
+        ProcessStartInfo start = FdProcessStart.For(["tool"], ProgramFiles.OnUnix("/b", "/b/tool"), "/base").Start!.WithProcess!;
 
-        Assert.AreEqual("tool", start!.FileName);
+        Assert.AreEqual("tool", start.FileName);
         Assert.AreEqual("/base", start.WorkingDirectory);
     }
 
     [TestMethod]
     public void For_NameFoundThroughARelativePathEntry_IsTheDirectorys()
     {
-        (ProcessStartInfo? start, _) = FdProcessStart.For(["tool"], ProgramFiles.OnUnix(".", "/base/./tool"), "/base");
+        ProcessStartInfo start = FdProcessStart.For(["tool"], ProgramFiles.OnUnix(".", "/base/./tool"), "/base").Start!.WithProcess!;
 
-        Assert.AreEqual("/base/./tool", start!.FileName);
+        Assert.AreEqual("/base/./tool", start.FileName);
     }
 
     [TestMethod]
     [DataRow(@".\tool.exe", @"C:\base\.\tool.exe")]
     [DataRow(@"\dir\tool.exe", @"C:\dir\tool.exe")]
-    public void For_RelativePathOnWindows_IsStartedByItsFullPath(string program, string started)
+    public void For_RelativePathOnWindows_IsStartedByItsFullPathAndSeesThePathAsGiven(string program, string started)
     {
-        (ProcessStartInfo? start, _) = FdProcessStart.For([program], ProgramFiles.OnWindows(@"C:\b", started), @"C:\base");
+        WindowsSpawnRequest request = FdProcessStart.For([program], ProgramFiles.OnWindows(@"C:\b", started), @"C:\base").Start!.WithWindowsSpawn!;
 
-        Assert.AreEqual(started, start!.FileName);
+        Assert.AreEqual(started, request.Path);
+        Assert.AreEqual($"\"{program}\"", request.CommandLine);
+        Assert.AreEqual(@"C:\base", request.WorkingDirectory);
     }
 
     [TestMethod]
     public void For_NoDirectory_LeavesTheProcesssOwn()
     {
-        (ProcessStartInfo? start, _) = FdProcessStart.For(["tool"], ProgramFiles.OnUnix("/b", "/b/tool"));
+        ProcessStartInfo start = FdProcessStart.For(["tool"], ProgramFiles.OnUnix("/b", "/b/tool")).Start!.WithProcess!;
 
-        Assert.AreEqual(string.Empty, start!.WorkingDirectory);
+        Assert.AreEqual(string.Empty, start.WorkingDirectory);
     }
 }

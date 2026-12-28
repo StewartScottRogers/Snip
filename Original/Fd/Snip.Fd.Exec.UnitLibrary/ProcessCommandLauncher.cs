@@ -87,7 +87,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
         ArgumentNullException.ThrowIfNull(commandLine);
         cancellationToken.ThrowIfCancellationRequested();
         SideEffectGate.ThrowIfProgramRefused(commandLine[0]);
-        (ProcessStartInfo? start, FdCommandOutcome? failure) = FdProcessStart.For(commandLine, files, workingDirectory);
+        (PreparedStart? start, FdCommandOutcome? failure) = FdProcessStart.For(commandLine, files, workingDirectory);
         if (start is null)
         {
             return failure!;
@@ -98,13 +98,10 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
             return FdCommandOutcome.LaunchFailed(refusal);
         }
 
-        start.RedirectStandardInput = writeEachCommandWhole;
-        start.RedirectStandardOutput = standardOutput is not null;
-        start.RedirectStandardError = standardError is not null;
-        using Process process = new() { StartInfo = start };
+        SpawnedProgram program;
         try
         {
-            process.Start();
+            program = SpawnedProgram.Start(start.Redirecting(writeEachCommandWhole, standardOutput is not null, standardError is not null));
         }
         catch (Win32Exception exception)
         {
@@ -113,40 +110,39 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
                 : FdProgramSearch.LaunchFailed(exception.NativeErrorCode);
         }
 
-        try
+        using (program)
         {
-            if (writeEachCommandWhole)
+            try
             {
-                process.StandardInput.Close();
+                program.Input?.Dispose();
+                await CopyOutputAndWaitAsync(program, cancellationToken).ConfigureAwait(false);
+                return FdCommandOutcome.Exited(program.Process.ExitCode);
             }
-
-            await CopyOutputAndWaitAsync(process, cancellationToken).ConfigureAwait(false);
-            return FdCommandOutcome.Exited(process.ExitCode);
-        }
-        catch
-        {
-            process.Kill(entireProcessTree: true);
-            throw;
+            catch
+            {
+                program.Process.Kill(entireProcessTree: true);
+                throw;
+            }
         }
     }
 
-    private async Task CopyOutputAndWaitAsync(Process process, CancellationToken cancellationToken)
+    private async Task CopyOutputAndWaitAsync(SpawnedProgram program, CancellationToken cancellationToken)
     {
         if (!writeEachCommandWhole)
         {
             await Task.WhenAll(
-                standardOutput is null ? Task.CompletedTask : PassThroughAsync(process.StandardOutput.BaseStream, standardOutput, cancellationToken),
-                standardError is null ? Task.CompletedTask : PassThroughAsync(process.StandardError.BaseStream, standardError, cancellationToken),
-                process.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
+                standardOutput is null ? Task.CompletedTask : PassThroughAsync(program.Output!, standardOutput, cancellationToken),
+                standardError is null ? Task.CompletedTask : PassThroughAsync(program.Error!, standardError, cancellationToken),
+                program.Process.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
             return;
         }
 
         using MemoryStream output = new();
         using MemoryStream error = new();
         await Task.WhenAll(
-            process.StandardOutput.BaseStream.CopyToAsync(output, cancellationToken),
-            process.StandardError.BaseStream.CopyToAsync(error, cancellationToken),
-            process.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
+            program.Output!.CopyToAsync(output, cancellationToken),
+            program.Error!.CopyToAsync(error, cancellationToken),
+            program.Process.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
         lock (writeGate)
         {
             WriteAndFlush(standardOutput!, output.GetBuffer().AsSpan(0, (int)output.Length));

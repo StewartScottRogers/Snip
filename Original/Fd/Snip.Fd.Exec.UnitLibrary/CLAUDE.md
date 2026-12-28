@@ -11,13 +11,14 @@ both (ADR-0213).
 
 ## Names that are not UTF-8
 
-`Process.Start` writes U+FFFD, the name of another file, for a byte that is not UTF-8. Off Windows such a command line goes through
+`Process.Start`, used off Windows, writes U+FFFD, the name of another file, for a byte that is not UTF-8. Such a command line goes through
 `ByteKeepingCommandLine` of `Snip.ProgramStart` (ADR-0469). Never hand `Process.Start` a text that `PathBytes` holds bytes in.
 
 ## Which program runs
 
-`FdProgramSearch` finds the program as fd's Rust does, and `FdProcessStart` makes the start of it (ADR-0380). Never give
-`Process.Start` a name as it came: it would run a file of the current directory first. A batch file goes through
+`FdProgramSearch` finds the program as fd's Rust does, and `FdProcessStart` makes the start of it (ADR-0380). On Windows that is a
+`WindowsSpawnRequest`, with the file found and apart from it the name as it came (ADR-0557). Off Windows it is a `ProcessStartInfo`: never
+give it a name as it came, which would run a file of the current directory first. A batch file goes through
 `RustBatchFileCommandLine`, because `cmd.exe` would run what stands after a `&` in a file's name.
 
 ## A command's streams
