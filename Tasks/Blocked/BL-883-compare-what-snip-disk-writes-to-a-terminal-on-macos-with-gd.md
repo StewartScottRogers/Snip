@@ -51,3 +51,4 @@ BL-869 brought gdu to that job. `GduTerminalDifferentialTests` runs on Linux alo
 - 2026-12-27: Doing -> Blocked. Code landed; waiting for a GitHub run: the macOS Integration tests job must name the 46 rows of GduTerminalDifferentialTests as passed (see Notes). No Mac here; the next session reads the log.
 - 2026-12-27: Blocked -> Backlog. Stewart asked on 2026-12-27 to put the blocked tasks at the end of the backlog; still needs a macOS CI run
 - 2026-12-28: Backlog -> Doing. Criteria at claim: 3debaab7 997bdcec.
+- 2026-12-28: Doing -> Blocked. Fix pushed (ADR-0570); no macOS machine arrived. Read the macos-latest Integration tests job for a commit with it (run 52250467506, job 161580326845 on subagent/BL-883): the 46 rows of GduTerminalDifferentialTests must be named as passed; see Notes.
