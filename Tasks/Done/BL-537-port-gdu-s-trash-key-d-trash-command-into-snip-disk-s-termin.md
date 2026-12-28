@@ -8,7 +8,7 @@ depends-on: [BL-536]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Deletion, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Snip.Gdu.Tui.UnitLibrary.csproj, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md, Original/Gdu/Snip.Gdu.Options.UnitLibrary/GoQuote.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduMarkedItemScreenDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0545-snip-disk-moves-to-the-trash-as-gdu-does-and-never-removes-what-it-did-not-put-there.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-27
 ---
 # BL-537 — Port gdu's trash key (D, --trash-command) into snip disk's terminal UI
 
@@ -22,8 +22,8 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
 
 ## Acceptance criteria
 
-- [ ] Tests pin the command line and GDU_TRASH_PATH given to a --trash-command, and the message when moving to the trash fails, with the item still listed.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the libraries changed.
+- [x] Tests pin the command line and GDU_TRASH_PATH given to a --trash-command, and the message when moving to the trash fails, with the item still listed.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the libraries changed.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 9fb2cb52 96de3cbe.
+- 2026-12-27: Doing -> Done. snip disk's D moves to the trash as gdu does: --trash-command, the FreeDesktop trash, /usr/bin/trash on macOS, and gdu's message on Windows
