@@ -19,6 +19,35 @@ internal static unsafe class ProcessTermination
     private static readonly delegate* unmanaged<int, void> s_exit =
         OperatingSystem.IsWindows() ? null : (delegate* unmanaged<int, void>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "_exit");
 
+    // The same number on Linux and macOS.
+    private const int BreakpointSignal = 5;
+
+    // SEM_FAILCRITICALERRORS and SEM_NOGPFAULTERRORBOX.
+    private const uint NoErrorReporting = 3;
+
+    private static readonly delegate* unmanaged<int, nint, nint> s_signal =
+        OperatingSystem.IsWindows() ? null : (delegate* unmanaged<int, nint, nint>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "signal");
+
+    private static readonly delegate* unmanaged<uint, uint> s_setErrorMode =
+        OperatingSystem.IsWindows() ? (delegate* unmanaged<uint, uint>)NativeLibrary.GetExport(NativeLibrary.Load("kernel32"), "SetErrorMode") : null;
+
+    /// <summary>
+    /// Has a breakpoint end this process at once, writing nothing (ADR-0577). On Windows the breakpoint's own status is then the
+    /// exit code, and neither error reporting nor a debugger is started for it. Elsewhere the handler is the operating system's
+    /// <c>_exit</c> itself, so the signal's number is the exit code, no core is dumped and no managed code runs.
+    /// </summary>
+    public static void EndAtBreakpoint()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            _ = s_setErrorMode(NoErrorReporting);
+        }
+        else
+        {
+            _ = s_signal(BreakpointSignal, (nint)s_exit);
+        }
+    }
+
     /// <summary>Finds what <see cref="End"/> needs. Call it once while memory is free.</summary>
     /// <exception cref="EntryPointNotFoundException">The operating system has no such function.</exception>
     public static void Prepare() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ProcessTermination).TypeHandle);

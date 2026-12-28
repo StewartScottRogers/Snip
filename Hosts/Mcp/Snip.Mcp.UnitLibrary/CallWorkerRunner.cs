@@ -91,7 +91,7 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
     private static string DescribeEnd(int exitCode, long memoryLimit)
     {
         long megabytes = memoryLimit / (1024 * 1024);
-        string reason = exitCode == CallWorkerProgram.OutOfMemoryExitCode
+        string reason = exitCode is CallWorkerProgram.OutOfMemoryExitCode or CallWorkerProgram.OutOfMemorySignalExitCode or CallWorkerProgram.OutOfMemoryBreakpointStatus
             ? string.Create(CultureInfo.InvariantCulture, $"stopped, because the command needed more memory than the {megabytes:N0} MB this call was allowed, or than the computer had free.")
             : string.Create(CultureInfo.InvariantCulture, $"stopped, because the process that ran the command ended with code {exitCode} (0x{exitCode:X}) before it answered. Most likely its input or its program is nested too deeply, or it needed more memory than the {megabytes:N0} MB this call was allowed.");
         return $"{reason} None of its output is returned. Ask for less, such as a smaller file, fewer records or a program that does not hold them all at once, make fewer calls at the same time, or run snip at the command line.";

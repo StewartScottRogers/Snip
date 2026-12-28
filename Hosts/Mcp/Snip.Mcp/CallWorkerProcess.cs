@@ -23,6 +23,12 @@ internal sealed class CallWorkerProcess : ICallWorker
     // Half of the smallest share, in the hexadecimal the runtime reads.
     private static readonly string s_youngestGenerationSize = (CallMemoryBudget.MinimumShare / 2).ToString("X", CultureInfo.InvariantCulture);
 
+    // Has the collector break at the first allocation it cannot make (ADR-0577).
+    private const string BreakOnOutOfMemoryVariable = "DOTNET_GCBreakOnOOM";
+
+    // Every variable Start sets for the worker alone.
+    private static readonly string[] s_workerVariables = [.. s_youngestGenerationVariables, BreakOnOutOfMemoryVariable];
+
     private readonly Process _process;
 
     private CallWorkerProcess(Process process)
@@ -71,7 +77,7 @@ internal sealed class CallWorkerProcess : ICallWorker
         // Built to run on an installed runtime and started as "dotnet Snip.Mcp.dll", the process is dotnet's.
         bool isRunByDotnet = Path.GetFileNameWithoutExtension(program).Equals("dotnet", StringComparison.OrdinalIgnoreCase);
         List<string> arguments = isRunByDotnet ? [Environment.GetCommandLineArgs()[0], WorkerArgument] : [WorkerArgument];
-        foreach (string variable in s_youngestGenerationVariables)
+        foreach (string variable in s_workerVariables)
         {
             if (Environment.GetEnvironmentVariable(variable) is { } usersValue)
             {
@@ -91,6 +97,8 @@ internal sealed class CallWorkerProcess : ICallWorker
             start.Environment[variable] = s_youngestGenerationSize;
         }
 
+        start.Environment[BreakOnOutOfMemoryVariable] = "1";
+
         return new CallWorkerProcess(Process.Start(start)!);
     }
 
@@ -98,7 +106,7 @@ internal sealed class CallWorkerProcess : ICallWorker
     /// <param name="workerArguments">The arguments <see cref="Start"/> gave this process.</param>
     public static void RestoreEnvironment(string[] workerArguments)
     {
-        foreach (string variable in s_youngestGenerationVariables)
+        foreach (string variable in s_workerVariables)
         {
             string prefix = $"{variable}=";
             string? setting = Array.Find(workerArguments, argument => argument.StartsWith(prefix, StringComparison.Ordinal));

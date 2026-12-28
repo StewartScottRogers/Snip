@@ -66,6 +66,20 @@ public sealed class CallWorkerRunnerTests
         }
     }
 
+    // ADR-0577: the collector may end the worker itself, before anything managed can give it the other code.
+    [TestMethod]
+    [DataRow(CallWorkerProgram.OutOfMemorySignalExitCode)]
+    [DataRow(CallWorkerProgram.OutOfMemoryBreakpointStatus)]
+    public async Task CallAsync_WorkerStoppedByItsCollector_SaysThatItNeededTooMuchMemory(int exitCode)
+    {
+        using InProcessCallWorker worker = new((_, _) => exitCode);
+
+        CallWorkerAnswer answer = await CallAsync(worker);
+
+        AssertError($"snip_sample: stopped, because the command needed more memory than the 96 MB this call was allowed, or than the computer had free.{Advice}", answer);
+        AssertAllGivenBack(worker);
+    }
+
     [TestMethod]
     public async Task CallAsync_WorkerDies_SaysWithWhichCodeAndTheLikelyReasons()
     {
