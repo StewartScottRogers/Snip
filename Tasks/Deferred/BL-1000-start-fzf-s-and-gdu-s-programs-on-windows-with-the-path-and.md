@@ -1,5 +1,5 @@
 ---
-id: BL-997
+id: BL-1000
 title: Start fzf's and gdu's programs on Windows with the path and the name given apart
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-27
 completed:
 ---
-# BL-997 — Start fzf's and gdu's programs on Windows with the path and the name given apart
+# BL-1000 — Start fzf's and gdu's programs on Windows with the path and the name given apart
 
 ## Goal
 
