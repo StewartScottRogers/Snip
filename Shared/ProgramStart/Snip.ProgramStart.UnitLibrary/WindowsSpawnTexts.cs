@@ -7,8 +7,9 @@ namespace Snip.ProgramStart;
 public static class WindowsSpawnTexts
 {
     /// <summary>
-    /// Puts a name and arguments into one command line: the name in quotes, as Rust writes it, and each argument as <c>ProcessStartInfo.ArgumentList</c>
-    /// writes it, so that the C runtime and <c>CommandLineToArgvW</c> give the program each one as it is.
+    /// Puts a name and arguments into one command line as Rust's standard library does (fd 10.5.2 and rg 16.0.0, measured): the name in quotes,
+    /// and each argument so that the C runtime and <c>CommandLineToArgvW</c> give the program each one as it is. Only an empty argument and one
+    /// with a space or a tab gets quotes.
     /// </summary>
     /// <param name="name">The name the program sees as its own. It has no quote: the name of a file cannot.</param>
     /// <param name="arguments">The arguments.</param>
@@ -57,25 +58,19 @@ public static class WindowsSpawnTexts
 
     private static void Append(StringBuilder commandLine, string argument)
     {
-        if (!NeedsQuotes(argument))
-        {
-            commandLine.Append(argument);
-            return;
-        }
-
-        AppendQuoted(commandLine, argument);
+        string quote = argument.Length == 0 || argument.AsSpan().ContainsAny(' ', '\t') ? "\"" : string.Empty;
+        commandLine.Append(quote);
+        int backslashes = AppendEscaped(commandLine, argument);
+        commandLine.Append('\\', quote.Length == 0 ? 0 : backslashes).Append(quote);
     }
 
-    private static bool NeedsQuotes(string argument) =>
-        argument.Length == 0 || argument.Any(character => char.IsWhiteSpace(character) || character == '"');
-
-    private static void AppendQuoted(StringBuilder commandLine, string argument)
+    // Returns how many backslashes end the argument.
+    private static int AppendEscaped(StringBuilder commandLine, string argument)
     {
-        commandLine.Append('"');
         int backslashes = 0;
         foreach (char character in argument)
         {
-            // Backslashes count only before a quote: there each is doubled, and one more keeps the quote a character.
+            // Backslashes count only before a quote, the closing one included: there each is doubled, and one more keeps a quote a character.
             if (character == '"')
             {
                 commandLine.Append('\\', backslashes + 1);
@@ -85,6 +80,6 @@ public static class WindowsSpawnTexts
             backslashes = character == '\\' ? backslashes + 1 : 0;
         }
 
-        commandLine.Append('\\', backslashes).Append('"');
+        return backslashes;
     }
 }

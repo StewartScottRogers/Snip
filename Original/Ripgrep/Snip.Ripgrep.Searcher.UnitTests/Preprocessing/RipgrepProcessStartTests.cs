@@ -3,7 +3,7 @@ using Snip.ProgramStart;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
 
-/// <summary>Pins what is started for each command, measured with rg 16.0.0 on Windows and Linux (ADR-0398). Both systems' rules are tested on every system.</summary>
+/// <summary>Pins what is started for each command, measured with rg 16.0.0 on Windows and Linux (ADR-0398, ADR-0569). Both systems' rules are tested on every system.</summary>
 [TestClass]
 public sealed class RipgrepProcessStartTests
 {
@@ -65,6 +65,7 @@ public sealed class RipgrepProcessStartTests
 
     [TestMethod]
     [DataRow(@"C:\t\pre.exe", @"C:\t\pre.exe")]
+    [DataRow(@"C:\t\pre", @"C:\t\pre.exe")]
     [DataRow(@"C:\t\my.tool", @"C:\t\my.tool.exe")]
     [DataRow(@"C:\t\pre%.bat", @"C:\t\pre%.bat.exe")]
     public void For_ProgramOnWindows_StartsTheExeRustWouldUnderTheNameAsGiven(string program, string expected)
@@ -73,6 +74,18 @@ public sealed class RipgrepProcessStartTests
 
         Assert.AreEqual(expected, start.Path);
         Assert.AreEqual($"\"{program}\" d&ver&e.txt \"a b\"", start.CommandLine);
+    }
+
+    [TestMethod]
+    // Measured with rg 16.0.0: only a space or a tab puts an argument in quotes.
+    [DataRow("b c.txt", "\"b c.txt\"")]
+    [DataRow("d\u00A0e.txt", "d\u00A0e.txt")]
+    [DataRow("f&g%OS%.txt", "f&g%OS%.txt")]
+    public void For_ArgumentOnWindows_IsWrittenAsRgWritesIt(string argument, string written)
+    {
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(@"C:\a dir\pre.exe", [argument], null), OnWindows(@"C:\a dir\pre.exe"));
+
+        Assert.AreEqual($"\"C:\\a dir\\pre.exe\" {written}", start.CommandLine);
     }
 
     [TestMethod]
@@ -85,9 +98,28 @@ public sealed class RipgrepProcessStartTests
         Assert.AreEqual("\"sub\\pre.exe\"", start.CommandLine);
     }
 
+    // rg starts nothing for these (measured on 16.0.0 with a configuration file); a shortened command line would run probe.
     [TestMethod]
-    public void For_ProgramWithAQuoteInItsPath_IsRefusedAsAnInvalidName() =>
-        AssertRefused($"{new Win32Exception(123).Message} (os error 123)", "C:\\t\\a\"b.exe", OnWindows("C:\\t\\a\"b.exe"));
+    [DataRow("C:\\t\\probe\0x.exe", "strings passed to WinAPI cannot contain NULs")]
+    [DataRow("C:\\t\\probe\0.bat", "strings passed to WinAPI cannot contain NULs")]
+    public void For_NulInTheProgramOnWindows_IsRefused(string program, string message) => AssertRefused(message, program, OnWindows(@"C:\t\probe"));
+
+    [TestMethod]
+    [DataRow("C:\\t\\probe.exe\" x")]
+    [DataRow("C:\\t\\a\" & calc & \"b.exe")]
+    public void For_QuoteInTheProgramOnWindows_GivesTheSystemThePathAloneToRefuse(string program)
+    {
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, ["a.txt"], null), OnWindows(@"C:\t\probe.exe"));
+
+        Assert.AreEqual(program, start.Path);
+        Assert.AreEqual(string.Empty, start.CommandLine);
+    }
+
+    [TestMethod]
+    [DataRow("probe")]
+    [DataRow("probe.bat")]
+    public void For_NameWithoutADirectoryOnWindows_StartsNothingFromTheCurrentDirectory(string program) =>
+        AssertRefused($"{new Win32Exception(2).Message} (os error 2)", program, OnWindows(program));
 
     [TestMethod]
     [DataRow("/bin:/usr/bin", "/usr/bin/gzip", "/usr/bin/gzip")]

@@ -16,12 +16,12 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `ChildExitSignal.StopIgnoring` is the first line of `Main` in `Snip.Console` and `Snip.Mcp`, and is called nowhere else: in the .NET API the process is the caller's.
 - Every start whose end is waited for asks `ChildExitSignal.FindWaitRefusal` first: in a process that ignores `SIGCHLD` .NET's wait never
   returns and `waitpid` gives no exit code (ADR-0480).
-- Never give `Process.Start` a bare name that was not first through `ProgramStartName.For`: `CreateProcess` and .NET look in snip's own
-  directory and the current directory before `PATH`.
+- Never give `Process.Start` a name without a directory: `CreateProcess` and .NET look in snip's own directory and the current directory
+  before `PATH`.
 - `WindowsSpawn` takes the file and the command line apart, so the program sees the name the upstream gives it (ADR-0557). It takes a path
   with a directory only and asks the gate again. `OutputPipeBytes` sizes the output pipe: rg's is 64 KiB (ADR-0340). A port holds what
   to start as a `PreparedStart` and gets a `SpawnedProgram` back.
-- `GoWindowsCommandLine` is Go's command line (fzf, gdu). `cmd.exe` reads it otherwise than `WindowsSpawnTexts`' (fd, bat), so a
+- `GoWindowsCommandLine` is Go's command line (fzf, gdu). `cmd.exe` reads it otherwise than `WindowsSpawnTexts`' (Rust's: fd, rg, bat), so a
   port writes what its upstream writes (ADR-0567).
 - Off Windows a `PreparedStart` is a `UnixSpawnRequest`, and `SpawnedProgram` makes the pipes and waits. Never start a program there with
   `Process`, which cannot keep its name apart from its file (ADR-0563).
@@ -30,7 +30,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `Snip.Bat`. A program snip itself needs (`stty`, `tput`) comes from `ProgramFileSystem.FindInFullPathDirectories`.
 - `WindowsCommandLine` reads the command line of the process with its quotes, for the ports that expand wildcards (mlr, bat; ADR-0399, ADR-0433). Only the snip
   executable's arguments come from it: ask first whether the run writes to the process's own output.
-- `RustBatchFileCommandLine` is how Rust's standard library starts a `.bat` or `.cmd` file (fd, bat). Go escapes nothing for `cmd.exe`.
+- `RustBatchFileCommandLine` is how Rust's standard library starts a `.bat` or `.cmd` file (fd, rg, bat). Go escapes nothing for `cmd.exe`.
 
 ## Licence
 

@@ -4,13 +4,12 @@ using Snip.ProgramStart;
 namespace Snip.Ripgrep.Searcher.Preprocessing;
 
 /// <summary>
-/// Turns a command into what is started for it, so that the program rg 16.0.0 would run is the one that runs and
-/// <c>cmd.exe</c> runs nothing named in an argument (ADR-0398). Starts nothing.
+/// Turns a command into what is started for it, so that the program rg 16.0.0 would run is the one that runs, sees the name rg gives
+/// it, and <c>cmd.exe</c> runs nothing named in an argument (ADR-0398, ADR-0569). Starts nothing.
 /// </summary>
 internal static class RipgrepProcessStart
 {
     private const int FileNotFound = 2;
-    private const int InvalidName = 123;
     private const int UnixPermissionDenied = 13;
     private const int UnixNotADirectory = 20;
 
@@ -30,29 +29,43 @@ internal static class RipgrepProcessStart
     /// <returns>The exception to throw.</returns>
     public static ChildProcessStartException SystemError(int error) => new($"{new Win32Exception(error).Message} (os error {error})");
 
-    /// <summary>Finds the program and prepares its start on Windows.</summary>
+    /// <summary>
+    /// Prepares the start on Windows: the file, and apart from it the command line, whose first word is the program as
+    /// <see cref="ExecutableResolver"/> gave it, or <c>cmd.exe</c> for a batch file.
+    /// </summary>
     /// <param name="command">The command, whose program <see cref="ExecutableResolver"/> has already found.</param>
     /// <param name="files">The system to start it on.</param>
     /// <returns>What to start.</returns>
     /// <exception cref="ChildProcessStartException">rg starts nothing for this command.</exception>
     public static WindowsSpawnRequest ForWindows(ChildProcessCommand command, ProgramFileSystem files)
     {
+        // A NUL would end the path or the command line early, and another program than the one named would run.
+        if (command.Program.Contains('\0'))
+        {
+            throw new ChildProcessStartException("strings passed to WinAPI cannot contain NULs");
+        }
+
         if (command.Program.EndsWith('\\') || command.Program.EndsWith('/'))
         {
             throw new ChildProcessStartException("program path has no file name");
         }
 
-        string path = FileRustStarts(command.Program, files);
-        if (RustBatchFileCommandLine.IsBatchFile(path))
+        // The resolver gives every program a directory; the system would take a name without one from the current directory.
+        if (!command.Program.AsSpan().ContainsAny(@":\/"))
         {
-            return new WindowsSpawnRequest(files.CommandInterpreter, "cmd.exe " + BatchFileArguments(path, files, command.Arguments));
+            throw SystemError(FileNotFound);
         }
 
-        // A file's name holds no quote, and CreateProcess refuses a path that has one.
-        return command.Program.Contains('"')
-            ? throw SystemError(InvalidName)
-            : new WindowsSpawnRequest(files.FullPath(path), WindowsSpawnTexts.CommandLineOf(command.Program, command.Arguments));
+        string path = FileRustStarts(command.Program, files);
+        return RustBatchFileCommandLine.IsBatchFile(path)
+            ? new WindowsSpawnRequest(files.CommandInterpreter, "cmd.exe " + BatchFileArguments(path, files, command.Arguments))
+            : ForExecutable(path, files, command);
     }
+
+    // No file's path has a quote, so the system starts nothing and says why, as to rg. It gets no command line, in which the quote
+    // would end the program's name early.
+    private static WindowsSpawnRequest ForExecutable(string path, ProgramFileSystem files, ChildProcessCommand command) =>
+        new(files.FullPath(path), command.Program.Contains('"') ? string.Empty : WindowsSpawnTexts.CommandLineOf(command.Program, command.Arguments));
 
     // For a path that does not end in .exe, the file with .exe behind it when there is one.
     private static string FileRustStarts(string path, ProgramFileSystem files) =>

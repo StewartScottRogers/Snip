@@ -444,3 +444,4 @@ as one line.
 | [0565](ADR-0565-snip-disk-reads-gdus-badger-database-whole-and-writes-it-as-the-logs-badger-replays.md) | snip disk reads gdu's badger database whole and writes it as the logs badger replays | Accepted | 2026-12-27 |
 | [0567](ADR-0567-fzf-s-and-gdu-s-programs-start-on-windows-with-go-s-command-line.md) | fzf's and gdu's programs start on Windows with Go's command line | Accepted | 2026-12-27 |
 | [0566](ADR-0566-snip-search-marks-the-stray-continuation-bytes-that-rg-s-word-boundaries-read-past.md) | snip search marks the stray continuation bytes that rg's word boundaries read past | Accepted | 2026-12-27 |
+| [0569](ADR-0569-rg-s-and-mlr-s-programs-start-on-windows-with-the-path-apart-from-the-command-line.md) | rg's and mlr's programs start on Windows with the path apart from the command line | Accepted | 2026-12-27 |

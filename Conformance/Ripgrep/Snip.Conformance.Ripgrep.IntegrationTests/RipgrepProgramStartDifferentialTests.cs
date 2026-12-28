@@ -27,6 +27,8 @@ public sealed class RipgrepProgramStartDifferentialTests
         .AddFile("names/(h)!OS!,;='.txt", "body\n")
         .AddFile("names/-dash.txt", "body\n")
         .AddFile("one/a.gz", [0x1F, 0x8B, 0x08, 0x00])
+        .AddFile("nul.rc", "--pre=C:\\snip-none\\pre\0x.exe\n")
+        .AddFile("quote.rc", "--pre=C:\\snip-none\\pre.exe\" x\n")
         .AddFile("late/nul.gz", Compressed(Filler(20_000) + "hello\0nul\n" + Filler(100_000)));
 
     private static readonly string SnipExecutablePath =
@@ -115,7 +117,18 @@ public sealed class RipgrepProgramStartDifferentialTests
         return compressed.ToArray();
     }
 
-    private async Task<ProcessResult> AssertMatchesRgAsync(string searchPath, int exitCode, params string[] arguments)
+    // Only a configuration file can put a NUL, or a quote at the end of a name, into the program's path (ADR-0569).
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("nul.rc")]
+    [DataRow("quote.rc")]
+    public async Task ProgramPathNoFileCanHave_StartsNothing_MatchesRg(string configuration) =>
+        await AssertMatchesRgAsync(configuration, ".", 2, "body", @"names\plain.txt");
+
+    private Task<ProcessResult> AssertMatchesRgAsync(string searchPath, int exitCode, params string[] arguments) =>
+        AssertMatchesRgAsync(null, searchPath, exitCode, arguments);
+
+    private async Task<ProcessResult> AssertMatchesRgAsync(string? configuration, string searchPath, int exitCode, params string[] arguments)
     {
         string? rg = UpstreamEnvironment.Find("ripgrep", Environment.GetEnvironmentVariable);
         if (rg is null)
@@ -128,7 +141,7 @@ public sealed class RipgrepProgramStartDifferentialTests
         {
             ["PATH"] = searchPath,
             ["NoDefaultCurrentDirectoryInExePath"] = null,
-            ["RIPGREP_CONFIG_PATH"] = null,
+            ["RIPGREP_CONFIG_PATH"] = configuration,
         };
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-ripgrep-program-");
         try
