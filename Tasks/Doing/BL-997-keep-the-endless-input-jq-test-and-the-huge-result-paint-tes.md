@@ -29,3 +29,4 @@ They stop lanes from pushing. `Snip.Jq.UnitTests.Run_InputWithoutEnd_Stops` time
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 4e85b75b.
