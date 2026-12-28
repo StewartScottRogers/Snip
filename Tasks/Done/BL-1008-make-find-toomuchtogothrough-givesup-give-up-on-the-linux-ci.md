@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-1008 — Make Find_TooMuchToGoThrough_GivesUp give up on the Linux CI runner too
 
@@ -22,7 +22,7 @@ CI run 52301608124 (commit 5a5b3551), job 161749626641: `\Xz` over `marks` retur
 
 ## Acceptance criteria
 
-- [ ] `Find_TooMuchToGoThrough_GivesUp` passes in the Linux "Build and test" job, well inside its time budget, with nothing it checks weakened.
+- [x] `Find_TooMuchToGoThrough_GivesUp` passes in the Linux "Build and test" job, well inside its time budget, with nothing it checks weakened.
 
 ## Notes
 
@@ -41,3 +41,5 @@ CI run 52301608124 (commit 5a5b3551), job 161749626641: `\Xz` over `marks` retur
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing. Criteria at claim: c85baee4.
 - 2026-12-28: Doing -> Blocked. Fix pushed in d0d64752; waiting for CI's Linux Build and test job to pass before the criterion can be ticked.
+- 2026-12-28: Blocked -> Doing. Linux Build and test job 161971478739 passed; closing Criteria at claim: c85baee4.
+- 2026-12-28: Doing -> Done. The Linux Build and test job of run 52366521950 passed
