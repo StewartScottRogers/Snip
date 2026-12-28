@@ -113,7 +113,7 @@ public sealed class Pcre2GroupReaderTests
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 
     [TestMethod]
-    [DataRow("", "\\X", "ab", "!3: snip search does not support \\X")]
+    [DataRow("", "\\X", "ab", "<a><b>")]
     [DataRow("", "\\C", "ab", "!3: snip search does not support \\C")]
     [DataRow("", "(*ACCEPT)", "ab", "<><><>")]
     [DataRow("", "(*COMMIT)a", "ab", "<a>")]
@@ -128,7 +128,7 @@ public sealed class Pcre2GroupReaderTests
     [DataRow("", "(?*a)", "ab", "<>")]
     [DataRow("", "(?<*a)b", "ab", "<b>")]
     [DataRow("", "(*scs:(1)a)(b)", "ab", "!3: snip search does not support (*scs:...)")]
-    [DataRow("", "(?[[a]])", "ab", "!3: snip search does not support extended character classes")]
+    [DataRow("", "(?[[a]])", "ab", "<a>")]
     [DataRow("", "(?(VERSION>=10)a|b)", "ab", "<a>")]
     [DataRow("", "(?(R1)a|b)", "ab", "!6: reference to non-existent subpattern")]
     [DataRow("", "(?(?C1)(?=a)a)", "ab", "<a><>")]

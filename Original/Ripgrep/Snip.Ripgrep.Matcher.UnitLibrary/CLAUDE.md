@@ -20,6 +20,9 @@ with `Pcre2Fault.Unsupported`, never approximated. PCRE2's source was not read: 
 `Pcre2/Backtracking/` compiles the parsed tree to instructions and backtracks through them. Keep it without recursion while matching, and every
 loop, list and depth bounded: patterns and texts can be hostile.
 
+`Pcre2GraphemeClusters` ends `\X`'s clusters by rg's rules, not .NET's text elements, and asks .NET only what kind a character is (ADR-0562).
+`Pcre2ExtendedClassReader` reads `(?[...])` into one `CharacterClass`.
+
 `Pcre2ScriptRun` has the states of a script run as rg was measured to go through them, not as documented (ADR-0554): compare with rg before changing them.
 
 `\K` is an empty group past the pattern's, at which `RegexMatch` says the match starts. Scripts and binary properties of `\p` come from `UnicodePropertyData`,

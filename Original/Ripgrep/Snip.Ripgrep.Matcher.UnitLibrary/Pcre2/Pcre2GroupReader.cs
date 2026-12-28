@@ -71,6 +71,9 @@ internal sealed class Pcre2GroupReader(
 
     private static readonly string[] LookArounds = ["(?=", "(?!", "(?<=", "(?<!", "(?*", "(?<*"];
 
+    // One for the pattern, which counts what all its extended classes combine.
+    private readonly Pcre2ExtendedClassReader extendedClasses = new(cursor, new Pcre2ClassReader(cursor, new Pcre2EscapeReader(cursor)));
+
     private int depth;
     private int lookAroundDepth;
 
@@ -175,7 +178,7 @@ internal sealed class Pcre2GroupReader(
 
         if (mark == '[')
         {
-            throw Pcre2Fault.Unsupported(cursor.Pattern, start, "extended character classes").ToException();
+            return extendedClasses.Read(flags);
         }
 
         cursor.Index--;

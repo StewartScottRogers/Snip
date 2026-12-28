@@ -78,7 +78,7 @@ internal sealed partial class Pcre2Machine
 
     private bool GiveBack(Pcre2Frame frame)
     {
-        int position = Previous(frame.Position);
+        int position = ((Pcre2RepeatInstruction)frame.Data!).Before(this, frame.Position, frame.Value);
         if (position > frame.Value)
         {
             Push(frame with { Position = position });
@@ -89,9 +89,9 @@ internal sealed partial class Pcre2Machine
 
     private bool TakeMore(Pcre2Frame frame)
     {
-        Pcre2CharacterRepeatInstruction repeated = (Pcre2CharacterRepeatInstruction)frame.Data!;
+        Pcre2RepeatInstruction repeated = (Pcre2RepeatInstruction)frame.Data!;
         Position = frame.Position;
-        if (!Take(repeated.Characters))
+        if (!repeated.TakeOne(this))
         {
             return false;
         }

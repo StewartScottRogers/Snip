@@ -92,7 +92,7 @@ public sealed class Pcre2ExpressionsTests
     [DataRow("", "[\uD83D\uDE00]", "\uD83D\uDE00a\uD835\uDCB3", "<\uD83D\uDE00>")]
     [DataRow("", "[\uD83D\uDE00-\uD83D\uDE4F]", "\uD83D\uDE00a\uD835\uDCB3", "<\uD83D\uDE00>")]
     [DataRow("", "[\\x{10000}-\\x{10FFFF}]", "\uD83D\uDE00a\uD835\uDCB3", "<\uD83D\uDE00><\uD835\uDCB3>")]
-    [DataRow("", "\\X?a", "\uD83D\uDE00a\uD835\uDCB3", "!3: snip search does not support \\X")]
+    [DataRow("", "\\X?a", "\uD83D\uDE00a\uD835\uDCB3", "<\uD83D\uDE00a>")]
     [DataRow("", "a.$", "\uD83D\uDE00a\uD835\uDCB3", "<a\uD835\uDCB3>")]
     [DataRow("", "(?<=\uD83D\uDE00)a", "\uD83D\uDE00a\uD835\uDCB3", "<a>")]
     [DataRow("", "(?<=.)a", "\uD83D\uDE00a\uD835\uDCB3", "<a>")]

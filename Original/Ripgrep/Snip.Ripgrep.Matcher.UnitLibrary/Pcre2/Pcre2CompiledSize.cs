@@ -48,7 +48,7 @@ internal static class Pcre2CompiledSize
     private static long Repeat(Pcre2Repetition repetition)
     {
         long size = Of(repetition.Part);
-        if (repetition.Part is Pcre2Character or Pcre2LineBreak)
+        if (repetition.Part is Pcre2Character or Pcre2LineBreak or Pcre2GraphemeCluster)
         {
             return size;
         }

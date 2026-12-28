@@ -272,7 +272,22 @@ internal sealed class Pcre2PatternReader
             return new Pcre2LineBreak(flags.IsUnicode);
         }
 
-        return letter == 'g' ? references.ReadG(flags) : letter == 'k' ? references.ReadK(flags) : ReadUnsupported(letter, start);
+        return ReadLetter(letter, start, flags);
+    }
+
+    private Pcre2Node ReadLetter(char letter, int start, Pcre2Flags flags) => letter switch
+    {
+        'g' => references.ReadG(flags),
+        'k' => references.ReadK(flags),
+        'X' => ReadGraphemeCluster(flags),
+        _ => ReadUnsupported(start),
+    };
+
+    private Pcre2GraphemeCluster ReadGraphemeCluster(Pcre2Flags flags)
+    {
+        checks.AddBacktracking();
+        // A cluster has no greatest length, for which PCRE2 refuses \X in a look-behind.
+        return new Pcre2GraphemeCluster(flags.IsUnicode) { HasNoLength = true };
     }
 
     /// <summary>Reads a backreference such as <c>\1</c>, or a character by its octal number.</summary>
@@ -282,12 +297,10 @@ internal sealed class Pcre2PatternReader
         return references.ReadDigits(flags) is Pcre2Node reference ? reference : Literal(escapes.ReadOctal(flags), flags);
     }
 
-    /// <summary><c>\C</c> or <c>\X</c>.</summary>
-    private Pcre2Repetition ReadUnsupported(char letter, int start)
+    /// <summary><c>\C</c>, which matches one byte of a character.</summary>
+    private Pcre2Character ReadUnsupported(int start)
     {
-        checks.AddUnsupported(start, "\\" + letter);
-
-        // \X has no greatest length, for which PCRE2 refuses it in a look-behind.
-        return new Pcre2Repetition(new Pcre2Character(Pcre2Characters.Any), 1, letter == 'X' ? null : 1, Pcre2RepetitionKind.Greedy);
+        checks.AddUnsupported(start, "\\C");
+        return new Pcre2Character(Pcre2Characters.Any);
     }
 }

@@ -48,6 +48,21 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
         return isNegated ? read.Negate() : read;
     }
 
+    /// <summary>Reads an escape that is a whole class by itself, as in <c>(?[...])</c>, where no hyphen after it makes a range.</summary>
+    /// <param name="flags">The settings.</param>
+    public CharacterClass ReadEscapeAlone(Pcre2Flags flags)
+    {
+        Pcre2Escape escape = escapes.ReadInClass(flags);
+        if (escape.Characters is CharacterClass characters)
+        {
+            return characters;
+        }
+
+        Members members = new(flags);
+        AddCharacter(members, escape.CodePoint!.Value, flags);
+        return members.ToClass();
+    }
+
     private void ReadMember(Members members, Pcre2Flags flags)
     {
         if (cursor.Take("\\Q"))
@@ -177,7 +192,7 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
     }
 
     /// <summary>Whether <c>[:</c>, <c>[.</c> or <c>[=</c> is next with its end in sight.</summary>
-    private bool IsAtPosix()
+    public bool IsAtPosix()
     {
         char mark = cursor.Peek(1);
         return PosixMarks.Contains(mark) && HasPosixEnd(mark);
@@ -205,7 +220,16 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
         return false;
     }
 
-    private CharacterClass ReadPosix(Pcre2Flags flags)
+    /// <summary>Passes over the POSIX class that is next, whatever its name.</summary>
+    public void SkipPosix()
+    {
+        string mark = cursor.Peek(1) + "]";
+        cursor.Index = cursor.Pattern.IndexOf(mark, cursor.Index + 2, StringComparison.Ordinal) + mark.Length;
+    }
+
+    /// <summary>Reads the POSIX class that is next, as <see cref="IsAtPosix"/> says it is.</summary>
+    /// <param name="flags">The settings.</param>
+    public CharacterClass ReadPosix(Pcre2Flags flags)
     {
         string mark = cursor.Peek(1) + "]";
         int start = cursor.Index + 2;

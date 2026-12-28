@@ -136,6 +136,9 @@ internal sealed class Pcre2ProgramCompiler
             case Pcre2LineBreak:
                 Add(new Pcre2LineBreakInstruction(lineEnds));
                 break;
+            case Pcre2GraphemeCluster cluster:
+                Add(new Pcre2GraphemeClusterInstruction(cluster.IsUnicode));
+                break;
             default:
                 Pcre2BackReference reference = (Pcre2BackReference)node;
                 Add(new Pcre2BackReferenceInstruction(reference.Group.Numbers, reference.IgnoresCase, reference.IsCaselessRestricted, isUnicode));
@@ -273,6 +276,10 @@ internal sealed class Pcre2ProgramCompiler
         if (repetition.Part is Pcre2Character character)
         {
             Add(new Pcre2CharacterRepeatInstruction(character.Characters, repetition.Least, repetition.Most ?? int.MaxValue, repetition.Kind));
+        }
+        else if (repetition.Part is Pcre2GraphemeCluster cluster)
+        {
+            Add(new Pcre2GraphemeClusterRepeatInstruction(cluster.IsUnicode, repetition.Least, repetition.Most ?? int.MaxValue, repetition.Kind));
         }
         else if (repetition.Kind == Pcre2RepetitionKind.Possessive)
         {

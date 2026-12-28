@@ -3,9 +3,19 @@ namespace Snip.Ripgrep.Matcher.Pcre2;
 /// <summary>A part of a pattern in PCRE2's syntax. Two parts are equal only when they are the same one.</summary>
 internal abstract class Pcre2Node;
 
+/// <summary>A part matched in one step, whose length PCRE2 knows without looking further into the pattern.</summary>
+internal abstract class Pcre2Single : Pcre2Node
+{
+    /// <summary>Whether PCRE2 takes it to have no greatest length, as <c>\X</c> and some extended classes.</summary>
+    public bool HasNoLength { get; init; }
+
+    /// <summary>The least and the greatest length PCRE2 takes it to have.</summary>
+    public (long Least, long? Most) Length => (1, HasNoLength ? null : 1);
+}
+
 /// <summary>One character out of a class.</summary>
 /// <param name="characters">The class.</param>
-internal sealed class Pcre2Character(CharacterClass characters) : Pcre2Node
+internal sealed class Pcre2Character(CharacterClass characters) : Pcre2Single
 {
     /// <summary>The class.</summary>
     public CharacterClass Characters { get; } = characters;
@@ -16,6 +26,14 @@ internal sealed class Pcre2Character(CharacterClass characters) : Pcre2Node
 internal sealed class Pcre2LineBreak(bool isUnicode) : Pcre2Node
 {
     /// <summary>Whether those outside ASCII count.</summary>
+    public bool IsUnicode { get; } = isUnicode;
+}
+
+/// <summary>What <c>\X</c> matches: one grapheme cluster.</summary>
+/// <param name="isUnicode">Whether the pattern matches characters; else only a carriage return and line feed are a cluster of two.</param>
+internal sealed class Pcre2GraphemeCluster(bool isUnicode) : Pcre2Single
+{
+    /// <summary>Whether the pattern matches characters.</summary>
     public bool IsUnicode { get; } = isUnicode;
 }
 

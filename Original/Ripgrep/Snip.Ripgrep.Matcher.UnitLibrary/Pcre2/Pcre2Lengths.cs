@@ -101,7 +101,7 @@ internal sealed class Pcre2Lengths
 
     private (long Least, long? Most) Measure(Pcre2Node node) => node switch
     {
-        Pcre2Character => (1, 1),
+        Pcre2Single single => single.Length,
         Pcre2LineBreak => (1, 2),
         Pcre2Position => (0, 0),
         Pcre2Group group => group.IsLookAround ? (0, 0) : Widest(group.Branches),
