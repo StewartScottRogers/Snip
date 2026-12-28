@@ -4,7 +4,7 @@ title: Start fzf's and gdu's programs on Windows with the path and the name give
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-996]
+depends-on: [BL-999]
 touches: [Original/Fzf/Snip.Fzf.Process.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Processes]
 requirement: none
 created: 2026-12-27
@@ -18,7 +18,7 @@ A program that fzf or gdu starts on Windows sees as its own name what the upstre
 
 ## Context
 
-Part of BL-920, split for size. Uses the shared Windows launcher that BL-996 adds to `Shared/ProgramStart`. fzf also needs `CREATE_NEW_PROCESS_GROUP` and its raw `cmd` command line.
+Part of BL-920, split for size. Uses the shared Windows launcher that BL-999 adds to `Shared/ProgramStart`. fzf also needs `CREATE_NEW_PROCESS_GROUP` and its raw `cmd` command line.
 
 ## Acceptance criteria
 

@@ -36,7 +36,7 @@ BL-769, which was to share those two, was merged into this task on 2026-12-24 (B
   `touches` names its file. Linux (container): the new integration tests and `Snip.Fzf.Process.IntegrationTests` pass; Miller's
   integration tests ran without `mlr` there, so their differential cases were Inconclusive. `snip disk`'s `o`, driven in a terminal,
   gave the opener the byte 0xFF of a name unchanged.
-- The rest: BL-996 (fd, bat on Windows), BL-997 (fzf, gdu on Windows), BL-998 (what still uses `Process` on Linux and macOS).
+- The rest: BL-999 (fd, bat on Windows), BL-997 (fzf, gdu on Windows), BL-998 (what still uses `Process` on Linux and macOS).
 
 ## Log
 
@@ -44,4 +44,4 @@ BL-769, which was to share those two, was merged into this task on 2026-12-24 (B
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 114e9cae dc5384f9 472631d1 2bcd6220.
-- 2026-12-27: Doing -> Deferred. Split for size: the one posix_spawn is done; BL-996, BL-997 and BL-998 hold the rest.
+- 2026-12-27: Doing -> Deferred. Split for size: the one posix_spawn is done; BL-999, BL-997 and BL-998 hold the rest.

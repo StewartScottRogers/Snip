@@ -1,5 +1,5 @@
 ---
-id: BL-996
+id: BL-999
 title: Start fd's and bat's programs on Windows with the path and the name given apart
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-27
 completed:
 ---
-# BL-996 — Start fd's and bat's programs on Windows with the path and the name given apart
+# BL-999 — Start fd's and bat's programs on Windows with the path and the name given apart
 
 ## Goal
 
