@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.Preview;
 
@@ -14,6 +15,7 @@ internal static class FzfPreviewPassThroughs
     private const string StringTerminator = "\u001b\\";
     private const string KittyStart = "\u001b_G";
     private const string Iterm2Start = "\u001b]1337;";
+    private const int PixelsInBand = 6;
 
     private static readonly Regex Start = new(@"\x1bPtmux;\x1b\x1b|\x1b(?:_G|P[0-9;]*q)|\x1b\]1337;", RegexOptions.CultureInvariant);
     private static readonly Regex TmuxEnd = new(@"[^\x1b]\x1b\\", RegexOptions.CultureInvariant);
@@ -48,12 +50,26 @@ internal static class FzfPreviewPassThroughs
         return (text.Append(line, index, line.Length - index).ToString(), passThroughs);
     }
 
-    /// <summary>Whether fzf takes a sequence it passes on for an image as high as the preview: Sixel, or an iTerm2 command.</summary>
-    public static bool TakesWholeHeight(string passThrough)
+    /// <summary>
+    /// The rows of the preview fzf takes a sequence it passes on to need. A Sixel image needs those its bands of six
+    /// pixels cover, as many as it has <c>-</c>, where the terminal reports its height in pixels; an iTerm2 command, and a
+    /// Sixel image where the terminal does not, need <paramref name="height"/>. Any other sequence needs none.
+    /// </summary>
+    /// <param name="passThrough">The sequence.</param>
+    /// <param name="height">The preview's rows.</param>
+    /// <param name="terminal">The whole terminal's size.</param>
+    public static double RowsTaken(string passThrough, int height, TerminalSize terminal)
     {
         // The tmux wrapper doubles the ESC that starts the inner sequence.
         string inner = passThrough.StartsWith(TmuxStart + "\u001b", StringComparison.Ordinal) ? passThrough[(TmuxStart.Length + 1)..] : passThrough;
-        return SixelStart.IsMatch(inner) || inner.StartsWith(Iterm2Start, StringComparison.Ordinal);
+        bool isSixel = SixelStart.IsMatch(inner);
+        if (isSixel && terminal.PixelHeight > 0)
+        {
+            // In floating point, as fzf divides: bands times 6 times rows may be more than an integer holds.
+            return Math.Ceiling((double)passThrough.AsSpan().Count('-') * PixelsInBand * terminal.Rows / terminal.PixelHeight);
+        }
+
+        return isSixel || inner.StartsWith(Iterm2Start, StringComparison.Ordinal) ? height : 0;
     }
 
     /// <summary>

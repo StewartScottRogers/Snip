@@ -35,6 +35,16 @@ public sealed class FzfPreviewGraphicsTests
         Assert.IsFalse(run.Screen.Frame.ToString().Contains("after", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public async Task Preview_OfASixelImageBelowTextWhereTheTerminalHasAPixelHeight_WritesIt()
+    {
+        PreviewRun run = new(new ScriptedProcessRunner().Respond(FzfProcessResult.Exited(0, "head\n" + Sixel + "\nafter\n")), "--preview=cat sixel_below");
+        run.Terminal.Script.RaiseResize(new TerminalSize(60, 10) { PixelHeight = 320 });
+        await run.SeesAsync("4/4", "after");
+
+        Assert.Contains(Sixel, Written(run), StringComparison.Ordinal);
+    }
+
     private static string Written(PreviewRun run) =>
         string.Concat(run.Terminal.Script.Writes.Select(write => Encoding.UTF8.GetString(write.Bytes)));
 }

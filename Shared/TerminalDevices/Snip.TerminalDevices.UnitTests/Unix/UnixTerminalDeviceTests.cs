@@ -73,6 +73,30 @@ public sealed class UnixTerminalDeviceTests
     }
 
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(480)]
+    [DataRow(65535)]
+    public void ReadSize_TakesTheHeightInPixelsFromTheTerminal(int pixelHeight)
+    {
+        using UnixTerminalDevice device = OpenDevice();
+        tty.PixelHeight = pixelHeight;
+
+        TerminalDeviceSize? size = device.ReadSize();
+
+        Assert.AreEqual(new TerminalDeviceSize(80, 24) { PixelHeight = pixelHeight }, size);
+    }
+
+    [TestMethod]
+    public void ReadSize_SttyGivesNoSize_IsNull()
+    {
+        using UnixTerminalDevice device = OpenDevice();
+        tty.PixelHeight = 480;
+        stty.Failure = new SttyResult(1, string.Empty, "refused");
+
+        Assert.IsNull(device.ReadSize());
+    }
+
+    [TestMethod]
     public void Read_NothingInTime_IsEmpty()
     {
         using UnixTerminalDevice device = OpenDevice();
@@ -165,6 +189,8 @@ public sealed class UnixTerminalDeviceTests
 
         public bool IsClosed { get; private set; }
 
+        public int PixelHeight { get; set; }
+
         public bool WaitReadable(TimeSpan timeout)
         {
             LastTimeout = timeout;
@@ -176,6 +202,8 @@ public sealed class UnixTerminalDeviceTests
             Input.CopyTo(buffer);
             return Input.Length;
         }
+
+        public int ReadPixelHeight() => PixelHeight;
 
         public void Write(ReadOnlySpan<byte> bytes) => Written.AddRange(bytes);
 

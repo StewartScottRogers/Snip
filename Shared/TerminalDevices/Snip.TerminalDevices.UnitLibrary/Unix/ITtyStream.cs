@@ -9,6 +9,9 @@ internal interface ITtyStream : IDisposable
     /// <summary>Reads what has arrived; 0 when the terminal has hung up.</summary>
     int Read(Span<byte> buffer);
 
+    /// <summary>The height in pixels the terminal reports, or 0 when it gives none.</summary>
+    int ReadPixelHeight();
+
     /// <summary>Writes the bytes.</summary>
     void Write(ReadOnlySpan<byte> bytes);
 }

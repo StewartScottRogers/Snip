@@ -213,6 +213,20 @@ public sealed class ControllingTerminalTests
     }
 
     [TestMethod]
+    public async Task SizeSignal_NewPixelHeightAlone_RaisesAResizeEventWithIt()
+    {
+        device.SizeNow = new TerminalDeviceSize(80, 24) { PixelHeight = 480 };
+        using ControllingTerminal terminal = OpenTerminal();
+        Assert.AreEqual(480, terminal.Size.PixelHeight);
+        device.SizeNow = new TerminalDeviceSize(80, 24) { PixelHeight = 960 };
+
+        device.RaiseSizeSignal();
+        FzfTerminalEvent first = await ReadAsync(terminal);
+
+        Assert.AreEqual(new FzfResizeEvent(new TerminalSize(80, 24) { PixelHeight = 960 }), first);
+    }
+
+    [TestMethod]
     public void SizeSignal_SizeUnknownOrTerminalClosed_KeepsTheSize()
     {
         ControllingTerminal terminal = OpenTerminal();

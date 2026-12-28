@@ -316,7 +316,6 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | Gap | Task |
 |---|---|
 | `--tmux` and `--popup` draw in the current terminal inside tmux or Zellij, where fzf opens a popup | BL-525 |
-| A preview shows no Kitty, Sixel or iTerm2 images | BL-443 |
 | A preview or `--ansi` line draws every underline style plain, and drops underline colours and links | BL-442 |
 | `--color=header:strip` and `strip` on the footer, prompt and labels keep the text's own colours | BL-713 |
 | An accented letter in the query does not find the same letter written with a combining mark | BL-894 |

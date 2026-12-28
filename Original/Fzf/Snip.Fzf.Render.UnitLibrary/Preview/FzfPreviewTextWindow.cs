@@ -23,10 +23,16 @@ internal sealed class FzfPreviewTextWindow(ScreenFrame frame, FzfRectangle area,
     /// <summary>The columns left in the cursor's row.</summary>
     public int ColumnsLeft => area.Width - Column;
 
-    /// <summary>Whether the cursor is in the first row.</summary>
-    public bool IsAtTop => Row == 0;
+    /// <summary>The rectangle's rows.</summary>
+    public int Height => area.Height;
 
-    private int Row { get; set; }
+    /// <summary>The cursor's row in the rectangle, from zero.</summary>
+    public int Row { get; private set; }
+
+    /// <summary>Moves the cursor to a cell of the rectangle.</summary>
+    /// <param name="row">The row, from zero.</param>
+    /// <param name="column">The column, from zero.</param>
+    public void MoveTo(int row, int column) => (Row, Column) = (row, column);
 
     /// <summary>Writes text without line feeds, wrapping it at the right edge.</summary>
     /// <param name="text">The text.</param>
@@ -57,11 +63,7 @@ internal sealed class FzfPreviewTextWindow(ScreenFrame frame, FzfRectangle area,
     }
 
     /// <summary>Moves the cursor to the start of the last row, where fzf leaves it after an image.</summary>
-    public void MoveToLastRow()
-    {
-        Row = area.Height - 1;
-        Column = 0;
-    }
+    public void MoveToLastRow() => MoveTo(area.Height - 1, 0);
 
     /// <summary>Puts a sequence for the terminal at the cursor's cell, or at the row's last one when the row is full.</summary>
     /// <param name="sequence">The sequence.</param>

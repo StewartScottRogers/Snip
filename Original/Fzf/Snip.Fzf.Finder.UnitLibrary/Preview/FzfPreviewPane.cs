@@ -130,7 +130,8 @@ internal sealed class FzfPreviewPane(FzfFinderSession session) : IFzfPreviewScre
             return;
         }
 
-        bool isScrollable = new FzfPreviewPainter(Settings, display.Look.Styles).Paint(frame, section, Window.ActiveLayout, view);
+        FzfPreviewSettings onThisTerminal = Settings with { TerminalSize = session.Request.Terminal.Size };
+        bool isScrollable = new FzfPreviewPainter(onThisTerminal, display.Look.Styles).Paint(frame, section, Window.ActiveLayout, view);
         if (view != Blank)
         {
             Window.Text.IsScrollable = isScrollable;

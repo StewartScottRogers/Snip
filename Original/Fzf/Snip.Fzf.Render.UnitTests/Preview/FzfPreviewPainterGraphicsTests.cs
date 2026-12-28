@@ -28,6 +28,103 @@ public sealed class FzfPreviewPainterGraphicsTests
         Assert.IsFalse(painting.Frame.ToString().Contains("after", StringComparison.Ordinal));
     }
 
+    // The measurements with a pixel height are of a pseudo-terminal of 10 rows and 320 pixels: 32 pixels to a row.
+    [TestMethod]
+    [DataRow(0, 2, DisplayName = "No - takes no row")]
+    [DataRow(5, 3, DisplayName = "30 pixels take 1 row")]
+    [DataRow(6, 4, DisplayName = "36 pixels take 2 rows")]
+    [DataRow(12, 5, DisplayName = "72 pixels take 3 rows")]
+    public void Paint_ASixelImageBelowTextWhereThePixelHeightIsKnown_PutsItThereAndTheLinesAfterItBelowIt(int bands, int rowAfter)
+    {
+        PreviewPainting painting = new(10);
+        string sixel = SixelOfBands(bands);
+
+        PaintWithPixels(painting, 320, "head\n", sixel + "\n", "after\n");
+
+        Assert.AreEqual(new ScreenPassThrough(2, 22, sixel, Content, 0), painting.Frame.PassThroughs.Single());
+        StringAssert.Contains(painting.Rows()[rowAfter], "after");
+    }
+
+    [TestMethod]
+    public void Paint_ASixelImageWithTextAfterItOnItsLine_DrawsTheTextBelowTheImage()
+    {
+        PreviewPainting painting = new(10);
+
+        PaintWithPixels(painting, 320, "head\n", SixelOfBands(6) + "tail\n", "after\n");
+
+        StringAssert.Contains(painting.Rows()[4], "tail");
+        StringAssert.Contains(painting.Rows()[5], "after");
+    }
+
+    [TestMethod]
+    public void Paint_TwoSixelImagesOnOneLine_PutsBothWhereTheLineStartsAndGoesOnBelowTheLast()
+    {
+        PreviewPainting painting = new(10);
+
+        PaintWithPixels(painting, 320, "head\n", SixelOfBands(6) + SixelOfBands(11) + "x\n", "after\n");
+
+        Assert.AreEqual(2, painting.Frame.PassThroughs.Count(passThrough => passThrough.Row == 2));
+        StringAssert.Contains(painting.Rows()[5], "x");
+        StringAssert.Contains(painting.Rows()[6], "after");
+    }
+
+    [TestMethod]
+    public void Paint_ASixelImageThatFillsTheRowsLeft_PutsItThereAndDrawsNothingAfterIt()
+    {
+        PreviewPainting painting = new(10);
+
+        PaintWithPixels(painting, 320, "1\n", "2\n", "3\n", "4\n", "5\n", SixelOfBands(15) + "tail\n", "after\n");
+
+        Assert.AreEqual(6, painting.Frame.PassThroughs.Single().Row);
+        string drawn = painting.Frame.ToString();
+        Assert.IsFalse(drawn.Contains("after", StringComparison.Ordinal) || drawn.Contains("tail", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow(17, 320, DisplayName = "4 rows where 3 are left")]
+    [DataRow(6, 1, DisplayName = "A pixel height of 1")]
+    public void Paint_ASixelImageTallerThanTheRowsLeft_DrawsTheFrameOfDashes(int bands, int pixelHeight)
+    {
+        PreviewPainting painting = new(10);
+
+        PaintWithPixels(painting, pixelHeight, "1\n", "2\n", "3\n", "4\n", "5\n", SixelOfBands(bands) + "\n", "after\n");
+
+        Assert.IsEmpty(painting.Frame.PassThroughs);
+        StringAssert.Contains(painting.Rows()[6], "┌");
+    }
+
+    [TestMethod]
+    public void Paint_AnIterm2ImageBelowTextWhereThePixelHeightIsKnown_StillDrawsTheFrameOfDashes()
+    {
+        PreviewPainting painting = new(10);
+
+        PaintWithPixels(painting, 320, "head\n", Iterm2 + "\n");
+
+        Assert.IsEmpty(painting.Frame.PassThroughs);
+        StringAssert.Contains(painting.Rows()[2], "┌");
+    }
+
+    [TestMethod]
+    [DataRow(int.MaxValue, int.MaxValue, 1)]
+    [DataRow(10, 65535, 1)]
+    [DataRow(int.MaxValue, 1, int.MaxValue)]
+    public void Paint_AbsurdSizes_NeitherOverflowNorThrow(int terminalRows, int pixelHeight, int rowsOfImage)
+    {
+        double rows = FzfPreviewPassThroughs.RowsTaken(SixelOfBands(1000), 8, new TerminalSize(40, terminalRows) { PixelHeight = pixelHeight });
+
+        Assert.AreEqual(Math.Ceiling(6000.0 * terminalRows / pixelHeight), rows);
+        Assert.IsGreaterThanOrEqualTo((double)rowsOfImage, rows);
+    }
+
+    private static string SixelOfBands(int bands) => "\u001bPq~" + new string('-', bands) + "\u001b\\";
+
+    private static void PaintWithPixels(PreviewPainting painting, int pixelHeight, params string[] lines)
+    {
+        FzfPreviewSettings settings = painting.Settings with { TerminalSize = new TerminalSize(40, 10) { PixelHeight = pixelHeight } };
+        new FzfPreviewPainter(settings, painting.Styles).Paint(
+            painting.Frame, painting.Section, painting.Layout.ActivePreview, new FzfPreviewView(lines, 0));
+    }
+
     [TestMethod]
     public void Paint_ASixelImageBelowTheFirstRow_DrawsFzfsFrameOfDashesInItsPlace()
     {

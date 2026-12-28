@@ -3,6 +3,7 @@ using Snip.Fzf.Options;
 using Snip.Fzf.Options.Typed.Theme;
 using Snip.Fzf.Render.Borders;
 using Snip.Fzf.Render.Layout;
+using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.Preview;
 
@@ -49,6 +50,12 @@ public sealed record FzfPreviewSettings
 
     /// <summary>Whether fzf runs under tmux (<c>TMUX</c> is not empty), which takes Kitty graphics only in its pass-through wrapper.</summary>
     public bool IsInTmux { get; init; }
+
+    /// <summary>
+    /// The whole terminal's size. Where it has a height in pixels, a Sixel image takes the rows its pixels need; where it
+    /// has none, the default, it takes the preview's full height.
+    /// </summary>
+    public TerminalSize TerminalSize { get; init; }
 
     /// <summary>The columns the wrap sign takes.</summary>
     internal int WrapSignWidth => FzfPreviewTabs.Expand(WrapSign, 0, Tabstop).EndColumn;

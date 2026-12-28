@@ -20,7 +20,7 @@ preview's rows whole, which erases the image before. snip draws by comparing who
   an image again.
 - Only the preview painter adds pass-throughs, and only what `FzfPreviewPassThroughs` found safe.
 - A Sixel or iTerm2 image takes the preview's full height: in the first row it is sent, below it fzf's frame of dashes stands in
-  its place. fzf works out a Sixel image's rows where the terminal reports its height in pixels; snip does not read that yet.
+  its place. Where the terminal reports its height in pixels, a Sixel image takes the rows its pixels need instead (ADR-0543).
 - No size limit is put on a sequence. fzf has none, and one that never ends is never sent.
 
 ## Consequences
