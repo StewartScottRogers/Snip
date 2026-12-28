@@ -29,3 +29,4 @@ Commit c321bbce: `SnipMcp_OrdinaryCallsBesideOnesThatHoldTooMuch_AnswerInFull` s
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing. Criteria at claim: 500eb838.
