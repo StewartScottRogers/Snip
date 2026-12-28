@@ -4,7 +4,7 @@ title: Start a program with its path and its name given apart, as the upstreams 
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: []
+depends-on: [BL-1003]
 touches: [Shared/ProgramStart, Original/Fd/Snip.Fd.Exec.UnitLibrary, Original/Bat/Snip.Bat.UnitLibrary/Pager, Original/Fzf/Snip.Fzf.Process.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Processes, Original/Miller/Snip.Miller.UnitLibrary/UnixCommandStart.cs, Documentation/Planning/Decisions, Snip.slnx]
 requirement: none
 created: 2026-12-24
@@ -47,3 +47,4 @@ BL-769, which was to share those two, was merged into this task on 2026-12-24 (B
 - 2026-12-27: Doing -> Deferred. Split for size: the one posix_spawn is done; BL-999, BL-1000 and BL-998 hold the rest.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to add the deferred tasks to the backlog
 - 2026-12-28: Backlog -> Doing. Criteria at claim: 114e9cae dc5384f9 472631d1 2bcd6220.
+- 2026-12-28: Doing -> Backlog. Its last part is BL-1003, still running; it can be checked and closed once that is done
