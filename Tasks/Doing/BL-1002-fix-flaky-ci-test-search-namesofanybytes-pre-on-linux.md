@@ -29,3 +29,4 @@ Found while testing BL-998: in a Linux container the case failed 4 of 5 runs on 
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 8f64b608.
