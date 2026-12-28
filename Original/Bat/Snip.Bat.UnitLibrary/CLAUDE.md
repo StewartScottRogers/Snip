@@ -45,7 +45,8 @@ bat with its output piped (ADR-0044) and at a terminal, where it pages, colours 
   terminal back on every way out. Text is printed to it as it arrives: never collect it first.
 - `ColourSchemes/` (ADR-0217): `BatThemeChoice` chooses the run's theme; under `--theme=auto`
   `TerminalColourSchemeDetector` asks the terminal, at most once and only when the theme shows. It must never lose what the
-  user types: read input only where it can be put back, or once the terminal answers.
+  user types: read input only where it can be put back, or once the terminal answers. On macOS `--theme=auto:system` reads
+  the appearance through `MacAppearance` instead (ADR-0539); the preferences file is untrusted, so keep its readers bounded.
 - `Wildcards/` (ADR-0433): on Windows, and for the snip executable only, `BatCommand` parses what `BatWindowsArguments` makes of the raw command line: wild's and
   glob's rules, except that a match never becomes an option, standard input or the subcommand. Keep that. Only `DiskWildcardFiles` touches the disk.
 - `UserFiles/`, `Cache/` and `Diagnostics/` (ADR-0239): `ConfigFileGenerator`, `BatCacheRun` and `BatDiagnosticReport` go through the `IBatUserFiles` seam;

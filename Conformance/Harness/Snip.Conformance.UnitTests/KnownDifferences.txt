@@ -297,3 +297,4 @@ view: --pager=builtin at a terminal takes minus's keys but does not mark text dr
 fuzzy: a redraw of unchanged preview output does not send its Kitty, Sixel or iTerm2 graphics again, where fzf 0.76.0 sends those of the first line again (ADR-0537, BL-443)
 disk: in the terminal UI, after r in an export opened with -f that names its root by a relative path, as only a hand-made export does, the path above the listing is the absolute one, where gdu keeps the name as the export has it (BL-766)
 csv: csvstack writing into a file it also reads, past 131,072 bytes of output, stacks what it finds there once and ends, where csvkit reads its own rows back and grows the file until the disk is full (BL-993)
+view: --theme=auto:system on macOS gives the default theme where the preferences file is in the old ASCII property list form or over 16 MiB, or HOME is not set, where bat reads them (ADR-0539, BL-597)
