@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-479]
-touches: [Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary/Flags/RipgrepInputAndSearchFlags.cs, Original/Ripgrep/Snip.Ripgrep.Options.UnitTests/Flags/RipgrepFlagParsingTests.cs, Documentation/Planning/Decisions/ADR-0078-ripgrep-no-unicode-folds-case-for-ascii-letters-only.md, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Searching/PrintedMatchFinder.cs, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Searching/MatchReporter.cs, Original/Ripgrep/Snip.Ripgrep.Printer.UnitLibrary/Standard/SearchedLine.cs, Original/Ripgrep/Snip.Ripgrep.Printer.UnitLibrary/Standard/StandardLineWriter.cs, Documentation/Planning/Decisions/ADR-0340-snip-search-follows-ripgrep-s-buffer-and-position-to-count-the-bytes-searched.md, Documentation/Planning/Decisions/ADR-0519-snip-search-s-printer-looks-for-matches-with-the-buffer-before-a-line-in-view.md, Documentation/Planning/Decisions/README.md]
+touches: [Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary/Flags/RipgrepInputAndSearchFlags.cs, Original/Ripgrep/Snip.Ripgrep.Options.UnitTests/Flags/RipgrepFlagParsingTests.cs, Documentation/Planning/Decisions/ADR-0078-ripgrep-no-unicode-folds-case-for-ascii-letters-only.md, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Searching/PrintedMatchFinder.cs, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Searching/MatchReporter.cs, Original/Ripgrep/Snip.Ripgrep.Printer.UnitLibrary/Standard/SearchedLine.cs, Original/Ripgrep/Snip.Ripgrep.Printer.UnitLibrary/Standard/StandardLineWriter.cs, Documentation/Planning/Decisions/ADR-0340-snip-search-follows-ripgrep-s-buffer-and-position-to-count-the-bytes-searched.md, Documentation/Planning/Decisions/ADR-0519-snip-search-s-printer-looks-for-matches-with-the-buffer-before-a-line-in-view.md, Documentation/Planning/Decisions/README.md, Documentation/Planning/Decisions/ADR-0566-snip-search-marks-the-stray-continuation-bytes-that-rg-s-word-boundaries-read-past.md, Shared/ProgramStart/Snip.ProgramStart.UnitLibrary/WindowsSpawn.cs, Shared/ProgramStart/Snip.ProgramStart.UnitLibrary/WindowsSpawnRequest.cs, Shared/ProgramStart/Snip.ProgramStart.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-28
 ---
 # BL-755 — Close the small differences from rg left by snip search -U and --null-data
 
@@ -52,7 +52,7 @@ Found in BL-485:
 
 ## Acceptance criteria
 
-- [ ] Each command line in Context gives rg 16.0.0's bytes and exit code, in unit tests.
+- [x] Each command line in Context gives rg 16.0.0's bytes and exit code, in unit tests.
 - [x] The case tagged BL-755 in RipgrepKnownDifferenceTests passes and is moved to RipgrepOptionDifferentialTests, and its line in KnownDifferences.txt is removed.
 - [x] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
 
@@ -64,6 +64,9 @@ Found in BL-485:
 - 2026-12-24: Items 3, 6, 7 and 9 to 14 are far from ordinary use, and by ADR-0395 each is noted in `KnownDifferences.txt` and not a task. The part of the line there about `--crlf` is gone; the first criterion stays open for those items.
 - 2026-12-27: Stewart asked for the deferred work. Items 3, 6, 7, 9, 10, 11 and 14 now give rg's bytes (ADR-0519); `touches` widened to the match finder, the reporter, two printer files and the ADRs (no task in Doing names them).
 - 2026-12-27: Left, each with its reason in `KnownDifferences.txt`: item 12 (.NET 10's `Process` gives no way to hand a program a larger pipe) and item 13 (.NET strings hold no bytes that are not UTF-8). Also left there: `--crlf -U -P` with `\s\z`, and corners of `--null-data` without `-U`, of `--crlf` on LF files and of `-v -m` that comparisons with generated command lines showed. So the first criterion stays open.
+- 2026-12-27: Items 12 and 13 give rg's bytes too. 12: the earlier reason was wrong for Windows, where `WindowsSpawn` can make the pipe: rg's programs get a 64 KiB pipe, and `snip search` now gives the same (ADR-0340). A unit test feeds the output in gzip's 32 KiB pieces; `RipgrepProgramStartDifferentialTests` compares with rg through real gzip. 13: stray bytes are marked in a second string (ADR-0566). `touches` widened to the two `WindowsSpawn` files (no task in Doing named them) and ADR-0566.
+- 2026-12-27: BL-1003, claimed while this ran, asks for the same move of rg's Windows start to `WindowsSpawn`, which item 12 needed here: what is left of it is to measure and compare the command line rg gives a program of a quoted `PATH` directory.
+- 2026-12-27: Every command line of the list was run against rg 16.0.0 and gives its bytes and exit code; `RipgrepListedDifferencesTests` pins them. Still in `KnownDifferences.txt`, none a command line of the list: `-U -P --crlf` `\s\z` (PCRE2 skips between CR and LF only after its start optimizations tried the CR); `--null-data` anchors and the empty half boundary of ADR-0566 (both follow how rg's engine picks candidate lines); `--crlf` on LF files with `-v`, and `-v --stop-on-nonmatch -m --null-data`, where rg also panics (far from ordinary use, ADR-0395).
 
 ## Log
 
@@ -77,3 +80,4 @@ Found in BL-485:
 - 2026-12-27: Doing -> Deferred. Items 3, 6, 7, 9, 10, 11 and 14 give rg's bytes. Items 12, 13 and a few corners cannot be or were not done and are listed in KnownDifferences.txt, so the first criterion stays open.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to cherry pick more deferred tasks into the backlog
 - 2026-12-27: Backlog -> Doing. Criteria at claim: edc03e87 6fca4f83 db405df1.
+- 2026-12-28: Doing -> Done. Every command line of the list gives rg 16.0.0's bytes and exit code, items 12 and 13 included; the corners left are in KnownDifferences.txt.
