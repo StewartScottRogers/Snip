@@ -22,33 +22,6 @@ public sealed class MillerHelpTests
     }
 
     [TestMethod]
-    [DataRow(new[] { "--icsv", "tail", "in.csv" }, DisplayName = "first verb")]
-    [DataRow(new[] { "--icsv", "cat", "then", "tail", "in.csv" }, DisplayName = "after then")]
-    public void NotYetPorted_VerbLeftOutOfThePortedVerbs_AnswersExitTwo(string[] arguments)
-    {
-        FakeMillerSystem system = new();
-        system.PortedVerbs.Remove("tail");
-
-        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, arguments);
-
-        Assert.AreEqual((2, string.Empty, "snip data: verb tail is not yet ported from Miller.\n"), (exitCode, output, error));
-    }
-
-    [TestMethod]
-    public void Terminal_HelpVerbNamingAnUnportedVerb_PrintsTheEarlierUsagesThenAnswersExitTwo()
-    {
-        FakeMillerSystem system = new();
-        system.PortedVerbs.Remove("tail");
-
-        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "help", "verb", "head", "tail", "cat");
-
-        Assert.AreEqual(2, exitCode);
-        StringAssert.StartsWith(output, "head\nUsage: mlr head [options]\n");
-        Assert.EndsWith("-h|--help  Show this message.\n", output);
-        Assert.AreEqual("snip data: verb tail is not yet ported from Miller.\n", error);
-    }
-
-    [TestMethod]
     [DataRow("stats1")]
     [DataRow("reshape")]
     [DataRow("join")]
@@ -122,18 +95,6 @@ public sealed class MillerHelpTests
     }
 
     [TestMethod]
-    public void Information_UsageOfEveryVerbWithOneUnported_WritesTheEarlierUsagesThenAnswersExitTwo()
-    {
-        FakeMillerSystem system = new();
-        system.PortedVerbs.Remove("bootstrap");
-
-        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "-L");
-
-        string expected = $"{VerbSeparator}altkv\n{system.PortedVerbs["altkv"].Usage}\n{VerbSeparator}bar\n{system.PortedVerbs["bar"].Usage}";
-        Assert.AreEqual((2, expected, "snip data: verb bootstrap is not yet ported from Miller.\n"), (exitCode, output, error));
-    }
-
-    [TestMethod]
     [DataRow("flags", "34bdc53cad506d9609ed18ea6ddbb1e4063b6befdc8a55ba3bd50f1673ea996a")]
     [DataRow("comments-in-data-flags", "195f39d03b905b0ac1bd6140ca6161ffef16697f5417053dd344d8705e631376")]
     [DataRow("compressed-data-flags", "3e357ef3fa885967f0ab6ea2bd00b54a32794a14a1a32c844c130396c86d80a1")]
@@ -196,24 +157,18 @@ public sealed class MillerHelpTests
     }
 
     [TestMethod]
-    [DataRow("dkvpx", 2, "snip data: the dkvpx format is not yet ported from Miller.\n")]
-    [DataRow("recutils", 0, "")]
-    public void Answer_FileFormats_StopsAtTheFirstUnportedFormat(string unportedFormat, int expectedExitCode, string expectedError)
+    public void Answer_FileFormats_WritesEveryFormatsText()
     {
-        using StringWriter output = new();
-        using StringWriter error = new();
+        string expected = string.Concat(MillerTopicHelp.FileFormats.Select(format => format.Value));
 
-        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, [unportedFormat], _ => false, name => name, output, error).Answer("file-formats", []);
-
-        string expected = string.Concat(MillerTopicHelp.FileFormats.TakeWhile(format => format.Key != unportedFormat).Select(format => format.Value));
-        Assert.AreEqual((expectedExitCode, expected, expectedError), (exitCode, output.ToString(), error.ToString()));
+        Assert.AreEqual((0, expected, string.Empty), Answer("file-formats", _ => false));
     }
 
     private static (int ExitCode, string Output, string Error) Answer(string topic, Func<string, bool> isUnportedFlag, params string[] names)
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, [], isUnportedFlag, name => name, output, error).Answer(topic, names);
+        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, isUnportedFlag, name => name, output, error).Answer(topic, names);
         return (exitCode, output.ToString(), error.ToString());
     }
 

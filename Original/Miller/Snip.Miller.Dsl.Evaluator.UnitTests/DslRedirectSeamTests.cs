@@ -80,23 +80,6 @@ public sealed class DslRedirectSeamTests
     }
 
     [TestMethod]
-    [DataRow("put", "tee > stdout, $*", DisplayName = "tee")]
-    [DataRow("put", "print \"lost\"; emit > \"x.txt\", $*", DisplayName = "emit, after a print")]
-    [DataRow("put", "func f(x) { emit > stdout, {\"a\": x}; return x } $y = f(1)", DisplayName = "emit in a function")]
-    [DataRow("filter", "tee > stdout, $*; true", DisplayName = "filter")]
-    public void Redirect_ToAFormatTheHostHasNotPorted_StopsWithTheHostsTextAndExitCode(string verb, string program)
-    {
-        DslTestEnvironment fakes = new();
-        fakes.RecordWriters.Refusal = new MillerDslException("snip data: the fake format is not yet ported from Miller.\n") { ExitCode = 2 };
-
-        (string output, string error, int exitCode) = DslRun.Run([verb, "-q", program], fakes: fakes);
-
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("snip data: the fake format is not yet ported from Miller.\n", error);
-        Assert.AreEqual(2, exitCode);
-    }
-
-    [TestMethod]
     [DataRow("edump > \"x\", 1")]
     [DataRow("emit1 > \"x\", {\"a\":1}")]
     public void ARedirectMlrsGrammarRefuses_FailsToParse(string program)

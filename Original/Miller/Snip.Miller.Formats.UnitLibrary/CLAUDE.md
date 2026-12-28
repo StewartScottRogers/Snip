@@ -1,6 +1,6 @@
 # Snip.Miller.Formats.UnitLibrary
 
-Record readers and writers: CSV, TSV, JSON, NIDX, DKVP, DKVPX, XTAB, PPRINT (fixed-width input too), box, Markdown, YAML, DCF, and `gen`, which generates records (input only). Part of the Miller port behind `snip data`.
+Record readers and writers: CSV, TSV, JSON, NIDX, DKVP, DKVPX, XTAB, PPRINT (fixed-width input too), box, Markdown, YAML, DCF, GNU recutils, and `gen`, which generates records (input only). Part of the Miller port behind `snip data`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -8,9 +8,9 @@ Input is untrusted and nests as deeply as mlr reads it (100,000 levels and more)
 level ends the process in a stack overflow, which nothing can catch: keep the open maps and arrays on the heap, as
 `JsonValueParser`, `JsonValueWriter`, `RecordFlattener` and `YamlEmitter` do.
 
-## Adding a format (ADR-0233)
+## Formats (ADR-0233)
 
-A format still to port has a folder with a `<Format>ReaderRegistration` and a `<Format>WriterRegistration` whose `Make` function is `null`. To port it, add its reader and writer to that folder and fill in the function: the catalogues take the ported and the unported names from the registrations.
+Every format name mlr 6.24.0 accepts is ported. A format with its own folder registers its reader and writer there (`<Format>ReaderRegistration`, `<Format>WriterRegistration`), and the catalogues take the names from the registrations.
 
 ## Headers
 

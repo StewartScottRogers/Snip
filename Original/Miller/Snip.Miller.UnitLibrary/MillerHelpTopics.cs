@@ -5,19 +5,16 @@ namespace Snip.Miller;
 
 /// <summary>
 /// The topics of <c>mlr help</c> in mlr 6.24.0 that snip has ported. A topic that lists what Miller has (<c>topics</c>,
-/// <c>list-verbs</c>) is printed whole; one that describes the parts one by one (<c>flags</c>, <c>file-formats</c>) stops at the
-/// first part snip has not ported, and answers that it is not yet ported, exit 2 (ADR-0269). <c>usage-verbs</c> and <c>verb</c>
-/// would do the same, but every verb is ported.
+/// <c>list-verbs</c>) is printed whole; one that describes the main flags one by one (<c>flags</c>) stops at the first flag
+/// snip has not ported, and answers that it is not yet ported, exit 2 (ADR-0269).
 /// </summary>
-/// <param name="portedVerbs">The verbs snip has ported, by name.</param>
-/// <param name="unportedFormats">The names of the file formats snip has not ported.</param>
+/// <param name="portedVerbs">The verbs, by name.</param>
 /// <param name="isUnportedFlag">Tells whether snip has not ported the main flag of a name.</param>
 /// <param name="heading">Gives the name that heads a part of the text (a verb, function, keyword, main flag or section) as it is written, with its colour if it has one.</param>
 /// <param name="output">Standard output.</param>
 /// <param name="error">Standard error.</param>
 internal sealed class MillerHelpTopics(
     IReadOnlyDictionary<string, IMillerVerb> portedVerbs,
-    IReadOnlyCollection<string> unportedFormats,
     Func<string, bool> isUnportedFlag,
     Func<string, string> heading,
     TextWriter output,
@@ -125,32 +122,13 @@ internal sealed class MillerHelpTopics(
         List<string> usages = [];
         foreach (string name in MillerVerbCatalogue.MillerVerbNames)
         {
-            if (!portedVerbs.TryGetValue(name, out IMillerVerb? verb))
-            {
-                this.Write(string.Join('\n', usages));
-                return MillerHelp.NotYetPorted($"verb {name}", error);
-            }
-
-            usages.Add($"{VerbSeparator}{heading(name)}\n{verb.Usage}");
+            usages.Add($"{VerbSeparator}{heading(name)}\n{portedVerbs[name].Usage}");
         }
 
         return this.Write(string.Join('\n', usages) + VerbSeparator);
     }
 
-    private int FileFormats()
-    {
-        foreach ((string format, string text) in MillerTopicHelp.FileFormats)
-        {
-            if (unportedFormats.Contains(format))
-            {
-                return MillerHelp.NotYetPorted($"the {format} format", error);
-            }
-
-            this.Write(text);
-        }
-
-        return 0;
-    }
+    private int FileFormats() => this.Write(string.Concat(MillerTopicHelp.FileFormats.Select(format => format.Value)));
 
     private int EveryFlagSection()
     {
@@ -190,17 +168,9 @@ internal sealed class MillerHelpTopics(
 
     private int UnportedFlag(string name) => MillerHelp.NotYetPorted($"main flag {name}", error);
 
-    private int Verb(string name)
-    {
-        if (portedVerbs.TryGetValue(name, out IMillerVerb? verb))
-        {
-            return this.Write(heading(name) + "\n" + verb.Usage);
-        }
-
-        return MillerVerbCatalogue.MillerVerbNames.Contains(name)
-            ? MillerHelp.NotYetPorted($"verb {name}", error)
-            : this.Write($"mlr: verb \"{name}\" not found. Please use \"mlr help list-verbs\" for a list.\n");
-    }
+    private int Verb(string name) => this.Write(portedVerbs.TryGetValue(name, out IMillerVerb? verb)
+        ? heading(name) + "\n" + verb.Usage
+        : $"mlr: verb \"{name}\" not found. Please use \"mlr help list-verbs\" for a list.\n");
 
     private int Function(string name)
     {

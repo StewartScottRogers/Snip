@@ -22,7 +22,7 @@ namespace Snip.Miller;
 /// </summary>
 /// <param name="system">The surroundings.</param>
 /// <param name="invocation">The arguments and the standard streams.</param>
-/// <param name="portedVerbs">The verbs snip has ported, by name; any other of mlr's verbs answers not yet ported, exit 2.</param>
+/// <param name="portedVerbs">The verbs the run knows, by name: mlr's own, which a test may replace or add to.</param>
 /// <param name="settings">What the command's runs share.</param>
 /// <param name="rewritten">The one file of <c>-I</c> this run rewrites, or <see langword="null"/> for the run of the whole command line.</param>
 internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, MillerRunSettings settings, MillerRewrittenFile? rewritten = null)
@@ -138,9 +138,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     {
         if (!portedVerbs.TryGetValue(verb, out IMillerVerb? millerVerb))
         {
-            return MillerVerbCatalogue.MillerVerbNames.Contains(verb)
-                ? MillerVerbScan.Exited(MillerHelp.NotYetPorted($"verb {verb}", invocation.Error))
-                : MillerVerbScan.NotFound();
+            return MillerVerbScan.NotFound();
         }
 
         MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files);
@@ -330,17 +328,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             BeforeFirstVerb = record => this.ReportProgress(options.NrProgressMod, record),
         };
         MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, Clock = system.Clock, StopsAtLostInput = rewritten is not null };
-        try
-        {
-            int exitCode = new MillerRecordStream(options, opener, invocation.Input, this.output, jsonList) { FieldText = fieldText }.Run(chain, writer!);
-            this.HasStreamedEverything = exitCode == 0;
-            return exitCode;
-        }
-        catch (FormatNotYetPortedException exception)
-        {
-            this.output.DropHeld();
-            return MillerHelp.NotYetPorted($"the {exception.Message} format", invocation.Error);
-        }
+        int exitCode = new MillerRecordStream(options, opener, invocation.Input, this.output, jsonList) { FieldText = fieldText }.Run(chain, writer!);
+        this.HasStreamedEverything = exitCode == 0;
+        return exitCode;
     }
 
     private int? CheckFormat(Func<object> make)
@@ -356,10 +346,6 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return exception.Message.StartsWith("mlr: unrecognized input format ", StringComparison.Ordinal)
                 ? this.FailBeforeRecords(exception.Message + "\n")
                 : this.Fail(exception.Message + "\n", 1);
-        }
-        catch (FormatNotYetPortedException exception)
-        {
-            return MillerHelp.NotYetPorted($"the {exception.Message} format", invocation.Error);
         }
     }
 

@@ -2,11 +2,11 @@
 
 `snip data`: the Miller port's command. Wiring only. Package `Snippy.Miller`.
 
-At most 8,192 characters.
+At most 8,192.
 
 ## Licence and attribution
 
-Miller is under `BSD-2-Clause`, confirmed from `LICENSE.txt` at tag v6.24.0 (ADR-0003), so its source may be read and translated; evidence in `Documentation/Product/Upstreams/Miller.md`.
+Miller is `BSD-2-Clause` (ADR-0003, `Documentation/Product/Upstreams/Miller.md`): its source may be read and translated.
 
 Whatever ships code derived from Miller, source or binary, must carry this notice, followed by the licence's two conditions and its disclaimer as `LICENSE.txt` words them:
 
@@ -18,17 +18,23 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Scope
 
-`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). `MillerUnportedOptions` lists these main flags and `MillerHelpTopics` these topics: remove one there when its port lands. `MillerHelpSearch` finds any other name. The texts are in `Snip.Miller.Help` (ADR-0269).
+`snip data` takes `mlr`'s command line: main flags, verbs joined by `then`, file names. Exit 0, or 1 on every error Miller reports (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168): `MillerUnportedOptions` lists the flags, `MillerHelpTopics` the topics. Help texts are in `Snip.Miller.Help` (ADR-0269).
+
+## Verbs by library
+
+`Snip.Miller.Verbs.`
+`Basic`: cat head tail cut having-fields label rename reorder sort uniq. `Join`: join. `Reshape`: reshape nest unsparsify fill-down fill-empty sec2gmt. `Stats`: stats1 stats2 count count-distinct merge-fields top step. `Records`: check decimate gap grep group-by group-like repeat seqgen skip-trivial-records tac. `Fields`: altkv case regularize remove-empty-columns sort-within-records sparsify template unspace. `Summaries`: summary describe. `BootstrapCi`: bootstrap-ci. `Charts`: bar histogram sparkline. `Nesting`: flatten json-parse json-stringify unflatten. `Output`: split tee. `Sampling`: bootstrap sample shuffle. `Tallies`: count-similar fraction rank most-frequent least-frequent surv. `Values`: sub gsub ssub clean-whitespace format-values sec2gmtdate latin1-to-utf8 utf8-to-latin1.
+`Snip.Miller.Dsl.Evaluator`: put filter. Here: nothing.
 
 ## Wiring (BL-176)
 
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked, then the writer.
-- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). `MillerVerbCatalogue` reads such a library's own list, so a ported verb changes nothing here.
-- On Windows `MillerCommand` expands the arguments as mlr.exe does, for the executable only (ADR-0399).
+- `VerbWiring/` adapts each library to `IMillerVerb`; `FamilyVerbAdapter` takes every one written against `Snip.Miller.Verbs.Contracts` (ADR-0233), and `MillerVerbCatalogue` reads its list.
+- On Windows the executable expands arguments as mlr.exe does (ADR-0399).
 - A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer`, which can stop it (ADR-0511). `MillerChain` passes on the context a verb emits a record with (ADR-0240).
 - `skip-trivial-records` sets `Reader.SkipTrivialRecords` as it is built. `join` copies the value then.
-- `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
-- mlr has one type inference for the whole program, so `-S`, `-A` and `-O` also count among the flags of `join`, `tee`, `split`, `put` and `filter` (except `put -S`), for the verbs before them too; the last flag wins, `.mlrrc` first, then the main flags, then the verbs in order. `MillerRun` keeps the inference in force in the main options' `TypeInference` as it builds the verbs. Everything that infers a type from text takes `MillerTypeInferrer.For(options)`, never `MillerValue.InferFromText`: the readers, `VerbSurroundings.InferType` and `MillerFunctionContext.InferType`. DSL number literals, `fmtnum` results and YAML input do not follow the flags, as in mlr.
+- `put` and `filter` share one `DslVerbEnvironment` per chain, numbering function literals across `then`.
+- mlr has one type inference for the whole program, so `-S`, `-A` and `-O` also count among the flags of `join`, `tee`, `split`, `put` and `filter` (except `put -S`), for earlier verbs too; the last wins (`.mlrrc`, main flags, verbs). `MillerRun` keeps it in the options' `TypeInference` as it builds the verbs. Infer from text only through `MillerTypeInferrer.For(options)`, never `MillerValue.InferFromText` (also `VerbSurroundings.InferType`, `MillerFunctionContext.InferType`). DSL literals, `fmtnum` results and YAML input ignore the flags, as in mlr.
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerHeldText` (ADR-0446).
   - `--igen` opens no input and ignores `-n`. Once `head` wants no more it stops after the batch; other inputs 10,000 records on, or not at all
     (`MillerEarlyStop`, ADR-0345).
@@ -51,12 +57,12 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `MillerSystem.ForOneRun` has the real seams:
   - `MillerDiskFiles` has Go's error texts per platform.
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
-  - `MillerRunEnvironment` is the run's own copy of the environment variables, which `ENV` and `--tz` change and child processes get (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
+  - `MillerRunEnvironment`: the run's copy of the environment, for `ENV`, `--tz` and children (ADR-0282).
   - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
   - `Start` gives `| command` and `tee -p` a `CommandInput`: quiet while the pipe has room, however slow.
     `EndCommands` ends what was left open (ADR-0359, ADR-0461, ADR-0508).
   - Coverage excludes only what starts, holds or feeds a program. Tests use `FakeMillerSystem` (`PortedVerbs`).
-- `MillerRun` sets `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
+- `--ofmt` is set before a verb is built (ADR-0341).
 - `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`); `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
 - `--tz` sets the run's `TZ`. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows only `UTC` is found (ADR-0267), unless `ZONEINFO` or `GOROOT` names a database (ADR-0498).
 
@@ -75,7 +81,7 @@ What writes a file or starts a program asks `SideEffectGate` first (ADR-0213). O
 
 ## Output to a terminal
 
-`IsTerminal` and `ErrorIsTerminal` of `MillerSystem` are never true for the .NET API or the MCP server. At a terminal, control characters from files are text (ADR-0415): in records (NIDX too) and passed comments unless `--pass-terminal-escapes`; in messages (`MillerMessageWriter`) always. `print`, `eprint` (`ProgramError`), `dump`, redirects, separators and `-I` keep them. A new message goes to `invocation.Error`.
+`IsTerminal` and `ErrorIsTerminal` are never true for the .NET API or MCP server. At a terminal control characters from files are text (ADR-0415; Miller.md, Control characters). A new message goes to `invocation.Error`.
 
 ## Rewriting files (`-I`, ADR-0329)
 

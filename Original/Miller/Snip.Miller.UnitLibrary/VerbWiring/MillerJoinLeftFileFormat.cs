@@ -41,8 +41,8 @@ internal sealed class MillerJoinLeftFileFormat(Func<string, MillerFileRead> read
     /// <inheritdoc/>
     /// <remarks>
     /// The flags are applied to default options and a reader made from them, as mlr's <c>FinalizeReaderOptions</c>
-    /// checks them: an unknown format is reported here, with join's prefix; a bad separator regex or a format not
-    /// yet ported when the left file is read, as mlr reports them.
+    /// checks them: an unknown format is reported here, with join's prefix, and a bad separator regex when the left
+    /// file is read, as mlr reports them.
     /// </remarks>
     public string? CheckFlags(IReadOnlyList<string> leftFileFormatFlags)
     {
@@ -63,10 +63,6 @@ internal sealed class MillerJoinLeftFileFormat(Func<string, MillerFileRead> read
             return exception.Message["mlr: ".Length..];
         }
         catch (MillerFormatException)
-        {
-            return null;
-        }
-        catch (FormatNotYetPortedException)
         {
             return null;
         }

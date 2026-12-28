@@ -221,7 +221,7 @@ reshape, sample, sec2gmtdate, sec2gmt, seqgen, shuffle, skip-trivial-records, so
 sort-within-records, sparkline, sparsify, split, ssub, stats1, stats2, step, sub, summary, surv,
 tac, tail, tee, template, top, utf8-to-latin1, unflatten, uniq, unspace, unsparsify.
 
-The first port's part libraries take these:
+Snip has all 74, from these libraries (ADR-0233):
 
 | Library | Verbs |
 |---|---|
@@ -229,13 +229,18 @@ The first port's part libraries take these:
 | `Snip.Miller.Verbs.Join` | join |
 | `Snip.Miller.Verbs.Reshape` | reshape, nest, unsparsify, fill-down, fill-empty, sec2gmt |
 | `Snip.Miller.Verbs.Stats` | stats1, stats2, count, count-distinct, merge-fields, top, step |
-| `Snip.Miller.Dsl.*` | put, filter |
+| `Snip.Miller.Dsl.Evaluator` | put, filter |
 | `Snip.Miller.Verbs.Records` | check, decimate, gap, grep, group-by, group-like, repeat, seqgen, skip-trivial-records, tac |
 | `Snip.Miller.Verbs.Fields` | altkv, case, regularize, remove-empty-columns, sort-within-records, sparsify, template, unspace |
 | `Snip.Miller.Verbs.Summaries` | summary, describe |
-
-`nothing` is in `Snip.Miller.UnitLibrary`. The other verbs, and the formats still to port, are planned into libraries in ADR-0233; each planned verb library is
-already wired in, and its catalogue is empty until its port lands.
+| `Snip.Miller.Verbs.BootstrapCi` | bootstrap-ci |
+| `Snip.Miller.Verbs.Charts` | bar, histogram, sparkline |
+| `Snip.Miller.Verbs.Nesting` | flatten, json-parse, json-stringify, unflatten |
+| `Snip.Miller.Verbs.Output` | split, tee |
+| `Snip.Miller.Verbs.Sampling` | bootstrap, sample, shuffle |
+| `Snip.Miller.Verbs.Tallies` | count-similar, fraction, rank, most-frequent, least-frequent, surv |
+| `Snip.Miller.Verbs.Values` | sub, gsub, ssub, clean-whitespace, format-values, sec2gmtdate, latin1-to-utf8, utf8-to-latin1 |
+| `Snip.Miller.UnitLibrary` | nothing |
 
 ### DSL
 

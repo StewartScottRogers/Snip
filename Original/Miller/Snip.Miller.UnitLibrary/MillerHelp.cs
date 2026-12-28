@@ -1,4 +1,3 @@
-using Snip.Miller.Formats.FormatCatalogue;
 using Snip.Miller.Help;
 using Snip.Miller.Options;
 using Snip.Miller.VerbWiring;
@@ -42,7 +41,7 @@ internal static class MillerHelp
 
     /// <summary>Answers an information flag.</summary>
     /// <param name="request">The flag.</param>
-    /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
+    /// <param name="portedVerbs">The verbs, by name.</param>
     /// <param name="heading">Gives the name that heads a part of the text as it is written, with its colour if it has one.</param>
     /// <param name="output">Standard output.</param>
     /// <param name="error">Standard error.</param>
@@ -59,7 +58,7 @@ internal static class MillerHelp
 
     /// <summary>Runs a terminal: <c>version</c>, or <c>help</c>.</summary>
     /// <param name="arguments">The terminal's name and its arguments.</param>
-    /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
+    /// <param name="portedVerbs">The verbs, by name.</param>
     /// <param name="heading">Gives the name that heads a part of the text as it is written, with its colour if it has one.</param>
     /// <param name="platform">Go's name of the platform, such as <c>windows/amd64</c>.</param>
     /// <param name="output">Standard output.</param>
@@ -86,10 +85,7 @@ internal static class MillerHelp
     }
 
     private static MillerHelpTopics Topics(IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, TextWriter output, TextWriter error) =>
-        new(portedVerbs, RecordReaderCatalogue.NotYetPortedFormatNames, IsUnportedFlag, heading, output, error);
-
-    private static bool IsUnportedFlag(string flag) =>
-        MillerUnportedOptions.IsUnportedFlag(flag, RecordReaderCatalogue.NotYetPortedFormatNames, RecordWriterCatalogue.NotYetPortedFormatNames);
+        new(portedVerbs, MillerUnportedOptions.IsUnportedFlag, heading, output, error);
 
     private static int Write(string text, TextWriter output)
     {

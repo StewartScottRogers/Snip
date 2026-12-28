@@ -19,12 +19,12 @@ internal static class MillerAiHelp
         platform, as mlr's do.
 
         Main flags:
-        - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd --ibox` (input),
-          `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd --obox` (output), `--csv`,
-          `--tsv`, `--json`, `--box`, `--dkvpx`, `-i <format>`, `-o <format>`, `--io <format>`, and savers of two letters (`--c2j`, `--c2p`,
+        - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd --ibox --idcf --irecutils` (input),
+          `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd --obox --odcf --orecutils` (output), `--csv`,
+          `--tsv`, `--json`, `--box`, `--dkvpx`, `--dcf`, `--recutils`, `-i <format>`, `-o <format>`, `--io <format>`, and savers of two letters (`--c2j`, `--c2p`,
           `--t2j`, `--j2c`, ...; `u` is box: `--c2u`, `--u2j`). Default DKVP in and out.
         - Format names for `-i`: {Names(RecordReaderCatalogue.PortedFormatNames)}; for `-o`: {Names(RecordWriterCatalogue.PortedFormatNames)}.
-          Not yet ported (exit 2): {Names(RecordReaderCatalogue.NotYetPortedFormatNames, "-i ")}; {Names(RecordWriterCatalogue.NotYetPortedFormatNames, "-o ")}.
+        - Recutils input: a name repeated in a record becomes `name_2`, or with `--recutils-arrays` one array.
         - USV and ASV: `--iusv`, `--iasv` (input), `--ousv`, `--oasv` (output), `--usv`, `--asv` (both). Flags only: `-i`, `-o` and
           `--io` take neither name. `--iusvlite`, `--asvlite` and the rest with `lite` at the end mean the same.
         - Separators: `--fs --ifs --ofs --ps --ips --ops --rs --irs --ors` (names such as `comma`,
@@ -71,12 +71,12 @@ internal static class MillerAiHelp
           exit 2 at the first flag not yet ported.
         - `snip data help <topic>`: `topics` (Miller's whole list), `verb <name>...`, `function <name>...`,
           `keyword <name>...`, `flag <name>...` (with its dashes), `list-function-classes`, `list-functions-in-class <class>...`,
-          `usage-functions-by-class`, `basic-examples`, `file-formats` (stops at the first format not yet ported), `mlrrc`, `type-arithmetic-info`,
+          `usage-functions-by-class`, `basic-examples`, `file-formats`, `mlrrc`, `type-arithmetic-info`,
           `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
           sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
         - `snip data help <name>...` prints the help of every main flag (with its dashes), verb, function and keyword of exactly that name;
           `snip data help find <text>...` of each with the text in its name, not in its description. Both mind upper and lower case, and stop
-          with exit 2 at a part not yet ported. A name not found is a message on standard output, exit 0. After flags alone, `find` also says
+          with exit 2 at a main flag not yet ported. A name not found is a message on standard output, exit 0. After flags alone, `find` also says
           "No help found", as mlr does.
         - Wildcards on Windows: outside MSYS2 and Git Bash (`MSYSTEM` unset) snip itself, as mlr.exe, turns every argument that is a pattern of `*`, `?` or
           `[a-z]` into the names it matches, quoted or not, and an expression or separator too. Letter case counts, hidden files match, and a pattern without a match stays.
@@ -116,6 +116,6 @@ internal static class MillerAiHelp
         - 141: on Linux and macOS, the program reading the output went before the end.
         """;
 
-    private static string Names(IEnumerable<string> formatNames, string option = "") =>
-        string.Join(", ", formatNames.Order(StringComparer.Ordinal).Select(name => $"`{option}{name}`"));
+    private static string Names(IEnumerable<string> formatNames) =>
+        string.Join(", ", formatNames.Order(StringComparer.Ordinal).Select(name => $"`{name}`"));
 }

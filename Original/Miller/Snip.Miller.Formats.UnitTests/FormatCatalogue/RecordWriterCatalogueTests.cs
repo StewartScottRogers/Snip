@@ -108,25 +108,15 @@ public sealed class RecordWriterCatalogueTests
     [DataRow("md", typeof(MarkdownRecordWriter))]
     [DataRow("box", typeof(BoxRecordWriter))]
     [DataRow("dkvpx", typeof(Snip.Miller.Formats.Dkvpx.DkvpxRecordWriter))]
+    [DataRow("recutils", typeof(Snip.Miller.Formats.Recutils.RecutilsRecordWriter))]
     public void Create_PortedName_MakesThatFormatsWriter(string formatName, Type writerType) =>
         Assert.IsInstanceOfType(RecordWriterCatalogue.Create(formatName, new OutputFormatSettings()), writerType);
 
     [TestMethod]
-    public void PortedAndNotYetPortedFormatNames_TogetherListEveryNameMillerAccepts() =>
+    public void PortedFormatNames_AreEveryNameMillerAccepts() =>
         CollectionAssert.AreEquivalent(
             new[] { "csv", "csvlite", "tsv", "json", "jsonl", "dkvp", "nidx", "xtab", "pprint", "markdown", "md", "box", "dcf", "dkvpx", "recutils", "yaml" },
-            RecordWriterCatalogue.PortedFormatNames.Concat(RecordWriterCatalogue.NotYetPortedFormatNames).ToArray());
-
-    [TestMethod]
-    public void Create_NameMillerKnowsButSnipHasNotPorted_ThrowsNotYetPorted()
-    {
-        foreach (string formatName in RecordWriterCatalogue.NotYetPortedFormatNames)
-        {
-            FormatNotYetPortedException error = Assert.ThrowsExactly<FormatNotYetPortedException>(() => RecordWriterCatalogue.Create(formatName, new OutputFormatSettings()));
-
-            Assert.AreEqual(formatName, error.Message);
-        }
-    }
+            RecordWriterCatalogue.PortedFormatNames.ToArray());
 
     /// <summary>Measured: <c>mlr -o usv cat</c> writes <c>mlr: output file format "usv" not found</c> and exits 1; <c>gen</c> is an input name only.</summary>
     [TestMethod]

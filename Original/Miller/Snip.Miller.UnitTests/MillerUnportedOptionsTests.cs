@@ -15,9 +15,7 @@ public sealed class MillerUnportedOptionsTests
 
     [TestMethod]
     [DataRow("--zstdin")]
-    [DataRow("--ixtab", DisplayName = "unported input format")]
-    [DataRow("--c2p", DisplayName = "unported output format")]
-    public void IsUnportedFlag_FlagTheRunWouldRefuse_IsTrue(string flag) => Assert.IsTrue(MillerUnportedOptions.IsUnportedFlag(flag, ["xtab"], ["pprint"]));
+    public void IsUnportedFlag_FlagTheRunWouldRefuse_IsTrue(string flag) => Assert.IsTrue(MillerUnportedOptions.IsUnportedFlag(flag));
 
     [TestMethod]
     [DataRow("--icsv")]
@@ -27,8 +25,6 @@ public sealed class MillerUnportedOptionsTests
     [DataRow("--no-auto-unsparsify")]
     [DataRow("--time")]
     [DataRow("--errors-json")]
-    [DataRow("--p2c", DisplayName = "format unported for output only")]
-    [DataRow("--oxtab", DisplayName = "format unported for input only")]
     [DataRow("-I")]
     [DataRow("--gzin")]
     [DataRow("--zin")]
@@ -52,5 +48,5 @@ public sealed class MillerUnportedOptionsTests
     [DataRow("--list-color-names")]
     [DataRow("nosuch")]
     [DataRow("")]
-    public void IsUnportedFlag_FlagTheRunHonoursOrNoFlag_IsFalse(string flag) => Assert.IsFalse(MillerUnportedOptions.IsUnportedFlag(flag, ["xtab"], ["pprint"]));
+    public void IsUnportedFlag_FlagTheRunHonoursOrNoFlag_IsFalse(string flag) => Assert.IsFalse(MillerUnportedOptions.IsUnportedFlag(flag));
 }

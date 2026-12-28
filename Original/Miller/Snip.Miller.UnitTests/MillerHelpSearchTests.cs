@@ -41,17 +41,10 @@ public sealed class MillerHelpSearchTests
         Assert.AreEqual((1, "mlr help find: need one or more things to search for.\n", string.Empty), FakeMillerSystem.Run("help", "find"));
 
     [TestMethod]
-    [DataRow("--zstdin", "main flag --zstdin", "help", "strlen", "--zstdin", "ENV", DisplayName = "name of an unported flag")]
-    [DataRow("--zstdin", "main flag --zstdin", "help", "find", "strle", "zstdin", "ENV", DisplayName = "part of the name of an unported flag")]
-    [DataRow("tail", "verb tail", "help", "strlen", "tail", "ENV", DisplayName = "name of an unported verb")]
-    [DataRow("tail", "verb tail", "help", "find", "strle", "tail", "ENV", DisplayName = "part of the name of an unported verb")]
-    public void Terminal_SearchThatReachesAnUnportedPart_PrintsWhatComesBeforeThenAnswersExitTwo(string unported, string what, params string[] arguments)
-    {
-        FakeMillerSystem system = new();
-        system.PortedVerbs.Remove(unported);
-
-        Assert.AreEqual((2, Strlen, $"snip data: {what} is not yet ported from Miller.\n"), FakeMillerSystem.RunWith(system, string.Empty, arguments));
-    }
+    [DataRow("main flag --zstdin", "help", "strlen", "--zstdin", "ENV", DisplayName = "name of an unported flag")]
+    [DataRow("main flag --zstdin", "help", "find", "strle", "zstdin", "ENV", DisplayName = "part of the name of an unported flag")]
+    public void Terminal_SearchThatReachesAnUnportedFlag_PrintsWhatComesBeforeThenAnswersExitTwo(string what, params string[] arguments) =>
+        Assert.AreEqual((2, Strlen, $"snip data: {what} is not yet ported from Miller.\n"), FakeMillerSystem.Run(arguments));
 
     [TestMethod]
     public void ForPartsOfNames_UnportedFlagAmongThoseFound_PrintsTheEarlierOnesThenAnswersExitTwo() =>
