@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Fzf/Snip.Fzf.Process.UnitLibrary, Original/Fzf/Snip.Fzf.Process.IntegrationTests, Shared/ProgramStart]
 requirement: none
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-1006 — Make the two fzf cancel-after-shell-exit tests pass in the Windows integration job
 
@@ -22,7 +22,7 @@ Job 161635896492 of run 52267467910 (commit bad0bf6b) is green but both rows of 
 
 ## Acceptance criteria
 
-- [ ] Both rows of `RunAsync_CancelledAfterTheShellExited_EndsWhatItStartedOnlyWhenTheShellLedAGroup` pass in the Windows Integration job, with nothing they check weakened.
+- [x] Both rows of `RunAsync_CancelledAfterTheShellExited_EndsWhatItStartedOnlyWhenTheShellLedAGroup` pass in the Windows Integration job, with nothing they check weakened.
 
 ## Notes
 
@@ -37,3 +37,5 @@ Job 161635896492 of run 52267467910 (commit bad0bf6b) is green but both rows of 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing. Criteria at claim: 9430085b.
 - 2026-12-28: Doing -> Blocked. Fix pushed (a21104ec); waits for the Windows Integration job of that commit or later to show both rows passing, then tick the criterion and finish.
+- 2026-12-28: Blocked -> Doing. Windows job 161749626231 passed; closing Criteria at claim: 9430085b.
+- 2026-12-28: Doing -> Done. Both rows pass in Windows job 161749626231 of run 52301608045
