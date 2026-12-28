@@ -89,9 +89,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Inline
 
-- `FzfStartupQuery` sends the startup queries (`ESC[6n ESC[?2004$p ESC[6n`), full screen too, and waits up to
-  `FzfInlineScope.QueryTimeout` (500 ms) on the injected `TimeProvider`. With `TERM_PROGRAM=Apple_Terminal` it sends
-  one `ESC[6n` only, and paste mode ends off.
+- `FzfStartupQuery` sends `ESC[6n ESC[?2004$p ESC[6n` (one `ESC[6n` with `TERM_PROGRAM=Apple_Terminal`), full
+  screen too, and waits up to `FzfInlineScope.QueryTimeout` (500 ms) on `TimeProvider`.
 - `FzfInlineScope` is fzf's `--height` `Init` and `Close`: the startup queries; a line feed per line after the first (the
   terminal scrolls when there is no room), `ESC[J`, mouse and paste modes on, back up to the first line, and with the
   mouse on one more `ESC[6n` for `AreaTopRow`. `FzfInlineOptions.Lines` is already resolved (`FzfSizes`). No answer
