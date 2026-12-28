@@ -2,18 +2,20 @@ using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Terminal.Output;
 
-/// <content>Drawing one row's changes: the span from its first to its last changed cell, then <c>ESC[K</c> for a row that now ends sooner.</content>
+/// <content>
+/// Drawing one row's changes: the span from its first to its last changed cell, widened to the areas drawn again, then
+/// <c>ESC[K</c> for a row that now ends sooner.
+/// </content>
 public sealed partial class FzfFrameWriter
 {
-    private void DrawRowChanges(ScreenFrame before, ScreenFrame after, int row)
+    private void DrawRowChanges(ScreenFrame before, ScreenFrame after, int row, IReadOnlyList<ScreenArea> redrawn)
     {
-        int first = FirstChange(before, after, row);
+        (int first, int lastChange) = SpanToDraw(before, after, row, redrawn);
         if (first < 0)
         {
             return;
         }
 
-        int lastChange = LastChange(before, after, row);
         int contentEnd = ContentEnd(after, row);
         if (lastChange < contentEnd)
         {
@@ -25,6 +27,20 @@ public sealed partial class FzfFrameWriter
         MoveCursor(new FrameCursor(row, Math.Max(first, contentEnd)));
         SetStyle(CellStyle.Default);
         output.Append(EraseToEndOfLine);
+    }
+
+    /// <summary>The first and last column of the row to draw; (-1, -1) for none.</summary>
+    private static (int First, int Last) SpanToDraw(ScreenFrame before, ScreenFrame after, int row, IReadOnlyList<ScreenArea> redrawn)
+    {
+        int first = FirstChange(before, after, row);
+        int last = first < 0 ? -1 : LastChange(before, after, row);
+        foreach (ScreenArea area in redrawn.Where(area => row >= area.Top && row < area.Top + area.Height))
+        {
+            first = first < 0 ? area.Left : Math.Min(first, area.Left);
+            last = Math.Max(last, area.Left + area.Width - 1);
+        }
+
+        return (first, last);
     }
 
     private static int FirstChange(ScreenFrame before, ScreenFrame after, int row)

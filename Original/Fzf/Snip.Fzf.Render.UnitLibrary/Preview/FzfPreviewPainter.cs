@@ -10,7 +10,7 @@ namespace Snip.Fzf.Render.Preview;
 /// Draws the preview into a frame as fzf 0.76.0 does (<c>renderPreviewArea</c>, <c>renderPreviewScrollbar</c>,
 /// <c>renderPreviewSpinner</c> and <c>printPreviewDelayed</c> in <c>src/terminal.go</c>, MIT): the border and its label, the
 /// <c>~N</c> header lines and the lines from the offset on, the scrollbar, and the scroll position or <c>Loading ..</c> at
-/// the top right. Images and links in the output are not drawn.
+/// the top right. Kitty, Sixel and iTerm2 graphics go into the frame as pass-throughs; links in the output are not drawn.
 /// </summary>
 /// <param name="settings">The preview's settings.</param>
 /// <param name="styles">The theme's styles.</param>
@@ -93,20 +93,29 @@ public sealed class FzfPreviewPainter(FzfPreviewSettings settings, FzfStyles sty
     private bool PaintText(ScreenFrame frame, FzfRectangle content, FzfPreviewWindowSpec spec, FzfPreviewView view)
     {
         FzfPreviewTextWindow window = new(frame, content, settings);
-        FzfPreviewTextPainter painter = new(window, settings, spec.Wrap, spec.WrapWord, plain);
+        FzfPreviewTextPainter painter = new(window, settings, spec.Wrap, spec.WrapWord, plain, view.Print);
         int headerLines = FzfPreviewScrolling.HeaderLinesOf(spec);
-        IReadOnlyList<string> body = view.Lines;
-        bool isHeaderFull = false;
-        if (HasHeader(headerLines, view, content.Height))
-        {
-            isHeaderFull = painter.Paint([.. view.Lines.Take(headerLines)], 0).IsFull;
-            window.RestartRow(blank);
-            body = [.. view.Lines.Skip(headerLines)];
-        }
-
+        (bool isHeaderFull, IReadOnlyList<string> body) = PaintHeader(painter, window, view, headerLines, content.Height);
         (bool isFull, int firstEndedLine) = painter.Paint(body, Math.Max(0, view.Offset - headerLines));
         bool isRedrawn = view.IsUnchanged || view.IsLoading;
         return isHeaderFull || isFull || (isRedrawn && StopsEarly(firstEndedLine, body.Count)) || IsLongOrScrolled(view, headerLines, content.Height);
+    }
+
+    /// <summary>
+    /// Draws the <c>~N</c> header lines when they stay fixed, and gives whether they filled the preview and which lines are
+    /// drawn from the offset on.
+    /// </summary>
+    private (bool IsFull, IReadOnlyList<string> Body) PaintHeader(FzfPreviewTextPainter painter, FzfPreviewTextWindow window, FzfPreviewView view, int headerLines, int height)
+    {
+        // A separate pass over the header would go on inside an image, which takes more rows than its line.
+        if (!HasHeader(headerLines, view, height) || view.Lines.Take(headerLines).Any(FzfPreviewPassThroughs.ContainsImage))
+        {
+            return (false, view.Lines);
+        }
+
+        bool isFull = painter.Paint([.. view.Lines.Take(headerLines)], 0).IsFull;
+        window.RestartRow(blank);
+        return (isFull, [.. view.Lines.Skip(headerLines)]);
     }
 
     /// <summary>Whether fzf's redraw of unchanged output, which stops after the first line that left room in its row, leaves lines out.</summary>

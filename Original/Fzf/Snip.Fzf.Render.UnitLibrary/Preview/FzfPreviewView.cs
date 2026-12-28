@@ -19,4 +19,10 @@ public sealed record FzfPreviewView(IReadOnlyList<string> Lines, int Offset)
     /// stops after the first line and takes output of several lines for scrollable, even when it all fits.
     /// </summary>
     public bool IsUnchanged { get; init; }
+
+    /// <summary>
+    /// Which drawing of the output this is. The frame writer sends the output's graphics to the terminal again when this
+    /// changes, so it stays the same while nothing new is printed.
+    /// </summary>
+    public long Print { get; init; }
 }
