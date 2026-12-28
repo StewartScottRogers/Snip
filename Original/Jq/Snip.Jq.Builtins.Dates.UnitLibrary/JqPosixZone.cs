@@ -5,16 +5,17 @@ namespace Snip.Jq.Builtins.Dates;
 /// <param name="daylight">Daylight saving time, the same as <paramref name="standard"/> for a zone without it.</param>
 /// <param name="start">When daylight saving time starts, on standard time's clock.</param>
 /// <param name="end">When it ends, on daylight saving time's clock.</param>
-/// <param name="isStandardBefore1970">
-/// Whether no time before 1970 is daylight saving time, as macOS has it. glibc instead takes such a time's changes to be
-/// those days after the 1st of January 1970.
+/// <param name="isStandardBeforeFirstChangeOf1970">
+/// Whether no time before the first change of 1970 is daylight saving time, as macOS has it, so that a southern zone's
+/// January 1970 is standard time. glibc instead takes the changes of a time before 1970 to be those days after the 1st of
+/// January 1970.
 /// </param>
 internal sealed class JqPosixZone(
     (string Name, long OffsetSeconds) standard,
     (string Name, long OffsetSeconds) daylight,
     JqZoneRule start,
     JqZoneRule end,
-    bool isStandardBefore1970 = false) : JqUnixZone
+    bool isStandardBeforeFirstChangeOf1970 = false) : JqUnixZone
 {
     private const long EpochYear = 1970;
 
@@ -43,16 +44,19 @@ internal sealed class JqPosixZone(
 
     private bool IsDaylightSaving(long seconds)
     {
-        long year = JqCalendar.CivilFromDays(JqCalendar.FloorDivide(seconds, JqCalendar.SecondsPerDay)).Year;
-        if (isStandardBefore1970 && year < EpochYear)
+        if (isStandardBeforeFirstChangeOf1970 && seconds < FirstChangeOf1970())
         {
             return false;
         }
 
+        long year = JqCalendar.CivilFromDays(JqCalendar.FloorDivide(seconds, JqCalendar.SecondsPerDay)).Year;
         long starts = ChangeSeconds(start, year, standard.OffsetSeconds);
         long ends = ChangeSeconds(end, year, daylight.OffsetSeconds);
         return starts > ends ? seconds < ends || seconds >= starts : seconds >= starts && seconds < ends;
     }
+
+    private long FirstChangeOf1970() =>
+        Math.Min(ChangeSeconds(start, EpochYear, standard.OffsetSeconds), ChangeSeconds(end, EpochYear, daylight.OffsetSeconds));
 
     private static long ChangeSeconds(JqZoneRule rule, long year, long offsetBefore)
     {

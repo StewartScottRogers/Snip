@@ -18,6 +18,9 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone, bool isNaNZero, JqUnixZ
 
     private const string UniversalZoneName = "UTC";
 
+    /// <summary><c>tzname[0]</c> as <c>localtime</c> last left it, or <see langword="null"/> before it has converted standard time.</summary>
+    private string? lastStandardName;
+
     /// <summary>1900-01-01T00:00:00: Apple's <c>mktime</c> and <c>timegm</c> refuse any earlier year.</summary>
     private const long EarliestSecondMade = -2_208_988_800;
 
@@ -36,6 +39,11 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone, bool isNaNZero, JqUnixZ
     {
         double converted = isNaNZero && double.IsNaN(seconds) ? 0 : seconds;
         time = Math.Abs(converted) < long.MaxValue ? Local((long)converted) : null;
+        if (time is { IsDaylightSaving: false })
+        {
+            lastStandardName = time.ZoneName;
+        }
+
         return time is not null;
     }
 
@@ -94,8 +102,12 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone, bool isNaNZero, JqUnixZ
     }
 
     /// <inheritdoc/>
-    /// <remarks>Apple's <c>mktime</c> leaves such fields marked as standard time.</remarks>
-    protected override void SetZoneOfUnmadeLocalTime(JqBrokenDownTime time) => time.ZoneName = LocalZone.StandardName;
+    /// <remarks>
+    /// Apple's <c>mktime</c> leaves such fields marked as standard time, and <c>%Z</c> then writes <c>tzname[0]</c>, which
+    /// <c>localtime</c> has set to the name of the standard time it last converted: before a zone's first change, such as
+    /// <c>LMT</c> and not the zone's present name, as measured on macOS.
+    /// </remarks>
+    protected override void SetZoneOfUnmadeLocalTime(JqBrokenDownTime time) => time.ZoneName = lastStandardName ?? LocalZone.StandardName;
 
     /// <inheritdoc/>
     /// <remarks>jq sets <c>TZ</c> to UTC around its <c>strftime</c>, so <c>%s</c> and <c>%z</c> read UTC fields as UTC.</remarks>

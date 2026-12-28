@@ -445,3 +445,4 @@ as one line.
 | [0567](ADR-0567-fzf-s-and-gdu-s-programs-start-on-windows-with-go-s-command-line.md) | fzf's and gdu's programs start on Windows with Go's command line | Accepted | 2026-12-27 |
 | [0566](ADR-0566-snip-search-marks-the-stray-continuation-bytes-that-rg-s-word-boundaries-read-past.md) | snip search marks the stray continuation bytes that rg's word boundaries read past | Accepted | 2026-12-27 |
 | [0569](ADR-0569-rg-s-and-mlr-s-programs-start-on-windows-with-the-path-apart-from-the-command-line.md) | rg's and mlr's programs start on Windows with the path apart from the command line | Accepted | 2026-12-27 |
+| [0571](ADR-0571-snip-json-keeps-the-name-localtime-last-gave-as-macos-jq-was-measured-to.md) | snip json keeps the name localtime last gave, as macOS jq was measured to | Accepted | 2026-12-28 |
