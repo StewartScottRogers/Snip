@@ -1,18 +1,20 @@
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Tui.Actions.Trash;
 using Snip.SideEffects;
 
 namespace Snip.Gdu.Tui.Actions.Deletion;
 
 /// <summary>
-/// Deletes and empties items on the disk as gdu's <c>remove.Deleter</c> does, and refuses what it refuses. Below a scanned
+/// Deletes, empties and trashes items on the disk as gdu's <c>remove.Deleter</c> does, and refuses what it refuses. Below a scanned
 /// root it never goes through a link: one that is the item, or lies in it, is deleted itself. Every entry is asked
 /// about (<see cref="SideEffectGate"/>) just before it is changed.
 /// </summary>
 /// <param name="files">The disk.</param>
 /// <param name="inParallel">Whether the subdirectories of a deleted directory go at the same time.</param>
 /// <param name="findChange">Says why an item is no longer what the user was shown, just before it is deleted or emptied; <see langword="null"/> does not look.</param>
-internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<DiskItem, string?>? findChange = null)
+/// <param name="trash">Where <see cref="DeletionMode.Trash"/> moves items; only that mode needs it.</param>
+internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<DiskItem, string?>? findChange = null, ITrash? trash = null)
 {
     private const string NotRegularRefusal = "only regular files can be emptied";
     private const string EscapeReason = "path escapes from parent";
@@ -35,7 +37,9 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<Di
         }
 
         DeletionTarget? target = DeletionTarget.Of(item, files.IsWindows, out string? refusal);
-        return target is not null && !files.IsWindows && HasLinkAbove(target) ? RelocatedRefusal : refusal;
+
+        // gdu moves to the trash by path, so it looks for a link before the question on Windows too.
+        return target is not null && (mode == DeletionMode.Trash || !files.IsWindows) && HasLinkAbove(target) ? RelocatedRefusal : refusal;
     }
 
     /// <summary>Reads from the tree what the work on the disk needs, so that the work can run beside the UI.</summary>
@@ -44,6 +48,11 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<Di
     /// <returns>The work. It changes the disk only: the tree is the caller's to change.</returns>
     public Func<DeletionOutcome> Prepare(DiskItem item, DeletionMode mode)
     {
+        if (mode == DeletionMode.Trash)
+        {
+            return TrashingOf(item);
+        }
+
         if (mode == DeletionMode.Delete)
         {
             return DeletionOf([item]);
@@ -80,6 +89,18 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<Di
             }
 
             return new DeletionOutcome(deleted, null);
+        };
+    }
+
+    // The trash moves the item by its path, so all that can be done is to look at the way there just before.
+    private Func<DeletionOutcome> TrashingOf(DiskItem item)
+    {
+        DeletionTarget? target = DeletionTarget.Of(item, files.IsWindows, out string? refusal);
+        return () =>
+        {
+            string? failure = target is null ? refusal : (HasLinkAbove(target) ? RelocatedRefusal : null) ?? findChange?.Invoke(item);
+            TrashResult result = failure is null ? trash!.Move(PathOf(target!, target!.Names.Count), item.Name) : TrashResult.Failed(failure);
+            return new DeletionOutcome(result.Moved ? [item] : [], result.Failure);
         };
     }
 

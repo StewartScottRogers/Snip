@@ -4,6 +4,7 @@ using Snip.Gdu.Tui.Actions.Filtering;
 using Snip.Gdu.Tui.Actions.ItemInfo;
 using Snip.Gdu.Tui.Actions.Launching;
 using Snip.Gdu.Tui.Actions.Marking;
+using Snip.Gdu.Tui.Actions.Trash;
 using Snip.Gdu.Tui.Actions.Viewing;
 using Snip.Gdu.Tui.Listing;
 
@@ -32,6 +33,7 @@ internal static class KeyActionCatalogue
         ['/'] = new FilterAction(ListingFilterKind.Name),
         ['T'] = new FilterAction(ListingFilterKind.Type),
         ['d'] = new DeletionAction(DeletionMode.Delete, DeletionFiles.ForThisMachine()),
+        ['D'] = new DeletionAction(DeletionMode.Trash, DeletionFiles.ForThisMachine(), TrashChoice.ForThisMachine().For),
         ['e'] = new DeletionAction(DeletionMode.Empty, DeletionFiles.ForThisMachine()),
         [' '] = new MarkAction(),
         ['p'] = new PrintMarkedAction(),

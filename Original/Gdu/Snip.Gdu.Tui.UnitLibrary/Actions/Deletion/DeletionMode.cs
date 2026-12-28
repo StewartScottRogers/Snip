@@ -8,4 +8,7 @@ internal enum DeletionMode
 
     /// <summary>Truncates a file to 0 bytes, or deletes everything in a directory and keeps the directory.</summary>
     Empty,
+
+    /// <summary>Moves it to the trash.</summary>
+    Trash,
 }

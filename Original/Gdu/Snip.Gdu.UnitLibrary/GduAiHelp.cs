@@ -87,6 +87,10 @@ internal static class GduAiHelp
         {KeyList(GduTuiKeys.Ported)}
         - Keys not yet ported, which only say so:
         {KeyList(GduTuiKeys.NotYetPorted)}
+        - `D` moves to the trash as gdu does: with `--trash-command <command>` (off Windows), `/bin/sh` runs it with the
+          item's path as `$1` and `GDU_TRASH_PATH`, the path appended unless the command names it; else into the FreeDesktop
+          trash (`$XDG_DATA_HOME/Trash`, else `~/.local/share/Trash`), on macOS through `/usr/bin/trash`. On Windows it only
+          says that moving to the trash is not supported. `--no-delete` turns it off.
         - Ctrl+Z suspends it, except on Windows. The shell is `--shell`, else `SHELL` (`COMSPEC` on Windows): a name in
           `PATH` or an absolute path. On Windows `o` runs a program or script, as opening it in Explorer does.
         - Options: `-a`, `-B`, `-C`, `-M` start with those columns; `-c` no colours; `-u` ASCII bars; `--si`;

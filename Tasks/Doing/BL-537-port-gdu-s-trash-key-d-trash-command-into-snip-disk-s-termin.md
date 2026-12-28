@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-536]
-touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
+touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Deletion, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Snip.Gdu.Tui.UnitLibrary.csproj, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md, Original/Gdu/Snip.Gdu.Options.UnitLibrary/GoQuote.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduMarkedItemScreenDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0545-snip-disk-moves-to-the-trash-as-gdu-does-and-never-removes-what-it-did-not-put-there.md]
 requirement: none
 created: 2026-12-22
 completed:
@@ -26,6 +26,9 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the libraries changed.
 
 ## Notes
+
+- Plan: `Actions/Trash` holds the ways to trash; the question, checks and state are `DeletionAction`'s (ADR-0204 said so), so `touches` was widened to it. `GoQuote` became public for gdu's `%q`, and the conformance screen test got the `D` cases. No other task in Doing named these files.
+- Measured gdu 6.0.0: on Windows `D` only says there is no trash. ADR-0545 has the rest.
 
 ## Log
 

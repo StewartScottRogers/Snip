@@ -41,7 +41,7 @@ data: half a surrogate pair on a Windows command line is one U+FFFD, where mlr h
 data: at a terminal, --pass-terminal-escapes given as a verb's own flag (put --pass-terminal-escapes) does not turn the replacement of control characters off, where mlr turns it off for the whole run (BL-736)
 data: in a Git Bash window without ConPTY (MSYS=disable_pcon, or an old Git) snip takes its output for a pipe and writes control characters in the data as they are, where mlr writes them as text (BL-734)
 disk: on Linux and macOS a byte that is not UTF-8 in -I is read as U+FFFD (ADR-0423), and a file of -o, -f, --db, -l, -X, -G or --config-file that is not UTF-8, or is relative in a working folder that is not, is refused with exit 2, where gdu reads or writes it (ADR-0468)
-disk: in the terminal UI the help marks each key snip has not ported yet with (not ported), and such a key only says so in the header (ADR-0196, BL-537, BL-539 to BL-545)
+disk: in the terminal UI the help marks each key snip has not ported yet with (not ported), and such a key only says so in the header (ADR-0196, BL-539 to BL-545)
 disk: in the terminal UI there is no box while an export is read (BL-549), and the question before quitting leaves out gdu's Shift+E line (BL-545) (ADR-0196)
 disk: in the terminal UI on Linux and macOS, SIGPIPE does nothing, and SIGINT sent while a shell or another program has the terminal is left to that program, where gdu quits on both, on the latter once the program ends (ADR-0524)
 disk: in the terminal UI a path or message too long for its line may be broken in another place than gdu breaks it (BL-574)
@@ -307,3 +307,4 @@ disk: in the terminal UI, E with an empty file name breaks its error after "open
 disk: going above a root that an imported export names by a relative path does nothing, where gdu scans above the working directory; and '..' in such a root is taken as a name, not resolved (BL-548)
 list: on Linux and macOS a time is kept to 100 nanoseconds, so --time-style=full-iso and %f show 0 in the last two of the nine digits, where eza shows all nine (BL-996)
 list: on Linux and macOS a file time in a year past 9999 (or before 1) shows -, where eza writes the date (BL-996)
+disk: in the terminal UI, D with --trash-command says exit status 137 or the like where gdu says signal: killed for a shell ended by a signal, and refuses an item below a directory that became a link to a place inside the root, which gdu follows (ADR-0545)
