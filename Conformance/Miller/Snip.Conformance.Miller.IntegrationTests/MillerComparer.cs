@@ -46,6 +46,7 @@ internal static class MillerComparer
         ["MLR_PASS_COLOR"] = null,
         ["MLR_FAIL_COLOR"] = null,
         ["MLR_HELP_COLOR"] = null,
+        ["MLR_HELP_JSON"] = null,
         ["MLR_NO_SHELL"] = null,
         ["MLR_ERRORS_JSON"] = null,
         ["MLR_OFMT"] = null,

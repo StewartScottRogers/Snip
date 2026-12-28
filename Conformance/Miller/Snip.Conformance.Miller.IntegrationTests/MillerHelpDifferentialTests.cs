@@ -28,6 +28,35 @@ public sealed class MillerHelpDifferentialTests
     }
 
     [TestMethod]
+    [DataRow(0, "help", "--as-json")]
+    [DataRow(0, "help", "--as-json", "--index", "verb")]
+    [DataRow(0, "help", "verb", "cat", "--as-json")]
+    [DataRow(0, "help", "function", "abs", "--as-json")]
+    [DataRow(0, "help", "keyword", "all", "--as-json")]
+    [DataRow(0, "help", "--as-json", "verbs")]
+    [DataRow(0, "help", "--as-json", "functions")]
+    [DataRow(0, "help", "--as-json", "flags")]
+    [DataRow(0, "help", "--as-json", "keywords")]
+    [DataRow(0, "help", "--as-json", "function", "nope", "ABS", "-", "strptime", "abs")]
+    [DataRow(0, "help", "--as-json", "flag", "-c", "--csv", "--zstdin", "nope")]
+    [DataRow(0, "help", "--as-json", "verb", "nope")]
+    [DataRow(1, "help", "--as-json", "find", "cat")]
+    [DataRow(1, "help", "--as-json", "--help")]
+    [DataRow(0, "-C", "help", "--as-json", "keyword", "emit")]
+    public async Task Run_HelpAsJson_MatchesMlr(int exitCode, params string[] arguments) =>
+        Assert.AreEqual(exitCode, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
+
+    [TestMethod]
+    [DataRow("1", "help")]
+    [DataRow("1", "help", "keyword", "all")]
+    [DataRow("yes", "help", "function", "abs", "--as-json")]
+    [DataRow("on", "help", "keyword", "all")]
+    [DataRow("1", "-l")]
+    [DataRow("1", "version")]
+    public async Task Run_WithHelpJsonVariable_MatchesMlr(string value, params string[] arguments) =>
+        await MillerComparer.AssertMatchesInEnvironmentAsync(TestContext, new Dictionary<string, string?> { ["MLR_HELP_JSON"] = value }, arguments);
+
+    [TestMethod]
     [DataRow("--list-color-codes")]
     [DataRow("--list-color-names")]
     [DataRow("--list-color-names", "extra")]

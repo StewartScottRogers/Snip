@@ -90,7 +90,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     private int RunChainOrTerminal(MillerCommandLine commandLine) =>
         commandLine.Outcome == MillerCommandLineOutcome.Run
             ? this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs)
-            : MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, this.HelpHeading(commandLine.Options), system.Platform, invocation.Output, invocation.Error);
+            : MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, this.HelpHeading(commandLine.Options), system.Platform, UserSettingsGate.WithoutIgnoredSettings(system.Environment.Get)("MLR_HELP_JSON"), invocation.Output, invocation.Error);
 
     /// <summary>Gives what colours the names that head the parts of a help text.</summary>
     private Func<string, string> HelpHeading(MillerOptions options) => settings.OutputColours.OfHelpHeadings(options, system.IsTerminal(invocation.Output));

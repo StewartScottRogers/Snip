@@ -1,6 +1,6 @@
 # Snip.Miller.Help.UnitLibrary
 
-The texts of `mlr help` in mlr 6.24.0: main flags, DSL functions, DSL keywords, colours, file formats and the topics that never change. Part of the Miller port behind `snip data`.
+The texts of `mlr help` in mlr 6.24.0: main flags, DSL functions, DSL keywords, colours, file formats, the topics that never change and the JSON help. Part of the Miller port behind `snip data`.
 
 - The texts are under `Assets/`, copied from the pinned mlr 6.24.0's own output, never from its source. In each file a line
   `=== name` starts the entry of that name, and `MillerHelpAsset` reads them.
@@ -13,6 +13,8 @@ The texts of `mlr help` in mlr 6.24.0: main flags, DSL functions, DSL keywords, 
   table and not in these files, or the other way round.
 - mlr colours the name that heads a verb's, function's, keyword's or flag's text, and a section's heading: a text takes a `heading`
   function for it, or comes in two parts (`MillerFlagHelpEntry`).
+- `MillerJsonHelp` answers `help --as-json` and `MLR_HELP_JSON` (ADR-0551). `Catalog.json` is the output of `mlr help --as-json`
+  and `CatalogIndex.json` of `mlr help --as-json --index`; entries asked for by name are cut out of the catalogue's text.
 - This library gives texts. Which main flag or help topic snip has ported, and so what is answered "not yet ported", is decided in
   `Snip.Miller.UnitLibrary` (ADR-0269).
 - Miller is BSD 2-Clause (ADR-0003), so its help may be reproduced; the notice ships with `Snippy.Miller`.

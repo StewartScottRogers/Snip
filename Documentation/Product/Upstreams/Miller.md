@@ -261,5 +261,6 @@ ENV, FILENAME, FILENUM, FNR, IFS, IPS, IRS, M_E, M_PI, NF, NR, OFS, OPS, ORS.
 | `NO_COLOR` | Named in `mlr help flags` as turning colour off; `-C` still colours with it set (measured). |
 | `MLR_NO_SHELL` | Same as `--no-shell`. |
 | `MLR_ERRORS_JSON` | Same as `--errors-json`. |
+| `MLR_HELP_JSON` | Set to `1`, `true` or `yes` (also `True`, `TRUE`, `Yes`, `YES`): `help` prints JSON, as with `--as-json` anywhere after `help` (ADR-0551). `-l` and the other shorthands stay text. |
 | `TZ` | The time zone for the DSL's local-time functions, as `--tz`. A value that names no zone stops the run: `mlr: TZ environment variable appears malformed: "No/Such_Zone"`, exit 1. On Windows the pinned binary has no time-zone database unless `ZONEINFO` or `GOROOT` names one: `strftime_local(0, "%Y-%m-%d %H", "Asia/Tokyo")` gives `(error)` and `--tz Asia/Tokyo` stops the run, so other time-zone cases are measured on Linux (ADR-0267). Snip reads both variables as mlr does (ADR-0498). |
 | `ENV` (DSL) | The DSL's map of the process environment. |

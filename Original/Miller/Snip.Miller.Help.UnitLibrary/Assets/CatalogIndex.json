@@ -1,0 +1,3482 @@
+[
+  {
+    "kind": "verb",
+    "name": "altkv",
+    "summary": "Given fields with values of the form a,b,c,d,e,f emits a=b,c=d,e=f pairs."
+  },
+  {
+    "kind": "verb",
+    "name": "bar",
+    "summary": "Replaces a numeric field with a number of asterisks, allowing for cheesy"
+  },
+  {
+    "kind": "verb",
+    "name": "bootstrap",
+    "summary": "Emits an n-sample, with replacement, of the input records."
+  },
+  {
+    "kind": "verb",
+    "name": "bootstrap-ci",
+    "summary": "Computes bootstrap confidence intervals for statistics of given fields,"
+  },
+  {
+    "kind": "verb",
+    "name": "case",
+    "summary": "Uppercases strings in record keys and/or values."
+  },
+  {
+    "kind": "verb",
+    "name": "cat",
+    "summary": "Passes input records directly to output. Most useful for format conversion."
+  },
+  {
+    "kind": "verb",
+    "name": "check",
+    "summary": "Consumes records without printing any output,"
+  },
+  {
+    "kind": "verb",
+    "name": "clean-whitespace",
+    "summary": "For each record, for each field in the record, whitespace-cleans the keys and/or"
+  },
+  {
+    "kind": "verb",
+    "name": "count",
+    "summary": "Prints number of records, optionally grouped by distinct values for specified field names."
+  },
+  {
+    "kind": "verb",
+    "name": "count-distinct",
+    "summary": "Prints number of records having distinct values for specified field names."
+  },
+  {
+    "kind": "verb",
+    "name": "count-similar",
+    "summary": "Ingests all records, then emits each record augmented by a count of"
+  },
+  {
+    "kind": "verb",
+    "name": "cut",
+    "summary": "Passes through input records with specified fields included/excluded."
+  },
+  {
+    "kind": "verb",
+    "name": "decimate",
+    "summary": "Passes through one of every n records, optionally by category."
+  },
+  {
+    "kind": "verb",
+    "name": "describe",
+    "summary": "Shows a compact schema for the input data: field names, types, and value shape."
+  },
+  {
+    "kind": "verb",
+    "name": "fill-down",
+    "summary": "If a given record has a missing value for a given field, fill that from"
+  },
+  {
+    "kind": "verb",
+    "name": "fill-empty",
+    "summary": "Fills empty-string fields with specified fill-value."
+  },
+  {
+    "kind": "verb",
+    "name": "filter",
+    "summary": "Lets you use a domain-specific language to programmatically filter which"
+  },
+  {
+    "kind": "verb",
+    "name": "flatten",
+    "summary": "Flattens multi-level maps to single-level ones. Example: field with name 'a'"
+  },
+  {
+    "kind": "verb",
+    "name": "format-values",
+    "summary": "Applies format strings to all field values, depending on autodetected type."
+  },
+  {
+    "kind": "verb",
+    "name": "fraction",
+    "summary": "For each record's value in specified fields, computes the ratio of that"
+  },
+  {
+    "kind": "verb",
+    "name": "gap",
+    "summary": "Emits an empty record every n records, or when certain values change."
+  },
+  {
+    "kind": "verb",
+    "name": "grep",
+    "summary": "Passes through records which match the regular expression."
+  },
+  {
+    "kind": "verb",
+    "name": "group-by",
+    "summary": "Outputs records in batches having identical values at specified field names."
+  },
+  {
+    "kind": "verb",
+    "name": "group-like",
+    "summary": "Outputs records in batches having identical field names."
+  },
+  {
+    "kind": "verb",
+    "name": "gsub",
+    "summary": "Replaces old string with new string in specified field(s), with regex support"
+  },
+  {
+    "kind": "verb",
+    "name": "having-fields",
+    "summary": "Conditionally passes through records depending on each record's field names."
+  },
+  {
+    "kind": "verb",
+    "name": "head",
+    "summary": "Passes through the first n records, optionally by category."
+  },
+  {
+    "kind": "verb",
+    "name": "histogram",
+    "summary": "Just a histogram. Input values \u003c lo or \u003e hi are not counted."
+  },
+  {
+    "kind": "verb",
+    "name": "join",
+    "summary": "Joins records from specified left file name with records from all file names"
+  },
+  {
+    "kind": "verb",
+    "name": "json-parse",
+    "summary": "Tries to convert string field values to parsed JSON, e.g. \"[1,2,3]\" -\u003e [1,2,3]."
+  },
+  {
+    "kind": "verb",
+    "name": "json-stringify",
+    "summary": "Produces string field values from field-value data, e.g. [1,2,3] -\u003e \"[1,2,3]\"."
+  },
+  {
+    "kind": "verb",
+    "name": "label",
+    "summary": "Given n comma-separated names, renames the first n fields of each record to"
+  },
+  {
+    "kind": "verb",
+    "name": "latin1-to-utf8",
+    "summary": "Recursively converts record strings from Latin-1 to UTF-8."
+  },
+  {
+    "kind": "verb",
+    "name": "least-frequent",
+    "summary": "Shows the least frequently occurring distinct values for specified field names."
+  },
+  {
+    "kind": "verb",
+    "name": "merge-fields",
+    "summary": "Computes univariate statistics for each input record, accumulated across"
+  },
+  {
+    "kind": "verb",
+    "name": "most-frequent",
+    "summary": "Shows the most frequently occurring distinct values for specified field names."
+  },
+  {
+    "kind": "verb",
+    "name": "nest",
+    "summary": "Explodes specified field values into separate fields/records, or reverses this."
+  },
+  {
+    "kind": "verb",
+    "name": "nothing",
+    "summary": "Drops all input records. Useful for testing, or after tee/print/etc. have"
+  },
+  {
+    "kind": "verb",
+    "name": "put",
+    "summary": "Lets you use a domain-specific language to programmatically alter stream records."
+  },
+  {
+    "kind": "verb",
+    "name": "rank",
+    "summary": "For each record's value in specified fields, computes the standard"
+  },
+  {
+    "kind": "verb",
+    "name": "regularize",
+    "summary": "Outputs records sorted lexically ascending by keys."
+  },
+  {
+    "kind": "verb",
+    "name": "remove-empty-columns",
+    "summary": "Omits fields which are empty on every input row. Non-streaming."
+  },
+  {
+    "kind": "verb",
+    "name": "rename",
+    "summary": "Renames specified fields."
+  },
+  {
+    "kind": "verb",
+    "name": "reorder",
+    "summary": "Moves specified names to start of record, or end of record."
+  },
+  {
+    "kind": "verb",
+    "name": "repeat",
+    "summary": "Copies input records to output records multiple times."
+  },
+  {
+    "kind": "verb",
+    "name": "reshape",
+    "summary": "Wide-to-long options:"
+  },
+  {
+    "kind": "verb",
+    "name": "sample",
+    "summary": "Reservoir sampling (subsampling without replacement), optionally by category."
+  },
+  {
+    "kind": "verb",
+    "name": "sec2gmt",
+    "summary": "Replaces a numeric field representing seconds since the epoch with the"
+  },
+  {
+    "kind": "verb",
+    "name": "sec2gmtdate",
+    "summary": "Replaces a numeric field representing seconds since the epoch with the"
+  },
+  {
+    "kind": "verb",
+    "name": "seqgen",
+    "summary": "Produces a sequence of counters.  Discards the input record stream. Produces"
+  },
+  {
+    "kind": "verb",
+    "name": "shuffle",
+    "summary": "Outputs records randomly permuted. No output records are produced until"
+  },
+  {
+    "kind": "verb",
+    "name": "skip-trivial-records",
+    "summary": "Passes through all records except those with zero fields,"
+  },
+  {
+    "kind": "verb",
+    "name": "sort",
+    "summary": "Sorts records primarily by the first specified field, secondarily by the second"
+  },
+  {
+    "kind": "verb",
+    "name": "sort-within-records",
+    "summary": "Outputs records sorted lexically ascending by keys."
+  },
+  {
+    "kind": "verb",
+    "name": "sparkline",
+    "summary": "Reduces numeric field(s), across all records in input order, to a compact"
+  },
+  {
+    "kind": "verb",
+    "name": "sparsify",
+    "summary": "Unsets fields for which the key is the empty string (or, optionally, another"
+  },
+  {
+    "kind": "verb",
+    "name": "split",
+    "summary": "Options:"
+  },
+  {
+    "kind": "verb",
+    "name": "ssub",
+    "summary": "Replaces old string with new string in specified field(s), without regex support for"
+  },
+  {
+    "kind": "verb",
+    "name": "stats1",
+    "summary": "Computes univariate statistics for one or more given fields, accumulated across"
+  },
+  {
+    "kind": "verb",
+    "name": "stats2",
+    "summary": "Computes bivariate statistics for one or more given field-name pairs,"
+  },
+  {
+    "kind": "verb",
+    "name": "step",
+    "summary": "Computes values dependent on earlier/later records, optionally grouped by category."
+  },
+  {
+    "kind": "verb",
+    "name": "sub",
+    "summary": "Replaces old string with new string in specified field(s), with regex support"
+  },
+  {
+    "kind": "verb",
+    "name": "summary",
+    "summary": "Show summary statistics about the input data."
+  },
+  {
+    "kind": "verb",
+    "name": "surv",
+    "summary": "Estimate Kaplan-Meier survival curve (right-censored)."
+  },
+  {
+    "kind": "verb",
+    "name": "tac",
+    "summary": "Prints records in reverse order from the order in which they were encountered."
+  },
+  {
+    "kind": "verb",
+    "name": "tail",
+    "summary": "Passes through the last n records, optionally by category."
+  },
+  {
+    "kind": "verb",
+    "name": "tee",
+    "summary": "Options:"
+  },
+  {
+    "kind": "verb",
+    "name": "template",
+    "summary": "Places input-record fields in the order specified by list of column names."
+  },
+  {
+    "kind": "verb",
+    "name": "top",
+    "summary": "Options:"
+  },
+  {
+    "kind": "verb",
+    "name": "unflatten",
+    "summary": "Reverses flatten. Example: field with name 'a.b.c' and value 4"
+  },
+  {
+    "kind": "verb",
+    "name": "uniq",
+    "summary": "Prints distinct values for specified field names. With -c, same as"
+  },
+  {
+    "kind": "verb",
+    "name": "unspace",
+    "summary": "Replaces spaces in record keys and/or values with _. This is helpful for PPRINT output."
+  },
+  {
+    "kind": "verb",
+    "name": "unsparsify",
+    "summary": "Prints records with the union of field names over all input records."
+  },
+  {
+    "kind": "verb",
+    "name": "utf8-to-latin1",
+    "summary": "Recursively converts record strings from UTF-8 to Latin-1."
+  },
+  {
+    "kind": "function",
+    "name": "!",
+    "summary": "Logical negation."
+  },
+  {
+    "kind": "function",
+    "name": "!=",
+    "summary": "String/numeric inequality. Mixing number and string results in string compare."
+  },
+  {
+    "kind": "function",
+    "name": "!=~",
+    "summary": "String (left-hand side) does not match regex (right-hand side), e.g. '$name !=~ \"^a.*b$\"'."
+  },
+  {
+    "kind": "function",
+    "name": "%",
+    "summary": "Remainder; never negative-valued (pythonic)."
+  },
+  {
+    "kind": "function",
+    "name": "\u0026",
+    "summary": "Bitwise AND."
+  },
+  {
+    "kind": "function",
+    "name": "\u0026\u0026",
+    "summary": "Logical AND."
+  },
+  {
+    "kind": "function",
+    "name": "*",
+    "summary": "Multiplication, with integer*integer overflow to float."
+  },
+  {
+    "kind": "function",
+    "name": "**",
+    "summary": "Exponentiation. Same as pow, but as an infix operator."
+  },
+  {
+    "kind": "function",
+    "name": "+",
+    "summary": "Addition as binary operator; unary plus operator."
+  },
+  {
+    "kind": "function",
+    "name": "-",
+    "summary": "Subtraction as binary operator; unary negation operator."
+  },
+  {
+    "kind": "function",
+    "name": ".",
+    "summary": "String concatenation. Non-strings are coerced, so you can do '\"ax\".98' etc."
+  },
+  {
+    "kind": "function",
+    "name": ".*",
+    "summary": "Multiplication, with integer-to-integer overflow."
+  },
+  {
+    "kind": "function",
+    "name": ".+",
+    "summary": "Addition, with integer-to-integer overflow."
+  },
+  {
+    "kind": "function",
+    "name": ".-",
+    "summary": "Subtraction, with integer-to-integer overflow."
+  },
+  {
+    "kind": "function",
+    "name": "./",
+    "summary": "Integer division, rounding toward zero."
+  },
+  {
+    "kind": "function",
+    "name": "/",
+    "summary": "Division. Integer / integer is integer when exact, else floating-point: e.g. 6/3 is 2 but 6/4 is 1.5."
+  },
+  {
+    "kind": "function",
+    "name": "//",
+    "summary": "Pythonic integer division, rounding toward negative."
+  },
+  {
+    "kind": "function",
+    "name": "\u003c",
+    "summary": "String/numeric less-than. Mixing number and string results in string compare."
+  },
+  {
+    "kind": "function",
+    "name": "\u003c\u003c",
+    "summary": "Bitwise left-shift."
+  },
+  {
+    "kind": "function",
+    "name": "\u003c=",
+    "summary": "String/numeric less-than-or-equals. Mixing number and string results in string compare."
+  },
+  {
+    "kind": "function",
+    "name": "\u003c=\u003e",
+    "summary": "Comparator, nominally for sorting. Given a \u003c=\u003e b, returns \u003c0, 0, \u003e0 as a \u003c b, a == b, or a \u003e b, respectively."
+  },
+  {
+    "kind": "function",
+    "name": "==",
+    "summary": "String/numeric equality. Mixing number and string results in string compare."
+  },
+  {
+    "kind": "function",
+    "name": "=~",
+    "summary": "String (left-hand side) matches regex (right-hand side), e.g. '$name =~ \"^a.*b$\"'. Capture groups \\1 through \\9 are matched from (...) in the right-hand side, and can be used within subsequent DSL statements. See also \"Regular expressions\" at https://miller.readthedocs.io."
+  },
+  {
+    "kind": "function",
+    "name": "\u003e",
+    "summary": "String/numeric greater-than. Mixing number and string results in string compare."
+  },
+  {
+    "kind": "function",
+    "name": "\u003e=",
+    "summary": "String/numeric greater-than-or-equals. Mixing number and string results in string compare."
+  },
+  {
+    "kind": "function",
+    "name": "\u003e\u003e",
+    "summary": "Bitwise signed right-shift."
+  },
+  {
+    "kind": "function",
+    "name": "\u003e\u003e\u003e",
+    "summary": "Bitwise unsigned right-shift."
+  },
+  {
+    "kind": "function",
+    "name": "?:",
+    "summary": "Standard ternary operator."
+  },
+  {
+    "kind": "function",
+    "name": "??",
+    "summary": "Absent-coalesce operator. $a ?? 1 evaluates to 1 if $a isn't defined in the current record."
+  },
+  {
+    "kind": "function",
+    "name": "???",
+    "summary": "Absent/empty-coalesce operator. $a ??? 1 evaluates to 1 if $a isn't defined in the current record, or has empty value."
+  },
+  {
+    "kind": "function",
+    "name": "^",
+    "summary": "Bitwise XOR."
+  },
+  {
+    "kind": "function",
+    "name": "^^",
+    "summary": "Logical XOR."
+  },
+  {
+    "kind": "function",
+    "name": "abs",
+    "summary": "Absolute value."
+  },
+  {
+    "kind": "function",
+    "name": "acos",
+    "summary": "Inverse trigonometric cosine."
+  },
+  {
+    "kind": "function",
+    "name": "acosh",
+    "summary": "Inverse hyperbolic cosine."
+  },
+  {
+    "kind": "function",
+    "name": "antimode",
+    "summary": "Returns the least frequently occurring value in an array or map. Returns error for non-array/non-map types. Values are stringified for comparison, so for example string \"1\" and integer 1 are not distinct. In cases of ties, first-found wins."
+  },
+  {
+    "kind": "function",
+    "name": "any",
+    "summary": "Given a map or array as first argument and a function as second argument, yields a boolean true if the argument function returns true for any array/map element, false otherwise. For arrays, the function should take one argument, for array element; for maps, it should take two, for map-element key and value. In either case it should return a boolean."
+  },
+  {
+    "kind": "function",
+    "name": "append",
+    "summary": "Appends second argument to end of first argument, which must be an array."
+  },
+  {
+    "kind": "function",
+    "name": "apply",
+    "summary": "Given a map or array as first argument and a function as second argument, applies the function to each element of the array/map. For arrays, the function should take one argument, for array element; it should return a new element. For maps, it should take two arguments, for map-element key and value; it should return a new key-value pair (i.e. a single-entry map)."
+  },
+  {
+    "kind": "function",
+    "name": "arrayify",
+    "summary": "Walks through a nested map/array, converting any map with consecutive keys \"1\", \"2\", ... into an array. Useful to wrap the output of unflatten."
+  },
+  {
+    "kind": "function",
+    "name": "asin",
+    "summary": "Inverse trigonometric sine."
+  },
+  {
+    "kind": "function",
+    "name": "asinh",
+    "summary": "Inverse hyperbolic sine."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_absent",
+    "summary": "Aborts with an error if is_absent on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_array",
+    "summary": "Aborts with an error if is_array on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_bool",
+    "summary": "Aborts with an error if is_bool on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_boolean",
+    "summary": "Aborts with an error if is_boolean on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_bytes",
+    "summary": "Aborts with an error if is_bytes on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_empty",
+    "summary": "Aborts with an error if is_empty on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_empty_map",
+    "summary": "Aborts with an error if is_empty_map on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_error",
+    "summary": "Aborts with an error if is_error on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_float",
+    "summary": "Aborts with an error if is_float on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_int",
+    "summary": "Aborts with an error if is_int on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_map",
+    "summary": "Aborts with an error if is_map on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_nonempty_map",
+    "summary": "Aborts with an error if is_nonempty_map on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_not_array",
+    "summary": "Aborts with an error if is_not_array on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_not_empty",
+    "summary": "Aborts with an error if is_not_empty on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_not_map",
+    "summary": "Aborts with an error if is_not_map on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_not_null",
+    "summary": "Aborts with an error if is_not_null on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_null",
+    "summary": "Aborts with an error if is_null on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_numeric",
+    "summary": "Aborts with an error if is_numeric on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_present",
+    "summary": "Aborts with an error if is_present on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "asserting_string",
+    "summary": "Aborts with an error if is_string on the argument returns false, else returns its argument."
+  },
+  {
+    "kind": "function",
+    "name": "atan",
+    "summary": "One-argument arctangent."
+  },
+  {
+    "kind": "function",
+    "name": "atan2",
+    "summary": "Two-argument arctangent."
+  },
+  {
+    "kind": "function",
+    "name": "atanh",
+    "summary": "Inverse hyperbolic tangent."
+  },
+  {
+    "kind": "function",
+    "name": "base64_decode",
+    "summary": "Decodes a base64-encoded string to a bytes value; use string() to interpret the result as UTF-8 text. Returns error if the input is not valid base64."
+  },
+  {
+    "kind": "function",
+    "name": "base64_encode",
+    "summary": "Encodes a string or bytes value using standard base64 encoding."
+  },
+  {
+    "kind": "function",
+    "name": "bitcount",
+    "summary": "Count of 1-bits."
+  },
+  {
+    "kind": "function",
+    "name": "boolean",
+    "summary": "Convert int/float/bool/string to boolean."
+  },
+  {
+    "kind": "function",
+    "name": "bytes",
+    "summary": "Convert string to bytes; bytes values pass through as-is. See string() for the reverse."
+  },
+  {
+    "kind": "function",
+    "name": "capitalize",
+    "summary": "Convert string's first character to uppercase."
+  },
+  {
+    "kind": "function",
+    "name": "cbrt",
+    "summary": "Cube root."
+  },
+  {
+    "kind": "function",
+    "name": "ceil",
+    "summary": "Ceiling: nearest integer at or above."
+  },
+  {
+    "kind": "function",
+    "name": "clean_whitespace",
+    "summary": "Same as collapse_whitespace and strip, followed by type inference."
+  },
+  {
+    "kind": "function",
+    "name": "collapse_whitespace",
+    "summary": "Strip repeated whitespace from string."
+  },
+  {
+    "kind": "function",
+    "name": "concat",
+    "summary": "Returns the array concatenation of the arguments. Non-array arguments are treated as single-element arrays."
+  },
+  {
+    "kind": "function",
+    "name": "contains",
+    "summary": "Returns true if the first argument contains the second as a substring. This is like saying `index(arg1, arg2) \u003e= 0` but with less keystroking. Stringifies non-string scalar inputs; raises an error if either argument is an array or map. To test for array membership, use `any`, e.g. `any([1,2,3], func(e) {return e == $foo})`."
+  },
+  {
+    "kind": "function",
+    "name": "cos",
+    "summary": "Trigonometric cosine."
+  },
+  {
+    "kind": "function",
+    "name": "cosh",
+    "summary": "Hyperbolic cosine."
+  },
+  {
+    "kind": "function",
+    "name": "count",
+    "summary": "Returns the length of an array or map. Returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "datediff",
+    "summary": "Computes the difference between two dates, like the spreadsheet DATEDIF function. The first two arguments are int/float seconds since the epoch (as from strptime); the third is one of \"y\", \"m\", or \"d\" for complete years, complete months, or days between the two dates, or \"ym\", \"yd\", or \"md\" for months ignoring years, days ignoring years, or days ignoring months and years, respectively (case-insensitive). Differences are computed on calendar dates in GMT, ignoring any time-of-day parts. The result is negative if the first date is after the second."
+  },
+  {
+    "kind": "function",
+    "name": "depth",
+    "summary": "Prints maximum depth of map/array. Scalars have depth 0."
+  },
+  {
+    "kind": "function",
+    "name": "dhms2fsec",
+    "summary": "Recovers floating-point seconds as in dhms2fsec(\"5d18h53m20.250000s\") = 500000.250000"
+  },
+  {
+    "kind": "function",
+    "name": "dhms2sec",
+    "summary": "Recovers integer seconds as in dhms2sec(\"5d18h53m20s\") = 500000"
+  },
+  {
+    "kind": "function",
+    "name": "distinct_count",
+    "summary": "Returns the number of disinct values in an array or map. Returns error for non-array/non-map types. Values are stringified for comparison, so for example string \"1\" and integer 1 are not distinct."
+  },
+  {
+    "kind": "function",
+    "name": "erf",
+    "summary": "Error function."
+  },
+  {
+    "kind": "function",
+    "name": "erfc",
+    "summary": "Complementary error function."
+  },
+  {
+    "kind": "function",
+    "name": "every",
+    "summary": "Given a map or array as first argument and a function as second argument, yields a boolean true if the argument function returns true for every array/map element, false otherwise. For arrays, the function should take one argument, for array element; for maps, it should take two, for map-element key and value. In either case it should return a boolean."
+  },
+  {
+    "kind": "function",
+    "name": "exec",
+    "summary": "'$output = exec( \"command\", [\"arg1\", \"arg2\"], {\"env\": [\"ENV_VAR=ENV_VALUE\", \"ENV_VAR2=ENV_VALUE2\"], \"dir\": \"/tmp/run_command_here\", \"stdin_string\": \"this is input fed to program\", \"combined_output\": true )' Run a command via executable, path, args and environment, yielding its stdout minus final carriage return."
+  },
+  {
+    "kind": "function",
+    "name": "exp",
+    "summary": "Exponential function e**x."
+  },
+  {
+    "kind": "function",
+    "name": "expm1",
+    "summary": "e**x - 1."
+  },
+  {
+    "kind": "function",
+    "name": "flatten",
+    "summary": "Flattens multi-level maps to single-level ones. Useful for nested JSON-like structures for non-JSON file formats like CSV. With two arguments, the first argument is a map (maybe $*) and the second argument is the flatten separator. With three arguments, the first argument is prefix, the second is the flatten separator, and the third argument is a map; flatten($*, \".\") is the same as flatten(\"\", \".\", $*). See \"Flatten/unflatten: converting between JSON and tabular formats\" at https://miller.readthedocs.io for more information."
+  },
+  {
+    "kind": "function",
+    "name": "float",
+    "summary": "Convert int/float/bool/string to float."
+  },
+  {
+    "kind": "function",
+    "name": "floor",
+    "summary": "Floor: nearest integer at or below."
+  },
+  {
+    "kind": "function",
+    "name": "fmtifnum",
+    "summary": "Identical to fmtnum, except returns the first argument as-is if the output would be an error."
+  },
+  {
+    "kind": "function",
+    "name": "fmtnum",
+    "summary": "Convert int/float/bool to string using printf-style format string (https://pkg.go.dev/fmt), e.g. '$s = fmtnum($n, \"%08d\")' or '$t = fmtnum($n, \"%.6e\")'. Miller-specific extension: \"%_d\" and \"%_f\" for comma-separated thousands. Text after the conversion verb is kept, e.g. 'fmtnum($n, \"%d items\")'. This function recurses on array and map values."
+  },
+  {
+    "kind": "function",
+    "name": "fold",
+    "summary": "Given a map or array as first argument and a function as second argument, accumulates entries into a final output -- for example, sum or product. For arrays, the function should take two arguments, for accumulated value and array element. For maps, it should take four arguments, for accumulated key and value, and map-element key and value; it should return the updated accumulator as a new key-value pair (i.e. a single-entry map). The start value for the accumulator is taken from the third argument."
+  },
+  {
+    "kind": "function",
+    "name": "format",
+    "summary": "Using first argument as format string, interpolate remaining arguments in place of each \"{}\" in the format string. Also supports 1-based positional placeholders such as \"{1}\", which allow arguments to be reused and/or reordered. Plain \"{}\" placeholders consume arguments sequentially, independently of any positional placeholders. Too-few arguments are treated as the empty string, as are positional placeholders exceeding the number of arguments; too-many arguments are discarded. \"{0}\" is an error value, since positional placeholders are 1-based."
+  },
+  {
+    "kind": "function",
+    "name": "fsec2dhms",
+    "summary": "Formats floating-point seconds as in fsec2dhms(500000.25) = \"5d18h53m20.250000s\""
+  },
+  {
+    "kind": "function",
+    "name": "fsec2hms",
+    "summary": "Formats floating-point seconds as in fsec2hms(5000.25) = \"01:23:20.250000\""
+  },
+  {
+    "kind": "function",
+    "name": "get_keys",
+    "summary": "Returns array of keys of map or array"
+  },
+  {
+    "kind": "function",
+    "name": "get_values",
+    "summary": "Returns array of values of map or array -- in the latter case, returns a copy of the array"
+  },
+  {
+    "kind": "function",
+    "name": "gmt2localtime",
+    "summary": "Convert from a GMT-time string to a local-time string. Consulting $TZ unless second argument is supplied."
+  },
+  {
+    "kind": "function",
+    "name": "gmt2nsec",
+    "summary": "Parses GMT timestamp as integer nanoseconds since the epoch."
+  },
+  {
+    "kind": "function",
+    "name": "gmt2sec",
+    "summary": "Parses GMT timestamp as integer seconds since the epoch."
+  },
+  {
+    "kind": "function",
+    "name": "gssub",
+    "summary": "Like gsub but does no regexing. No characters are special."
+  },
+  {
+    "kind": "function",
+    "name": "gsub",
+    "summary": "'$name = gsub($name, \"old\", \"new\")': replace all, with support for regular expressions. Capture groups \\1 through \\9 in the new part are matched from (...) in the old part, and must be used within the same call to gsub -- they don't persist for subsequent DSL statements. See also =~ and regextract. See also \"Regular expressions\" at https://miller.readthedocs.io."
+  },
+  {
+    "kind": "function",
+    "name": "haskey",
+    "summary": "True/false if map has/hasn't key, e.g. 'haskey($*, \"a\")' or 'haskey(mymap, mykey)', or true/false if array index is in bounds / out of bounds. Error if 1st argument is not a map or array. Note -n..-1 alias to 1..n in Miller arrays."
+  },
+  {
+    "kind": "function",
+    "name": "hasvalue",
+    "summary": "True/false if map/array has/hasn't value, e.g. 'hasvalue($*, \"a\")' or 'hasvalue(myarray, myvalue)', returns true if the value is present in the collection. Error if 1st argument is not a map or array."
+  },
+  {
+    "kind": "function",
+    "name": "hex_decode",
+    "summary": "Decodes a hex-encoded string to a bytes value; use string() to interpret the result as UTF-8 text. Returns error if the input is not valid hex."
+  },
+  {
+    "kind": "function",
+    "name": "hex_encode",
+    "summary": "Encodes a string or bytes value as lowercase hex."
+  },
+  {
+    "kind": "function",
+    "name": "hexfmt",
+    "summary": "Convert int to hex string, e.g. 255 to \"0xff\"."
+  },
+  {
+    "kind": "function",
+    "name": "hms2fsec",
+    "summary": "Recovers floating-point seconds as in hms2fsec(\"01:23:20.250000\") = 5000.250000"
+  },
+  {
+    "kind": "function",
+    "name": "hms2sec",
+    "summary": "Recovers integer seconds as in hms2sec(\"01:23:20\") = 5000"
+  },
+  {
+    "kind": "function",
+    "name": "hostname",
+    "summary": "Returns the hostname as a string."
+  },
+  {
+    "kind": "function",
+    "name": "index",
+    "summary": "Returns the index (1-based) of the second argument within the first. Returns -1 if the second argument isn't a substring of the first. Stringifies non-string scalar inputs; raises an error if either argument is an array or map. Uses UTF-8 encoding to count characters, not bytes."
+  },
+  {
+    "kind": "function",
+    "name": "int",
+    "summary": "Convert int/float/bool/string to int. If the second argument is omitted and the first argument is a string, base is inferred from the first argument's prefix. If the second argument is provided and the first argument is a string, the second argument is used as the base. If the second argument is provided and the first argument is not a string, the second argument is ignored."
+  },
+  {
+    "kind": "function",
+    "name": "invqnorm",
+    "summary": "Inverse of normal cumulative distribution function. Note that invqorm(urand()) is normally distributed."
+  },
+  {
+    "kind": "function",
+    "name": "is_absent",
+    "summary": "False if field is present in input, true otherwise"
+  },
+  {
+    "kind": "function",
+    "name": "is_array",
+    "summary": "True if argument is an array."
+  },
+  {
+    "kind": "function",
+    "name": "is_bool",
+    "summary": "True if field is present with boolean value. Synonymous with is_boolean."
+  },
+  {
+    "kind": "function",
+    "name": "is_boolean",
+    "summary": "True if field is present with boolean value. Synonymous with is_bool."
+  },
+  {
+    "kind": "function",
+    "name": "is_bytes",
+    "summary": "True if field is present with bytes value."
+  },
+  {
+    "kind": "function",
+    "name": "is_empty",
+    "summary": "True if field is present in input with empty string value, false otherwise."
+  },
+  {
+    "kind": "function",
+    "name": "is_empty_map",
+    "summary": "True if argument is a map which is empty."
+  },
+  {
+    "kind": "function",
+    "name": "is_error",
+    "summary": "True if if argument is an error, such as taking string length of an integer."
+  },
+  {
+    "kind": "function",
+    "name": "is_float",
+    "summary": "True if field is present with value inferred to be float"
+  },
+  {
+    "kind": "function",
+    "name": "is_int",
+    "summary": "True if field is present with value inferred to be int"
+  },
+  {
+    "kind": "function",
+    "name": "is_map",
+    "summary": "True if argument is a map."
+  },
+  {
+    "kind": "function",
+    "name": "is_nan",
+    "summary": "True if the argument is the NaN (not-a-number) floating-point value. Note that NaN has the property that NaN != NaN, so you need 'is_nan(x)' rather than 'x == NaN'."
+  },
+  {
+    "kind": "function",
+    "name": "is_nonempty_map",
+    "summary": "True if argument is a map which is non-empty."
+  },
+  {
+    "kind": "function",
+    "name": "is_not_array",
+    "summary": "True if argument is not an array."
+  },
+  {
+    "kind": "function",
+    "name": "is_not_empty",
+    "summary": "True if field is present in input with non-empty value, false otherwise"
+  },
+  {
+    "kind": "function",
+    "name": "is_not_map",
+    "summary": "True if argument is not a map."
+  },
+  {
+    "kind": "function",
+    "name": "is_not_null",
+    "summary": "False if argument is null (empty, absent, or JSON null), true otherwise."
+  },
+  {
+    "kind": "function",
+    "name": "is_null",
+    "summary": "True if argument is null (empty, absent, or JSON null), false otherwise."
+  },
+  {
+    "kind": "function",
+    "name": "is_numeric",
+    "summary": "True if field is present with value inferred to be int or float"
+  },
+  {
+    "kind": "function",
+    "name": "is_present",
+    "summary": "True if field is present in input, false otherwise."
+  },
+  {
+    "kind": "function",
+    "name": "is_string",
+    "summary": "True if field is present with string (including empty-string) value"
+  },
+  {
+    "kind": "function",
+    "name": "joink",
+    "summary": "Makes string from map/array keys. First argument is map/array; second is separator string."
+  },
+  {
+    "kind": "function",
+    "name": "joinkv",
+    "summary": "Makes string from map/array key-value pairs. First argument is map/array; second is pair-separator string; third is field-separator string. Mnemonic: the \"=\" comes before the \",\" in the output and in the arguments to joinkv."
+  },
+  {
+    "kind": "function",
+    "name": "joinv",
+    "summary": "Makes string from map/array values. First argument is map/array; second is separator string."
+  },
+  {
+    "kind": "function",
+    "name": "json_parse",
+    "summary": "Converts value from JSON-formatted string."
+  },
+  {
+    "kind": "function",
+    "name": "json_stringify",
+    "summary": "Converts value to JSON-formatted string. Default output is single-line. With optional second boolean argument set to true, produces multiline output."
+  },
+  {
+    "kind": "function",
+    "name": "kurtosis",
+    "summary": "Returns the sample kurtosis of values in an array or map. Returns empty string AKA void for array/map of length less than two; returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "latin1_to_utf8",
+    "summary": "Tries to convert Latin-1-encoded string to UTF-8-encoded string. If argument is array or map, recurses into it."
+  },
+  {
+    "kind": "function",
+    "name": "leafcount",
+    "summary": "Counts total number of terminal values in map/array. For single-level map/array, same as length."
+  },
+  {
+    "kind": "function",
+    "name": "leftpad",
+    "summary": "Left-pads first argument to at most the specified length (second, integer argument) using specified pad value (third, string argument). If the first argument is not a string, it will be stringified first."
+  },
+  {
+    "kind": "function",
+    "name": "length",
+    "summary": "Counts number of top-level entries in array/map. Scalars have length 1."
+  },
+  {
+    "kind": "function",
+    "name": "localtime2gmt",
+    "summary": "Convert from a local-time string to a GMT-time string. Consults $TZ unless second argument is supplied."
+  },
+  {
+    "kind": "function",
+    "name": "localtime2nsec",
+    "summary": "Parses local timestamp as integer nanoseconds since the epoch. Consults $TZ environment variable, unless second argument is supplied."
+  },
+  {
+    "kind": "function",
+    "name": "localtime2sec",
+    "summary": "Parses local timestamp as integer seconds since the epoch. Consults $TZ environment variable, unless second argument is supplied."
+  },
+  {
+    "kind": "function",
+    "name": "log",
+    "summary": "Natural (base-e) logarithm."
+  },
+  {
+    "kind": "function",
+    "name": "log10",
+    "summary": "Base-10 logarithm."
+  },
+  {
+    "kind": "function",
+    "name": "log1p",
+    "summary": "log(1-x)."
+  },
+  {
+    "kind": "function",
+    "name": "logifit",
+    "summary": "Given m and b from logistic regression, compute fit: $yhat=logifit($x,$m,$b)."
+  },
+  {
+    "kind": "function",
+    "name": "lstrip",
+    "summary": "Strip leading whitespace from string."
+  },
+  {
+    "kind": "function",
+    "name": "madd",
+    "summary": "a + b mod m (integers)"
+  },
+  {
+    "kind": "function",
+    "name": "mapdiff",
+    "summary": "With 0 args, returns empty map. With 1 arg, returns copy of arg. With 2 or more, returns copy of arg 1 with all keys from any of remaining argument maps removed."
+  },
+  {
+    "kind": "function",
+    "name": "mapexcept",
+    "summary": "Returns a map with keys from remaining arguments, if any, unset. Remaining arguments can be strings or arrays of string. E.g. 'mapexcept({1:2,3:4,5:6}, 1, 5, 7)' is '{3:4}' and 'mapexcept({1:2,3:4,5:6}, [1, 5, 7])' is '{3:4}'."
+  },
+  {
+    "kind": "function",
+    "name": "mapselect",
+    "summary": "Returns a map with only keys from remaining arguments set. Remaining arguments can be strings or arrays of string. E.g. 'mapselect({1:2,3:4,5:6}, 1, 5, 7)' is '{1:2,5:6}' and 'mapselect({1:2,3:4,5:6}, [1, 5, 7])' is '{1:2,5:6}'."
+  },
+  {
+    "kind": "function",
+    "name": "mapsum",
+    "summary": "With 0 args, returns empty map. With \u003e= 1 arg, returns a map with key-value pairs from all arguments. Rightmost collisions win, e.g. 'mapsum({1:2,3:4},{1:5})' is '{1:5,3:4}'."
+  },
+  {
+    "kind": "function",
+    "name": "max",
+    "summary": "Max of n numbers; null loses. The min and max functions also recurse into arrays and maps, so they can be used to get min/max stats on array/map values."
+  },
+  {
+    "kind": "function",
+    "name": "maxlen",
+    "summary": "Returns the maximum string length of values in an array or map. Returns empty string AKA void for array/map of length less than two; returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "md5",
+    "summary": "MD5 hash of a string or bytes value."
+  },
+  {
+    "kind": "function",
+    "name": "mean",
+    "summary": "Returns the arithmetic mean of values in an array or map. Returns empty string AKA void for empty array/map; returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "meaneb",
+    "summary": "Returns the error bar for arithmetic mean of values in an array or map, assuming the values are independent and identically distributed. Returns empty string AKA void for array/map of length less than two; returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "median",
+    "summary": "Returns the median of values in an array or map. Returns empty string AKA void for empty array/map; returns error for non-array/non-map types. Please see the percentiles function for information on optional flags, and on performance for large inputs."
+  },
+  {
+    "kind": "function",
+    "name": "mexp",
+    "summary": "a ** b mod m (integers)"
+  },
+  {
+    "kind": "function",
+    "name": "min",
+    "summary": "Min of n numbers; null loses. The min and max functions also recurse into arrays and maps, so they can be used to get min/max stats on array/map values."
+  },
+  {
+    "kind": "function",
+    "name": "minlen",
+    "summary": "Returns the minimum string length of values in an array or map. Returns empty string AKA void for array/map of length less than two; returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "mmul",
+    "summary": "a * b mod m (integers)"
+  },
+  {
+    "kind": "function",
+    "name": "mode",
+    "summary": "Returns the most frequently occurring value in an array or map. Returns error for non-array/non-map types. Values are stringified for comparison, so for example string \"1\" and integer 1 are not distinct. In cases of ties, first-found wins."
+  },
+  {
+    "kind": "function",
+    "name": "msub",
+    "summary": "a - b mod m (integers)"
+  },
+  {
+    "kind": "function",
+    "name": "next",
+    "summary": "In mlr script mode only: reads the next record from input. Returns true if a record was read (and sets $* to it), false at end of stream (and $* becomes false)."
+  },
+  {
+    "kind": "function",
+    "name": "nsec2gmt",
+    "summary": "Formats integer nanoseconds since epoch as GMT timestamp. Leaves non-numbers as-is. With second integer argument n, includes n decimal places for the seconds part."
+  },
+  {
+    "kind": "function",
+    "name": "nsec2gmtdate",
+    "summary": "Formats integer nanoseconds since epoch as GMT timestamp with year-month-date. Leaves non-numbers as-is."
+  },
+  {
+    "kind": "function",
+    "name": "nsec2localdate",
+    "summary": "Formats integer nanoseconds since epoch as local timestamp with year-month-date. Leaves non-numbers as-is. Consults $TZ environment variable unless second argument is supplied."
+  },
+  {
+    "kind": "function",
+    "name": "nsec2localtime",
+    "summary": "Formats integer nanoseconds since epoch as local timestamp. Consults $TZ environment variable unless third argument is supplied. Leaves non-numbers as-is. With second integer argument n, includes n decimal places for the seconds part"
+  },
+  {
+    "kind": "function",
+    "name": "null_count",
+    "summary": "Returns the number of values in an array or map which are empty-string (AKA void) or JSON null. Returns error for non-array/non-map types. Values are stringified for comparison, so for example string \"1\" and integer 1 are not distinct."
+  },
+  {
+    "kind": "function",
+    "name": "os",
+    "summary": "Returns the operating-system name as a string."
+  },
+  {
+    "kind": "function",
+    "name": "percentile",
+    "summary": "Returns the given percentile of values in an array or map. Returns empty string AKA void for empty array/map; returns error for non-array/non-map types. Please see the percentiles function for information on optional flags, and on performance for large inputs."
+  },
+  {
+    "kind": "function",
+    "name": "percentiles",
+    "summary": "Returns the given percentiles of values in an array or map. Returns empty string AKA void for empty array/map; returns error for non-array/non-map types. See examples for information on the three option flags."
+  },
+  {
+    "kind": "function",
+    "name": "pow",
+    "summary": "Exponentiation. Same as **, but as a function."
+  },
+  {
+    "kind": "function",
+    "name": "qnorm",
+    "summary": "Normal cumulative distribution function."
+  },
+  {
+    "kind": "function",
+    "name": "reduce",
+    "summary": "Given a map or array as first argument and a function as second argument, accumulates entries into a final output -- for example, sum or product. For arrays, the function should take two arguments, for accumulated value and array element, and return the accumulated element. For maps, it should take four arguments, for accumulated key and value, and map-element key and value; it should return the updated accumulator as a new key-value pair (i.e. a single-entry map). The start value for the accumulator is the first element for arrays, or the first element's key-value pair for maps."
+  },
+  {
+    "kind": "function",
+    "name": "regextract",
+    "summary": "Extracts a substring (the first, if there are multiple matches), matching a regular expression, from the input. Does not use capture groups; see also the =~ operator which does."
+  },
+  {
+    "kind": "function",
+    "name": "regextract_or_else",
+    "summary": "Like regextract but the third argument is the return value in case the input string (first argument) doesn't match the pattern (second argument)."
+  },
+  {
+    "kind": "function",
+    "name": "rightpad",
+    "summary": "Right-pads first argument to at most the specified length (second, integer argument) using specified pad value (third, string argument). If the first argument is not a string, it will be stringified first."
+  },
+  {
+    "kind": "function",
+    "name": "round",
+    "summary": "Round to nearest integer."
+  },
+  {
+    "kind": "function",
+    "name": "roundm",
+    "summary": "Round to nearest multiple of m: roundm($x,$m) is the same as round($x/$m)*$m."
+  },
+  {
+    "kind": "function",
+    "name": "rstrip",
+    "summary": "Strip trailing whitespace from string."
+  },
+  {
+    "kind": "function",
+    "name": "sec2dhms",
+    "summary": "Formats integer seconds as in sec2dhms(500000) = \"5d18h53m20s\""
+  },
+  {
+    "kind": "function",
+    "name": "sec2gmt",
+    "summary": "Formats seconds since epoch as GMT timestamp. Leaves non-numbers as-is. With second integer argument n, includes n decimal places for the seconds part."
+  },
+  {
+    "kind": "function",
+    "name": "sec2gmtdate",
+    "summary": "Formats seconds since epoch (integer part) as GMT timestamp with year-month-date. Leaves non-numbers as-is."
+  },
+  {
+    "kind": "function",
+    "name": "sec2hms",
+    "summary": "Formats integer seconds as in sec2hms(5000) = \"01:23:20\""
+  },
+  {
+    "kind": "function",
+    "name": "sec2localdate",
+    "summary": "Formats seconds since epoch (integer part) as local timestamp with year-month-date. Leaves non-numbers as-is. Consults $TZ environment variable unless second argument is supplied."
+  },
+  {
+    "kind": "function",
+    "name": "sec2localtime",
+    "summary": "Formats seconds since epoch (integer part) as local timestamp. Consults $TZ environment variable unless third argument is supplied. Leaves non-numbers as-is. With second integer argument n, includes n decimal places for the seconds part"
+  },
+  {
+    "kind": "function",
+    "name": "select",
+    "summary": "Given a map or array as first argument and a function as second argument, includes each input element in the output if the function returns true. For arrays, the function should take one argument, for array element; for maps, it should take two, for map-element key and value. In either case it should return a boolean."
+  },
+  {
+    "kind": "function",
+    "name": "sgn",
+    "summary": "+1, 0, -1 for positive, zero, negative input respectively."
+  },
+  {
+    "kind": "function",
+    "name": "sha1",
+    "summary": "SHA1 hash of a string or bytes value."
+  },
+  {
+    "kind": "function",
+    "name": "sha256",
+    "summary": "SHA256 hash of a string or bytes value."
+  },
+  {
+    "kind": "function",
+    "name": "sha512",
+    "summary": "SHA512 hash of a string or bytes value."
+  },
+  {
+    "kind": "function",
+    "name": "sin",
+    "summary": "Trigonometric sine."
+  },
+  {
+    "kind": "function",
+    "name": "sinh",
+    "summary": "Hyperbolic sine."
+  },
+  {
+    "kind": "function",
+    "name": "skewness",
+    "summary": "Returns the sample skewness of values in an array or map. Returns empty string AKA void for array/map of length less than two; returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "sort",
+    "summary": "Given a map or array as first argument and string flags or function as optional second argument, returns a sorted copy of the input. With one argument, sorts array elements with numbers first numerically and then strings lexically, and map elements likewise by map keys. If the second argument is a string, it can contain any of \"f\" for lexical (\"n\" is for the above default), \"c\" for case-folded lexical, or \"t\" for natural sort order. An additional \"r\" in that string is for reverse. An additional \"v\" in that string means sort maps by value, rather than by key. If the second argument is a function, then for arrays it should take two arguments a and b, returning \u003c 0, 0, or \u003e 0 as a \u003c b, a == b, or a \u003e b respectively; for maps the function should take four arguments ak, av, bk, and bv, again returning \u003c 0, 0, or \u003e 0, using a and b's keys and values."
+  },
+  {
+    "kind": "function",
+    "name": "sort_collection",
+    "summary": "This is a helper function for the percentiles function; please see its online help for details."
+  },
+  {
+    "kind": "function",
+    "name": "sparkline",
+    "summary": "Returns a string of Unicode block characters (one of ▁▂▃▄▅▆▇█ per element) representing the relative magnitudes of values in an array or map, for a compact ASCII/Unicode bar chart. Returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "splita",
+    "summary": "Splits string into array with type inference. First argument is string to split; second is the separator to split on."
+  },
+  {
+    "kind": "function",
+    "name": "splitax",
+    "summary": "Splits string into array without type inference. First argument is string to split; second is the separator to split on."
+  },
+  {
+    "kind": "function",
+    "name": "splitkv",
+    "summary": "Splits string by separators into map with type inference. First argument is string to split; second argument is pair separator; third argument is field separator."
+  },
+  {
+    "kind": "function",
+    "name": "splitkvx",
+    "summary": "Splits string by separators into map without type inference (keys and values are strings). First argument is string to split; second argument is pair separator; third argument is field separator."
+  },
+  {
+    "kind": "function",
+    "name": "splitnv",
+    "summary": "Splits string by separator into integer-indexed map with type inference. First argument is string to split; second argument is separator to split on."
+  },
+  {
+    "kind": "function",
+    "name": "splitnvx",
+    "summary": "Splits string by separator into integer-indexed map without type inference (values are strings). First argument is string to split; second argument is separator to split on."
+  },
+  {
+    "kind": "function",
+    "name": "sqrt",
+    "summary": "Square root."
+  },
+  {
+    "kind": "function",
+    "name": "ssub",
+    "summary": "Like sub but does no regexing. No characters are special."
+  },
+  {
+    "kind": "function",
+    "name": "stat",
+    "summary": "Returns a map containing information about the provided path: \"name\" with string value, \"size\" as decimal int value, \"mode\" as octal int value, \"modtime\" as int-valued epoch seconds, and \"isdir\" as boolean value."
+  },
+  {
+    "kind": "function",
+    "name": "stddev",
+    "summary": "Returns the sample standard deviation of values in an array or map. Returns empty string AKA void for array/map of length less than two; returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "strfntime",
+    "summary": "Formats integer nanoseconds since the epoch as timestamp. Format strings are as at https://pkg.go.dev/github.com/lestrrat-go/strftime, with the Miller-specific addition of \"%1S\" through \"%9S\" which format the seconds with 1 through 9 decimal places, respectively. (\"%S\" uses no decimal places.) See also https://miller.readthedocs.io/en/latest/reference-dsl-time/ for more information on the differences from the C library (\"man strftime\" on your system). See also strftime_local."
+  },
+  {
+    "kind": "function",
+    "name": "strfntime_local",
+    "summary": "Like strfntime but consults the $TZ environment variable to get local time zone."
+  },
+  {
+    "kind": "function",
+    "name": "strftime",
+    "summary": "Formats seconds since the epoch as timestamp. Format strings are as at https://pkg.go.dev/github.com/lestrrat-go/strftime, with the Miller-specific addition of \"%1S\" through \"%9S\" which format the seconds with 1 through 9 decimal places, respectively. (\"%S\" uses no decimal places.) See also https://miller.readthedocs.io/en/latest/reference-dsl-time/ for more information on the differences from the C library (\"man strftime\" on your system). See also strftime_local."
+  },
+  {
+    "kind": "function",
+    "name": "strftime_local",
+    "summary": "Like strftime but consults the $TZ environment variable to get local time zone."
+  },
+  {
+    "kind": "function",
+    "name": "string",
+    "summary": "Convert int/float/bool/string/array/map to string. For bytes values, reinterprets the raw bytes as a (UTF-8) string -- the reverse of bytes()."
+  },
+  {
+    "kind": "function",
+    "name": "strip",
+    "summary": "Strip leading and trailing whitespace from string."
+  },
+  {
+    "kind": "function",
+    "name": "strlen",
+    "summary": "String length in UTF-8 characters, or bytes-value length in bytes."
+  },
+  {
+    "kind": "function",
+    "name": "strmatch",
+    "summary": "Boolean yes/no for whether the stringable first argument matches the regular-expression second argument. No regex captures are provided; please see `strmatch`."
+  },
+  {
+    "kind": "function",
+    "name": "strmatchx",
+    "summary": "Extended information for whether the stringable first argument matches the regular-expression second argument. Regex captures are provided in the return-value map; \\1, \\2, etc. are not set, in contrast to the `=~` operator. As well, while the `=~` operator limits matches to \\1 through \\9, an arbitrary number are supported here. The positions in full_start, full_end, starts, and ends are 1-up character (not byte) positions, as with substr1."
+  },
+  {
+    "kind": "function",
+    "name": "strpntime",
+    "summary": "strpntime: Parses timestamp as integer nanoseconds since the epoch. See also strpntime_local."
+  },
+  {
+    "kind": "function",
+    "name": "strpntime_local",
+    "summary": "Like strpntime but consults the $TZ environment variable to get local time zone."
+  },
+  {
+    "kind": "function",
+    "name": "strptime",
+    "summary": "strptime: Parses timestamp as floating-point seconds since the epoch. See also strptime_local."
+  },
+  {
+    "kind": "function",
+    "name": "strptime_local",
+    "summary": "Like strptime but consults the $TZ environment variable to get local time zone."
+  },
+  {
+    "kind": "function",
+    "name": "sub",
+    "summary": "'$name = sub($name, \"old\", \"new\")': replace once (first match, if there are multiple matches), with support for regular expressions. Capture groups \\1 through \\9 in the new part are matched from (...) in the old part, and must be used within the same call to sub -- they don't persist for subsequent DSL statements. See also =~ and regextract. See also \"Regular expressions\" at https://miller.readthedocs.io."
+  },
+  {
+    "kind": "function",
+    "name": "substr",
+    "summary": "substr is an alias for substr0. See also substr1. Miller is generally 1-up with all array and string indices, but, this is a backward-compatibility issue with Miller 5 and below. Arrays are new in Miller 6; the substr function is older."
+  },
+  {
+    "kind": "function",
+    "name": "substr0",
+    "summary": "substr0(s,m,n) gives substring of s from 0-up position m to n inclusive. Negative indices -len .. -1 alias to 0 .. len-1. See also substr and substr1."
+  },
+  {
+    "kind": "function",
+    "name": "substr1",
+    "summary": "substr1(s,m,n) gives substring of s from 1-up position m to n inclusive. Negative indices -len .. -1 alias to 1 .. len. See also substr and substr0."
+  },
+  {
+    "kind": "function",
+    "name": "sum",
+    "summary": "Returns the sum of values in an array or map. Returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "sum2",
+    "summary": "Returns the sum of squares of values in an array or map. Returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "sum3",
+    "summary": "Returns the sum of cubes of values in an array or map. Returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "sum4",
+    "summary": "Returns the sum of fourth powers of values in an array or map. Returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "sysntime",
+    "summary": "Returns the system time in 64-bit nanoseconds since the epoch."
+  },
+  {
+    "kind": "function",
+    "name": "system",
+    "summary": "Run command string, yielding its stdout minus final carriage return."
+  },
+  {
+    "kind": "function",
+    "name": "systime",
+    "summary": "Returns the system time in floating-point seconds since the epoch."
+  },
+  {
+    "kind": "function",
+    "name": "systimeint",
+    "summary": "Returns the system time in integer seconds since the epoch."
+  },
+  {
+    "kind": "function",
+    "name": "tan",
+    "summary": "Trigonometric tangent."
+  },
+  {
+    "kind": "function",
+    "name": "tanh",
+    "summary": "Hyperbolic tangent."
+  },
+  {
+    "kind": "function",
+    "name": "tolower",
+    "summary": "Convert string to lowercase."
+  },
+  {
+    "kind": "function",
+    "name": "toupper",
+    "summary": "Convert string to uppercase."
+  },
+  {
+    "kind": "function",
+    "name": "truncate",
+    "summary": "Truncates string first argument to max length of int second argument."
+  },
+  {
+    "kind": "function",
+    "name": "typeof",
+    "summary": "Convert argument to type of argument (e.g. \"str\"). For debug."
+  },
+  {
+    "kind": "function",
+    "name": "unflatten",
+    "summary": "Reverses flatten. Useful for nested JSON-like structures for non-JSON file formats like CSV. The first argument is a map, and the second argument is the flatten separator. See also arrayify. See \"Flatten/unflatten: converting between JSON and tabular formats\" at https://miller.readthedocs.io for more information."
+  },
+  {
+    "kind": "function",
+    "name": "unformat",
+    "summary": "Using first argument as format string, unpacks second argument into an array of matches, with type-inference. On non-match, returns error -- use is_error() to check."
+  },
+  {
+    "kind": "function",
+    "name": "unformatx",
+    "summary": "Same as unformat, but without type-inference."
+  },
+  {
+    "kind": "function",
+    "name": "upntime",
+    "summary": "Returns the time in 64-bit nanoseconds since the current Miller program was started."
+  },
+  {
+    "kind": "function",
+    "name": "uptime",
+    "summary": "Returns the time in floating-point seconds since the current Miller program was started."
+  },
+  {
+    "kind": "function",
+    "name": "urand",
+    "summary": "Floating-point numbers uniformly distributed on the unit interval."
+  },
+  {
+    "kind": "function",
+    "name": "urand32",
+    "summary": "Integer uniformly distributed 0 and 2**32-1 inclusive."
+  },
+  {
+    "kind": "function",
+    "name": "urandelement",
+    "summary": "Random sample from the first argument, which must be an non-empty array."
+  },
+  {
+    "kind": "function",
+    "name": "urandint",
+    "summary": "Integer uniformly distributed between inclusive integer endpoints."
+  },
+  {
+    "kind": "function",
+    "name": "urandrange",
+    "summary": "Floating-point numbers uniformly distributed on the interval [a, b)."
+  },
+  {
+    "kind": "function",
+    "name": "utf8_to_latin1",
+    "summary": "Tries to convert UTF-8-encoded string to Latin-1-encoded string. If argument is array or map, recurses into it."
+  },
+  {
+    "kind": "function",
+    "name": "variance",
+    "summary": "Returns the sample variance of values in an array or map. Returns empty string AKA void for array/map of length less than two; returns error for non-array/non-map types."
+  },
+  {
+    "kind": "function",
+    "name": "version",
+    "summary": "Returns the Miller version as a string."
+  },
+  {
+    "kind": "function",
+    "name": "|",
+    "summary": "Bitwise OR."
+  },
+  {
+    "kind": "function",
+    "name": "||",
+    "summary": "Logical OR."
+  },
+  {
+    "kind": "function",
+    "name": "~",
+    "summary": "Bitwise NOT. Beware '$y=~$x' since =~ is the regex-match operator: try '$y = ~$x'."
+  },
+  {
+    "kind": "flag",
+    "name": "--allow-ragged-csv-input",
+    "summary": "If a data line has fewer fields than the header line, fill remaining keys with empty string -- except for CSV, where the remaining keys are left absent: use `mlr unsparsify --from-header` to fill them. If a data line has more fields than the header line, use integer field labels as in the implicit-header case."
+  },
+  {
+    "kind": "flag",
+    "name": "--always-color",
+    "summary": "Instructs Miller to colorize output even when it normally would not. Useful for piping output to `less -r`."
+  },
+  {
+    "kind": "flag",
+    "name": "--asv",
+    "summary": "Use ASV format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--barred",
+    "summary": "Prints a border around PPRINT output."
+  },
+  {
+    "kind": "flag",
+    "name": "--barred-input",
+    "summary": "When used in conjunction with --pprint, accepts barred input."
+  },
+  {
+    "kind": "flag",
+    "name": "--barred-unicode",
+    "summary": "Uses unicode printing chars for barred output"
+  },
+  {
+    "kind": "flag",
+    "name": "--box",
+    "summary": "Use Unicode box-drawing tabular format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--bz2in",
+    "summary": "Uncompress bzip2 within the Miller process. Done by default if file ends in `.bz2`."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2b",
+    "summary": "Use CSV for input, PPRINT with `--barred` for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2d",
+    "summary": "Use CSV for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2j",
+    "summary": "Use CSV for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2l",
+    "summary": "Use CSV for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2m",
+    "summary": "Use CSV for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2m",
+    "summary": "Use CSV for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2n",
+    "summary": "Use CSV for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2p",
+    "summary": "Use CSV for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2t",
+    "summary": "Use CSV for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2u",
+    "summary": "Use CSV for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2x",
+    "summary": "Use CSV for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--c2y",
+    "summary": "Use CSV for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--cpuprofile",
+    "summary": "Create a CPU-profile file for performance analysis. Instructions will be printed to stderr."
+  },
+  {
+    "kind": "flag",
+    "name": "--csv",
+    "summary": "Use CSV format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--csv-trim-leading-space",
+    "summary": "Trims leading spaces in CSV data. Use this for data like '\"foo\", \"bar' which is non-RFC-4180 compliant, but common."
+  },
+  {
+    "kind": "flag",
+    "name": "--csvlite",
+    "summary": "Use CSV-lite format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2b",
+    "summary": "Use DKVP for input, PPRINT with `--barred` for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2c",
+    "summary": "Use DKVP for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2j",
+    "summary": "Use DKVP for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2l",
+    "summary": "Use DKVP for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2m",
+    "summary": "Use DKVP for input, markdown tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2m",
+    "summary": "Use DKVP for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2n",
+    "summary": "Use DKVP for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2p",
+    "summary": "Use DKVP for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2t",
+    "summary": "Use DKVP for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2u",
+    "summary": "Use DKVP for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2x",
+    "summary": "Use DKVP for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--d2y",
+    "summary": "Use DKVP for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--dcf",
+    "summary": "Use Debian control file (DCF) format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--dkvp",
+    "summary": "Use DKVP format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--dkvpx",
+    "summary": "Use DKVPX format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--errors-json",
+    "summary": "Emit parse errors as a JSON object to stderr instead of a plain text message. Intended for AI agents and scripts that branch on error kind rather than regex-matching prose. Equivalent to setting the `MLR_ERRORS_JSON` environment variable to a truthy value."
+  },
+  {
+    "kind": "flag",
+    "name": "--fail-color",
+    "summary": "Specify the color (see `--list-color-codes` and `--list-color-names`) for failing cases in `mlr regtest`."
+  },
+  {
+    "kind": "flag",
+    "name": "--fflush",
+    "summary": "Force buffered output to be written after every output record."
+  },
+  {
+    "kind": "flag",
+    "name": "--files",
+    "summary": "Use this to specify a file which itself contains, one per line, names of input files. May be used more than once."
+  },
+  {
+    "kind": "flag",
+    "name": "--fixed",
+    "summary": "Fixed width specification. One of 'widths:\u003ccol1-width\u003e,\u003ccol2-width\u003e,...', left-align, left-align-multi-word, right-align, right-align-multi-word"
+  },
+  {
+    "kind": "flag",
+    "name": "--flatsep",
+    "summary": "Separator for flattening multi-level JSON keys, e.g. `{\"a\":{\"b\":3}}` becomes `a:b =\u003e 3` for non-JSON formats. Defaults to `.`."
+  },
+  {
+    "kind": "flag",
+    "name": "--from",
+    "summary": "Use this to specify an input file before the verb(s), rather than after. May be used more than once. Example: `mlr --from a.dat --from b.dat cat` is the same as `mlr cat a.dat b.dat`."
+  },
+  {
+    "kind": "flag",
+    "name": "--fs",
+    "summary": "Specify FS for input and output."
+  },
+  {
+    "kind": "flag",
+    "name": "--fw",
+    "summary": "Shortcut for --fixed left-align-multi-word"
+  },
+  {
+    "kind": "flag",
+    "name": "--gen-field-name",
+    "summary": "Specify field name for --igen. Defaults to \"i\"."
+  },
+  {
+    "kind": "flag",
+    "name": "--gen-start",
+    "summary": "Specify start value for --igen. Defaults to 1."
+  },
+  {
+    "kind": "flag",
+    "name": "--gen-step",
+    "summary": "Specify step value for --igen. Defaults to 1."
+  },
+  {
+    "kind": "flag",
+    "name": "--gen-stop",
+    "summary": "Specify stop value for --igen. Defaults to 100."
+  },
+  {
+    "kind": "flag",
+    "name": "--gzin",
+    "summary": "Uncompress gzip within the Miller process. Done by default if file ends in `.gz`."
+  },
+  {
+    "kind": "flag",
+    "name": "--hash-records",
+    "summary": "This is an internal parameter which normally does not need to be modified."
+  },
+  {
+    "kind": "flag",
+    "name": "--headerless-csv-output",
+    "summary": "Print only CSV/TSV data lines; do not print CSV/TSV header lines."
+  },
+  {
+    "kind": "flag",
+    "name": "--help-color",
+    "summary": "Specify the color (see `--list-color-codes` and `--list-color-names`) for highlights in `mlr help` output."
+  },
+  {
+    "kind": "flag",
+    "name": "--iasv",
+    "summary": "Use ASV format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ibox",
+    "summary": "Use Unicode box-drawing tabular format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--icsv",
+    "summary": "Use CSV format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--icsvlite",
+    "summary": "Use CSV-lite format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--idcf",
+    "summary": "Use Debian control file (DCF) format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--idkvp",
+    "summary": "Use DKVP format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ifs",
+    "summary": "Specify FS for input."
+  },
+  {
+    "kind": "flag",
+    "name": "--ifs-regex",
+    "summary": "Specify FS for input as a regular expression."
+  },
+  {
+    "kind": "flag",
+    "name": "--igen",
+    "summary": "Ignore input files and instead generate sequential numeric input using --gen-field-name,"
+  },
+  {
+    "kind": "flag",
+    "name": "--ijson",
+    "summary": "Use JSON format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ijsonl",
+    "summary": "Use JSON Lines format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--imd",
+    "summary": "Use markdown-tabular format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--implicit-csv-header",
+    "summary": "Use 1,2,3,... as field labels, rather than from line 1 of input files. Tip: combine with `label` to recreate missing headers."
+  },
+  {
+    "kind": "flag",
+    "name": "--incr-key",
+    "summary": "Without this option, keyless DKVP fields are keyed by field number.  For example: `a=10,b=20,30,d=40,50` is ingested as `$a=10,$b=20,$3=30,$d=40,$5=50`.  With this option, they're keyed by a running counter of keyless fields.  For example: `a=10,b=20,30,d=40,50` is ingested as `$a=10,$b=20,$1=30,$d=40,$2=50`."
+  },
+  {
+    "kind": "flag",
+    "name": "--infer-int-as-float",
+    "summary": "Cast all integers in data files to floats."
+  },
+  {
+    "kind": "flag",
+    "name": "--infer-none",
+    "summary": "Don't treat values like 123 or 456.7 in data files as int/float; leave them as strings."
+  },
+  {
+    "kind": "flag",
+    "name": "--infer-octal",
+    "summary": "Treat numbers like 0123 in data files as numeric; default is string."
+  },
+  {
+    "kind": "flag",
+    "name": "--inidx",
+    "summary": "Use NIDX format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--io",
+    "summary": "Use format name for input and output data. For example: `--io csv` is the same as `--csv`."
+  },
+  {
+    "kind": "flag",
+    "name": "--ipprint",
+    "summary": "Use PPRINT format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ips",
+    "summary": "Specify PS for input."
+  },
+  {
+    "kind": "flag",
+    "name": "--ips-regex",
+    "summary": "Specify PS for input as a regular expression."
+  },
+  {
+    "kind": "flag",
+    "name": "--irecutils",
+    "summary": "Use GNU recutils (.rec) format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--irs",
+    "summary": "Specify RS for input."
+  },
+  {
+    "kind": "flag",
+    "name": "--itsv",
+    "summary": "Use TSV format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--itsvlite",
+    "summary": "Use TSV-lite format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--iusv",
+    "summary": "Use USV format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ixtab",
+    "summary": "Use XTAB format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--iyaml",
+    "summary": "Use YAML format for input data."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2b",
+    "summary": "Use JSON for input, PPRINT with --barred for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2c",
+    "summary": "Use JSON for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2d",
+    "summary": "Use JSON for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2l",
+    "summary": "Use JSON for input, JSONL for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2m",
+    "summary": "Use JSON for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2m",
+    "summary": "Use JSON for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2n",
+    "summary": "Use JSON for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2p",
+    "summary": "Use JSON for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2t",
+    "summary": "Use JSON for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2u",
+    "summary": "Use JSON for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2x",
+    "summary": "Use JSON for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--j2y",
+    "summary": "Use JSON for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--jknquoteint",
+    "summary": "Type information from JSON input files is now preserved throughout the processing stream."
+  },
+  {
+    "kind": "flag",
+    "name": "--jlistwrap",
+    "summary": "Wrap JSON output in outermost `[ ]`. This is the default for JSON output format."
+  },
+  {
+    "kind": "flag",
+    "name": "--jquoteall",
+    "summary": "Type information from JSON input files is now preserved throughout the processing stream."
+  },
+  {
+    "kind": "flag",
+    "name": "--json",
+    "summary": "Use JSON format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--json-fatal-arrays-on-input",
+    "summary": "Miller now supports arrays as of version 6."
+  },
+  {
+    "kind": "flag",
+    "name": "--json-map-arrays-on-input",
+    "summary": "Miller now supports arrays as of version 6."
+  },
+  {
+    "kind": "flag",
+    "name": "--json-skip-arrays-on-input",
+    "summary": "Miller now supports arrays as of version 6."
+  },
+  {
+    "kind": "flag",
+    "name": "--jsonl",
+    "summary": "Use JSON Lines format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--jsonx",
+    "summary": "The `--jvstack` flag is now default true in Miller 6."
+  },
+  {
+    "kind": "flag",
+    "name": "--jvquoteall",
+    "summary": "Force all JSON values -- recursively into lists and object -- to string."
+  },
+  {
+    "kind": "flag",
+    "name": "--jvstack",
+    "summary": "Put one key-value pair per line for JSON output (multi-line output). This is the default for JSON output format."
+  },
+  {
+    "kind": "flag",
+    "name": "--key-color",
+    "summary": "Specify the color (see `--list-color-codes` and `--list-color-names`) for record keys."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2b",
+    "summary": "Use JSON Lines for input, PPRINT with --barred for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2c",
+    "summary": "Use JSON Lines for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2d",
+    "summary": "Use JSON Lines for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2j",
+    "summary": "Use JSONL for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2m",
+    "summary": "Use JSON Lines for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2m",
+    "summary": "Use JSON Lines for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2n",
+    "summary": "Use JSON Lines for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2p",
+    "summary": "Use JSON Lines for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2t",
+    "summary": "Use JSON Lines for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2u",
+    "summary": "Use JSON Lines for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2x",
+    "summary": "Use JSON Lines for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--l2y",
+    "summary": "Use JSON Lines for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--lazy-quotes",
+    "summary": "Accepts quotes appearing in unquoted fields, and non-doubled quotes appearing in quoted fields."
+  },
+  {
+    "kind": "flag",
+    "name": "--list-color-codes",
+    "summary": "Show the available color codes in the range 0..255, such as 170 for example."
+  },
+  {
+    "kind": "flag",
+    "name": "--list-color-names",
+    "summary": "Show the names for the available color codes, such as `orchid` for example."
+  },
+  {
+    "kind": "flag",
+    "name": "--load",
+    "summary": "Load DSL script file for all put/filter operations on the command line.  If the name following `--load` is a directory, load all `*.mlr` files in that directory. This is just like `put -f` and `filter -f` except it's up-front on the command line, so you can do something like `alias mlr='mlr --load ~/myscripts'` if you like."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2c",
+    "summary": "Use markdown-tabular for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2d",
+    "summary": "Use markdown-tabular for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2j",
+    "summary": "Use markdown-tabular for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2l",
+    "summary": "Use markdown-tabular for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2n",
+    "summary": "Use markdown-tabular for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2p",
+    "summary": "Use markdown-tabular for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2t",
+    "summary": "Use markdown-tabular for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2u",
+    "summary": "Use markdown-tabular for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2x",
+    "summary": "Use markdown-tabular for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--m2y",
+    "summary": "Use markdown-tabular for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--md",
+    "summary": "Use markdown-tabular format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--md-aligned",
+    "summary": "Use markdown-tabular format for input and output data, with left-justified and padded columns. Implies --md, so you do not need to also pass --md. Since this sets both input and output format, it will refuse to run if an earlier flag already chose a different input or output format (e.g. --d2m); use --omd-aligned instead if you only want aligned markdown OUTPUT."
+  },
+  {
+    "kind": "flag",
+    "name": "--mfrom",
+    "summary": "Use this to specify one of more input files before the verb(s), rather than after. May be used more than once.  The list of filename must end with `--`. This is useful for example since `--from *.csv` doesn't do what you might hope but `--mfrom *.csv --` does."
+  },
+  {
+    "kind": "flag",
+    "name": "--mload",
+    "summary": "Like `--load` but works with more than one filename, e.g. `--mload *.mlr --`."
+  },
+  {
+    "kind": "flag",
+    "name": "--mmap",
+    "summary": "Miller no longer uses memory-mapping to access data files."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2b",
+    "summary": "Use NIDX for input, PPRINT with `--barred` for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2c",
+    "summary": "Use NIDX for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2d",
+    "summary": "Use NIDX for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2j",
+    "summary": "Use NIDX for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2l",
+    "summary": "Use NIDX for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2m",
+    "summary": "Use NIDX for input, markdown tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2m",
+    "summary": "Use NIDX for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2p",
+    "summary": "Use NIDX for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2t",
+    "summary": "Use NIDX for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2u",
+    "summary": "Use NIDX for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2x",
+    "summary": "Use NIDX for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--n2y",
+    "summary": "Use NIDX for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--nidx",
+    "summary": "Use NIDX format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-auto-flatten",
+    "summary": "When output is not JSON or YAML, suppress the default auto-flatten behavior. Default: if `$y = [7,8,9]` then this flattens to `y.1=7,y.2=8,y.3=9`, and similarly for maps. With `--no-auto-flatten`, instead we get `$y=[1, 2, 3]`."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-auto-unflatten",
+    "summary": "When input is not JSON or YAML and output is JSON or YAML, suppress the default auto-unflatten behavior. Default: if the input has `y.1=7,y.2=8,y.3=9` then this unflattens to `$y=[7,8,9]`.  With `--no-auto-flatten`, instead we get `${y.1}=7,${y.2}=8,${y.3}=9`."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-auto-unsparsify",
+    "summary": "For CSV/TSV output: if the record keys change from one row to another, emit a blank line and a new header line. This is non-compliant with RFC 4180 but it helpful for heterogeneous data."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-color",
+    "summary": "Instructs Miller to not colorize any output."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-dedupe-field-names",
+    "summary": "By default, if an input record has a field named `x` and"
+  },
+  {
+    "kind": "flag",
+    "name": "--no-fflush",
+    "summary": "Let buffered output not be written after every output record."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-hash-records",
+    "summary": "See --hash-records."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-implicit-csv-header",
+    "summary": "Opposite of `--implicit-csv-header`. This is the default anyway -- the main use is for the flags to `mlr join` if you have main file(s) which are headerless but you want to join in on a file which does have a CSV/TSV header. Then you could use `mlr --csv --implicit-csv-header join --no-implicit-csv-header -l your-join-in-with-header.csv ... your-headerless.csv`."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-jlistwrap",
+    "summary": "Do not wrap JSON output in outermost `[ ]`. This is the default for JSON Lines output format."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-jvstack",
+    "summary": "Put objects/arrays all on one line for JSON output. This is the default for JSON Lines output format."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-mmap",
+    "summary": "Miller no longer uses memory-mapping to access data files."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-shell",
+    "summary": "Disable Miller's ability to run external commands: the DSL `system` and `exec` functions, piped redirects such as `tee | \"command\"`, `--prepipe`/`--prepipex`, and the `regtest` terminal all fail cleanly instead of executing. Equivalent to setting the `MLR_NO_SHELL` environment variable to a truthy value. Intended for running agent-constructed command lines (e.g. via `mlr mcp`) without also granting arbitrary command execution. Once disabled, shell-outs cannot be re-enabled for the rest of the process."
+  },
+  {
+    "kind": "flag",
+    "name": "--no-yarray",
+    "summary": "Do not wrap YAML output in a single array document; emit one YAML document per record with `---` between."
+  },
+  {
+    "kind": "flag",
+    "name": "--norc",
+    "summary": "Do not load a .mlrrc file."
+  },
+  {
+    "kind": "flag",
+    "name": "--nr-progress-mod",
+    "summary": "With m a positive integer: print filename and record count to os.Stderr every m input records."
+  },
+  {
+    "kind": "flag",
+    "name": "--oasv",
+    "summary": "Use ASV format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--obox",
+    "summary": "Use Unicode box-drawing tabular format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ocsv",
+    "summary": "Use CSV format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ocsvlite",
+    "summary": "Use CSV-lite format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--odcf",
+    "summary": "Use Debian control file (DCF) format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--odkvp",
+    "summary": "Use DKVP format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ofmt",
+    "summary": "E.g. `%.18f`, `%.0f`, `%9.6e`. Please use sprintf-style codes (https://pkg.go.dev/fmt) for floating-point numbers. If not specified, default formatting is used.  See also the `fmtnum` function and the `format-values` verb."
+  },
+  {
+    "kind": "flag",
+    "name": "--ofmte",
+    "summary": "Use --ofmte 6 as shorthand for --ofmt %.6e, etc."
+  },
+  {
+    "kind": "flag",
+    "name": "--ofmtf",
+    "summary": "Use --ofmtf 6 as shorthand for --ofmt %.6f, etc."
+  },
+  {
+    "kind": "flag",
+    "name": "--ofmtg",
+    "summary": "Use --ofmtg 6 as shorthand for --ofmt %.6g, etc."
+  },
+  {
+    "kind": "flag",
+    "name": "--ofs",
+    "summary": "Specify FS for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--ojson",
+    "summary": "Use JSON format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ojsonl",
+    "summary": "Use JSON Lines format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ojsonx",
+    "summary": "The `--jvstack` flag is now default true in Miller 6."
+  },
+  {
+    "kind": "flag",
+    "name": "--omd",
+    "summary": "Use markdown-tabular format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--omd-aligned",
+    "summary": "For markdown-tabular output, left-justify cells and pad each column to a uniform width, making the raw markdown source easier to read and maintain. (The rendered table is unaffected.) Implies --omd, so you do not need to also pass --omd. Unlike --md-aligned, this does not touch the input format, so it composes safely with e.g. --d2m regardless of flag order."
+  },
+  {
+    "kind": "flag",
+    "name": "--onidx",
+    "summary": "Use NIDX format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--opprint",
+    "summary": "Use PPRINT format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ops",
+    "summary": "Specify PS for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--orecutils",
+    "summary": "Use GNU recutils (.rec) format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ors",
+    "summary": "Specify RS for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--otsv",
+    "summary": "Use TSV format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--otsvlite",
+    "summary": "Use TSV-lite format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--ousv",
+    "summary": "Use USV format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--oxtab",
+    "summary": "Use XTAB format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--oyaml",
+    "summary": "Use YAML format for output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2c",
+    "summary": "Use PPRINT for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2d",
+    "summary": "Use PPRINT for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2j",
+    "summary": "Use PPRINT for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2l",
+    "summary": "Use PPRINT for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2m",
+    "summary": "Use PPRINT for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2n",
+    "summary": "Use PPRINT for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2t",
+    "summary": "Use PPRINT for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2u",
+    "summary": "Use PPRINT for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2x",
+    "summary": "Use PPRINT for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--p2y",
+    "summary": "Use PPRINT for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--pass-color",
+    "summary": "Specify the color (see `--list-color-codes` and `--list-color-names`) for passing cases in `mlr regtest`."
+  },
+  {
+    "kind": "flag",
+    "name": "--pass-comments",
+    "summary": "Immediately print commented lines (prefixed by `#`) within the input."
+  },
+  {
+    "kind": "flag",
+    "name": "--pass-comments-with",
+    "summary": "Immediately print commented lines within input, with specified prefix. For CSV input format, the prefix must be a single character."
+  },
+  {
+    "kind": "flag",
+    "name": "--pass-terminal-escapes",
+    "summary": "Leave ESC/BEL and other C0 controls in record keys/values intact when writing to a TTY. By default Miller caret-escapes them (like `cat -v`) so untrusted field data cannot drive the terminal."
+  },
+  {
+    "kind": "flag",
+    "name": "--pprint",
+    "summary": "Use PPRINT format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--prepipe",
+    "summary": "You can, of course, already do without this for single input files, e.g. `gunzip \u003c myfile.csv.gz | mlr ...`.  Allowed at the command line, but not in `.mlrrc` to avoid unexpected code execution."
+  },
+  {
+    "kind": "flag",
+    "name": "--prepipe-bz2",
+    "summary": "Same as  `--prepipe bz2`, except this is allowed in `.mlrrc`."
+  },
+  {
+    "kind": "flag",
+    "name": "--prepipe-gunzip",
+    "summary": "Same as  `--prepipe gunzip`, except this is allowed in `.mlrrc`."
+  },
+  {
+    "kind": "flag",
+    "name": "--prepipe-zcat",
+    "summary": "Same as  `--prepipe zcat`, except this is allowed in `.mlrrc`."
+  },
+  {
+    "kind": "flag",
+    "name": "--prepipe-zstdcat",
+    "summary": "Same as  `--prepipe zstdcat`, except this is allowed in `.mlrrc`."
+  },
+  {
+    "kind": "flag",
+    "name": "--prepipex",
+    "summary": "Like `--prepipe` with one exception: doesn't insert `\u003c` between command and filename at runtime. Useful for some commands like `unzip -qc` which don't read standard input.  Allowed at the command line, but not in `.mlrrc` to avoid unexpected code execution."
+  },
+  {
+    "kind": "flag",
+    "name": "--profile",
+    "summary": "Apply the settings from the [name] section of your .mlrrc file, after any global"
+  },
+  {
+    "kind": "flag",
+    "name": "--ps",
+    "summary": "Specify PS for input and output."
+  },
+  {
+    "kind": "flag",
+    "name": "--quote-all",
+    "summary": "Force double-quoting of CSV fields."
+  },
+  {
+    "kind": "flag",
+    "name": "--quote-minimal",
+    "summary": "Ignored as of version 6. Types are inferred/retained through the processing flow now."
+  },
+  {
+    "kind": "flag",
+    "name": "--quote-none",
+    "summary": "Ignored as of version 6. Types are inferred/retained through the processing flow now."
+  },
+  {
+    "kind": "flag",
+    "name": "--quote-numeric",
+    "summary": "Ignored as of version 6. Types are inferred/retained through the processing flow now."
+  },
+  {
+    "kind": "flag",
+    "name": "--quote-original",
+    "summary": "Ignored as of version 6. Types are inferred/retained through the processing flow now."
+  },
+  {
+    "kind": "flag",
+    "name": "--records-per-batch",
+    "summary": "This is an internal parameter for maximum number of records in a batch size. Normally this does not"
+  },
+  {
+    "kind": "flag",
+    "name": "--recutils",
+    "summary": "Use GNU recutils (.rec) format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--recutils-arrays",
+    "summary": "Read repeated field names within a recutils record as an array of values in input order."
+  },
+  {
+    "kind": "flag",
+    "name": "--repifs",
+    "summary": "Let IFS be repeated: e.g. for splitting on multiple spaces."
+  },
+  {
+    "kind": "flag",
+    "name": "--right",
+    "summary": "Right-justifies all fields for PPRINT output."
+  },
+  {
+    "kind": "flag",
+    "name": "--right-align-numeric",
+    "summary": "Right-justifies fields with numeric values for PPRINT output, leaving other fields left-justified. Headers are right-justified over columns whose values are all numeric, so that header and data share the same alignment. Also applies to markdown output, where numeric columns get right-alignment markers (`---:`) in the header-separator line."
+  },
+  {
+    "kind": "flag",
+    "name": "--rs",
+    "summary": "Specify RS for input and output."
+  },
+  {
+    "kind": "flag",
+    "name": "--s-no-comment-strip",
+    "summary": "Take command-line flags from file name, like -s, but with no comment-stripping. For more information please see https://miller.readthedocs.io/en/latest/scripting/."
+  },
+  {
+    "kind": "flag",
+    "name": "--seed",
+    "summary": "with `n` of the form `12345678` or `0xcafefeed`. For `put`/`filter` `urand`, `urandint`, and `urand32`."
+  },
+  {
+    "kind": "flag",
+    "name": "--skip-comments",
+    "summary": "Ignore commented lines (prefixed by `#`) within the input."
+  },
+  {
+    "kind": "flag",
+    "name": "--skip-comments-with",
+    "summary": "Ignore commented lines within input, with specified prefix. For CSV input format, the prefix must be a single character."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2b",
+    "summary": "Use TSV for input, PPRINT with `--barred` for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2c",
+    "summary": "Use TSV for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2d",
+    "summary": "Use TSV for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2j",
+    "summary": "Use TSV for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2l",
+    "summary": "Use TSV for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2m",
+    "summary": "Use TSV for input, markdown tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2m",
+    "summary": "Use TSV for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2n",
+    "summary": "Use TSV for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2p",
+    "summary": "Use TSV for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2u",
+    "summary": "Use TSV for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2x",
+    "summary": "Use TSV for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--t2y",
+    "summary": "Use TSV for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--time",
+    "summary": "Print elapsed execution time in seconds to stderr at the end of the execution of the program."
+  },
+  {
+    "kind": "flag",
+    "name": "--traceprofile",
+    "summary": "Create a trace-profile file for performance analysis. Instructions will be printed to stderr."
+  },
+  {
+    "kind": "flag",
+    "name": "--tsv",
+    "summary": "Use TSV format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--tsvlite",
+    "summary": "Use TSV-lite format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--tz",
+    "summary": "Specify timezone, overriding `$TZ` environment variable (if any)."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2c",
+    "summary": "Use box-drawing-tabular for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2d",
+    "summary": "Use box-drawing-tabular for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2j",
+    "summary": "Use box-drawing-tabular for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2l",
+    "summary": "Use box-drawing-tabular for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2m",
+    "summary": "Use box-drawing-tabular for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2n",
+    "summary": "Use box-drawing-tabular for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2p",
+    "summary": "Use box-drawing-tabular for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2t",
+    "summary": "Use box-drawing-tabular for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2x",
+    "summary": "Use box-drawing-tabular for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--u2y",
+    "summary": "Use box-drawing-tabular for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--usv",
+    "summary": "Use USV format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--value-color",
+    "summary": "Specify the color (see `--list-color-codes` and `--list-color-names`) for record values."
+  },
+  {
+    "kind": "flag",
+    "name": "--vflatsep",
+    "summary": "Ignored as of version 6. This functionality is subsumed into JSON formatting."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2b",
+    "summary": "Use XTAB for input, PPRINT with `--barred` for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2c",
+    "summary": "Use XTAB for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2d",
+    "summary": "Use XTAB for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2j",
+    "summary": "Use XTAB for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2l",
+    "summary": "Use XTAB for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2m",
+    "summary": "Use XTAB for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2m",
+    "summary": "Use XTAB for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2n",
+    "summary": "Use XTAB for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2p",
+    "summary": "Use XTAB for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2t",
+    "summary": "Use XTAB for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2u",
+    "summary": "Use XTAB for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--x2y",
+    "summary": "Use XTAB for input, YAML for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--xtab",
+    "summary": "Use XTAB format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--xvright",
+    "summary": "Right-justify values for XTAB format."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2c",
+    "summary": "Use YAML for input, CSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2d",
+    "summary": "Use YAML for input, DKVP for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2j",
+    "summary": "Use YAML for input, JSON for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2l",
+    "summary": "Use YAML for input, JSON Lines for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2m",
+    "summary": "Use YAML for input, markdown-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2n",
+    "summary": "Use YAML for input, NIDX for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2p",
+    "summary": "Use YAML for input, PPRINT for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2t",
+    "summary": "Use YAML for input, TSV for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2u",
+    "summary": "Use YAML for input, box-drawing-tabular for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2x",
+    "summary": "Use YAML for input, XTAB for output."
+  },
+  {
+    "kind": "flag",
+    "name": "--y2y",
+    "summary": "Use YAML for input and output."
+  },
+  {
+    "kind": "flag",
+    "name": "--yaml",
+    "summary": "Use YAML format for input and output data."
+  },
+  {
+    "kind": "flag",
+    "name": "--yarray",
+    "summary": "Wrap YAML output in a single top-level array document. This is the default for YAML output format."
+  },
+  {
+    "kind": "flag",
+    "name": "--zin",
+    "summary": "Uncompress zlib within the Miller process. Done by default if file ends in `.z`."
+  },
+  {
+    "kind": "flag",
+    "name": "--zstdin",
+    "summary": "Uncompress zstd within the Miller process. Done by default if file ends in `.zstd`."
+  },
+  {
+    "kind": "flag",
+    "name": "-I",
+    "summary": "Process files in-place. For each file name on the command line, output is written to a temp file in the same directory, which is then renamed over the original. Each file is processed in isolation: if the output format is CSV, CSV headers will be present in each output file, statistics are only over each file's own records; and so on."
+  },
+  {
+    "kind": "flag",
+    "name": "-N",
+    "summary": "Keystroke-saver for `--implicit-csv-header --headerless-csv-output`."
+  },
+  {
+    "kind": "flag",
+    "name": "-T",
+    "summary": "Keystroke-saver for `--nidx --fs tab`."
+  },
+  {
+    "kind": "flag",
+    "name": "-i",
+    "summary": "Use format name for input data. For example: `-i csv` is the same as `--icsv`."
+  },
+  {
+    "kind": "flag",
+    "name": "-n",
+    "summary": "Process no input files, nor standard input either. Useful for `mlr put` with `begin`/`end` statements only. (Same as `--from /dev/null`.) Also useful in `mlr -n put -v '...'` for analyzing abstract syntax trees (if that's your thing)."
+  },
+  {
+    "kind": "flag",
+    "name": "-o",
+    "summary": "Use format name for output data.  For example: `-o csv` is the same as `--ocsv`."
+  },
+  {
+    "kind": "flag",
+    "name": "-p",
+    "summary": "Keystroke-saver for `--nidx --fs space --repifs`."
+  },
+  {
+    "kind": "flag",
+    "name": "-s",
+    "summary": "Take command-line flags from file name. For more information please see https://miller.readthedocs.io/en/latest/scripting/."
+  },
+  {
+    "kind": "flag",
+    "name": "-x",
+    "summary": "If any record has an error value in it, report it and stop the process. The default is to print the field value as `(error)` and continue."
+  },
+  {
+    "kind": "keyword",
+    "name": "ENV",
+    "summary": "access to environment variables by name, e.g. '$home = ENV[\"HOME\"]'"
+  },
+  {
+    "kind": "keyword",
+    "name": "FILENAME",
+    "summary": "evaluates to the name of the current file being processed."
+  },
+  {
+    "kind": "keyword",
+    "name": "FILENUM",
+    "summary": "evaluates to the number of the current file being processed,"
+  },
+  {
+    "kind": "keyword",
+    "name": "FNR",
+    "summary": "evaluates to the number of the current record within the current file"
+  },
+  {
+    "kind": "keyword",
+    "name": "IFS",
+    "summary": "evaluates to the input field separator from the command line."
+  },
+  {
+    "kind": "keyword",
+    "name": "IPS",
+    "summary": "evaluates to the input pair separator from the command line."
+  },
+  {
+    "kind": "keyword",
+    "name": "IRS",
+    "summary": "evaluates to the input record separator from the command line,"
+  },
+  {
+    "kind": "keyword",
+    "name": "M_E",
+    "summary": "the mathematical constant e."
+  },
+  {
+    "kind": "keyword",
+    "name": "M_PI",
+    "summary": "the mathematical constant pi."
+  },
+  {
+    "kind": "keyword",
+    "name": "NF",
+    "summary": "evaluates to the number of fields in the current record. Note that NF"
+  },
+  {
+    "kind": "keyword",
+    "name": "NR",
+    "summary": "evaluates to the number of the current record over all files"
+  },
+  {
+    "kind": "keyword",
+    "name": "OFS",
+    "summary": "evaluates to the output field separator from the command line."
+  },
+  {
+    "kind": "keyword",
+    "name": "OPS",
+    "summary": "evaluates to the output pair separator from the command line."
+  },
+  {
+    "kind": "keyword",
+    "name": "ORS",
+    "summary": "evaluates to the output record separator from the command line,"
+  },
+  {
+    "kind": "keyword",
+    "name": "all",
+    "summary": "used in \"emit1\", \"emit\", \"emitp\", and \"unset\" as a synonym for @*"
+  },
+  {
+    "kind": "keyword",
+    "name": "begin",
+    "summary": "defines a block of statements to be executed before input records"
+  },
+  {
+    "kind": "keyword",
+    "name": "bool",
+    "summary": "declares a boolean local variable in the current curly-braced scope."
+  },
+  {
+    "kind": "keyword",
+    "name": "break",
+    "summary": "causes execution to continue after the body of the current for/while/do-while loop."
+  },
+  {
+    "kind": "keyword",
+    "name": "call",
+    "summary": "used for invoking a user-defined subroutine."
+  },
+  {
+    "kind": "keyword",
+    "name": "continue",
+    "summary": "causes execution to skip the remaining statements in the body of"
+  },
+  {
+    "kind": "keyword",
+    "name": "do",
+    "summary": "with \"while\", introduces a do-while loop. The body statements must be wrapped"
+  },
+  {
+    "kind": "keyword",
+    "name": "dump",
+    "summary": "prints all currently defined out-of-stream variables immediately"
+  },
+  {
+    "kind": "keyword",
+    "name": "edump",
+    "summary": "prints all currently defined out-of-stream variables immediately"
+  },
+  {
+    "kind": "keyword",
+    "name": "elif",
+    "summary": "the way Miller spells \"else if\". The body statements must be wrapped"
+  },
+  {
+    "kind": "keyword",
+    "name": "else",
+    "summary": "terminates an if/elif/elif chain. The body statements must be wrapped"
+  },
+  {
+    "kind": "keyword",
+    "name": "emit",
+    "summary": "inserts an out-of-stream variable into the output record stream. Hashmap"
+  },
+  {
+    "kind": "keyword",
+    "name": "emit1",
+    "summary": "inserts an out-of-stream variable into the output record stream. Unlike"
+  },
+  {
+    "kind": "keyword",
+    "name": "emitf",
+    "summary": "inserts non-indexed out-of-stream variable(s) side-by-side into the"
+  },
+  {
+    "kind": "keyword",
+    "name": "emitp",
+    "summary": "inserts an out-of-stream variable into the output record stream."
+  },
+  {
+    "kind": "keyword",
+    "name": "end",
+    "summary": "defines a block of statements to be executed after input records"
+  },
+  {
+    "kind": "keyword",
+    "name": "eprint",
+    "summary": "prints expression immediately to stderr."
+  },
+  {
+    "kind": "keyword",
+    "name": "eprintn",
+    "summary": "prints expression immediately to stderr, without trailing newline."
+  },
+  {
+    "kind": "keyword",
+    "name": "false",
+    "summary": "the boolean literal value."
+  },
+  {
+    "kind": "keyword",
+    "name": "filter",
+    "summary": "includes/excludes the record in the output record stream."
+  },
+  {
+    "kind": "keyword",
+    "name": "float",
+    "summary": "declares a floating-point local variable in the current curly-braced scope."
+  },
+  {
+    "kind": "keyword",
+    "name": "for",
+    "summary": "defines a for-loop using one of three styles. The body statements must"
+  },
+  {
+    "kind": "keyword",
+    "name": "func",
+    "summary": "used for defining a user-defined function."
+  },
+  {
+    "kind": "keyword",
+    "name": "funct",
+    "summary": "used for saying that a function argument is a user-defined function."
+  },
+  {
+    "kind": "keyword",
+    "name": "if",
+    "summary": "starts an if/elif/elif chain. The body statements must be wrapped"
+  },
+  {
+    "kind": "keyword",
+    "name": "in",
+    "summary": "used in for-loops over stream records or out-of-stream variables."
+  },
+  {
+    "kind": "keyword",
+    "name": "int",
+    "summary": "declares an integer local variable in the current curly-braced scope."
+  },
+  {
+    "kind": "keyword",
+    "name": "map",
+    "summary": "declares a map-valued local variable in the current curly-braced scope."
+  },
+  {
+    "kind": "keyword",
+    "name": "num",
+    "summary": "declares an int/float local variable in the current curly-braced scope."
+  },
+  {
+    "kind": "keyword",
+    "name": "print",
+    "summary": "prints expression immediately to stdout."
+  },
+  {
+    "kind": "keyword",
+    "name": "printn",
+    "summary": "prints expression immediately to stdout, without trailing newline."
+  },
+  {
+    "kind": "keyword",
+    "name": "return",
+    "summary": "specifies the return value from a user-defined function."
+  },
+  {
+    "kind": "keyword",
+    "name": "stderr",
+    "summary": "Used for tee, emit, emitf, emitp, print, and dump in place of filename"
+  },
+  {
+    "kind": "keyword",
+    "name": "stdout",
+    "summary": "Used for tee, emit, emitf, emitp, print, and dump in place of filename"
+  },
+  {
+    "kind": "keyword",
+    "name": "str",
+    "summary": "declares a string local variable in the current curly-braced scope."
+  },
+  {
+    "kind": "keyword",
+    "name": "subr",
+    "summary": "used for defining a subroutine."
+  },
+  {
+    "kind": "keyword",
+    "name": "tee",
+    "summary": "prints the current record to specified file."
+  },
+  {
+    "kind": "keyword",
+    "name": "true",
+    "summary": "the boolean literal value."
+  },
+  {
+    "kind": "keyword",
+    "name": "unset",
+    "summary": "clears field(s) from the current record, or an out-of-stream or local variable."
+  },
+  {
+    "kind": "keyword",
+    "name": "var",
+    "summary": "declares an untyped local variable in the current curly-braced scope."
+  },
+  {
+    "kind": "keyword",
+    "name": "while",
+    "summary": "introduces a while loop, or with \"do\", introduces a do-while loop."
+  }
+]

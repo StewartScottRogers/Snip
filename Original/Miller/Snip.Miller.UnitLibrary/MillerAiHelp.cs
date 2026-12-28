@@ -92,8 +92,12 @@ internal static class MillerAiHelp
           `error`, `kind` (`unknown-verb`, `unknown-flag`, `verb-option-error`, `dsl-parse-error` or `generic`), and where they apply
           `token`, `verb`, `hint` and `did_you_mean`. A verb's usage and `cannot parse DSL expression.` still come first as text.
           Errors while records are read stay text.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `snip data help auxents`,
-          `snip data help terminals` and `snip data help --as-json`.
+        - `snip data help ... --as-json`, or `MLR_HELP_JSON` set to `1`, `true` or `yes`, prints JSON, as mlr does: with no topic
+          the whole catalogue of verbs, functions, flags and keywords (about 300 KB); `verb`, `function`, `flag` or `keyword`
+          with names gives those entries (`[]` for unknown ones); `snip data help --as-json --index` gives name and summary
+          of everything; another topic exits 1. The catalogue is mlr's, so it also lists what is not yet ported.
+        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `snip data help auxents`
+          and `snip data help terminals`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
 

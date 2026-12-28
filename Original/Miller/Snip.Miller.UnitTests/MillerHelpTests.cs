@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Snip.Miller.Help;
 using Snip.Miller.VerbWiring;
+using Snip.UserSettings;
 
 namespace Snip.Miller;
 
@@ -12,13 +13,44 @@ public sealed class MillerHelpTests
 
     [TestMethod]
     [DataRow(new[] { "help", "auxents" }, "mlr help auxents", DisplayName = "topic without a text")]
-    [DataRow(new[] { "help", "function", "abs", "--as-json" }, "mlr help function abs --as-json", DisplayName = "--as-json")]
     [DataRow(new[] { "regtest" }, "mlr regtest", DisplayName = "other terminal")]
     public void NotYetPorted_UnportedHelp_AnswersExitTwo(string[] arguments, string what)
     {
         (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
 
         Assert.AreEqual((2, string.Empty, $"snip data: {what} is not yet ported from Miller.\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "help", "--as-json" }, new string[0], DisplayName = "no topic")]
+    [DataRow(new[] { "help", "--as-json", "function", "--as-json", "abs" }, new[] { "function", "abs" }, DisplayName = "--as-json anywhere")]
+    [DataRow(new[] { "help", "find", "--as-json" }, new[] { "find" }, DisplayName = "unsupported topic")]
+    public void Terminal_AsJson_WritesTheJson(string[] arguments, string[] words)
+    {
+        (string text, int exitCode) = MillerJsonHelp.Answer(words);
+
+        Assert.AreEqual((exitCode, text, string.Empty), FakeMillerSystem.Run(arguments));
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "help" }, new string[0], DisplayName = "no topic")]
+    [DataRow(new[] { "help", "keyword", "all" }, new[] { "keyword", "all" }, DisplayName = "a topic")]
+    public void Terminal_HelpJsonVariable_WritesTheJson(string[] arguments, string[] words)
+    {
+        FakeMillerSystem system = new();
+        system.Variables["MLR_HELP_JSON"] = "1";
+
+        Assert.AreEqual((0, MillerJsonHelp.Answer(words).Text, string.Empty), FakeMillerSystem.RunWith(system, string.Empty, arguments));
+    }
+
+    [TestMethod]
+    public void Terminal_HelpJsonVariableWhileSettingsAreIgnored_WritesText()
+    {
+        FakeMillerSystem system = new();
+        system.Variables["MLR_HELP_JSON"] = "1";
+        using IDisposable ignoring = UserSettingsGate.StartIgnoring();
+
+        Assert.AreEqual(FakeMillerSystem.Run("help", "keyword", "all"), FakeMillerSystem.RunWith(system, string.Empty, "help", "keyword", "all"));
     }
 
     [TestMethod]
