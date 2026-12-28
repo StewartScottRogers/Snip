@@ -364,6 +364,14 @@ public sealed class JqDifferentialTests
     public async Task DateBuiltins_InUniversalTime_MatchesJq(string program) =>
         await AssertMatchesJqAsync(new JqRun { Environment = { ["LC_ALL"] = "C" } }, "-n", "-c", program);
 
+    // %x is the one date conversion Apple's en_US.UTF-8 writes and reads differently from C (ADR-0211).
+    [TestMethod]
+    [OSCondition(OperatingSystems.OSX)]
+    [DataRow("1425599621 | strftime(\"%x|%Ex|%c|%X|%r|%D|%a %A %b %B %p\")")]
+    [DataRow("\"03/05/2015\", \"03/05/15\" | strptime(\"%x\"), strptime(\"%Ex\")")]
+    public async Task DateBuiltins_InUnitedStatesEnglish_MatchesJqOnMacOS(string program) =>
+        await AssertMatchesJqAsync(new JqRun { Environment = { ["TZ"] = "UTC", ["LC_ALL"] = "en_US.UTF-8" } }, "-n", "-c", program);
+
     // The machine's own zone, as both programs read it with TZ unset: the case compares whatever zone the runner has.
     [TestMethod]
     public async Task DateBuiltins_InTheLocalZone_MatchesJq() =>

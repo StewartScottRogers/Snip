@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Jq.Options;
 using Snip.StandardStreams;
+using Snip.UserSettings;
 
 namespace Snip.Jq;
 
@@ -660,6 +661,35 @@ public sealed class JqCommandTests
             environment: new Dictionary<string, string> { ["TZ"] = "EST5EDT" });
 
         Assert.AreEqual((0, expected), (exitCode, output));
+    }
+
+    [TestMethod]
+    [DataRow("LC_ALL")]
+    [DataRow("LC_TIME")]
+    [DataRow("LANG")]
+    public void Run_PercentXOnMacOs_IsTheDateOfTheLocaleUnlessUserSettingsAreIgnored(string variable)
+    {
+        Dictionary<string, string> environment = new() { [variable] = "en_US.UTF-8" };
+        JqSystem system = JqRunner.System(new FakeJqFiles(), windows: false, environment);
+        system = system with { RuntimeIdentifier = "osx-arm64", ReadVariable = UserSettingsGate.WithoutIgnoredSettings(system.ReadVariable) };
+
+        string asTheUser = RunOn(system, "0 | strftime(\"%x\")");
+        string asAnMcpCall;
+        using (UserSettingsGate.StartIgnoring())
+        {
+            asAnMcpCall = RunOn(system, "0 | strftime(\"%x\")");
+        }
+
+        Assert.AreEqual(("\"01/01/1970\"\n", "\"01/01/70\"\n"), (asTheUser, asAnMcpCall));
+    }
+
+    private static string RunOn(JqSystem system, string program)
+    {
+        using StringReader input = new(string.Empty);
+        using StringWriter output = new();
+        using StringWriter error = new();
+        new JqCommand(system).Run(new SnipInvocation(["-n", program], input, output, error, CancellationToken.None));
+        return output.ToString();
     }
 
     [TestMethod]

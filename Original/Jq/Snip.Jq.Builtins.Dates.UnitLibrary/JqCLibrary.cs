@@ -17,14 +17,16 @@ internal abstract class JqCLibrary(TimeZoneInfo zone)
     /// <param name="zone">The time zone local time is in, unless the platform's C library finds another.</param>
     /// <param name="zoneVariable">The value of <c>TZ</c>, or <see langword="null"/> when it is not set.</param>
     /// <param name="zoneSource">Where Linux and macOS find zone files, or <see langword="null"/> to answer from <paramref name="zone"/> alone.</param>
+    /// <param name="timeLocale">The locale <c>LC_TIME</c> is in, or <see langword="null"/> for the C locale, read on macOS only.</param>
     /// <returns>The library.</returns>
-    public static JqCLibrary For(JqDatePlatform platform, TimeZoneInfo zone, string? zoneVariable = null, JqZoneSource? zoneSource = null) => platform switch
-    {
-        JqDatePlatform.Windows => new JqWindowsCLibrary(zone, zoneVariable),
-        JqDatePlatform.MacOS or JqDatePlatform.MacOSX64 => new JqAppleCLibrary(
-            zone, isNaNZero: platform == JqDatePlatform.MacOS, zoneSource is null ? null : JqLocalZone.OfApple(zoneVariable, zoneSource)),
-        _ => new JqGlibcCLibrary(zone, zoneSource is null ? null : JqLocalZone.OfGlibc(zoneVariable, zoneSource)),
-    };
+    public static JqCLibrary For(
+        JqDatePlatform platform, TimeZoneInfo zone, string? zoneVariable = null, JqZoneSource? zoneSource = null, string? timeLocale = null) => platform switch
+        {
+            JqDatePlatform.Windows => new JqWindowsCLibrary(zone, zoneVariable),
+            JqDatePlatform.MacOS or JqDatePlatform.MacOSX64 => new JqAppleCLibrary(
+                zone, isNaNZero: platform == JqDatePlatform.MacOS, zoneSource is null ? null : JqLocalZone.OfApple(zoneVariable, zoneSource), timeLocale),
+            _ => new JqGlibcCLibrary(zone, zoneSource is null ? null : JqLocalZone.OfGlibc(zoneVariable, zoneSource)),
+        };
 
     /// <summary>Gets jq's error for an input of <c>gmtime</c> or <c>localtime</c> that is not a number.</summary>
     /// <param name="function">The builtin's name.</param>

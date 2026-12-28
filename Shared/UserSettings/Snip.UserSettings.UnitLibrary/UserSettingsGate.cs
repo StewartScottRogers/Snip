@@ -8,7 +8,8 @@ public static class UserSettingsGate
 {
     private static readonly string[] SettingPrefixes = ["BAT_", "EXA_", "EZA_", "FZF_", "GDU_", "MLR_", "RIPGREP_"];
 
-    // The colour variables too, because they change what --color=always writes, and COLUMNS and LINES, which lay out eza's grid and help texts.
+    // The colour variables too, because they change what --color=always writes, COLUMNS and LINES, which lay out eza's grid and help texts,
+    // and the locale variables, which change the date snip json writes for %x on macOS.
     private static readonly HashSet<string> SettingNames = new(StringComparer.Ordinal)
     {
         "BLOCKSIZE",
@@ -18,6 +19,9 @@ public static class UserSettingsGate
         "COBRA_COMPLETION_DESCRIPTIONS",
         "COLUMNS",
         "JQ_COLORS",
+        "LANG",
+        "LC_ALL",
+        "LC_TIME",
         "LINES",
         "LS_COLORS",
         "MLRRC",
