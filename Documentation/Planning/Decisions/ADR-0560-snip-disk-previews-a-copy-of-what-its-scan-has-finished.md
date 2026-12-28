@@ -31,3 +31,5 @@ Q prints the directory previewed; the reading box starts on the eleventh row wha
 
 The preview shows nothing once the walk is over, shows archives as files and does not apply `--exclusive-size`, since that
 work is done on the tree after the walk, where gdu does it during the walk. `KnownDifferences.txt` says so.
+
+Tab was the last key of the help without an action, so the `(not ported)` mark and the header message of ADR-0196 are gone.

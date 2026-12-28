@@ -440,19 +440,9 @@ internal sealed class TuiSession
         }
     }
 
-    /// <summary>Does what a character key of the listing does beside moving, or says that it is not ported.</summary>
+    /// <summary>Does what a character key of the listing does beside moving, if it does anything.</summary>
     /// <param name="key">The character.</param>
-    public void RunAction(char key)
-    {
-        if (KeyActionCatalogue.Find(key) is IKeyAction action)
-        {
-            action.Run(this);
-        }
-        else if (HelpLines.All.FirstOrDefault(line => line.ActionKey == key && line.IsNotYetPorted) is HelpLine line)
-        {
-            ShowMessage($" {line.Description}: not yet ported from gdu ");
-        }
-    }
+    public void RunAction(char key) => KeyActionCatalogue.Find(key)?.Run(this);
 
     private void ShowHelp()
     {

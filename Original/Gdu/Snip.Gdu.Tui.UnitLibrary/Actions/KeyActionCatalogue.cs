@@ -11,8 +11,8 @@ using Snip.Gdu.Tui.Listing;
 namespace Snip.Gdu.Tui.Actions;
 
 /// <summary>
-/// The keys with an action of their own. A key the help names (<see cref="HelpLines"/>) that is not here answers that
-/// it is not yet ported, so porting one is a class beside this and one line below. Two entries are not characters typed:
+/// The keys with an action of their own, among them every one the help gives an action (<see cref="HelpLines"/>), so adding
+/// one is a class beside this and one line below. Two entries are not characters typed:
 /// <c>'\t'</c> runs for Tab during a scan, and <c>'\u001a'</c> for Ctrl+Z whatever is shown.
 /// </summary>
 internal static class KeyActionCatalogue

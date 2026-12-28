@@ -23,9 +23,6 @@ public sealed class HelpLineTests
     }
 
     [TestMethod]
-    public void Mark_AKeyWithoutAnAction_IsNotPorted()
-    {
-        Assert.AreEqual(" (not ported)", new HelpLine("", "", '\u0001').Mark(new GduTuiOptions()));
+    public void Mark_AKeyNoOptionDisables_IsEmpty() =>
         Assert.AreEqual(string.Empty, new HelpLine("", "", 'a').Mark(new GduTuiOptions()));
-    }
 }

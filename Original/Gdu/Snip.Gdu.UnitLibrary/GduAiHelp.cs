@@ -84,9 +84,7 @@ internal static class GduAiHelp
         Terminal UI (standard output is a terminal and none of `-n`, `-p`, `-s`, `-t`, `-o` or `--no-prefix` is
         given, or `--interactive`):
         - Keys, as its `?` help lists them:
-        {KeyList(GduTuiKeys.Ported)}
-        - Keys not yet ported, which only say so:
-        {KeyList(GduTuiKeys.NotYetPorted)}
+        {KeyList(GduTuiKeys.All)}
         - `D` moves to the trash as gdu does: with `--trash-command <command>` (off Windows), `/bin/sh` runs it with the
           item's path as `$1` and `GDU_TRASH_PATH`, the path appended unless the command names it; else into the FreeDesktop
           trash (`$XDG_DATA_HOME/Trash`, else `~/.local/share/Trash`), on macOS through `/usr/bin/trash`. On Windows it only

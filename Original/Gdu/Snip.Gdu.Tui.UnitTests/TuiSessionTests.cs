@@ -116,7 +116,7 @@ public sealed class TuiSessionTests
     }
 
     [TestMethod]
-    public void Press_QuestionMark_ShowsTheHelpAndMarksWhatIsNotPorted()
+    public void Press_QuestionMark_ShowsTheHelp()
     {
         SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t").Type("?");
 
@@ -148,16 +148,15 @@ public sealed class TuiSessionTests
     }
 
     [TestMethod]
-    public void Press_KeyNotYetPorted_SaysSoForTwoSeconds()
+    public void ShowMessage_IsInTheHeaderForTwoSeconds()
     {
-        // D, which moves to the trash, is such a key.
         SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t");
-        driver.Type("D");
+        driver.Session.ShowMessage(" Deletion is disabled!");
 
         string shown = driver.Rows()[0];
         driver.Clock.Advance(TimeSpan.FromSeconds(2));
 
-        Assert.AreEqual(" Move file or directory to trash: not yet ported from gdu", shown);
+        Assert.AreEqual(" Deletion is disabled!", shown);
         Assert.AreEqual(ListingView.HeaderText.TrimEnd(), driver.Rows()[0]);
         Assert.AreEqual(ListingView.HeaderText.TrimEnd(), driver.Type("x").Rows()[0]);
     }
