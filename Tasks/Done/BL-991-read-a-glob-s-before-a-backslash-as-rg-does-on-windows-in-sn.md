@@ -8,7 +8,7 @@ depends-on: [BL-451]
 touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests, Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary/FileTypes/FileTypeTable.cs, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary/Preprocessing, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests/Preprocessing]
 requirement: none
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-991 — Read a glob's ** before a backslash as rg does on Windows in snip search
 
@@ -26,11 +26,15 @@ parses; `PreprocessedInputOpener` passes the platform) and `FileTypes/FileTypeTa
 
 ## Acceptance criteria
 
-- [ ] On Windows, `snip search --files` with `**\` as an ignore-file line, and with `-g '!**\'`, leaves every file out and reports no error, in unit tests.
-- [ ] `--pre-glob` and `--type-add` read `**\` as `**/` on Windows, in unit tests; on Linux and macOS `-g '**\'` stays an error.
-- [ ] Measure-CodeQuality.ps1 passes for the changed libraries.
+- [x] On Windows, `snip search --files` with `**\` as an ignore-file line, and with `-g '!**\'`, leaves every file out and reports no error, in unit tests.
+- [x] `--pre-glob` and `--type-add` read `**\` as `**/` on Windows, in unit tests; on Linux and macOS `-g '**\'` stays an error.
+- [x] Measure-CodeQuality.ps1 passes for the changed libraries.
 
 ## Notes
+
+- Compared with the pinned rg on Windows: `--pre-glob`, `-g`, `--iglob` and `--type-add` with `**\` forms give rg's output and exit codes.
+- `--pre-glob` values are now parsed strictly without their leading `!`, which would otherwise keep a `**` from starting the glob; an error still names the value with it.
+- `OverrideGlobs` and `PreprocessorGlobs` take the platform as a parameter; `PreprocessingOptions.IsWindows` carries it to the opener.
 
 ## Log
 
@@ -39,3 +43,4 @@ parses; `PreprocessedInputOpener` passes the platform) and `FileTypes/FileTypeTa
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
 - 2026-12-27: Removed the dependency on BL-755: it was there for overlapping folders, and BL-755's code is pushed (29df9d1d); what keeps it in Deferred does not touch this task.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 781a9381 8bc61cdd 33b7f596.
+- 2026-12-27: Doing -> Done. snip search reads **\ in a glob as **/ on Windows, as rg 16.0.0 does

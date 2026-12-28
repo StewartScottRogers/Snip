@@ -13,6 +13,7 @@ internal sealed class OverrideGlobs
 
     private readonly List<(GitignoreGlob Glob, bool Rejects)> globs = [];
     private readonly string root;
+    private readonly bool isWindows;
     private bool selectsAny;
 
     /// <summary>Parses the globs.</summary>
@@ -20,9 +21,11 @@ internal sealed class OverrideGlobs
     /// <param name="caseInsensitivePatterns">The <c>--iglob</c> values, in order; they come after every <c>-g</c>.</param>
     /// <param name="allCaseInsensitive">Whether <c>-g</c> ignores case too (<c>--glob-case-insensitive</c>).</param>
     /// <param name="workingDirectory">The full path of the directory that anchored globs start from.</param>
+    /// <param name="isWindows">Whether a backslash beside <c>**</c> separates, as rg reads it on Windows (ADR-0518).</param>
     /// <exception cref="RipgrepStoppedException">A glob is not valid.</exception>
-    public OverrideGlobs(IEnumerable<string> patterns, IEnumerable<string> caseInsensitivePatterns, bool allCaseInsensitive, string workingDirectory)
+    public OverrideGlobs(IEnumerable<string> patterns, IEnumerable<string> caseInsensitivePatterns, bool allCaseInsensitive, string workingDirectory, bool isWindows)
     {
+        this.isWindows = isWindows;
         root = Normalized(workingDirectory).TrimEnd('/') + "/";
         foreach (string pattern in patterns)
         {
@@ -93,13 +96,13 @@ internal sealed class OverrideGlobs
         return globs.FindLastIndex(entry => entry.Glob.IsMatch(relative, isDirectory));
     }
 
-    private static GitignoreGlob Parse(string pattern, string shown, bool caseInsensitive)
+    private GitignoreGlob Parse(string pattern, string shown, bool caseInsensitive)
     {
         try
         {
             // An ignore file reads a "[" that nothing closes as itself; -g refuses it, so it is parsed strictly first.
-            _ = Glob.Parse(pattern, StrictOptions);
-            return GitignoreGlob.Parse(pattern, caseInsensitive, GlobRules.Ripgrep16);
+            _ = Glob.Parse(pattern, StrictOptions with { BackslashIsSeparatorBesideDoubleStar = isWindows });
+            return GitignoreGlob.Parse(pattern, caseInsensitive, GlobRules.Ripgrep16, backslashIsSeparatorBesideDoubleStar: isWindows);
         }
         catch (GlobSyntaxException problem)
         {
