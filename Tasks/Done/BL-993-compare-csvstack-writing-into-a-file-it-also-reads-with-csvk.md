@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Csvkit, Conformance/Csvkit]
 requirement: none
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-993 — Compare csvstack writing into a file it also reads with csvkit
 
@@ -22,11 +22,16 @@ Snippy reported on 2026-12-27 (Snippy.Snip 0.1.0-preview.4, Windows x64): `snip 
 
 ## Acceptance criteria
 
-- [ ] The Notes give what csvkit does for small and large inputs; snip matches it for ordinary sizes, with a test, or the Notes say why it already does.
+- [x] The Notes give what csvkit does for small and large inputs; snip matches it for ordinary sizes, with a test, or the Notes say why it already does.
 
 ## Notes
+
+- csvkit 2.2.0 (container, `csvstack b.csv zz.csv > zz.csv`): while its output fits CPython's 131,072-byte buffer, `zz.csv` still reads empty and the rows come once (up to 131,080 bytes measured). From 135,000 bytes on it reads its own rows back and grows the file until the file-size limit stops it.
+- snip csvstack wrote every row at once, so it read them back at any size. It now holds output in `PythonBufferedOutput`, the same size; past it, it reads the file once and ends (`KnownDifferences.txt`).
+- Checked with `snip.exe` on a real Windows redirect: the two rows once. No tasks filed.
 
 ## Log
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 731c865f.
+- 2026-12-27: Doing -> Done. snip csv csvstack gives csvkit's rows when redirected into an input.
