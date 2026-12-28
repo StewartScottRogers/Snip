@@ -33,3 +33,4 @@ Left of BL-900. ADR-0034's consequences say what each needs. The matcher that ba
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: c60be3a7 b85b820e af55b009.
