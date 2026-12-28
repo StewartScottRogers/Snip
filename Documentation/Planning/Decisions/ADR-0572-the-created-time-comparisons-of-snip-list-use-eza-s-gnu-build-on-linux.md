@@ -19,7 +19,7 @@ passed where they ran the gnu build and failed in the Integration tests, which i
   (`SNIP_UPSTREAM_EZA_GNU`), with their arguments and byte comparison unchanged. Every other comparison keeps the musl build.
   Elsewhere the pinned eza is used as it is.
 - The Integration runner downloads it with its SHA-256 recorded, like the other assets (ADR-0015). It is a second build of a
-  release already approved, not another tool.
+  release already approved, not another tool. Stewart approved the download on 2026-12-28.
 
 ## Consequences
 
