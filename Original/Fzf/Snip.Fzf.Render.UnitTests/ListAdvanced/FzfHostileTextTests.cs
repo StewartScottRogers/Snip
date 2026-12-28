@@ -10,8 +10,11 @@ public sealed class FzfHostileTextTests
     private const int Columns = 40;
     private const int Rows = 10;
 
+    // The minute is of processor time, which a busy computer does not stretch as it does the time on the clock: the longest row's 5 seconds
+    // passed a minute on a saturated one. The test runs beside no other, so the process's time is its own. The timeout ends a hang.
     [TestMethod]
-    [Timeout(60_000)]
+    [DoNotParallelize]
+    [Timeout(300_000)]
     [DataRow("", "\e[31mx\e[44m\e[K", 500_000, "--wrap")]
     [DataRow("\e[", "1;", 1_000_000, "--read0")]
     [DataRow("", "\e[31m\r", 150_000, "--read0")]
@@ -19,9 +22,11 @@ public sealed class FzfHostileTextTests
     public void Paint_HugeResult_TakesTimeInLineWithItsLength(string start, string repeated, int count, string option)
     {
         string text = start + string.Concat(Enumerable.Repeat(repeated, count));
+        TimeSpan before = Environment.CpuUsage.TotalTime;
 
         ScreenFrame frame = Paint(text, "--read0", option);
 
+        Assert.IsLessThan(TimeSpan.FromMinutes(1), Environment.CpuUsage.TotalTime - before);
         Assert.AreEqual("▌ first", frame.RowText(Rows - 1).TrimEnd());
     }
 
