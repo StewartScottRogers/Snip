@@ -33,8 +33,11 @@ CI run 52301608124 (commit 5a5b3551), job 161749626641: `\Xz` over `marks` retur
 - The test now sets a 50 ms limit for the same pattern and text and asserts the whole message; a second test holds that the characters
   `\X` reads count against one attempt's 10 million, with no clock involved. No production code changed.
 - `KnownDifferences.txt` was added to `touches` for one line about the slow-computer case.
+- Pushed in d0d64752. CI run 52318843689 was still queued, with no jobs, 15 minutes later, so the criterion is unticked. What is left:
+  once the Linux "Build and test" job of that run, or of a later commit's, passes, tick it and move the task to Done.
 
 ## Log
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing. Criteria at claim: c85baee4.
+- 2026-12-28: Doing -> Blocked. Fix pushed in d0d64752; waiting for CI's Linux Build and test job to pass before the criterion can be ticked.
