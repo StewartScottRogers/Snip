@@ -35,3 +35,4 @@ its own that works only on a tree it made in a temporary directory.
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 807a05ed 5fa296ef.
