@@ -12,7 +12,7 @@ namespace Snip.Ripgrep.Matcher;
 /// the leftmost match. So where a match is comes from the engine that backtracks, until one search with it takes too long. For the few
 /// expressions that repeat what can match no text both are wrong, and <see cref="SimulatedPattern"/> does it all.
 /// </summary>
-internal sealed class CompiledPattern
+internal sealed class CompiledPattern : ICompiledPattern
 {
     private const string Pcre2LimitExceeded = "PCRE2: error matching: match limit exceeded";
 

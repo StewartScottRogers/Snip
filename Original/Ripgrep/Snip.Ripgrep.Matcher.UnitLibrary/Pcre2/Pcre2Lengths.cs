@@ -11,6 +11,11 @@ internal sealed class Pcre2Lengths
     private readonly Dictionary<Pcre2Node, (long Least, long? Most)> known = [];
     private readonly Dictionary<int, List<Pcre2Group>> groups = [];
     private readonly HashSet<Pcre2Node> selfReferences = [];
+    private readonly HashSet<Pcre2Node> measuring = [];
+    private Pcre2Node? root;
+
+    /// <summary>The most parts measured inside one another; calls of groups can lead on and on.</summary>
+    private const int DeepestMeasure = 1000;
 
     /// <summary>Whether the pattern has a <c>(?|...)</c>. PCRE2 then takes a backreference to have no greatest length.</summary>
     public bool HasBranchReset { get; set; }
@@ -35,8 +40,20 @@ internal sealed class Pcre2Lengths
             return length;
         }
 
-        return known[node] = Measure(node);
+        // A part that is met in itself is in a recursion, which has no greatest length.
+        if (measuring.Count >= DeepestMeasure || !measuring.Add(node))
+        {
+            return Unlimited;
+        }
+
+        length = Measure(node);
+        measuring.Remove(node);
+        return known[node] = length;
     }
+
+    /// <summary>The first group with a number, which a call of that number is of.</summary>
+    /// <param name="number">The number of a group that the pattern has.</param>
+    public Pcre2Group GroupOf(int number) => groups[number][0];
 
     /// <summary>The parts of a part, without those that a condition only defines.</summary>
     /// <param name="node">The part.</param>
@@ -56,7 +73,11 @@ internal sealed class Pcre2Lengths
 
     /// <summary>Finds the backreferences to a group they are in, which have no greatest length.</summary>
     /// <param name="root">The whole pattern, whose references are resolved.</param>
-    public void FindSelfReferences(Pcre2Node root) => FindSelfReferences(root, []);
+    public void FindSelfReferences(Pcre2Node root)
+    {
+        this.root = root;
+        FindSelfReferences(root, []);
+    }
 
     private void FindSelfReferences(Pcre2Node node, HashSet<int> open)
     {
@@ -92,6 +113,8 @@ internal sealed class Pcre2Lengths
         Pcre2Sequence sequence => Add(sequence.Parts),
         Pcre2Repetition repetition => Repeat(repetition),
         Pcre2BackReference reference => MeasureReference(reference),
+        Pcre2Call call => MeasureCall(call),
+        Pcre2Verb => (0, 0),
         _ => MeasureConditional((Pcre2Conditional)node),
     };
 
@@ -107,6 +130,15 @@ internal sealed class Pcre2Lengths
 
         return (least, most);
     }
+
+    // A call of a group that holds it goes on and on, also from within a look-around, whose own length is nothing.
+    private (long Least, long? Most) MeasureCall(Pcre2Call call)
+    {
+        Pcre2Node called = call.Group.Number == 0 ? root! : groups.GetValueOrDefault(call.Group.Number, NoGroups)[0];
+        return Holds(called, call) ? Unlimited : Of(called);
+    }
+
+    private static bool Holds(Pcre2Node node, Pcre2Node sought) => ReferenceEquals(node, sought) || PartsOf(node).Any(part => Holds(part, sought));
 
     private (long Least, long? Most) MeasureReference(Pcre2BackReference reference) =>
         reference.Group.Number > 0 && (HasBranchReset || selfReferences.Contains(reference))

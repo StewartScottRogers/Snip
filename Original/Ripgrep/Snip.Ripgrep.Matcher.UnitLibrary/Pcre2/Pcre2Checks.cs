@@ -22,11 +22,12 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
 
     private readonly List<Pcre2GroupReference> references = [];
     private readonly Dictionary<Pcre2Group, int> lookBehinds = [];
-    private readonly List<(int Index, Pcre2Repetition Repetition)> lazyRepetitions = [];
+    private readonly List<Pcre2Repetition> lazyRepetitions = [];
     private readonly HashSet<Pcre2Group> checkedLookBehinds = [];
     private readonly Pcre2Lengths lengths = new();
     private Pcre2Fault? unsupported;
     private Pcre2Fault? late;
+    private bool needsBacktracking;
     private bool hasMatchStart;
     private bool hasMisplacedMatchStart;
 
@@ -34,6 +35,12 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
     /// <param name="index">Where it is.</param>
     /// <param name="feature">What it is.</param>
     public void AddUnsupported(int index, string feature) => unsupported ??= Pcre2Fault.Unsupported(cursor.Pattern, index, feature);
+
+    /// <summary>Remembers something .NET's regular expressions do not have, so that the pattern is matched by backtracking through its parts.</summary>
+    public void AddBacktracking() => needsBacktracking = true;
+
+    /// <summary>Whether .NET cannot match the pattern as PCRE2 does. Known after <see cref="Run"/>.</summary>
+    public bool NeedsBacktracking => needsBacktracking;
 
     /// <summary>Remembers a fault that PCRE2 finds only after missing groups.</summary>
     /// <param name="index">Where it is.</param>
@@ -61,7 +68,7 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
         return group;
     }
 
-    /// <summary>Remembers a repetition. .NET can fail with an exception when it goes back into a lazy one that matched nothing.</summary>
+    /// <summary>Remembers a repetition. A lazy one of what can match nothing is left to backtracking: .NET can fail with an exception in it.</summary>
     /// <param name="index">Where its quantifier ends.</param>
     /// <param name="repetition">The repetition.</param>
     /// <param name="isUnicode">Whether the pattern matches characters, not bytes.</param>
@@ -76,7 +83,7 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
 
         if (repetition.Kind == Pcre2RepetitionKind.Lazy && (repetition.Most ?? int.MaxValue) > 1)
         {
-            lazyRepetitions.Add((index, repetition));
+            lazyRepetitions.Add(repetition);
         }
 
         return repetition;
@@ -113,17 +120,24 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
         // The groups named by name have to be found before a length can be known.
         List<Pcre2GroupReference> missing = [.. references.Where(group => !group.Resolve(table.Count, table.Names))];
         lengths.FindSelfReferences(root);
-        Pcre2Fault? first = FindFault(root, missing) ?? FindUnsupported();
-        return first is null ? lengths : throw first.ToException();
+        Pcre2Fault? first = FindFault(root, missing) ?? unsupported;
+        if (first is not null)
+        {
+            throw first.ToException();
+        }
+
+        needsBacktracking = needsBacktracking || IsBeyondDotNet();
+        return lengths;
     }
+
+    /// <summary>Whether a look-behind or a lazy repetition is one .NET matches otherwise than PCRE2 does.</summary>
+    private bool IsBeyondDotNet() => HasVariedLookBehind() || HasLookPastEnd() || HasEmptyLazyRepetition();
 
     /// <summary>What PCRE2 refuses the pattern for.</summary>
     private Pcre2Fault? FindFault(Pcre2Node root, List<Pcre2GroupReference> missing) => FindLookBehindFault()
         ?? (missing.Count > 0 ? new Pcre2Fault(cursor.Pattern, missing[0].Index, Pcre2Reasons.NoSuchGroup) : late)
         ?? FindSizeFault(root)
         ?? FindMisplacedMatchStart();
-
-    private Pcre2Fault? FindUnsupported() => unsupported ?? FindUnsupportedLookBehind() ?? FindLookPastEnd() ?? FindUnsupportedRepetition();
 
     private Pcre2Fault? FindSizeFault(Pcre2Node root)
     {
@@ -175,22 +189,9 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
         return reason is null ? null : new Pcre2Fault(cursor.Pattern, index, reason);
     }
 
-    private Pcre2Fault? FindUnsupportedLookBehind()
-    {
-        int? found = lookBehinds.Where(lookBehind => lookBehind.Key.Branches.Any(branch => Pcre2LookBehindBranch.Split(branch, lengths) is null)).Min(lookBehind => (int?)lookBehind.Value);
-        return found is null ? null : Pcre2Fault.Unsupported(
-            cursor.Pattern, found.Value, "a look-behind this varied in length with a group, a condition or \\R in it");
-    }
+    private bool HasVariedLookBehind() => lookBehinds.Keys.Any(lookBehind => lookBehind.Branches.Any(branch => Pcre2LookBehindBranch.Split(branch, lengths) is null));
 
-    private Pcre2Fault? FindLookPastEnd()
-    {
-        int? found = lookBehinds.Where(lookBehind => Pcre2LookBehindEnd.IsSeenIn(lookBehind.Key, lengths)).Min(lookBehind => (int?)lookBehind.Value);
-        return found is null ? null : Pcre2Fault.Unsupported(
-            cursor.Pattern, found.Value, "a look-behind of several lengths that looks at the text after it, as with \\b, $ or a look-ahead");
-    }
+    private bool HasLookPastEnd() => lookBehinds.Keys.Any(lookBehind => Pcre2LookBehindEnd.IsSeenIn(lookBehind, lengths));
 
-    private Pcre2Fault? FindUnsupportedRepetition() => lazyRepetitions
-        .Where(lazy => lengths.Of(lazy.Repetition.Part).Least == 0)
-        .Select(lazy => Pcre2Fault.Unsupported(cursor.Pattern, lazy.Index, "a lazy repetition of what can match no text"))
-        .FirstOrDefault();
+    private bool HasEmptyLazyRepetition() => lazyRepetitions.Exists(repetition => lengths.Of(repetition.Part).Least == 0);
 }

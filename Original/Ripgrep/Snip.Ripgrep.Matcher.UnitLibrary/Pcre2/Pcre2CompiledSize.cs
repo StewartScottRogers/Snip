@@ -29,7 +29,7 @@ internal static class Pcre2CompiledSize
     private static long OfOther(Pcre2Node node) => node switch
     {
         Pcre2Conditional conditional => Parentheses + (conditional.LookAround is Pcre2Node condition ? Of(condition) : Reference) + OfBranches(conditional.Branches),
-        Pcre2BackReference => Reference,
+        Pcre2BackReference or Pcre2Call => Reference,
         _ => 1,
     };
 

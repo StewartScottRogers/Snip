@@ -34,6 +34,28 @@ internal enum Pcre2PositionKind
     Nowhere,
 }
 
+/// <summary>The verbs that change how a match is looked for.</summary>
+internal enum Pcre2VerbKind
+{
+    /// <summary><c>(*MARK:name)</c>: a place that <c>(*SKIP:name)</c> can name.</summary>
+    Mark,
+
+    /// <summary><c>(*ACCEPT)</c>: the match, the call or the assertion succeeds here.</summary>
+    Accept,
+
+    /// <summary><c>(*COMMIT)</c>: going back to it, no match is looked for further on.</summary>
+    Commit,
+
+    /// <summary><c>(*PRUNE)</c>: going back to it, the match that starts here is given up.</summary>
+    Prune,
+
+    /// <summary><c>(*SKIP)</c>: going back to it, the next match is looked for from here.</summary>
+    Skip,
+
+    /// <summary><c>(*THEN)</c>: going back to it, the next alternative is tried.</summary>
+    Then,
+}
+
 /// <summary>The kinds of groups.</summary>
 internal enum Pcre2GroupKind
 {

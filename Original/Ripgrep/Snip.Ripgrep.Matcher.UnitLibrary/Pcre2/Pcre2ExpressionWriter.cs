@@ -71,6 +71,9 @@ internal sealed class Pcre2ExpressionWriter
         Pcre2Position position => Write(position),
         Pcre2LineBreak { IsUnicode: true } => "(?>\\r\\n|[\\n-\\r\\x85\\u2028\\u2029])",
         Pcre2LineBreak => "(?>\\r\\n|[\\n-\\r])",
+
+        // A mark only says something to (*SKIP:name), with which a pattern is not written for .NET.
+        Pcre2Verb => string.Empty,
         _ => WriteBackReference((Pcre2BackReference)node),
     };
 

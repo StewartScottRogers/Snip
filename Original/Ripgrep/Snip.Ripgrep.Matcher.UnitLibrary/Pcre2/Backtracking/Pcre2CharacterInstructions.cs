@@ -1,0 +1,133 @@
+using Snip.RustRegex;
+
+namespace Snip.Ripgrep.Matcher.Pcre2.Backtracking;
+
+/// <summary>Matches one character out of a class.</summary>
+/// <param name="characters">The class.</param>
+internal sealed class Pcre2CharacterInstruction(CharacterClass characters) : Pcre2Instruction
+{
+    /// <inheritdoc/>
+    public override bool Run(Pcre2Machine machine) => machine.Take(characters);
+}
+
+/// <summary>Matches one character of a class some number of times, with one frame for all of them.</summary>
+/// <param name="characters">The class.</param>
+/// <param name="least">The least number of times.</param>
+/// <param name="most">The greatest number of times.</param>
+/// <param name="kind">How many times are tried first.</param>
+internal sealed class Pcre2CharacterRepeatInstruction(CharacterClass characters, int least, int most, Pcre2RepetitionKind kind) : Pcre2Instruction
+{
+    /// <summary>The class.</summary>
+    public CharacterClass Characters { get; } = characters;
+
+    /// <summary>The greatest number of times.</summary>
+    public int Most { get; } = most;
+
+    /// <inheritdoc/>
+    public override bool Run(Pcre2Machine machine)
+    {
+        if (!TakeUpTo(machine, least))
+        {
+            return false;
+        }
+
+        if (kind == Pcre2RepetitionKind.Lazy)
+        {
+            if (least < Most)
+            {
+                machine.Push(new Pcre2Frame(Pcre2FrameKind.TakeMore, machine.Next, machine.Position, least, this));
+            }
+
+            return true;
+        }
+
+        TakeRest(machine);
+        return true;
+    }
+
+    private static bool TakeUpTo(Pcre2Machine machine, int times, CharacterClass characters)
+    {
+        for (int count = 0; count < times; count++)
+        {
+            if (!machine.Take(characters))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool TakeUpTo(Pcre2Machine machine, int times)
+    {
+        machine.Spend(times);
+        return TakeUpTo(machine, times, Characters);
+    }
+
+    private void TakeRest(Pcre2Machine machine)
+    {
+        int shortest = machine.Position;
+        for (int count = least; count < Most && machine.Take(Characters); count++)
+        {
+        }
+
+        machine.Spend(machine.Position - shortest);
+        if (kind == Pcre2RepetitionKind.Greedy && machine.Position > shortest)
+        {
+            machine.Push(new Pcre2Frame(Pcre2FrameKind.GiveBack, machine.Next, machine.Position, shortest));
+        }
+    }
+}
+
+/// <summary>Matches what <c>\R</c> does: the end of a line in any of its spellings, a carriage return and line feed as one.</summary>
+/// <param name="characters">The characters that end a line.</param>
+internal sealed class Pcre2LineBreakInstruction(CharacterClass characters) : Pcre2Instruction
+{
+    /// <inheritdoc/>
+    public override bool Run(Pcre2Machine machine)
+    {
+        if (!machine.IsAt(machine.Position, "\r\n"))
+        {
+            return machine.Take(characters);
+        }
+
+        machine.Position += 2;
+        return true;
+    }
+}
+
+/// <summary>Matches what a group captured, once more.</summary>
+/// <param name="group">The group's number.</param>
+/// <param name="ignoresCase">Whether case is ignored.</param>
+/// <param name="isUnicode">Whether letters outside ASCII have a case.</param>
+internal sealed class Pcre2BackReferenceInstruction(int group, bool ignoresCase, bool isUnicode) : Pcre2Instruction
+{
+    /// <inheritdoc/>
+    public override bool Run(Pcre2Machine machine)
+    {
+        if (machine.Captured(group) is not MatchSpan captured)
+        {
+            return false;
+        }
+
+        machine.Spend(captured.Length);
+        int end = captured.Index + captured.Length;
+        for (int index = captured.Index; index < end;)
+        {
+            if (!machine.TryRead(out int here, out int length) || !IsSame(machine.CodePointAt(index, out int width), here))
+            {
+                return false;
+            }
+
+            machine.Position += length;
+            index += width;
+        }
+
+        return true;
+    }
+
+    private bool IsSame(int captured, int here) => captured == here || (ignoresCase && IsOtherForm(captured, here));
+
+    private bool IsOtherForm(int captured, int here) =>
+        (isUnicode || (char.IsAscii((char)captured) && here < 0x80)) && CaseFolding.FormsOf(captured).Contains(here);
+}

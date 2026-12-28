@@ -5,15 +5,15 @@ namespace Snip.Ripgrep.Matcher.Pcre2;
 public sealed class Pcre2ChecksTests
 {
     [TestMethod]
-    [DataRow("", "(a?)+?b", "ab", "!8: snip search does not support a lazy repetition of what can match no text")]
-    [DataRow("", "(?:a?)+?(b)", "ab", "!10: snip search does not support a lazy repetition of what can match no text")]
-    [DataRow("", "(?:a?)+?b", "ab", "!10: snip search does not support a lazy repetition of what can match no text")]
+    [DataRow("", "(a?)+?b", "ab", "<ab>")]
+    [DataRow("", "(?:a?)+?(b)", "ab", "<ab>")]
+    [DataRow("", "(?:a?)+?b", "ab", "<ab>")]
     [DataRow("", "(a?)??b", "ab", "<ab>")]
     [DataRow("", "(a)+?b", "ab", "<ab>")]
-    [DataRow("", "(a?){2}?b", "ab", "!10: snip search does not support a lazy repetition of what can match no text")]
+    [DataRow("", "(a?){2}?b", "ab", "<ab>")]
     [DataRow("", "(a?)+b", "ab", "<ab>")]
-    [DataRow("", "(?U)(a?)+b", "ab", "!12: snip search does not support a lazy repetition of what can match no text")]
-    public void Run_LazyRepetitionOfNothing_IsRefusedBesideACapture(string options, string pattern, string text, string expected) =>
+    [DataRow("", "(?U)(a?)+b", "ab", "<ab>")]
+    public void Run_LazyRepetitionOfNothing_MatchesWhatRgMatches(string options, string pattern, string text, string expected) =>
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 
     [TestMethod]
@@ -40,11 +40,11 @@ public sealed class Pcre2ChecksTests
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 
     [TestMethod]
-    [DataRow("", "(?:a?)+?b", "ab", "!10: snip search does not support a lazy repetition of what can match no text")]
-    [DataRow("", "(?:\\B)+?b", "ab", "!10: snip search does not support a lazy repetition of what can match no text")]
+    [DataRow("", "(?:a?)+?b", "ab", "<ab>")]
+    [DataRow("", "(?:\\B)+?b", "ab", "<b>")]
     [DataRow("", "(a)\\1??b", "aab", "<aab>")]
-    [DataRow("", "(a)(?(1)|b)+?b", "aab", "!15: snip search does not support a lazy repetition of what can match no text")]
+    [DataRow("", "(a)(?(1)|b)+?b", "aab", "<ab>")]
     [DataRow("", "(a)(?:b|)??", "aab", "<a><a>")]
-    public void AddRepetition_LazyOfNothingWithoutCaptures_IsRefused(string options, string pattern, string text, string expected) =>
+    public void AddRepetition_LazyOfNothingWithoutCaptures_MatchesWhatRgMatches(string options, string pattern, string text, string expected) =>
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 }

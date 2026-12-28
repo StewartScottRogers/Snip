@@ -45,6 +45,9 @@ internal sealed class Pcre2Sequence(IReadOnlyList<Pcre2Node> parts) : Pcre2Node
 /// <param name="branches">The alternatives.</param>
 internal sealed class Pcre2Group(Pcre2GroupKind kind, int number, IReadOnlyList<Pcre2Node> branches) : Pcre2Node
 {
+    /// <summary>Whether it is a look-around that can be gone back into, as <c>(?*...)</c> is.</summary>
+    public bool IsNonAtomic { get; init; }
+
     /// <summary>What kind of parentheses.</summary>
     public Pcre2GroupKind Kind { get; } = kind;
 
@@ -94,6 +97,26 @@ internal sealed class Pcre2BackReference(Pcre2GroupReference group, bool ignores
 
     /// <summary>Whether case is ignored.</summary>
     public bool IgnoresCase { get; } = ignoresCase;
+}
+
+/// <summary>A call of a group's pattern, or of the whole pattern, as in <c>(?1)</c> or <c>(?R)</c>.</summary>
+/// <param name="group">The group; its number is 0 for the whole pattern.</param>
+internal sealed class Pcre2Call(Pcre2GroupReference group) : Pcre2Node
+{
+    /// <summary>The group.</summary>
+    public Pcre2GroupReference Group { get; } = group;
+}
+
+/// <summary>A verb such as <c>(*SKIP)</c> that says how to go on, or a mark it can name.</summary>
+/// <param name="kind">Which.</param>
+/// <param name="name">What follows its colon; empty when nothing does.</param>
+internal sealed class Pcre2Verb(Pcre2VerbKind kind, string name) : Pcre2Node
+{
+    /// <summary>Which.</summary>
+    public Pcre2VerbKind Kind { get; } = kind;
+
+    /// <summary>What follows its colon; empty when nothing does.</summary>
+    public string Name { get; } = name;
 }
 
 /// <summary>A choice between two parts by a condition.</summary>
