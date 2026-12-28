@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
+using Snip.ProgramStart;
 
 namespace Snip.Fzf.Process.Running;
 
@@ -36,7 +38,7 @@ internal sealed class ProcessGroupChild : FzfStartedChild
     /// <param name="path">The program's path; <c>PATH</c> is not searched.</param>
     /// <param name="startInfo">Its name, arguments and variables, and which streams are redirected.</param>
     /// <returns>The child.</returns>
-    /// <exception cref="System.ComponentModel.Win32Exception">The program did not start.</exception>
+    /// <exception cref="Win32Exception">The program did not start.</exception>
     public static ProcessGroupChild Start(string path, ProcessStartInfo startInfo)
     {
         AnonymousPipeServerStream?[] streams = new AnonymousPipeServerStream?[3];
@@ -46,11 +48,21 @@ internal sealed class ProcessGroupChild : FzfStartedChild
             streams[0] = startInfo.RedirectStandardInput ? new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.None) : null;
             streams[1] = startInfo.RedirectStandardOutput ? new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.None) : null;
             streams[2] = startInfo.RedirectStandardError ? new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.None) : null;
-            int processId = UnixProcessSpawner.Start(
+            UnixSpawnRequest request = new(
                 path,
                 [startInfo.FileName, .. startInfo.ArgumentList],
-                [.. startInfo.Environment.Where(variable => variable.Value is not null).Select(variable => $"{variable.Key}={variable.Value}")],
-                [.. streams.Select(stream => stream?.ClientSafePipeHandle)]);
+                [.. startInfo.Environment.Where(variable => variable.Value is not null).Select(variable => $"{variable.Key}={variable.Value}")])
+            {
+                Streams = [.. streams.Select(stream => stream?.ClientSafePipeHandle)],
+                LeadsNewProcessGroup = true,
+                BlocksNoSignal = true,
+            };
+            int error = UnixSpawn.Start(request, out int processId);
+            if (error != 0)
+            {
+                throw new Win32Exception(error);
+            }
+
             Array.ForEach(streams, stream => stream?.DisposeLocalCopyOfClientHandle());
             return new ProcessGroupChild(streams, processId);
         }

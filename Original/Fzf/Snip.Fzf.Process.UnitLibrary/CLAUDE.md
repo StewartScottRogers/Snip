@@ -31,7 +31,7 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
 - On Windows a request with `NewProcessGroup` starts with `CREATE_NEW_PROCESS_GROUP` and is cancelled with `CTRL_BREAK` to the group;
   every other child, and one whose event fails, is killed alone (`ProcessTreeChild`, ADR-0514). Send the event only while the child's handle
   is open: for an ID no process has, Windows delivers it to every process of the console.
-- On Linux and macOS a request with `NewProcessGroup` is started by `UnixProcessSpawner` (`posix_spawn`) and leads its own group;
+- On Linux and macOS a request with `NewProcessGroup` is started by `UnixSpawn` (`Snip.ProgramStart`, `posix_spawn`) and leads its own group;
   cancelling kills the group while the child is unreaped, and never after (`UnixProcessGroup`, ADR-0302). A request without it is a
   `ProcessTreeChild`, which there kills the process tree.
 - `StandardOutputReader` may return or fail before the command ends: what the command prints after that is dropped, and only cancelling
@@ -39,7 +39,7 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
 - A call cancelled before it returns always throws `OperationCanceledException`, in every output mode and also when the command had
   already ended or its reader failed (BL-961). `SystemProcessRunner.CollectOrKillAsync` takes a fake `FzfStartedChild` in the unit tests.
 - `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner`, `TerminalStreams`,
-  `ProcessGroupChild`, `ProcessTreeChild`, `UnixProcessSpawner` and `LibcProcessCalls` are excluded from coverage;
+  `ProcessGroupChild`, `ProcessTreeChild` and `LibcProcessCalls` are excluded from coverage;
   `Snip.Fzf.Process.IntegrationTests` runs all but `TerminalStreams` on Linux and macOS, and streamed output and cancellation on Windows.
 
 ## Known differences from fzf (BCL limits)

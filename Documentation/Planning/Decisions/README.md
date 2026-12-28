@@ -428,3 +428,4 @@ as one line.
 | [0543](ADR-0543-the-terminal-s-pixel-height-is-read-with-tiocgwinsz-and-sizes-a-sixel-image-in-fzf-s-preview.md) | The terminal's pixel height is read with TIOCGWINSZ, and sizes a Sixel image in fzf's preview | Accepted | 2026-12-27 |
 | [0538](ADR-0538-snip-fuzzy-opens-fzfs-popup-by-running-itself-again-in-tmux-or-zellij.md) | snip fuzzy opens fzf's popup by running itself again in tmux or Zellij | Accepted | 2026-12-27 |
 | [0548](ADR-0548-snip-disk-s-export-key-writes-the-name-its-dialog-shows.md) | snip disk's export key writes the name its dialog shows | Accepted | 2026-12-27 |
+| [0544](ADR-0544-one-unixspawn-in-shared-programstart-calls-posix-spawn-for-every-port.md) | One UnixSpawn in Shared/ProgramStart calls posix_spawn for every port | Accepted | 2026-12-27 |

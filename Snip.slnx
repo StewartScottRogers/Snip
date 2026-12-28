@@ -351,6 +351,7 @@
     <Project Path="Shared/Ignore/Snip.Ignore.UnitTests/Snip.Ignore.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Shared/ProgramStart/">
+    <Project Path="Shared/ProgramStart/Snip.ProgramStart.IntegrationTests/Snip.ProgramStart.IntegrationTests.csproj" />
     <Project Path="Shared/ProgramStart/Snip.ProgramStart.UnitLibrary/Snip.ProgramStart.UnitLibrary.csproj" />
     <Project Path="Shared/ProgramStart/Snip.ProgramStart.UnitTests/Snip.ProgramStart.UnitTests.csproj" />
   </Folder>

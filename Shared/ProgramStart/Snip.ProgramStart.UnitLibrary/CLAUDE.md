@@ -1,7 +1,7 @@
 # Snip.ProgramStart.UnitLibrary
 
 Decides which file a program given by name is, so that a file somebody put in the current directory never runs where the upstream
-would not run it (ADR-0380). It starts nothing itself. `ChildExitSignal` lets an executable of Snip's
+would not run it (ADR-0380). `UnixSpawn` is the one place that calls `posix_spawn` (ADR-0544). `ChildExitSignal` lets an executable of Snip's
 own see its programs end when it was started with `SIGCHLD` ignored (ADR-0417), and says why a
 program must not be started in a caller's process that ignores it (ADR-0480). Shared by the ports that start programs, which may not
 reference each other (ADR-0004).
@@ -10,7 +10,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Rules
 
-- References only the BCL and `Snip.UnixPaths`. The caller asks `SideEffectGate` and starts the program.
+- References only the BCL, `Snip.SideEffects` and `Snip.UnixPaths`. A caller asks `SideEffectGate` before it starts a program; `UnixSpawn`
+  asks it again, so that no start through it can be left ungated.
+- Never declare `posix_spawn` in a port: give `UnixSpawn` the file, and apart from it the arguments from the program's name on. It does not wait.
 - `ChildExitSignal.StopIgnoring` is the first line of `Main` in `Snip.Console` and `Snip.Mcp`, and is called nowhere else: in the .NET API the process is the caller's.
 - Every start that .NET's `Process` waits for asks `ChildExitSignal.FindWaitRefusal` first: in a process that ignores `SIGCHLD` that wait never returns (ADR-0480).
 - Never give `Process.Start` a bare name that was not first through `ProgramStartName.For`: `CreateProcess` and .NET look in snip's own

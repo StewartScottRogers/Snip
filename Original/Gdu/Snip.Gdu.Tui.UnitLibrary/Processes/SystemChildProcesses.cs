@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -70,9 +71,22 @@ internal sealed class SystemChildProcesses : IChildProcesses
             return failure;
         }
 
-        int error = UnixDetachedProcess.Start(path, request);
+        // /dev/null and not Process's pipes, which break when snip ends and with them a program still writing to them; and
+        // UnixSpawn gives an argument that is not UTF-8 as it is, where Process would name another file (ADR-0312).
+        UnixSpawnRequest spawn = new(path, [request.Program, .. request.Arguments], [.. EnvironmentOf(request)])
+        {
+            StreamsAreNullDevice = true,
+            BlocksNoSignal = true,
+        };
+        int error = UnixSpawn.Start(spawn, out _);
         return error == 0 ? null : FailureText(path, error);
     }
+
+    private static IEnumerable<string> EnvironmentOf(ChildProcessRequest request) => Environment.GetEnvironmentVariables()
+        .Cast<DictionaryEntry>()
+        .Where(variable => !request.Variables.ContainsKey((string)variable.Key))
+        .Select(variable => $"{variable.Key}={variable.Value}")
+        .Concat(request.Variables.Select(variable => $"{variable.Key}={variable.Value}"));
 
     private ChildProcessResult StartOnWindows(ChildProcessRequest request)
     {
