@@ -240,16 +240,8 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         };
     }
 
-    /// <summary>Says that a flag is not yet ported or that an input is not opened, and gives the exit code; <see langword="null"/> when neither is so.</summary>
-    private int? Refuse(MillerOptions options)
-    {
-        if (MillerUnportedOptions.Find(options) is string unported)
-        {
-            return MillerHelp.NotYetPorted(unported, invocation.Error);
-        }
-
-        return InputRefusal(options) is string refusal ? this.Fail(refusal, 2) : null;
-    }
+    /// <summary>Says that an input is not opened, and gives the exit code; <see langword="null"/> when every input is.</summary>
+    private int? Refuse(MillerOptions options) => InputRefusal(options) is string refusal ? this.Fail(refusal, 2) : null;
 
     /// <summary>Rewrites the files of <c>-I</c>, each in a run of its own from the command line on, as mlr does.</summary>
     private int RewriteFiles(MillerOptions options) =>

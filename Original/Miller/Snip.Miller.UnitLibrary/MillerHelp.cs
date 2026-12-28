@@ -94,7 +94,7 @@ internal static class MillerHelp
     }
 
     private static MillerHelpTopics Topics(IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, TextWriter output, TextWriter error) =>
-        new(portedVerbs, MillerUnportedOptions.IsUnportedFlag, heading, output, error);
+        new(portedVerbs, heading, output, error);
 
     private static int Write(string text, TextWriter output)
     {

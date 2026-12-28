@@ -18,7 +18,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Scope
 
-`snip data` takes `mlr`'s command line: main flags, verbs joined by `then`, file names. Exit 0, or 1 on every error Miller reports (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168): `MillerUnportedOptions` lists the flags, `MillerHelpTopics` the topics. Help texts are in `Snip.Miller.Help` (ADR-0269).
+`snip data` takes `mlr`'s command line: main flags, verbs joined by `then`, file names. Exit 0, or 1 on every error Miller reports (`Documentation/Product/Upstreams/Miller.md`, Exit codes). Every main flag is ported; a help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168): `MillerHelpTopics` lists the topics. Help texts are in `Snip.Miller.Help` (ADR-0269).
 
 ## Verbs by library
 
@@ -40,7 +40,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
     (`MillerEarlyStop`, ADR-0345).
   - An input that fails to open or read stops only that input; a row of the wrong length, its batch (ADR-0455). The last error prints at the end.
   - `MillerInputOpener` opens every input, the main ones and join's left file: `file://` names, decompression by flag or by the end of the
-    name (`MillerInputDecompression`), and what snip refuses (network and zstd input). New ways to read input go there.
+    name (`MillerInputDecompression`), and what snip refuses (network input). New ways to read input go there.
     Decompression streams. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
     `--prepipe` and `--prepipex` replace all of that: `MillerPrepipe` builds the command, asks `SideEffectGate` and stops what still runs (ADR-0321, ADR-0451).

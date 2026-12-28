@@ -48,7 +48,7 @@ disk: in the terminal UI a path or message too long for its line may be broken i
 disk: in the terminal UI, o on an item in a browsed archive is refused where gdu gives the path to the opener, and in a listing kept in an SQLite --db file d, e, b and v are refused in an archive as without one, where gdu acts on the path (ADR-0346)
 data: CSV input that is cut short or damaged inside its gzip, zlib or bzip2 data ends there, with the last record it has, as at the end of the data, where mlr writes empty records for ever (BL-701)
 data: damaged bzip2 data is reported to JSON, YAML and XTAB input as 'bzip2 data invalid' without the check it failed, which mlr names after a colon, and the randomized blocks of bzip2 before 1.0, which mlr refuses, are read (BL-701)
-data: http:// and https:// input is refused with exit 2, since Snip never touches the network; --zstdin, and a file name ending in .zst, are not yet ported, exit 2 (BL-701, BL-708)
+data: http:// and https:// input is refused with exit 2, since Snip never touches the network (BL-701)
 data: a line, field or string of the input above 1,073,741,791 characters stops the run with an error, exit 1, where mlr has no such limit (BL-701)
 data: comments that --pass-comments finds in join's left file are dropped with join -s and with an XTAB left file too, where mlr crashes on them (ADR-0323)
 data: with --pass-comments, head passes the comments of the 10,000 records it reads on too, where mlr stops reading at a batch that differs from run to run (ADR-0323, ADR-0345)
@@ -310,3 +310,4 @@ list: on Linux and macOS a file time in a year past 9999 (or before 1) shows -, 
 disk: in the terminal UI, D with --trash-command says exit status 137 or the like where gdu says signal: killed for a shell ended by a signal, and refuses an item below a directory that became a link to a place inside the root, which gdu follows (ADR-0545)
 find, view: on Windows a program fd or bat starts gets its three standard streams and no other handle, where the upstream also passes on every handle its own parent left inheritable (ADR-0557)
 disk: with --mouse, a click in the older form ESC[M does nothing, where gdu takes its three bytes for keys, and a click on a filter's line after Enter left it types into it, where gdu still takes q, d and its other keys for the listing (ADR-0559, BL-546)
+data: damage inside a zstd block, or a block larger than the window allows, ends the input as mlr does, but the message JSON, YAML and XTAB report is always "corrupted input", where mlr has one per check (BL-708)

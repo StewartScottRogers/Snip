@@ -37,8 +37,9 @@ internal static class MillerAiHelp
         - Fixed-width PPRINT input, whose names and values may hold spaces: `--fw`, or `--fixed spec` (`widths:4,5`,
           `left-align`, `left-align-multi-word` (what `--fw` means), `right-align`, `right-align-multi-word`).
         - Flatten: `--flatsep`, `--no-auto-flatten`, `--no-auto-unflatten`.
-        - Compressed input: `--gzin`, `--zin` and `--bz2in`, for every file, standard input and `join`'s left file; without a flag a
-          file whose name ends in `.gz`, `.z` or `.bz2` is decompressed. Not yet ported (exit 2): `--zstdin` and `.zst`.
+        - Compressed input: `--gzin`, `--zin`, `--bz2in` and `--zstdin`, for every file, standard input and `join`'s left file; without a flag a
+          file whose name ends in `.gz`, `.z`, `.bz2` or `.zst` is decompressed. A zstd frame with a window over 512 MiB or one that
+          needs a dictionary is refused.
           `file://path` reads `path`; `http://` and `https://` are refused, exit 2, since Snip never touches the network.
         - Input through a command: `--prepipe cmd` gives each file (or standard input, or `join`'s left file) to `cmd` as its standard
           input and reads what it writes; `--prepipex cmd` puts the file's name after `cmd`, quoted. Also `--prepipe-gunzip`,
@@ -96,8 +97,7 @@ internal static class MillerAiHelp
           the whole catalogue of verbs, functions, flags and keywords (about 300 KB); `verb`, `function`, `flag` or `keyword`
           with names gives those entries (`[]` for unknown ones); `snip data help --as-json --index` gives name and summary
           of everything; another topic exits 1. The catalogue is mlr's, so it also lists what is not yet ported.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `snip data help auxents`
-          and `snip data help terminals`.
+        - Not yet ported (exit 2, "not yet ported from Miller"): `snip data help auxents` and `snip data help terminals`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
 

@@ -145,62 +145,30 @@ public sealed class MillerHelpTests
     [DataRow("separator-flags", "b03accb5339e4cdf79ca0a00e0b6d23e70b0c3acfdbbf146b795804fd0441027")]
     public void Answer_FlagTopicWithEveryFlagPorted_WritesMlrsBytes(string topic, string sha256)
     {
-        (int exitCode, string output, string error) = Answer(topic, _ => false);
+        (int exitCode, string output, string error) = Answer(topic);
 
         Assert.AreEqual((0, sha256, string.Empty), (exitCode, Sha256(output), error));
     }
 
     [TestMethod]
-    public void Answer_FlagsWithOneUnported_WritesMlrsBytesBeforeItThenAnswersExitTwo()
-    {
-        string everything = Answer("flags", _ => false).Output;
-
-        (int exitCode, string output, string error) = Answer("flags", flag => flag is "--hi" or "--lazy-quotes" or "--box");
-
-        Assert.AreEqual(
-            (2, everything[..everything.IndexOf("--lazy-quotes ", StringComparison.Ordinal)], "snip data: main flag --lazy-quotes is not yet ported from Miller.\n"),
-            (exitCode, output, error));
-    }
-
-    [TestMethod]
-    public void Answer_FlagSectionWithItsFirstFlagUnported_WritesTheIntroductionThenAnswersExitTwo() =>
-        Assert.AreEqual(
-            (2, "DKVP-ONLY FLAGS\nThese are flags which are applicable to DKVP format.\n\n", "snip data: main flag --incr-key is not yet ported from Miller.\n"),
-            Answer("dkvp-only-flags", flag => flag == "--incr-key"));
-
-    [TestMethod]
-    public void Answer_FlagNamingAnUnportedOne_WritesTheEarlierOnesThenAnswersExitTwo() =>
-        Assert.AreEqual(
-            (2, "--icsv:\nUse CSV format for input data.\n", "snip data: main flag -C is not yet ported from Miller.\n"),
-            Answer("flag", flag => flag == "-C", "--icsv", "-C", "--ojson"));
-
-    [TestMethod]
     [DataRow("-g")]
     [DataRow("help", "flags")]
-    public void Run_EveryFlag_StopsAtTheFirstFlagTheRunDoesNotHonour(params string[] arguments)
-    {
-        string everything = Answer("flags", _ => false).Output;
-
-        (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
-
-        Assert.AreEqual(
-            (2, everything[..(everything.IndexOf("\n--zstdin ", StringComparison.Ordinal) + 1)], "snip data: main flag --zstdin is not yet ported from Miller.\n"),
-            (exitCode, output, error));
-    }
+    public void Run_EveryFlag_WritesEverySection(params string[] arguments) =>
+        Assert.AreEqual((0, Answer("flags").Output, string.Empty), FakeMillerSystem.Run(arguments));
 
     [TestMethod]
     public void Answer_FileFormats_WritesEveryFormatsText()
     {
         string expected = string.Concat(MillerTopicHelp.FileFormats.Select(format => format.Value));
 
-        Assert.AreEqual((0, expected, string.Empty), Answer("file-formats", _ => false));
+        Assert.AreEqual((0, expected, string.Empty), Answer("file-formats"));
     }
 
-    private static (int ExitCode, string Output, string Error) Answer(string topic, Func<string, bool> isUnportedFlag, params string[] names)
+    private static (int ExitCode, string Output, string Error) Answer(string topic, params string[] names)
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, isUnportedFlag, name => name, output, error).Answer(topic, names);
+        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, name => name, output, error).Answer(topic, names);
         return (exitCode, output.ToString(), error.ToString());
     }
 

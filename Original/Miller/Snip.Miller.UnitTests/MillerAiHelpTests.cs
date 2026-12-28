@@ -60,6 +60,16 @@ public sealed class MillerAiHelpTests
         Assert.IsFalse(unported.Any(line => line.Contains("usv", StringComparison.OrdinalIgnoreCase) || line.Contains("asv", StringComparison.OrdinalIgnoreCase)));
     }
 
+    [TestMethod]
+    public void Text_ZstdInput_IsNamedAsWorking()
+    {
+        string text = MillerAiHelp.Text([]);
+
+        StringAssert.Contains(text, "`--bz2in` and `--zstdin`");
+        StringAssert.Contains(text, "`.bz2` or `.zst` is decompressed");
+        Assert.DoesNotContain("Not yet ported (exit 2): `--zstdin`", text);
+    }
+
     private static string[] VerbList(MillerCommand command) =>
         command.AiHelp.Split('\n').Single(line => line.StartsWith("Verbs ported: ", StringComparison.Ordinal))["Verbs ported: ".Length..].TrimEnd('\r', '.').Split(", ");
 }

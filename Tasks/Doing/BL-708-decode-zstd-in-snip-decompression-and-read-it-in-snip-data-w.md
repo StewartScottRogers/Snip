@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-426, BL-707]
-touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Shared/Decompression/Snip.Decompression.UnitLibrary/Zstd, Shared/Decompression/Snip.Decompression.UnitLibrary/ZstdDecoder.cs, Shared/Decompression/Snip.Decompression.UnitLibrary/CLAUDE.md, Shared/Decompression/Snip.Decompression.UnitTests, Original/Miller/Snip.Miller.UnitLibrary/MillerInputDecompression.cs, Original/Miller/Snip.Miller.UnitTests/MillerInputOpenerTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerCompressedInputDifferentialTests.cs]
+touches: [Original/Miller/Snip.Miller.UnitLibrary, Original/Miller/Snip.Miller.UnitTests, Shared/Decompression/Snip.Decompression.UnitLibrary, Shared/Decompression/Snip.Decompression.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerCompressedInputDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-23
 completed:
@@ -42,6 +42,10 @@ Test files: Node's `zlib.zstdCompressSync` makes them; keep the bytes in the tes
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for Snip.Decompression.UnitLibrary and Snip.Miller.UnitLibrary.
 
 ## Notes
+
+- `touches` widened (no other task in Doing names these): `LzmaWindow` became `SlidingWindow`, shared with zstd, and `CompressedDataError` gained five values; `--zstdin` was the last unported main flag, so `MillerUnportedOptions` and the help code that stopped at such a flag were removed.
+- Measured with mlr 6.24.0: a wrong checksum gives every record and then `CRC check failed`; a cut checksum gives none of the last block; a skippable frame is passed over; a dictionary ID other than 0 is `unknown dictionary`; CSV never ends on damaged zstd input, as with gzip.
+- ADR-0558.
 
 ## Log
 
