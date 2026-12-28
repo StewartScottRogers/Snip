@@ -1,5 +1,5 @@
 ---
-id: BL-994
+id: BL-995
 title: Support the PCRE2 constructs snip search -P still refuses: \X, \C, script runs, (?[...]) and the options J, a and r
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-27
 completed:
 ---
-# BL-994 — Support the PCRE2 constructs snip search -P still refuses: \X, \C, script runs, (?[...]) and the options J, a and r
+# BL-995 — Support the PCRE2 constructs snip search -P still refuses: \X, \C, script runs, (?[...]) and the options J, a and r
 
 ## Goal
 

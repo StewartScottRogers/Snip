@@ -70,7 +70,7 @@ The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `
   class on every code point; what is left differs for the reasons below.
 - What .NET cannot match as PCRE2 does is matched by backtracking through the pattern's parts instead (ADR-0536, BL-900): calls and
   recursion, the verbs, non-atomic look-around, the look-behinds and lazy repetitions .NET matches otherwise.
-- Refused where rg searches, each for what snip search does not have yet (BL-994):
+- Refused where rg searches, each for what snip search does not have yet (BL-995):
   - `\C` matches one byte of a character's UTF-8, and snip matches characters, so it has no place in the middle of one.
   - `\X` needs Unicode's rules and data for grapheme clusters, which are not in the repository.
   - Script runs need PCRE2's rules for which scripts and which digits may stand together.

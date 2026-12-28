@@ -31,7 +31,7 @@ Found in BL-506. ADR-0034's consequences list what is refused: `\X` and `\C`, re
 - `touches` widened to ADR-0536, which the matcher that backtracks needs, and the ADR index's row for it (a union list). No task in Doing named either.
 - Now as rg: recursion and calls, the verbs, non-atomic look-around, conditions on a version or recursion, callouts in conditions and the
   look-behinds of several lengths (ADR-0536). `\X`, `\C`, script runs, `(?[...])`, `J`, `a`, `r` and more than 3,000 classes stay refused:
-  ADR-0034 says why, and BL-994 is for all but the classes.
+  ADR-0034 says why, and BL-995 is for all but the classes.
 
 ## Log
 
@@ -39,4 +39,4 @@ Found in BL-506. ADR-0034's consequences list what is refused: `\X` and `\C`, re
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
 - 2026-12-27: Backlog -> Doing. Criteria at claim: 5c65305f b85b820e af55b009.
-- 2026-12-27: Doing -> Done. snip search -P now takes recursion and calls, the backtracking verbs, non-atomic look-around, version and recursion conditions and variable look-behinds as rg does; BL-994 has what is left.
+- 2026-12-27: Doing -> Done. snip search -P now takes recursion and calls, the backtracking verbs, non-atomic look-around, version and recursion conditions and variable look-behinds as rg does; BL-995 has what is left.
