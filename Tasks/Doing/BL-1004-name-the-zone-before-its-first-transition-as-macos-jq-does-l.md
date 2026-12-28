@@ -32,3 +32,4 @@ The macOS Integration job of run 52239487864 (commit 67267fc8) is green but hold
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing. Criteria at claim: bc228764.
