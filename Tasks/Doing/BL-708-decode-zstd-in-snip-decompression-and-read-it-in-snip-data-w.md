@@ -48,3 +48,4 @@ Test files: Node's `zlib.zstdCompressSync` makes them; keep the bytes in the tes
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to work more deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: c9afef0a ce90574a 803ef1f6 1748a31b 85cdaaee.
