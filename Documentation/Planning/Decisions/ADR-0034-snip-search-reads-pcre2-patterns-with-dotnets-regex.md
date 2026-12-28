@@ -72,8 +72,8 @@ The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `
   recursion, the verbs, non-atomic look-around, the look-behinds and lazy repetitions .NET matches otherwise.
 - Refused where rg searches, each for what snip search does not have (ADR-0554):
   - `\C` matches one byte of a character's UTF-8, and snip matches characters, so it has no place in the middle of one.
-  - `\X` needs Unicode's data for grapheme clusters, which is not in the repository (BL-997).
-  - `(?[...])` is a syntax of its own, with operators on sets and faults of its own, which the parser does not read (BL-997).
+  - `\X` needs Unicode's data for grapheme clusters, which is not in the repository (BL-1001).
+  - `(?[...])` is a syntax of its own, with operators on sets and faults of its own, which the parser does not read (BL-1001).
   - `(*scs:...)`, which searches what a group captured.
 - Also refused: more than 3,000 classes such as `\w` in one pattern, which would take minutes and gigabytes to compile.
 - With `--no-unicode` PCRE2 matches bytes and snip characters (BL-901): `.` and `\W` match `é` once where rg matches each of its two bytes. A

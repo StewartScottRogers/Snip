@@ -22,7 +22,7 @@ PCRE2's source is not read.
   compared on 4.7 million pairs of characters and 54,000 longer texts.
 - **`\C` stays refused.** It matches one byte of a character's UTF-8, and snip matches characters: a match that starts or ends in the
   middle of one has no place in the text, so it cannot be done exactly.
-- **`\X` and `(?[...])` stay refused** until BL-997.
+- **`\X` and `(?[...])` stay refused** until BL-1001.
 
 ## Consequences
 

@@ -1,5 +1,5 @@
 ---
-id: BL-997
+id: BL-1001
 title: Support \X and (?[...]) in snip search -P
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-27
 completed:
 ---
-# BL-997 — Support \X and (?[...]) in snip search -P
+# BL-1001 — Support \X and (?[...]) in snip search -P
 
 ## Goal
 
