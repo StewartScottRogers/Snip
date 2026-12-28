@@ -17,6 +17,14 @@
   <ItemGroup>
     <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Scanner.UnitTests\Archives\CompressedTars.cs" Link="CompressedTars.cs" />
     <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Scanner.UnitTests\Windows\NtfsFile.cs" Link="NtfsFile.cs" />
+    <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Scanner.UnitTests\Windows\DirectoryJunction.cs" Link="DirectoryJunction.cs" />
+    <!-- The reader of the database's rows, which GduDeletionDatabaseDifferentialTests compares as they are stored. -->
+    <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Storage.UnitLibrary\Sqlite\SqliteCorruptException.cs" Link="Sqlite\SqliteCorruptException.cs" />
+    <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Storage.UnitLibrary\Sqlite\SqliteDatabaseReader.cs" Link="Sqlite\SqliteDatabaseReader.cs" />
+    <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Storage.UnitLibrary\Sqlite\SqliteFormat.cs" Link="Sqlite\SqliteFormat.cs" />
+    <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Storage.UnitLibrary\Sqlite\SqlitePageReader.cs" Link="Sqlite\SqlitePageReader.cs" />
+    <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Storage.UnitLibrary\Sqlite\SqliteRecord.cs" Link="Sqlite\SqliteRecord.cs" />
+    <Compile Include="..\..\..\Original\Gdu\Snip.Gdu.Storage.UnitLibrary\Sqlite\SqliteVarint.cs" Link="Sqlite\SqliteVarint.cs" />
   </ItemGroup>
 
   <ItemGroup>
