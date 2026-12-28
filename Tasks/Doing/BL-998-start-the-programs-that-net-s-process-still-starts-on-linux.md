@@ -33,3 +33,4 @@ Part of BL-920, split for size. `Snip.ProgramStart.UnixSpawn` (ADR-0544) takes t
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-27: Deferred -> Backlog. Stewart asked on 2026-12-27 to keep the lanes fed from the deferred tasks
+- 2026-12-27: Backlog -> Doing. Criteria at claim: 85a49208 f6acb796 3755f167.
