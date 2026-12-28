@@ -5,7 +5,7 @@ using Snip.ProgramStart;
 namespace Snip.Ripgrep.Searcher.Preprocessing;
 
 /// <summary>
-/// Turns a command into what <see cref="Process"/> is started with, so that the program rg 16.0.0 would run is the one that runs and
+/// Turns a command into what is started for it, so that the program rg 16.0.0 would run is the one that runs and
 /// <c>cmd.exe</c> runs nothing named in an argument (ADR-0398). Starts nothing.
 /// </summary>
 internal static class RipgrepProcessStart
@@ -17,32 +17,25 @@ internal static class RipgrepProcessStart
     // The C library's search path when PATH is not set.
     private const string DefaultUnixPath = "/bin:/usr/bin";
 
-    /// <summary>Finds the program and prepares its start.</summary>
-    /// <param name="command">The command; on Windows <see cref="ExecutableResolver"/> has already found its program.</param>
+    /// <summary>Finds the program and prepares its start on Linux and macOS, where it sees the name as given (measured on rg 16.0.0).</summary>
+    /// <param name="command">The command.</param>
     /// <param name="files">The system to start it on.</param>
     /// <returns>What to start.</returns>
     /// <exception cref="ChildProcessStartException">rg starts nothing for this command.</exception>
-    public static ProcessStartInfo For(ChildProcessCommand command, ProgramFileSystem files) =>
-        files.IsWindows
-            ? OnWindows(command, files)
-            : OnUnix(command, files);
+    public static UnixSpawnRequest ForUnix(ChildProcessCommand command, ProgramFileSystem files) =>
+        new(FindOnUnix(command.Program, files), [command.Program, .. command.Arguments], UnixSpawnRequest.VariablesOfThisProcess()) { BlocksNoSignal = true };
 
     /// <summary>The operating system's error as Rust writes it.</summary>
     /// <param name="error">The error number.</param>
     /// <returns>The exception to throw.</returns>
     public static ChildProcessStartException SystemError(int error) => new($"{new Win32Exception(error).Message} (os error {error})");
 
-    // .NET writes U+FFFD, the name of another file, for a byte that is not UTF-8, so the shell rebuilds such a command line (ADR-0473).
-    private static ProcessStartInfo OnUnix(ChildProcessCommand command, ProgramFileSystem files)
-    {
-        string name = ProgramStartName.For(command.Program, FindOnUnix(command.Program, files), files);
-        IEnumerable<string> commandLine = command.Arguments.Prepend(name);
-        return ByteKeepingCommandLine.IsNeededFor(commandLine)
-            ? new ProcessStartInfo(ByteKeepingCommandLine.Shell, ByteKeepingCommandLine.ShellArgumentsFor(commandLine))
-            : new ProcessStartInfo(name, command.Arguments);
-    }
-
-    private static ProcessStartInfo OnWindows(ChildProcessCommand command, ProgramFileSystem files)
+    /// <summary>Finds the program and prepares its start on Windows.</summary>
+    /// <param name="command">The command, whose program <see cref="ExecutableResolver"/> has already found.</param>
+    /// <param name="files">The system to start it on.</param>
+    /// <returns>What to start.</returns>
+    /// <exception cref="ChildProcessStartException">rg starts nothing for this command.</exception>
+    public static ProcessStartInfo ForWindows(ChildProcessCommand command, ProgramFileSystem files)
     {
         if (command.Program.EndsWith('\\') || command.Program.EndsWith('/'))
         {
@@ -75,7 +68,7 @@ internal static class RipgrepProcessStart
     {
         string[] candidates = files.IsPath(program)
             ? [program]
-            : [.. SearchPath.Split(files.ReadVariable("PATH") ?? DefaultUnixPath, isWindows: false).Select(directory => files.Join(directory, program))];
+            : [.. SearchPath.Split(files.ReadVariable("PATH") ?? DefaultUnixPath, isWindows: false).Select(directory => directory.Length == 0 ? program : files.Join(directory, program))];
         return Array.Find(candidates, path => files.Look(path) == ProgramFileKind.Executable)
             ?? throw SystemError(UnixErrorFor(candidates, files));
     }

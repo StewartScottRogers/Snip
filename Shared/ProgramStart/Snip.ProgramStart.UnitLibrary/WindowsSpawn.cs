@@ -56,7 +56,7 @@ public static class WindowsSpawn
             input?.DisposeLocalCopyOfClientHandle();
             output?.DisposeLocalCopyOfClientHandle();
             error?.DisposeLocalCopyOfClientHandle();
-            return new SpawnedProgram(process, input, output, error);
+            return new SpawnedProgram(RunningProgram.Of(process), input, output, error);
         }
         catch
         {

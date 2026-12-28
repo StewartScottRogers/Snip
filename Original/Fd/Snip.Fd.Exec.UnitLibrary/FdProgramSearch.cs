@@ -50,12 +50,15 @@ internal sealed class FdProgramSearch(ProgramFileSystem files)
         return searched.Prepend(files.WindowsDirectory).Prepend(files.SystemDirectory).Prepend(files.ApplicationDirectory).Select(directory => files.Join(directory, file));
     }
 
+    // As the C library builds it: an empty directory of PATH gives the name alone, which starts at the current directory.
+    private string InDirectory(string directory, string program) => directory.Length == 0 ? program : files.Join(directory, program);
+
     // A file that may not be executed, or a directory, is passed over for a later one, but remembered as the reason when there is none.
     private FdProgramLookup FindElsewhere(string program)
     {
         string[] candidates = program.Length == 0 ? []
             : files.IsPath(program) ? [program]
-            : [.. SearchPath.Split(files.ReadVariable("PATH") ?? DefaultUnixPath, isWindows: false).Select(directory => files.Join(directory, program))];
+            : [.. SearchPath.Split(files.ReadVariable("PATH") ?? DefaultUnixPath, isWindows: false).Select(directory => InDirectory(directory, program))];
         string? found = Array.Find(candidates, path => files.Look(path) == ProgramFileKind.Executable);
         return found is not null ? new FdProgramLookup(found, null)
             : new FdProgramLookup(null, Array.Exists(candidates, path => files.Look(path) != ProgramFileKind.Missing) ? LaunchFailed(UnixPermissionDenied) : FdCommandOutcome.ProgramNotFound());

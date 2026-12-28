@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace Snip.ProgramStart;
 
 [TestClass]
@@ -16,13 +14,13 @@ public sealed class PreparedStartTests
     }
 
     [TestMethod]
-    public void Redirecting_AProcessStart_SetsItsPipesWithoutTheShell()
+    public void Redirecting_AUnixSpawn_SetsItsPipes()
     {
-        PreparedStart start = new(new ProcessStartInfo("/b/tool") { UseShellExecute = true }, null);
+        PreparedStart start = new(new UnixSpawnRequest("/b/tool", ["tool"], []), null);
 
-        ProcessStartInfo info = start.Redirecting(input: false, output: true, error: false).WithProcess!;
+        UnixSpawnRequest request = start.Redirecting(input: false, output: true, error: false).WithUnixSpawn!;
 
-        Assert.IsTrue(!info.UseShellExecute && !info.RedirectStandardInput && info.RedirectStandardOutput && !info.RedirectStandardError);
+        Assert.IsTrue(!request.RedirectsInput && request.RedirectsOutput && !request.RedirectsError);
     }
 
     [TestMethod]
@@ -38,10 +36,12 @@ public sealed class PreparedStartTests
     }
 
     [TestMethod]
-    public void WithVariable_AProcessStart_SetsItInItsEnvironment()
+    public void WithVariable_AUnixSpawn_ReplacesTheOneOfTheNameOnly()
     {
-        PreparedStart start = new(new ProcessStartInfo("/b/tool"), null);
+        PreparedStart start = new(new UnixSpawnRequest("/b/tool", ["tool"], ["A=0", "AB=2"]), null);
 
-        Assert.AreEqual("1", start.WithVariable("A", "1").WithProcess!.Environment["A"]);
+        IReadOnlyList<string> variables = start.WithVariable("A", "1").WithUnixSpawn!.Environment;
+
+        CollectionAssert.AreEqual(new[] { "AB=2", "A=1" }, variables.ToArray());
     }
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Snip.ProgramStart;
 
 namespace Snip.Fd.Exec;
@@ -15,22 +14,18 @@ internal static class FdProcessStart
     /// <returns>What to start, or why fd starts nothing.</returns>
     public static (PreparedStart? Start, FdCommandOutcome? Failure) For(IReadOnlyList<string> commandLine, ProgramFileSystem files, string? workingDirectory = null)
     {
-        string program = commandLine[0];
         ProgramFileSystem searched = workingDirectory is null ? files : LookingFrom(workingDirectory, files);
-        FdProgramLookup lookup = new FdProgramSearch(searched).Find(program);
+        FdProgramLookup lookup = new FdProgramSearch(searched).Find(commandLine[0]);
         if (lookup.Path is not string found)
         {
             return (null, lookup.Failure);
         }
 
-        (PreparedStart? start, FdCommandOutcome? failure) = files.IsWindows
-            ? OnWindows(commandLine, found, files, workingDirectory)
-            : (OffWindows(commandLine, found, files, workingDirectory), null);
+        (PreparedStart? start, FdCommandOutcome? failure) = For(commandLine, found, files, workingDirectory);
         return (start?.Redirecting(input: false, output: true, error: true), failure);
     }
 
-    // Windows takes the file and the name apart, so the program is given the name as it came, as Rust does (measured on fd 10.5.2).
-    private static (PreparedStart? Start, FdCommandOutcome? Failure) OnWindows(
+    private static (PreparedStart? Start, FdCommandOutcome? Failure) For(
         IReadOnlyList<string> commandLine, string found, ProgramFileSystem files, string? workingDirectory)
     {
         if (commandLine.Any(text => text.Contains('\0')))
@@ -38,6 +33,15 @@ internal static class FdProcessStart
             return (null, FdCommandOutcome.LaunchFailed("nul byte found in provided data"));
         }
 
+        return files.IsWindows
+            ? OnWindows(commandLine, found, files, workingDirectory)
+            : (OffWindows(commandLine, found, workingDirectory), null);
+    }
+
+    // Windows takes the file and the name apart, so the program is given the name as it came, as Rust does (measured on fd 10.5.2).
+    private static (PreparedStart? Start, FdCommandOutcome? Failure) OnWindows(
+        IReadOnlyList<string> commandLine, string found, ProgramFileSystem files, string? workingDirectory)
+    {
         string path = workingDirectory is null ? files.FullPath(found) : FullPathFrom(workingDirectory, found, files);
         IEnumerable<string> arguments = commandLine.Skip(1);
         WindowsSpawnRequest request;
@@ -57,20 +61,16 @@ internal static class FdProcessStart
         return (new PreparedStart(null, request with { WorkingDirectory = workingDirectory }), null);
     }
 
-    // Elsewhere .NET has one text for the file and the name, and looks for a relative path from the process's working directory.
-    private static PreparedStart OffWindows(IReadOnlyList<string> commandLine, string found, ProgramFileSystem files, string? workingDirectory)
-    {
-        string program = commandLine[0];
-        if (workingDirectory is not null)
-        {
-            found = FullPathFrom(workingDirectory, found, files);
-            program = files.IsPath(program) ? found : program;
-        }
-
-        ProcessStartInfo start = Start(ProgramStartName.For(program, found, files), commandLine.Skip(1));
-        start.WorkingDirectory = workingDirectory ?? string.Empty;
-        return new PreparedStart(start, null);
-    }
+    // Elsewhere too the program is given the name as it came. The path goes as the search built it, which a script sees as its
+    // name; a relative one starts at the program's directory (measured on fd 10.5.2).
+    private static PreparedStart OffWindows(IReadOnlyList<string> commandLine, string found, string? workingDirectory) =>
+        new(
+            new UnixSpawnRequest(found, commandLine, UnixSpawnRequest.VariablesOfThisProcess())
+            {
+                WorkingDirectory = workingDirectory,
+                BlocksNoSignal = true,
+            },
+            null);
 
     private static ProgramFileSystem LookingFrom(string directory, ProgramFileSystem files) =>
         files with { Look = path => files.Look(FullPathFrom(directory, path, files)) };
@@ -85,10 +85,4 @@ internal static class FdProcessStart
 
         return files.IsWindows && (path.StartsWith('\\') || path.StartsWith('/')) ? directory[..2] + path : files.Join(directory, path);
     }
-
-    // Elsewhere than on Windows a text can stand for bytes that are not UTF-8, which only the shell passes on.
-    private static ProcessStartInfo Start(string name, IEnumerable<string> arguments) =>
-        ByteKeepingCommandLine.IsNeededFor(arguments.Prepend(name))
-            ? new ProcessStartInfo(ByteKeepingCommandLine.Shell, ByteKeepingCommandLine.ShellArgumentsFor(arguments.Prepend(name)))
-            : new ProcessStartInfo(name, arguments);
 }

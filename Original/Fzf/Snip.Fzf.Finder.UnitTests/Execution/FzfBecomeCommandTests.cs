@@ -37,6 +37,7 @@ public sealed class FzfBecomeCommandTests
         Assert.AreEqual(FzfInputMode.Terminal, request.StandardInputMode);
         Assert.AreEqual(FzfOutputMode.Inherit, request.StandardOutput);
         Assert.AreEqual(FzfOutputMode.Inherit, request.StandardError);
+        Assert.IsTrue(request.ReplacesFinder);
         Assert.AreEqual("b", request.Environment.Single(variable => variable.Key == "FZF_QUERY").Value);
     }
 

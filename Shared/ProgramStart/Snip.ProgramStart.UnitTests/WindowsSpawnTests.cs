@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Snip.SideEffects;
 
 namespace Snip.ProgramStart;
@@ -23,7 +22,7 @@ public sealed class WindowsSpawnTests
     {
         using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
 
-        Assert.ThrowsExactly<SideEffectRefusedException>(() => SpawnedProgram.Start(new PreparedStart(new ProcessStartInfo("/bin/touch"), null)));
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => SpawnedProgram.Start(new PreparedStart(new UnixSpawnRequest("/bin/touch", ["touch"], []), null)));
 
         Assert.AreEqual("running '/bin/touch' is not allowed here", scope.FirstRefusal);
     }

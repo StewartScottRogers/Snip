@@ -7,11 +7,10 @@ using ChildProcess = System.Diagnostics.Process;
 namespace Snip.Fzf.Process.Running;
 
 /// <summary>
-/// A child started with <see cref="ChildProcess"/>. Killing it does on Windows what fzf 0.76.0's <c>KillCommand</c>
+/// A child started on Windows with <see cref="ChildProcess"/>. Killing it does what fzf 0.76.0's <c>KillCommand</c>
 /// (<c>src/util/util_windows.go</c>, MIT) does: a child that leads a process group has <c>CTRL_BREAK</c> sent to the group, also
 /// when the child has exited; a child that leads none, or a group the event cannot be sent to, is killed alone, and what it
-/// started goes on running. On Linux and macOS, where such a child is in this process's own group, killing it finds its
-/// descendants through their parents, so one whose parent has exited goes on running.
+/// started goes on running.
 /// </summary>
 /// <param name="child">The started child.</param>
 /// <param name="leadsOwnGroup">Whether the child was started as the leader of a process group of its own, which only Windows asks of this class.</param>
@@ -37,10 +36,6 @@ internal sealed class ProcessTreeChild(ChildProcess child, bool leadsOwnGroup) :
             if (OperatingSystem.IsWindows())
             {
                 KillAsFzfDoesOnWindows();
-            }
-            else
-            {
-                child.Kill(entireProcessTree: true);
             }
         }
         catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or AggregateException)

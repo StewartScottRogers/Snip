@@ -143,7 +143,7 @@ internal sealed class BatDiagnosticReport(BatSystem system, SnipInvocation invoc
         {
             (null, true) => null,
             (null, false) => $"Could not run command '{program}': No such file or directory (os error 2)\n",
-            (string found, bool windows) => DescribeAnswer(windows ? found : program, system.Pagers.AskVersion(found)),
+            (string found, bool windows) => DescribeAnswer(windows ? found : program, system.Pagers.AskVersion(program, found)),
         };
     }
 

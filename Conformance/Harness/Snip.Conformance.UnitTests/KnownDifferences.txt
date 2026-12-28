@@ -311,3 +311,5 @@ disk: in the terminal UI, D with --trash-command says exit status 137 or the lik
 find, view: on Windows a program fd or bat starts gets its three standard streams and no other handle, where the upstream also passes on every handle its own parent left inheritable (ADR-0557)
 disk: with --mouse, a click in the older form ESC[M does nothing, where gdu takes its three bytes for keys, and a click on a filter's line after Enter left it types into it, where gdu still takes q, d and its other keys for the listing (ADR-0559, BL-546)
 data: damage inside a zstd block, or a block larger than the window allows, ends the input as mlr does, but the message JSON, YAML and XTAB report is always "corrupted input", where mlr has one per check (BL-708)
+fuzzy: --bind start:execute(true)+accept prints nothing where fzf 0.76.0 prints the first line, which snip has not read by the start event
+fd: on Linux and macOS with a glibc older than 2.29, a command of --base-directory sees its path as its own name, not the name as given (ADR-0563)

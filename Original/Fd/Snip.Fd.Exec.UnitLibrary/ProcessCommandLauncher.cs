@@ -116,11 +116,11 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
             {
                 program.Input?.Dispose();
                 await CopyOutputAndWaitAsync(program, cancellationToken).ConfigureAwait(false);
-                return FdCommandOutcome.Exited(program.Process.ExitCode);
+                return FdCommandOutcome.Exited(program.Running.ExitCode);
             }
             catch
             {
-                program.Process.Kill(entireProcessTree: true);
+                program.Running.KillTree();
                 throw;
             }
         }
@@ -133,7 +133,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
             await Task.WhenAll(
                 standardOutput is null ? Task.CompletedTask : PassThroughAsync(program.Output!, standardOutput, cancellationToken),
                 standardError is null ? Task.CompletedTask : PassThroughAsync(program.Error!, standardError, cancellationToken),
-                program.Process.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
+                program.Running.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
             return;
         }
 
@@ -142,7 +142,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
         await Task.WhenAll(
             program.Output!.CopyToAsync(output, cancellationToken),
             program.Error!.CopyToAsync(error, cancellationToken),
-            program.Process.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
+            program.Running.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
         lock (writeGate)
         {
             WriteAndFlush(standardOutput!, output.GetBuffer().AsSpan(0, (int)output.Length));

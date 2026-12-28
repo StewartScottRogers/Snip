@@ -28,51 +28,75 @@ public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildP
             throw new ChildProcessStartException(refusal) { IsAlwaysAnError = true };
         }
 
-        ProcessStartInfo startInfo = RipgrepProcessStart.For(command, files);
+        SpawnedProgram program;
+        try
+        {
+            program = files.IsWindows ? StartOnWindows(command) : StartElsewhere(command);
+        }
+        catch (Win32Exception exception)
+        {
+            throw RipgrepProcessStart.SystemError(exception.NativeErrorCode);
+        }
+
+        return new SystemChildProcess(program, command.StandardInputPath);
+    }
+
+    private SpawnedProgram StartElsewhere(ChildProcessCommand command)
+    {
+        PreparedStart start = new(RipgrepProcessStart.ForUnix(command, files), null);
+        SideEffectGate.ThrowIfProgramRefused(command.Program);
+        return SpawnedProgram.Start(start.Redirecting(command.StandardInputPath is not null, output: true, error: true));
+    }
+
+    private SpawnedProgram StartOnWindows(ChildProcessCommand command)
+    {
+        ProcessStartInfo startInfo = RipgrepProcessStart.ForWindows(command, files);
         startInfo.UseShellExecute = false;
         startInfo.RedirectStandardInput = command.StandardInputPath is not null;
         startInfo.RedirectStandardOutput = true;
         startInfo.RedirectStandardError = true;
+        SideEffectGate.ThrowIfProgramRefused(command.Program);
         Process process = new() { StartInfo = startInfo };
         try
         {
             process.Start();
         }
-        catch (Win32Exception exception)
+        catch
         {
             process.Dispose();
-            throw RipgrepProcessStart.SystemError(exception.NativeErrorCode);
+            throw;
         }
 
-        return new SystemChildProcess(process, command.StandardInputPath);
+        Stream? input = startInfo.RedirectStandardInput ? process.StandardInput.BaseStream : null;
+        return new SpawnedProgram(RunningProgram.Of(process), input, process.StandardOutput.BaseStream, process.StandardError.BaseStream);
     }
 
     [ExcludeFromCodeCoverage(Justification = "Needs a real child process; only an Integration test may start one (ADR-0008).")]
     private sealed class SystemChildProcess : IChildProcess
     {
-        private readonly Process process;
+        private readonly SpawnedProgram program;
         private readonly Task<byte[]> standardError;
         private readonly Task standardInput;
 
-        public SystemChildProcess(Process process, string? standardInputPath)
+        public SystemChildProcess(SpawnedProgram program, string? standardInputPath)
         {
-            this.process = process;
-            standardError = ReadAllAsync(process.StandardError.BaseStream);
+            this.program = program;
+            standardError = ReadAllAsync(program.Error!);
             standardInput = standardInputPath is null ? Task.CompletedTask : CopyFileToStandardInputAsync(standardInputPath);
         }
 
-        public Stream StandardOutput => process.StandardOutput.BaseStream;
+        public Stream StandardOutput => program.Output!;
 
         public int CloseOutputAndWaitForExit()
         {
-            process.StandardOutput.BaseStream.Dispose();
-            process.WaitForExit();
-            return process.ExitCode;
+            program.Output!.Dispose();
+            program.Running.WaitForExit();
+            return program.Running.ExitCode;
         }
 
         public byte[] ReadStandardError() => standardError.GetAwaiter().GetResult();
 
-        public void Dispose() => process.Dispose();
+        public void Dispose() => program.Dispose();
 
         private static async Task<byte[]> ReadAllAsync(Stream stream)
         {
@@ -90,7 +114,7 @@ public sealed class SystemChildProcessStarter(ProgramFileSystem files) : IChildP
 
         private async Task CopyFileToStandardInputAsync(string path)
         {
-            Stream input = process.StandardInput.BaseStream;
+            Stream input = program.Input!;
             try
             {
                 await using FileStream file = OpenToRead(path);

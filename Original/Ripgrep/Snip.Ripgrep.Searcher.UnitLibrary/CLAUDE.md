@@ -18,8 +18,8 @@ both (ADR-0213).
 ## Starting programs
 
 `ExecutableResolver` finds a program in `PATH` on Windows, and `RipgrepProcessStart` makes the start of it on every system (ADR-0398).
-Never give `Process.Start` a bare name or a batch file's arguments in any other way: a file in the searched folder, or a part of its
-name, could then run.
+On Windows never give `Process.Start` a bare name or a batch file's arguments in any other way: a file in the searched folder, or a part of its
+name, could then run. Off Windows the start is a `UnixSpawnRequest`, with the file found and apart from it the name as given (ADR-0563).
 
 Under `-v` ripgrep's search through a buffer decides more than which lines have no match: `LineSelection` follows it past `-m`'s limit,
 and `PassedOverMatch` under `--stop-on-nonmatch`. A `SearchEvent` also tells the printer what text ripgrep's matcher sees (ADR-0519).

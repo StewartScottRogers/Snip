@@ -40,7 +40,7 @@ public static class ChildExitSignal
     }
 
     /// <summary>
-    /// Asked before a program is started with .NET's <c>Process</c>: its wait for the program's end never returns while this process
+    /// Asked before a program is started whose end is waited for: the system throws the end away, and .NET's <c>Process</c> waits for ever, while this process
     /// ignores <c>SIGCHLD</c>, which only a caller of the .NET API can (ADR-0480). Reads the setting and leaves it as it is.
     /// </summary>
     /// <param name="program">The program that would be started.</param>

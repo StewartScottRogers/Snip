@@ -79,6 +79,6 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
             system.Terminal.EnableEscapes(invocation.Output);
         }
 
-        return system.Pagers.Start(PagerCommandLine.Build(pager, path, paging, system.Windows, system.Pagers.AskVersion), invocation.Output, invocation.Error, invocation.Cancellation);
+        return system.Pagers.Start(PagerCommandLine.Build(pager, path, paging, system.Windows, found => system.Pagers.AskVersion(pager.Program, found)), invocation.Output, invocation.Error, invocation.Cancellation);
     }
 }

@@ -39,6 +39,7 @@ internal static class FzfPopupBecome
             StandardInputMode = FzfInputMode.Terminal,
             StandardOutput = FzfOutputMode.Inherit,
             StandardError = FzfOutputMode.Inherit,
+            ReplacesFinder = true,
         };
     }
 

@@ -29,9 +29,9 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
     public bool IsTerminal(TextWriter output) => ReferenceEquals(output, Console.Out) && !Console.IsOutputRedirected;
 
     /// <inheritdoc/>
-    public PagerVersionAnswer? AskVersion(string programPath)
+    public PagerVersionAnswer? AskVersion(string programName, string programPath)
     {
-        using SpawnedProgram? program = TryStart(programPath, ["--version"], start => start.Redirecting(input: true, output: true, error: true));
+        using SpawnedProgram? program = TryStart(programName, programPath, ["--version"], start => start.Redirecting(input: true, output: true, error: true));
         if (program is null)
         {
             return null;
@@ -44,8 +44,8 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
         using StreamReader outputText = new(program.Output!, Utf8WithoutByteOrderMark);
         string output = outputText.ReadToEnd();
         errorReader.Join();
-        program.Process.WaitForExit();
-        return new PagerVersionAnswer(program.Process.ExitCode, output, error.ToString());
+        program.Running.WaitForExit();
+        return new PagerVersionAnswer(program.Running.ExitCode, output, error.ToString());
     }
 
     /// <inheritdoc/>
@@ -53,7 +53,7 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
     {
         bool copiesOutput = !ReferenceEquals(output, Console.Out);
         bool copiesError = !ReferenceEquals(error, Console.Error);
-        SpawnedProgram? started = TryStart(commandLine.ProgramPath, commandLine.Arguments, start =>
+        SpawnedProgram? started = TryStart(commandLine.ProgramName, commandLine.ProgramPath, commandLine.Arguments, start =>
         {
             PreparedStart piped = start.Redirecting(input: true, copiesOutput, copiesError);
             return commandLine.SetsLessCharset ? piped.WithVariable("LESSCHARSET", "UTF-8") : piped;
@@ -61,11 +61,11 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
         return started is SpawnedProgram program ? new SystemPagerProcess(program, copiesOutput ? output : null, copiesError ? error : null, cancellation) : null;
     }
 
-    private static SpawnedProgram? TryStart(string programPath, IReadOnlyList<string> arguments, Func<PreparedStart, PreparedStart> prepare)
+    private static SpawnedProgram? TryStart(string programName, string programPath, IReadOnlyList<string> arguments, Func<PreparedStart, PreparedStart> prepare)
     {
         SideEffectGate.ThrowIfProgramRefused(programPath);
         if (ChildExitSignal.FindWaitRefusal(programPath) is not null
-            || PagerProcessStart.For(programPath, arguments, ProgramFileSystem.OfThisProcess) is not PreparedStart start)
+            || PagerProcessStart.For(programName, programPath, arguments, ProgramFileSystem.OfThisProcess) is not PreparedStart start)
         {
             return null;
         }
@@ -155,7 +155,7 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
                 copiers.Add(StartCopying(new StreamReader(program.Error!, Utf8WithoutByteOrderMark), heldError));
             }
 
-            killOnCancellation = cancellation.Register(() => program.Process.Kill(entireProcessTree: true));
+            killOnCancellation = cancellation.Register(() => program.Running.KillTree());
         }
 
         public TextWriter Input { get; }
@@ -172,7 +172,7 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
             }
 
             copiers.ForEach(copier => copier.Join());
-            program.Process.WaitForExit();
+            program.Running.WaitForExit();
             killOnCancellation.Dispose();
             error?.Write(heldError.ToString());
             program.Dispose();

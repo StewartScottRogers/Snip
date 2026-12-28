@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Snip.ProgramStart;
 
 namespace Snip.Bat.Pager;
@@ -7,22 +6,27 @@ namespace Snip.Bat.Pager;
 internal static class PagerProcessStart
 {
     /// <summary>Prepares the start of a pager.</summary>
-    /// <param name="programPath">The program's path, which on Windows is also the name the pager sees as its own, as under bat (measured on 0.27.0).</param>
+    /// <param name="programName">The program as given, which it sees as its own name on Linux and macOS, as under bat (measured on 0.27.0).</param>
+    /// <param name="programPath">The program's path, which on Windows is that name, as under bat.</param>
     /// <param name="arguments">Its arguments.</param>
     /// <param name="files">The system it is on.</param>
     /// <returns>What to start, or <see langword="null"/> for a NUL, which would cut the path or an argument short, and for a batch file with an argument that cannot be passed on safely.</returns>
-    public static PreparedStart? For(string programPath, IReadOnlyList<string> arguments, ProgramFileSystem files)
+    public static PreparedStart? For(string programName, string programPath, IReadOnlyList<string> arguments, ProgramFileSystem files)
     {
-        if (arguments.Append(programPath).Any(text => text.Contains('\0')))
+        if (arguments.Append(programPath).Append(programName).Any(text => text.Contains('\0')))
         {
             return null;
         }
 
-        // .NET and Windows would look for a relative path in other directories too.
-        string path = files.FullPath(programPath);
-        return files.IsWindows
-            ? OnWindows(programPath, FileRustStarts(path, files), arguments, files)
-            : new PreparedStart(new ProcessStartInfo(path, arguments), null);
+        // posix_spawn searches no directory, so a relative path is the file the search meant.
+        if (!files.IsWindows)
+        {
+            UnixSpawnRequest request = new(programPath, [programName, .. arguments], UnixSpawnRequest.VariablesOfThisProcess()) { BlocksNoSignal = true };
+            return new PreparedStart(request, null);
+        }
+
+        // Windows would look for a relative path in other directories too.
+        return OnWindows(programPath, FileRustStarts(files.FullPath(programPath), files), arguments, files);
     }
 
     private static PreparedStart? OnWindows(string name, string path, IReadOnlyList<string> arguments, ProgramFileSystem files)

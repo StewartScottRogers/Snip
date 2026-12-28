@@ -118,7 +118,7 @@ public sealed class WindowsSpawnTests
 
         using StreamReader reader = new(program.Output!, Encoding.UTF8);
         string output = await reader.ReadToEndAsync(TestContext.CancellationToken);
-        await program.Process.WaitForExitAsync(TestContext.CancellationToken);
-        return (program.Process.ExitCode, output);
+        await program.Running.WaitForExitAsync(TestContext.CancellationToken);
+        return (program.Running.ExitCode, output);
     }
 }

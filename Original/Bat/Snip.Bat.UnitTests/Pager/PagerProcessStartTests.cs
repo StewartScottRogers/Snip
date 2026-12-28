@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Snip.ProgramStart;
 
 namespace Snip.Bat.Pager;
@@ -7,15 +6,16 @@ namespace Snip.Bat.Pager;
 public sealed class PagerProcessStartTests
 {
     [TestMethod]
-    [DataRow("./less", "/here/./less")]
-    [DataRow("/usr/bin/less", "/usr/bin/less")]
+    [DataRow("less", "/usr/bin/less")]
+    [DataRow("./less", "./less")]
     [DataRow("/usr/bin/less.bat", "/usr/bin/less.bat")]
-    public void For_OnUnix_GivesAFullPath(string programPath, string expected)
+    public void For_OnUnix_GivesThePathFoundAndApartFromItTheNameAsGiven(string name, string path)
     {
-        ProcessStartInfo start = PagerProcessStart.For(programPath, ["-R"], Files(isWindows: false, "/here"))!.WithProcess!;
+        UnixSpawnRequest request = PagerProcessStart.For(name, path, ["-R"], Files(isWindows: false, "/here"))!.WithUnixSpawn!;
 
-        Assert.AreEqual(expected, start.FileName);
-        CollectionAssert.AreEqual(new[] { "-R" }, start.ArgumentList);
+        Assert.AreEqual(path, request.Path);
+        CollectionAssert.AreEqual(new[] { name, "-R" }, request.Arguments.ToArray());
+        Assert.IsTrue(request.BlocksNoSignal);
     }
 
     [TestMethod]
@@ -24,7 +24,7 @@ public sealed class PagerProcessStartTests
     [DataRow(@".\less.com", @"C:\here\.\less.com")]
     public void For_OnWindows_StartsTheExeBesideAFileWithoutThatEndingUnderTheNameFound(string programPath, string expected)
     {
-        WindowsSpawnRequest request = PagerProcessStart.For(programPath, ["-R"], Files(isWindows: true, @"C:\here"))!.WithWindowsSpawn!;
+        WindowsSpawnRequest request = PagerProcessStart.For(programPath, programPath, ["-R"], Files(isWindows: true, @"C:\here"))!.WithWindowsSpawn!;
 
         Assert.AreEqual(expected, request.Path);
         Assert.AreEqual($"\"{programPath}\" -R", request.CommandLine);
@@ -33,7 +33,7 @@ public sealed class PagerProcessStartTests
     [TestMethod]
     public void For_BatchFile_QuotesWhatCmdWouldRun()
     {
-        WindowsSpawnRequest request = PagerProcessStart.For(@"C:\b\less.cmd", ["a&b"], Files(isWindows: true, @"C:\here"))!.WithWindowsSpawn!;
+        WindowsSpawnRequest request = PagerProcessStart.For(@"C:\b\less.cmd", @"C:\b\less.cmd", ["a&b"], Files(isWindows: true, @"C:\here"))!.WithWindowsSpawn!;
 
         Assert.AreEqual(@"C:\Windows\System32\cmd.exe", request.Path);
         Assert.AreEqual(@"cmd.exe /e:ON /v:OFF /d /c """"C:\b\less.cmd"" ""a&b""""", request.CommandLine);
@@ -43,15 +43,15 @@ public sealed class PagerProcessStartTests
     [DataRow("/usr/bin/less", "a\0b")]
     [DataRow("/usr/bin/le\0ss", "a")]
     public void For_NulInThePathOrAnArgument_IsNothing(string programPath, string argument) =>
-        Assert.IsNull(PagerProcessStart.For(programPath, ["-R", argument], Files(isWindows: false, "/here")));
+        Assert.IsNull(PagerProcessStart.For(programPath, programPath, ["-R", argument], Files(isWindows: false, "/here")));
 
     [TestMethod]
     public void For_BatchFileWithALineBreakInAnArgument_IsNothing() =>
-        Assert.IsNull(PagerProcessStart.For(@"C:\b\less.cmd", ["a\nb"], Files(isWindows: true, @"C:\here")));
+        Assert.IsNull(PagerProcessStart.For(@"C:\b\less.cmd", @"C:\b\less.cmd", ["a\nb"], Files(isWindows: true, @"C:\here")));
 
     [TestMethod]
     public void For_QuoteInTheNameOnWindows_IsNothing() =>
-        Assert.IsNull(PagerProcessStart.For("C:\\b\\le\"ss.exe", [], Files(isWindows: true, @"C:\here")));
+        Assert.IsNull(PagerProcessStart.For("C:\\b\\le\"ss.exe", "C:\\b\\le\"ss.exe", [], Files(isWindows: true, @"C:\here")));
 
     private static ProgramFileSystem Files(bool isWindows, string currentDirectory) => new(
         isWindows, _ => null, () => currentDirectory, string.Empty, @"C:\Windows", path => path == @"C:\b\my.less.exe" ? ProgramFileKind.Executable : ProgramFileKind.Missing);

@@ -331,6 +331,7 @@ public sealed class FzfPopupRunTests
             Assert.IsNotNull(handedBack);
             StringAssert.Contains(handedBack.CommandLine.Arguments[^1], "echo");
             Assert.IsTrue(handedBack.Environment.Any(variable => variable.Key == "FZF_QUERY"));
+            Assert.IsTrue(handedBack.ReplacesFinder);
         }
         finally
         {
