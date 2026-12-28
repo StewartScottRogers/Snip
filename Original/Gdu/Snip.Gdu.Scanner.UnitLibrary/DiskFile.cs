@@ -16,6 +16,17 @@ public sealed class DiskFile : DiskItem
         Flag = IsHardLinked ? DiskItemFlag.HardLink : IsRegular ? DiskItemFlag.None : DiskItemFlag.NotRegular;
     }
 
+    private DiskFile(DiskFile source)
+        : base(source)
+    {
+        IsRegular = source.IsRegular;
+        Device = source.Device;
+        Inode = source.Inode;
+        IsHardLinked = source.IsHardLinked;
+        SymlinkTarget = source.SymlinkTarget;
+        SharedUsage = source.SharedUsage;
+    }
+
     /// <summary>Gets a value indicating whether it is a regular file (gdu's <c>notreg</c> is its opposite).</summary>
     public bool IsRegular { get; }
 
@@ -33,4 +44,6 @@ public sealed class DiskFile : DiskItem
 
     /// <summary>Gets the disk usage it shares with other files (gdu's <c>shsize</c>), which <see cref="DiskItem.DiskUsage"/> then leaves out; 0 unless measured (<see cref="ScanOptions.SharedUsageMeter"/>) or read from an export.</summary>
     public long SharedUsage { get; internal set; }
+
+    internal override DiskItem CopyWithoutChildren() => new DiskFile(this);
 }

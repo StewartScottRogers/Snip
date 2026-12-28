@@ -15,10 +15,12 @@ internal sealed class DirectoryScan(
     bool leaveOutOtherDevices,
     IScanLog? log,
     ScanTally? tally,
+    ScanFindings? findings,
     SemaphoreSlim gate,
     CancellationToken cancellationToken)
 {
-    private static readonly Comparer<string> ByBytes = Comparer<string>.Create(PathBytes.Compare);
+    /// <summary>The order gdu lists names in: by their bytes.</summary>
+    internal static readonly Comparer<string> ByBytes = Comparer<string>.Create(PathBytes.Compare);
 
     private readonly ConcurrentBag<(string Path, string Line)> _unread = [];
 
@@ -28,13 +30,19 @@ internal sealed class DirectoryScan(
     /// <summary>Scans the only root: a file root is the tree; a directory root is walked.</summary>
     public async Task<DiskItem> ScanRootAsync(ScanEntry root) =>
         root.Kind == ScanEntryKind.Directory
-            ? await ScanDirectoryAsync(root.Name, root).ConfigureAwait(false)
+            ? await ScanRootDirectoryAsync(root.Name, root).ConfigureAwait(false)
             : new DiskFile(root.Name, root);
 
-    /// <summary>Scans a directory and everything kept below it.</summary>
-    public async Task<DiskItem> ScanDirectoryAsync(string name, ScanEntry entry)
+    /// <summary>Scans a root's directory and everything kept below it; what it finds is reported while it runs.</summary>
+    public Task<DiskItem> ScanRootDirectoryAsync(string name, ScanEntry entry)
     {
         DiskDirectory directory = new(name, entry);
+        findings?.Begin(directory, entry);
+        return ScanDirectoryAsync(directory);
+    }
+
+    private async Task<DiskItem> ScanDirectoryAsync(DiskDirectory directory)
+    {
         IReadOnlyList<ScanEntry> entries = await ReadEntriesAsync(directory).ConfigureAwait(false);
         tally?.AddDirectory();
         foreach (DiskItem? child in await ScanChildrenAsync(directory, entries).ConfigureAwait(false))
@@ -106,8 +114,25 @@ internal sealed class DirectoryScan(
     private bool IsHiddenForHoldingNoFile(DiskItem child) =>
         child is DiskDirectory { Children.Count: 0, Flag: not DiskItemFlag.ReadError } && filter.HidesDirectoriesWithoutFiles;
 
-    private async Task<DiskItem?> ScanChildAsync(DiskDirectory directory, ScanEntry child) =>
-        child.Kind == ScanEntryKind.Directory ? await ScanChildDirectoryAsync(directory, child).ConfigureAwait(false) : ScanFile(directory, child);
+    private async Task<DiskItem?> ScanChildAsync(DiskDirectory directory, ScanEntry child)
+    {
+        DiskItem? scanned = child.Kind == ScanEntryKind.Directory ? await ScanChildDirectoryAsync(directory, child).ConfigureAwait(false) : ScanFile(directory, child);
+        if (findings is not null)
+        {
+            ReportFound(directory, scanned);
+        }
+
+        return scanned;
+    }
+
+    // Only what the tree will keep.
+    private void ReportFound(DiskDirectory directory, DiskItem? child)
+    {
+        if (child is not null && !IsHiddenForHoldingNoFile(child))
+        {
+            findings!.Add(directory, child);
+        }
+    }
 
     // As gdu asks: first whether the directory is left out by its path, name or mount, then whether it is on another device. A device
     // that is not known, as on Windows, leaves nothing out.
@@ -125,7 +150,7 @@ internal sealed class DirectoryScan(
             return null;
         }
 
-        return await ScanDirectoryAsync(child.Name, child).ConfigureAwait(false);
+        return await ScanDirectoryAsync(new DiskDirectory(child.Name, child)).ConfigureAwait(false);
     }
 
     private bool IsOnAnotherDevice(DiskDirectory directory, ScanEntry child) =>
