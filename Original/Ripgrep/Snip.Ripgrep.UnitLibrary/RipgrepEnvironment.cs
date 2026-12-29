@@ -81,7 +81,7 @@ internal sealed record RipgrepEnvironment(
     /// <summary>
     /// Whether a search without a path reads <paramref name="input"/>. The <c>snip</c> executable passes a
     /// <see cref="StreamReader"/> over the process's redirected standard input; the .NET API and the MCP server pass a
-    /// text. A <see cref="PipedTextReader"/>, which the .NET API gives for a text its caller passed, counts even when it
+    /// text. A <see cref="PipedTextReader"/>, which both give for a text their caller passed, counts even when it
     /// is empty, as an empty pipe does; any other text counts when it is not empty.
     /// </summary>
     /// <param name="input">The run's standard input.</param>

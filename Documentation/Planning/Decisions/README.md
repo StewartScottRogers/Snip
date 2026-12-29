@@ -453,3 +453,4 @@ as one line.
 | [0578](ADR-0578-a-numbered-release-is-tagged-only-after-defender-passes-its-windows-build.md) | A numbered release is tagged only after Defender passes its Windows build | Accepted | 2026-12-28 |
 | [0580](ADR-0580-on-macos-the-runtime-is-kept-off-breakpoints-and-no-mcp-call-outlasts-two-hours.md) | On macOS the runtime is kept off breakpoints, and no MCP call outlasts two hours | Accepted | 2026-12-29 |
 | [0581](ADR-0581-the-net-api-takes-a-given-standard-input-as-piped-even-when-it-is-empty.md) | The .NET API takes a given standard input as piped, even when it is empty | Accepted | 2026-12-29 |
+| [0582](ADR-0582-the-mcp-server-takes-a-given-standard-input-as-piped-even-when-it-is-empty.md) | The MCP server takes a given standard input as piped, even when it is empty | Accepted | 2026-12-29 |

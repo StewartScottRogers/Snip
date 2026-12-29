@@ -24,7 +24,11 @@ A call takes two properties, and either may be left out:
 | Property | Meaning |
 | --- | --- |
 | `arguments` | The command-line arguments, an array of strings in the upstream tool's own options. No shell reads them. |
-| `standardInput` | Text the command reads as standard input. |
+| `standardInput` | Text the command reads as standard input, as if piped to it. |
+
+`""` and a left-out `standardInput` differ. `""` is empty piped input: `snip_search` without a path searches it, finds nothing
+and returns exit code 1. Left out, there is no standard input: `snip_search` without a path searches the working folder. The
+server's own standard input, which carries the protocol, is never given to a command.
 
 The result is a JSON object with `exitCode`, `standardOutput` and `standardError`. A nonzero exit code is not marked
 as a tool error, because it means what the upstream tool says it means.

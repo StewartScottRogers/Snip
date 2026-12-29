@@ -4,8 +4,10 @@ namespace Snip.Mcp;
 
 /// <summary>The arguments object of one tool call, checked against <see cref="InputSchema"/>.</summary>
 /// <param name="CommandLine">The command-line arguments, in the upstream's own options.</param>
-/// <param name="StandardInput">The text the command reads as standard input.</param>
-internal sealed record SnipToolArguments(IReadOnlyList<string> CommandLine, string StandardInput)
+/// <param name="StandardInput">
+/// The text the command reads as standard input, which may be empty; <see langword="null"/> when the call leaves it out.
+/// </param>
+internal sealed record SnipToolArguments(IReadOnlyList<string> CommandLine, string? StandardInput)
 {
     private const string CommandLineProperty = "arguments";
     private const string StandardInputProperty = "standardInput";
@@ -23,7 +25,7 @@ internal sealed record SnipToolArguments(IReadOnlyList<string> CommandLine, stri
             },
             "{{StandardInputProperty}}": {
               "type": "string",
-              "description": "Text the command reads as standard input. Empty when left out."
+              "description": "Text the command reads as standard input, as if piped to it. \"\" is empty piped input: a search without a path searches it, finds nothing and returns exit code 1. Left out, there is no standard input: a search without a path searches the working folder, and a command that reads standard input all the same reads nothing from it."
             }
           },
           "additionalProperties": false
@@ -36,7 +38,7 @@ internal sealed record SnipToolArguments(IReadOnlyList<string> CommandLine, stri
     /// <exception cref="FormatException">The arguments do not follow <see cref="InputSchema"/>.</exception>
     public static SnipToolArguments Parse(JsonElement json)
     {
-        SnipToolArguments parsed = new([], string.Empty);
+        SnipToolArguments parsed = new([], null);
         if (json.ValueKind == JsonValueKind.Undefined)
         {
             return parsed;

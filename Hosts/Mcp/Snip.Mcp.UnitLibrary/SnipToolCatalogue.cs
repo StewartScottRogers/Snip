@@ -99,7 +99,7 @@ public sealed class SnipToolCatalogue
     {
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         OutputLimit limit = new(maximumOutputLength, stop);
-        using StringReader input = new(arguments.StandardInput);
+        using StringReader input = arguments.StandardInput is null ? new StringReader(string.Empty) : new PipedTextReader(arguments.StandardInput);
         using LimitedStringWriter output = new(limit);
         using LimitedStringWriter error = new(limit);
         int exitCode = SnipExitCodes.UsageError;
