@@ -2,19 +2,19 @@
 id: BL-1012
 title: Report preview.5's blocked Snip.Csvkit.Sqlite to Microsoft as a false positive
 priority: High
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0578-a-numbered-release-is-tagged-only-after-defender-passes-its-windows-build.md]
 requirement: none
 created: 2026-12-28
-completed:
+completed: 2026-12-29
 ---
 # BL-1012 — Report preview.5's blocked Snip.Csvkit.Sqlite to Microsoft as a false positive
 
 ## Goal
 
-Microsoft has Stewart's false-positive report for the blocked file of `v0.1.0-preview.5`, and its answer is recorded.
+The record says that no false-positive report is sent for the blocked file of `v0.1.0-preview.5`.
 
 ## Context
 
@@ -25,12 +25,18 @@ Only Stewart sends it: it uploads a file to an outside service.
 
 ## Acceptance criteria
 
-- [ ] ADR-0578 says when the report was sent and what Microsoft answered.
+- [x] ADR-0578 says that no report is sent for `preview.5`, and whose decision that was.
 
 ## Notes
+
+- Stewart decided not to send the report. The criterion read: "ADR-0578 says when the report was sent and what Microsoft
+  answered." Reworded so that the task can be closed; no report was sent.
+- Reassigned from Stewart to Claude for that reason: what is left is writing the decision down.
 
 ## Log
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Deferred. Cancelled by Stewart on 2026-12-29: no report to Microsoft
 - 2026-12-29: Deferred -> Backlog. Stewart asked for the deferred tasks to go back to the backlog.
+- 2026-12-29: Backlog -> Doing. Closing it: Stewart will not send the report. Criteria at claim: 7d9919e4.
+- 2026-12-29: Doing -> Done. Closed without a report, by Stewart's decision; recorded in ADR-0578.
