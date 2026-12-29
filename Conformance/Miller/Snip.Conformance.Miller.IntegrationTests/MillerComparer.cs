@@ -323,6 +323,40 @@ internal static class MillerComparer
     }
 
     /// <summary>
+    /// Compares the two programs where one batch holds a row of the wrong length and, later, a quote that does not parse, and mlr 6.24.0 now and then reports
+    /// the quote instead of the row (ADR-0585). A run of mlr that gives exactly that other answer, on both streams, is written to the test's output and
+    /// repeated, up to <see cref="DifferentialHarness.UpstreamRunLimit" /> runs; when mlr gives it in all of them, the test fails. snip runs once and has to
+    /// give mlr's usual answer.
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
+    /// <param name="quoteOutput">What mlr writes to standard output when it reports the quote.</param>
+    /// <param name="quoteError">What mlr writes to standard error then.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static async Task<ProcessResult> AssertMatchesRepeatingMlrQuoteAnswersAsync(
+        TestContext context, FixtureTreeBuilder files, string quoteOutput, string quoteError, params string[] arguments)
+    {
+        DifferentialCase differentialCase = new(["data"], arguments)
+        {
+            Environment = NeutralEnvironment,
+            UpstreamGaveNoAnswer = result =>
+            {
+                bool reportedTheQuote = result.ExitCode == 1
+                    && Encoding.UTF8.GetString(result.StandardOutput.Span) == quoteOutput
+                    && Encoding.UTF8.GetString(result.StandardError.Span) == quoteError;
+                if (reportedTheQuote)
+                {
+                    context.WriteLine($"mlr itself reported the quote: mlr {string.Join(' ', arguments)}");
+                }
+
+                return reportedTheQuote;
+            },
+        };
+        return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files));
+    }
+
+    /// <summary>
     /// Tells whether an output is the count of some whole batches of 500 records, but not of all records.
     /// </summary>
     /// <param name="records">The number of all records.</param>
