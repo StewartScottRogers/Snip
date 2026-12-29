@@ -31,7 +31,7 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
         ICallWorker worker;
         try
         {
-            worker = await workers.TakeAsync();
+            worker = await workers.TakeAsync(share.Bytes);
         }
         catch (Exception exception) when (exception is Win32Exception or IOException)
         {

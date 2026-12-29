@@ -15,8 +15,6 @@ public sealed class SnipMcpServerMemoryLimitTests
 {
     private const string BreakOnOutOfMemory = "DOTNET_GCBreakOnOOM";
 
-    // Without it the runtime of macOS takes the breakpoint itself, and the worker did not end (ADR-0580).
-    private const string MachExceptionMode = "PAL_MachExceptionMode";
 
     public required TestContext TestContext { get; set; }
 
@@ -41,7 +39,7 @@ public sealed class SnipMcpServerMemoryLimitTests
         }
 
         CollectionAssert.Contains(environment, $"{BreakOnOutOfMemory}=1");
-        CollectionAssert.Contains(environment, $"{MachExceptionMode}=2");
+
         Assert.AreEqual(0, await server.EndInputAsync());
     }
 
@@ -59,7 +57,12 @@ public sealed class SnipMcpServerMemoryLimitTests
             RedirectStandardError = true,
         };
         start.Environment[BreakOnOutOfMemory] = "1";
-        start.Environment[MachExceptionMode] = "2";
+        if (OperatingSystem.IsMacOS())
+        {
+            // As CallWorkerProcess.StartWithLimit sets it: the call's 80 MB, in hexadecimal. Its runtime reads no later limit.
+            start.Environment["DOTNET_GCHeapHardLimit"] = "5000000";
+        }
+
         if (hasTheServersYoungestGeneration)
         {
             // As CallWorkerProcess sets them: half of the smallest share, in hexadecimal.

@@ -19,7 +19,7 @@ internal static class CallWorkerLimits
         // that allocation fails too, so that the process could collect for ever and never call it (ADR-0577).
         ProcessTermination.EndAtBreakpoint();
 
-        // Not DOTNET_GCHeapHardLimit: a command that prints the environment would show it.
+        // macOS ignores this: there the server set the limit when it started this process (ADR-0580).
         AppContext.SetData("GCHeapHardLimit", (ulong)memoryLimit);
         GC.RefreshMemoryLimit();
         AppDomain.CurrentDomain.FirstChanceException += (_, thrown) => EndWhenOutOfMemory(thrown.Exception);

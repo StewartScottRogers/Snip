@@ -17,9 +17,9 @@ public sealed class ReadyCallWorkersTests
         workers.Prepare();
         await _starts.WaitAsync(TestContext.CancellationToken);
 
-        ICallWorker first = await workers.TakeAsync();
+        ICallWorker first = await workers.TakeAsync(1);
         await _starts.WaitAsync(TestContext.CancellationToken);
-        ICallWorker second = await workers.TakeAsync();
+        ICallWorker second = await workers.TakeAsync(1);
         await _starts.WaitAsync(TestContext.CancellationToken);
 
         Assert.AreSame(_started[0], first);
@@ -33,7 +33,7 @@ public sealed class ReadyCallWorkersTests
     {
         ReadyCallWorkers workers = new(Start);
 
-        ICallWorker worker = await workers.TakeAsync();
+        ICallWorker worker = await workers.TakeAsync(1);
         await _starts.WaitAsync(TestContext.CancellationToken);
 
         Assert.AreSame(_started[0], worker);
@@ -55,7 +55,7 @@ public sealed class ReadyCallWorkersTests
         });
         workers.Prepare();
 
-        ICallWorker worker = await workers.TakeAsync();
+        ICallWorker worker = await workers.TakeAsync(1);
 
         Assert.AreSame(running, worker);
         Assert.IsTrue(ended.IsDisposed);
@@ -71,7 +71,28 @@ public sealed class ReadyCallWorkersTests
         ReadyCallWorkers workers = new(() => Interlocked.Increment(ref starts) == 1 ? throw new IOException("no more processes") : running);
         workers.Prepare();
 
-        Assert.AreSame(running, await workers.TakeAsync());
+        Assert.AreSame(running, await workers.TakeAsync(1));
+    }
+
+    // ADR-0580: where a process can be given its limit only as it starts.
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task TakeAsync_WorkersStartedWithTheirLimit_StartsOneWithTheCallsAndNoneBeforeIt()
+    {
+        List<long> limits = [];
+        InProcessCallWorker running = new((_, _) => 0);
+        ReadyCallWorkers workers = new(limit =>
+        {
+            limits.Add(limit);
+            return running;
+        });
+        workers.Prepare();
+        Assert.IsEmpty(limits);
+
+        ICallWorker worker = await workers.TakeAsync(123);
+
+        Assert.AreSame(running, worker);
+        CollectionAssert.AreEqual(new long[] { 123 }, limits);
     }
 
     private InProcessCallWorker Start()
