@@ -35,3 +35,4 @@ Job Pack Snip.Mcp (macos-latest): SnipMcp_WorkerWhoseCollectorBreaks_EndsAtTheBr
 
 - 2026-12-29: Created.
 - 2026-12-29: Backlog -> Doing. Criteria at claim: 911cbc7e 145cb076.
+- 2026-12-29: Doing -> Blocked. Fix pushed in 60836391; waiting for the job Pack Snip.Mcp (macos-latest) of a CI run that holds it (queued as run 52528689778). Whoever sees it pass ticks both criteria and moves this to Done.
