@@ -379,6 +379,7 @@ public sealed class CsvkitCommandTests
     public void Run_IoEncodingNamingACodec_DecodesWithIt(string value)
     {
         Assert.AreEqual((0, "a\n1\n", string.Empty), Run(["csvcut", "-c", "1", "dummy.csv"], ioEncoding: value));
+        Assert.AreEqual((0, "a\n1\n", string.Empty), Run(["csvcut", "-c", "1"], "a\n1\n", ioEncoding: value));
     }
 
     // As above: CPython cannot start with an encoding it does not know, whatever the tool or its arguments are.
