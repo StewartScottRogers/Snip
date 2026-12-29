@@ -455,3 +455,4 @@ as one line.
 | [0581](ADR-0581-the-net-api-takes-a-given-standard-input-as-piped-even-when-it-is-empty.md) | The .NET API takes a given standard input as piped, even when it is empty | Accepted | 2026-12-29 |
 | [0582](ADR-0582-the-mcp-server-takes-a-given-standard-input-as-piped-even-when-it-is-empty.md) | The MCP server takes a given standard input as piped, even when it is empty | Accepted | 2026-12-29 |
 | [0583](ADR-0583-list-takes-no-standard-input-from-a-host-as-a-terminal.md) | list takes no standard input from a host as a terminal | Accepted | 2026-12-29 |
+| [0584](ADR-0584-fuzzy-and-csv-take-no-standard-input-from-a-host-as-a-terminal.md) | fuzzy and csv take no standard input from a host as a terminal | Accepted | 2026-12-29 |

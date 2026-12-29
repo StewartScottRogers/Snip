@@ -25,7 +25,7 @@ internal sealed class FzfFirstCandidates(FzfFinderSystem system, FzfOptions opti
     /// <returns>The candidates.</returns>
     public async Task<IFzfCandidateSource> OpenAsync(SnipInvocation invocation)
     {
-        if (!system.InputIsTerminal(invocation))
+        if (!system.NothingIsPiped(invocation))
         {
             return new FzfStreamCandidates(new FzfStreamSource(FzfTerminalInput.OpenBytes(invocation.Input), reading, system.Clock));
         }

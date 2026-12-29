@@ -15,11 +15,12 @@ The second argument of `RunAsync` stands for standard input. The calling process
 
 | Given | Means |
 |---|---|
-| omitted or `null` | No standard input. `search` without a path searches the working folder, and `list` without a file lists it. A command that reads standard input all the same reads nothing from it. |
-| `""` | Empty piped input, as at the command line. `search` without a path searches it and exits 1; `list` without a file lists nothing. |
+| omitted or `null` | No standard input. `search` without a path searches the working folder, `list` without a file lists it and `fuzzy -f` matches the files in it. A `csv` tool without a file answers as at a terminal where nothing is typed, most saying that they have no input. A command that reads standard input all the same reads nothing from it. |
+| `""` | Empty piped input, as at the command line. `search` without a path searches it and exits 1; `list` without a file lists nothing; `fuzzy -f` matches nothing. |
 | other text | That text, piped to the command. |
 
-`null` and `""` differ only for `search` and `list`.
+`null` and `""` differ only for `search`, `list`, `fuzzy` and `csv`. As at a terminal, `fuzzy -f` without a standard input runs
+`FZF_DEFAULT_COMMAND` when the process has it set, and walks the folder otherwise.
 
 A path of `-`, as in `["search", "TODO", "-"]`, reads the text whatever it is.
 

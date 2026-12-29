@@ -79,7 +79,6 @@ public sealed class SnipClientStandardInputTests
     [DataRow("data", "cat", "")]
     [DataRow("view", "--no-config", null)]
     [DataRow("view", "--no-config", "")]
-    [DataRow("fuzzy", "-fa", null)]
     [DataRow("fuzzy", "-fa", "")]
     [DataRow("list", "-1", "")]
     [DataRow("duplicates", "-t", null)]
@@ -92,13 +91,14 @@ public sealed class SnipClientStandardInputTests
     }
 
     [TestMethod]
-    [DataRow(null, DisplayName = "null")]
-    [DataRow("", DisplayName = "empty")]
-    public async Task RunAsync_CsvWithNoFile_AnswersNoneAsEmpty(string? standardInput)
+    public async Task RunAsync_CsvWithNoFile_SaysThereIsNoInputOnlyWithoutStandardInput()
     {
         SnipClient client = SnipClients.CreateDefault();
-        SnipResult empty = await client.RunAsync(["csv", "csvcut", "-n"], string.Empty, TestContext.CancellationToken);
 
-        Assert.AreEqual(empty, await client.RunAsync(["csv", "csvcut", "-n"], standardInput, TestContext.CancellationToken));
+        SnipResult none = await client.RunAsync(["csv", "csvstat"], cancellationToken: TestContext.CancellationToken);
+        SnipResult empty = await client.RunAsync(["csv", "csvstat"], string.Empty, TestContext.CancellationToken);
+
+        StringAssert.Contains(none.StandardError, "You must provide an input file or piped data.");
+        Assert.DoesNotContain("You must provide", empty.StandardError);
     }
 }

@@ -33,6 +33,14 @@ internal sealed record FzfFinderSystem(
     /// <summary>Gets what a tmux or Zellij popup uses of the machine, or <see langword="null"/> where none can open.</summary>
     public FzfPopupMachine? Popup { get; init; }
 
+    /// <summary>
+    /// Tells whether nothing is piped to a run, so that the candidates come from somewhere else than its standard input: that is
+    /// a terminal, or a host's caller gave none (ADR-0584).
+    /// </summary>
+    /// <param name="invocation">The run.</param>
+    /// <returns>Whether standard input is to be left unread.</returns>
+    public bool NothingIsPiped(SnipInvocation invocation) => invocation.Input is NoStandardInputReader || InputIsTerminal(invocation);
+
     /// <summary>The real machine this process runs on.</summary>
     /// <returns>The system.</returns>
     [ExcludeFromCodeCoverage(Justification = "Only names the real terminal, console, disk and processes; FzfFinderModeTests replace each.")]

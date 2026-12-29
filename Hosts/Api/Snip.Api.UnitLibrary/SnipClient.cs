@@ -37,8 +37,10 @@ public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
     /// </para>
     /// <para>
     /// <see langword="null"/>, which omitting the argument gives, is no standard input: a <c>search</c> without a path searches
-    /// the working folder, and a <c>list</c> without a file lists it. A command that reads standard input all the same reads
-    /// nothing from it, so <c>fuzzy -f</c> matches nothing.
+    /// the working folder, a <c>list</c> without a file lists it, <c>fuzzy -f</c> matches the files in it, and a <c>csv</c> tool
+    /// without a file answers as at a terminal where nothing is typed. A command that reads standard input all the same
+    /// reads nothing from it. As at a terminal, <c>fuzzy -f</c> then runs <c>FZF_DEFAULT_COMMAND</c> in place of walking, when the
+    /// process has it set.
     /// </para>
     /// </param>
     /// <param name="cancellationToken">
