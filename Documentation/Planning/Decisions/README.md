@@ -457,3 +457,4 @@ as one line.
 | [0583](ADR-0583-list-takes-no-standard-input-from-a-host-as-a-terminal.md) | list takes no standard input from a host as a terminal | Accepted | 2026-12-29 |
 | [0584](ADR-0584-fuzzy-and-csv-take-no-standard-input-from-a-host-as-a-terminal.md) | fuzzy and csv take no standard input from a host as a terminal | Accepted | 2026-12-29 |
 | [0585](ADR-0585-a-run-of-mlr-that-reports-the-quote-before-the-wrong-row-is-repeated.md) | A run of mlr that reports the quote and not the wrong row is repeated | Accepted | 2026-12-29 |
+| [0586](ADR-0586-miller-comparisons-that-mlr-answers-by-timing-repeat-a-known-other-answer.md) | A Miller comparison that mlr answers by timing repeats a run that gave a known other answer | Accepted | 2026-12-29 |
