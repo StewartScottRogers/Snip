@@ -16,7 +16,9 @@ internal static class FzfAiHelp
         Without a terminal (the .NET API and the MCP server never have one) it prints fzf's error and exits 2, unless
         `-1`/`--select-1` or `-0`/`--exit-0` settles the outcome first. Options are read from
         `FZF_DEFAULT_OPTS_FILE` and `FZF_DEFAULT_OPTS` before the command line.
-        With `-f` candidates come from the same places. `--bind 'start:reload:COMMAND'` reads the output of a shell command in
+        With `-f` candidates come from the same places. The .NET API and the MCP server take a left-out standard input as a
+        terminal, so there `-f` matches the files of the working folder; an empty text is empty piped input and matches nothing.
+        `--bind 'start:reload:COMMAND'` reads the output of a shell command in
         place of all of them; under `-f` placeholders such as `{q}` in it are not replaced.
 
         Query syntax (extended search): space-separated terms must all match; `|` between terms means OR;

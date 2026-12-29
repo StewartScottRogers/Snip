@@ -41,7 +41,7 @@ internal sealed class FzfFilterCandidates(FzfFinderSystem system, FzfOptions opt
             return await FilterCommandAsync(reload, invocation.Cancellation).ConfigureAwait(false);
         }
 
-        if (!system.InputIsTerminal(invocation))
+        if (!system.NothingIsPiped(invocation))
         {
             return await filter(FzfTerminalInput.OpenBytes(invocation.Input), options.Read0, invocation.Cancellation).ConfigureAwait(false);
         }

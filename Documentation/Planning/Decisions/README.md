@@ -451,4 +451,9 @@ as one line.
 | [0576](ADR-0576-two-miller-comparisons-run-mlr-on-one-processor-where-its-answer-is-fixed.md) | Two Miller comparisons run mlr on one processor, where its answer is fixed | Accepted | 2026-12-28 |
 | [0577](ADR-0577-the-garbage-collector-ends-a-call-s-worker-at-its-first-failed-allocation.md) | The garbage collector ends a call's worker at its first failed allocation | Accepted | 2026-12-28 |
 | [0578](ADR-0578-a-numbered-release-is-tagged-only-after-defender-passes-its-windows-build.md) | A numbered release is tagged only after Defender passes its Windows build | Accepted | 2026-12-28 |
-| [0580](ADR-0580-on-macos-the-runtime-is-kept-off-breakpoints-and-no-mcp-call-outlasts-two-hours.md) | On macOS the runtime is kept off breakpoints, and no MCP call outlasts two hours | Accepted | 2026-12-29 |
+| [0580](ADR-0580-a-macos-worker-is-started-with-its-heap-limit-and-no-mcp-call-outlasts-two-hours.md) | A macOS worker is started with its heap limit, and no MCP call outlasts two hours | Accepted | 2026-12-29 |
+| [0581](ADR-0581-the-net-api-takes-a-given-standard-input-as-piped-even-when-it-is-empty.md) | The .NET API takes a given standard input as piped, even when it is empty | Accepted | 2026-12-29 |
+| [0582](ADR-0582-the-mcp-server-takes-a-given-standard-input-as-piped-even-when-it-is-empty.md) | The MCP server takes a given standard input as piped, even when it is empty | Accepted | 2026-12-29 |
+| [0583](ADR-0583-list-takes-no-standard-input-from-a-host-as-a-terminal.md) | list takes no standard input from a host as a terminal | Accepted | 2026-12-29 |
+| [0584](ADR-0584-fuzzy-and-csv-take-no-standard-input-from-a-host-as-a-terminal.md) | fuzzy and csv take no standard input from a host as a terminal | Accepted | 2026-12-29 |
+| [0585](ADR-0585-a-run-of-mlr-that-reports-the-quote-before-the-wrong-row-is-repeated.md) | A run of mlr that reports the quote and not the wrong row is repeated | Accepted | 2026-12-29 |

@@ -23,7 +23,7 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
 
 ## Layout
 
-- `EzaCommand` parses through `Snip.Eza.Options`, answers `--help` (`SnipListHelpText` in `Snip.Eza.Options`) and `--version`, builds `Settings/EzaSettings`
+- `EzaCommand` takes a host's `NoStandardInputReader` as a terminal, so `list` without a FILE lists `.` (ADR-0583). It parses through `Snip.Eza.Options`, answers `--help` (`SnipListHelpText` in `Snip.Eza.Options`) and `--version`, builds `Settings/EzaSettings`
   (`EzaSettingsBuilder`: exit 3 for `-T -aa`, an invalid `COLUMNS` or `EZA_ICON_SPACING`) and lists through `Listing/EzaListingWriter`.
 - `Listing/` resolves the FILE arguments (or the names on standard input), reports one that cannot be read
   (`EzaFileError`, exit 2), lists files then directories, recursions and trees, and prints rows through

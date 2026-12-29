@@ -87,11 +87,27 @@ public sealed class MillerRowLengthErrorDifferentialTests
     public Task Data_EmptyLineAfterTheWrongRow_MatchesMlr(string batchSize) =>
         this.CompareAsync(["--icsvlite", "--ojsonl", "--records-per-batch", batchSize, "cat", "blocks.csv", "good.csv"]);
 
-    /// <summary>mlr splits a whole batch into rows first, so the wrong length is the later of two errors in one batch.</summary>
     [TestMethod]
-    [DataRow("quote.csv")]
-    [DataRow("wrongthenquote.csv")]
-    public Task Data_QuoteThatDoesNotParse_MatchesMlr(string file) => this.CompareAsync(["--icsv", "--ojsonl", "cat", file, "right.csv"]);
+    public Task Data_QuoteThatDoesNotParse_MatchesMlr() => this.CompareAsync(["--icsv", "--ojsonl", "cat", "quote.csv", "right.csv"]);
+
+    /// <summary>
+    /// mlr splits a whole batch into rows first, so the wrong length is the later of two errors in one batch and nearly always the one reported. A run of
+    /// mlr that reports the quote instead is repeated (ADR-0585).
+    /// </summary>
+    [TestMethod]
+    public async Task Data_WrongRowThenQuoteInOneBatch_ReportsTheWrongRowAsMlrNearlyAlwaysDoes()
+    {
+        ProcessResult result = await MillerComparer.AssertMatchesRepeatingMlrQuoteAnswersAsync(
+            TestContext,
+            Files,
+            "{\"a\": 1, \"c\": \"x\"}\n{\"a\": 4, \"c\": \"y\"}\n",
+            "mlr: parse error on line 4, column 3: extraneous or missing \" in quoted-field\n",
+            "--icsv", "--ojsonl", "cat", "wrongthenquote.csv", "right.csv");
+
+        Assert.AreEqual(
+            "mlr: CSV header/data length mismatch 2 != 1 at filename wrongthenquote.csv row 2\n",
+            Encoding.UTF8.GetString(result.StandardError.Span));
+    }
 
     private static FixtureTreeBuilder CreateFiles()
     {

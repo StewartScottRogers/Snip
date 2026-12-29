@@ -24,18 +24,34 @@ public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
     /// folder has a path that is not UTF-8, or an argument holds such a byte as a lone surrogate: a relative path would reach a file
     /// of another folder. <c>disk</c>, <c>duplicates</c>, <c>find</c>, <c>list</c> and <c>search</c> open by bytes and run (ADR-0491).
     /// </para>
+    /// <para>
+    /// The calling process's own standard input is never read. <paramref name="standardInput"/> decides what the command
+    /// gets in its place (ADR-0581).
+    /// </para>
     /// </remarks>
     /// <param name="arguments">The arguments after <c>snip</c>.</param>
-    /// <param name="standardInput">Text given to the command as standard input.</param>
+    /// <param name="standardInput">
+    /// <para>
+    /// A text, which the command takes as input piped to it at the command line. <c>""</c> is empty piped input: a
+    /// <c>search</c> without a path searches it, finds nothing and ends with exit code 1.
+    /// </para>
+    /// <para>
+    /// <see langword="null"/>, which omitting the argument gives, is no standard input: a <c>search</c> without a path searches
+    /// the working folder, a <c>list</c> without a file lists it, <c>fuzzy -f</c> matches the files in it, and a <c>csv</c> tool
+    /// without a file answers as at a terminal where nothing is typed. A command that reads standard input all the same
+    /// reads nothing from it. As at a terminal, <c>fuzzy -f</c> then runs <c>FZF_DEFAULT_COMMAND</c> in place of walking, when the
+    /// process has it set.
+    /// </para>
+    /// </param>
     /// <param name="cancellationToken">
     /// Cancels a long-running command, from another thread. Not every command looks at it: <c>data</c>, <c>find</c>, <c>search</c>,
     /// <c>disk</c>, <c>view</c> and <c>json</c> do. What the command had written to files stays, except where that would leave a file it was rewriting broken.
     /// </param>
     /// <returns>The exit code and both output streams.</returns>
     /// <exception cref="OperationCanceledException">The command was cancelled. There is no exit code then, and what it had written to standard output is lost.</exception>
-    public Task<SnipResult> RunAsync(IReadOnlyList<string> arguments, string standardInput = "", CancellationToken cancellationToken = default)
+    public Task<SnipResult> RunAsync(IReadOnlyList<string> arguments, string? standardInput = null, CancellationToken cancellationToken = default)
     {
-        using StringReader input = new(standardInput);
+        using StringReader input = standardInput is null ? new NoStandardInputReader() : new PipedTextReader(standardInput);
         using StringWriter output = new();
         using StringWriter error = new();
         int exitCode = RunUnlessRefused(new SnipInvocation(arguments, input, output, error, cancellationToken));

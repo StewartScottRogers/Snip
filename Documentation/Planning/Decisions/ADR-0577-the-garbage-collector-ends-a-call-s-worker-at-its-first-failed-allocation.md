@@ -1,6 +1,6 @@
 # ADR-0577 — The garbage collector ends a call's worker at its first failed allocation
 
-- **Status:** Accepted; amends ADR-0353; amended by ADR-0580
+- **Status:** Accepted; amends ADR-0353
 - **Date:** 2026-12-28
 - **Decided by:** Claude under Stewart's delegation (BL-1010)
 
