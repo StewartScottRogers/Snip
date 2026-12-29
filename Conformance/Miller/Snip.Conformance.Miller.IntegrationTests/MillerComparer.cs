@@ -323,37 +323,63 @@ internal static class MillerComparer
     }
 
     /// <summary>
-    /// Compares the two programs where one batch holds a row of the wrong length and, later, a quote that does not parse, and mlr 6.24.0 now and then reports
-    /// the quote instead of the row (ADR-0585). A run of mlr that gives exactly that other answer, on both streams, is written to the test's output and
-    /// repeated, up to <see cref="DifferentialHarness.UpstreamRunLimit" /> runs; when mlr gives it in all of them, the test fails. snip runs once and has to
-    /// give mlr's usual answer.
+    /// Compares the two programs where mlr 6.24.0, which reads, evaluates and writes in goroutines of their own, now and then answers a failing command line
+    /// in another way than it nearly always does (ADR-0585, ADR-0586). A run of mlr that <paramref name="isOtherAnswer" /> recognises is written to the test's
+    /// output and repeated, up to <see cref="DifferentialHarness.UpstreamRunLimit" /> runs; when mlr gives such an answer in all of them, the test fails. snip
+    /// runs once and has to give mlr's usual answer.
     /// </summary>
     /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
     /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
-    /// <param name="quoteOutput">What mlr writes to standard output when it reports the quote.</param>
-    /// <param name="quoteError">What mlr writes to standard error then.</param>
+    /// <param name="standardInput">The text both programs read, as UTF-8.</param>
+    /// <param name="isOtherAnswer">Tells whether a run of mlr gave a known other answer.</param>
     /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
     /// <returns>mlr's result, which snip's equals.</returns>
-    public static async Task<ProcessResult> AssertMatchesRepeatingMlrQuoteAnswersAsync(
-        TestContext context, FixtureTreeBuilder files, string quoteOutput, string quoteError, params string[] arguments)
+    public static async Task<ProcessResult> AssertMatchesRepeatingOtherMlrAnswersAsync(
+        TestContext context, FixtureTreeBuilder files, string standardInput, Func<ProcessResult, bool> isOtherAnswer, params string[] arguments)
     {
         DifferentialCase differentialCase = new(["data"], arguments)
         {
+            StandardInput = Encoding.UTF8.GetBytes(standardInput),
             Environment = NeutralEnvironment,
             UpstreamGaveNoAnswer = result =>
             {
-                bool reportedTheQuote = result.ExitCode == 1
-                    && Encoding.UTF8.GetString(result.StandardOutput.Span) == quoteOutput
-                    && Encoding.UTF8.GetString(result.StandardError.Span) == quoteError;
-                if (reportedTheQuote)
+                bool isOther = isOtherAnswer(result);
+                if (isOther)
                 {
-                    context.WriteLine($"mlr itself reported the quote: mlr {string.Join(' ', arguments)}");
+                    context.WriteLine($"mlr itself gave another answer: mlr {string.Join(' ', arguments)}{Environment.NewLine}{Encoding.UTF8.GetString(result.StandardError.Span)}");
                 }
 
-                return reportedTheQuote;
+                return isOther;
             },
         };
         return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files));
+    }
+
+    /// <summary>Tells whether a run failed with exit code 1 and exactly the given standard output and standard error.</summary>
+    /// <param name="result">What the run gave.</param>
+    /// <param name="output">All of standard output.</param>
+    /// <param name="error">All of standard error.</param>
+    /// <returns>True for that answer.</returns>
+    public static bool IsFailure(ProcessResult result, string output, string error) =>
+        result.ExitCode == 1
+        && Encoding.UTF8.GetString(result.StandardOutput.Span) == output
+        && Encoding.UTF8.GetString(result.StandardError.Span) == error;
+
+    /// <summary>
+    /// Tells whether a run is one of mlr 6.24.0's other answers to an assertion that fails after much output, where it nearly always writes nothing to standard
+    /// output and <paramref name="usualError" /> to standard error: the run ends with exit code 1 and writes no message, or one of
+    /// <paramref name="otherErrors" />, or some whole blocks of 4096 bytes of the output it otherwise loses (ADR-0586).
+    /// </summary>
+    /// <param name="result">What the run gave.</param>
+    /// <param name="usualError">All of standard error as mlr nearly always writes it.</param>
+    /// <param name="otherErrors">The messages of the other records mlr may name.</param>
+    /// <returns>True for another answer; false for the usual one and for anything unknown.</returns>
+    public static bool IsOtherLostAssertionAnswer(ProcessResult result, string usualError, params string[] otherErrors)
+    {
+        string error = Encoding.UTF8.GetString(result.StandardError.Span);
+        bool knownError = error.Length == 0 || error == usualError || otherErrors.Contains(error);
+        bool usual = result.StandardOutput.IsEmpty && error == usualError;
+        return result.ExitCode == 1 && knownError && !usual && result.StandardOutput.Length % 4096 == 0;
     }
 
     /// <summary>

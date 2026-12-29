@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Snip.Conformance.Miller;
 
 /// <summary>Compares recutils input and output with the pinned mlr 6.24.0.</summary>
@@ -44,7 +46,6 @@ public sealed class MillerRecutilsDifferentialTests
     [TestMethod]
     [DataRow("a: 1\n\n# c\nb: 2\n", "--irecutils", "--ojson", "cat")]
     [DataRow("a: 1\n\nbad\n\nc: 3\n", "--irecutils", "--ojson", "--records-per-batch", "1", "cat")]
-    [DataRow("a: 1\n\nbad\n\nc: 3\n\nworse\n\nd: 4\n", "--irecutils", "--ojson", "--records-per-batch", "2", "cat")]
     [DataRow("Foo:bar\n", "--irecutils", "cat")]
     [DataRow("+ x\n", "--irecutils", "cat")]
     [DataRow("a: 1\n \n", "--irecutils", "cat")]
@@ -52,4 +53,25 @@ public sealed class MillerRecutilsDifferentialTests
     [DataRow("a\t\"b\" \u00e9\n", "--irecutils", "cat")]
     public async Task BrokenInput_MatchesMlr(string input, params string[] arguments) =>
         Assert.AreEqual(1, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, input, arguments)).ExitCode);
+
+    /// <summary>
+    /// mlr may end before it has taken the second of two bad lines, and then reports the first: the same records, the same exit code, the other line in
+    /// the message. A run of mlr that answers exactly so is repeated (ADR-0586).
+    /// </summary>
+    [TestMethod]
+    public async Task BrokenInput_TwoBadLines_ReportsTheLaterAsMlrNearlyAlwaysDoes()
+    {
+        const string Records = "[\n{\n  \"a\": 1\n},\n{\n  \"c\": 3\n},\n{\n  \"d\": 4\n}\n]\n";
+
+        ProcessResult result = await MillerComparer.AssertMatchesRepeatingOtherMlrAnswersAsync(
+            TestContext,
+            new FixtureTreeBuilder(),
+            "a: 1\n\nbad\n\nc: 3\n\nworse\n\nd: 4\n",
+            mlr => MillerComparer.IsFailure(mlr, Records, "mlr: recutils: missing \":\" field separator in line \"bad\"\n"),
+            "--irecutils", "--ojson", "--records-per-batch", "2", "cat");
+
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.AreEqual(Records, Encoding.UTF8.GetString(result.StandardOutput.Span));
+        Assert.AreEqual("mlr: recutils: missing \":\" field separator in line \"worse\"\n", Encoding.UTF8.GetString(result.StandardError.Span));
+    }
 }

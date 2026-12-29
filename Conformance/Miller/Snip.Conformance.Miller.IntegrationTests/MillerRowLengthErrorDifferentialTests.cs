@@ -97,11 +97,12 @@ public sealed class MillerRowLengthErrorDifferentialTests
     [TestMethod]
     public async Task Data_WrongRowThenQuoteInOneBatch_ReportsTheWrongRowAsMlrNearlyAlwaysDoes()
     {
-        ProcessResult result = await MillerComparer.AssertMatchesRepeatingMlrQuoteAnswersAsync(
+        ProcessResult result = await MillerComparer.AssertMatchesRepeatingOtherMlrAnswersAsync(
             TestContext,
             Files,
-            "{\"a\": 1, \"c\": \"x\"}\n{\"a\": 4, \"c\": \"y\"}\n",
-            "mlr: parse error on line 4, column 3: extraneous or missing \" in quoted-field\n",
+            string.Empty,
+            mlr => MillerComparer.IsFailure(
+                mlr, "{\"a\": 1, \"c\": \"x\"}\n{\"a\": 4, \"c\": \"y\"}\n", "mlr: parse error on line 4, column 3: extraneous or missing \" in quoted-field\n"),
             "--icsv", "--ojsonl", "cat", "wrongthenquote.csv", "right.csv");
 
         Assert.AreEqual(

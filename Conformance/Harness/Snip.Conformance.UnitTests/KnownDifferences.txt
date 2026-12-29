@@ -316,3 +316,5 @@ disk: a --db x.badger database that is damaged, or lacks the record of a directo
 list: on Linux x86_64 -U and --time=created show the time a file was made, where the pinned eza, built with musl, shows - (BL-1005)
 search: on Intel macOS, --debug --version writes other standard output than rg's; seen on a macos-15-intel runner, while the macOS integration job runs on arm64 (BL-1007)
 search: -P '\Xz' on 100,000 combining marks and no z: rg looks for the z first and answers at once; snip reads every place and, on a computer too slow to finish within 30 s, gives up with the match limit error (BL-1008)
+data: for some damaged .zst files mlr on one processor writes another message, and no records, than on several; snip gives the answer mlr gives on several (BL-1022)
+data: an assertion that fails on records always ends with its message and no output, where mlr now and then ends without a message, names a later or earlier record, or has written part of the output, differing from run to run (ADR-0586)
