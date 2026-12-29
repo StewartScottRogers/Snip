@@ -22,10 +22,17 @@ Job Build and test (macos-latest): 11 of 916 tests of Snip.Ripgrep.UnitTests fai
 
 ## Acceptance criteria
 
-- [ ] - [ ] The cause of the difference on macOS is found and fixed
+- [x] - [x] The cause of the difference on macOS is found and fixed
 - [ ] The 11 tests pass in CI on macOS, Linux and Windows
 
 ## Notes
+
+- Cause: the tests, not snip. rg never memory-maps on macOS, and snip does the same (`InputSettings.MapsFiles`). The 11 tests pinned
+  what rg prints for a mapped file. rg.exe 16.0.0 with `--no-mmap` on Windows prints exactly what macOS CI showed for snip; 28 runs
+  (14 command lines, `--mmap` and `--no-mmap`) gave the same output from rg and snip. rg on macOS itself was not run.
+- Fix: the 11 command lines moved to `RipgrepMappedFileTests`: mapped answers run on Windows and Linux, unmapped answers on all three
+  with `--no-mmap`, and on macOS also with no option and with `--mmap`. No production code changed.
+- Empty matches with an empty file, only line feeds, no last line feed or CRLF: rg and snip agreed in 24 runs, and all ended.
 
 ## Log
 
