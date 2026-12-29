@@ -81,7 +81,8 @@ internal sealed record RipgrepEnvironment(
     /// <summary>
     /// Whether a search without a path reads <paramref name="input"/>. The <c>snip</c> executable passes a
     /// <see cref="StreamReader"/> over the process's redirected standard input; the .NET API and the MCP server pass a
-    /// text, which counts when it is not empty.
+    /// text. A <see cref="PipedTextReader"/>, which the .NET API gives for a text its caller passed, counts even when it
+    /// is empty, as an empty pipe does; any other text counts when it is not empty.
     /// </summary>
     /// <param name="input">The run's standard input.</param>
     /// <param name="consoleInput">The process's console input, which is never read.</param>
@@ -89,5 +90,5 @@ internal sealed record RipgrepEnvironment(
     internal static bool IsReadable(TextReader input, TextReader consoleInput, Func<bool> processInputIsReadable) =>
         input is StreamReader && !ReferenceEquals(input, TextReader.Null)
             ? processInputIsReadable()
-            : !ReferenceEquals(input, consoleInput) && input.Peek() >= 0;
+            : !ReferenceEquals(input, consoleInput) && (input is PipedTextReader || input.Peek() >= 0);
 }

@@ -59,4 +59,13 @@ public sealed class RipgrepEnvironmentTests
         Assert.IsFalse(RipgrepEnvironment.IsReadable(text, text, () => true));
         Assert.IsFalse(RipgrepEnvironment.IsReadable(TextReader.Null, text, () => true));
     }
+
+    [TestMethod]
+    public void IsReadable_PipedText_CountsEvenWhenItIsEmpty()
+    {
+        using PipedTextReader empty = new(string.Empty);
+        using StringReader console = new(string.Empty);
+
+        Assert.IsTrue(RipgrepEnvironment.IsReadable(empty, console, () => false));
+    }
 }
