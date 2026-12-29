@@ -39,3 +39,4 @@ Job Pack Snip.Mcp (macos-latest): SnipMcp_WorkerWhoseCollectorBreaks_EndsAtTheBr
 - 2026-12-29: Doing -> Blocked. Fix pushed in 60836391; waiting for the job Pack Snip.Mcp (macos-latest) of a CI run that holds it (queued as run 52528689778). Whoever sees it pass ticks both criteria and moves this to Done.
 - 2026-12-29: Blocked -> Backlog. Still failing on macOS with the fix: CI run 52530760372 (commit 8d15db85), the worker did not end in 120 s and had used 19.0 s of processor time.
 - 2026-12-29: Backlog -> Doing. Criteria at claim: 911cbc7e 145cb076.
+- 2026-12-29: Doing -> Blocked. Waiting for queued macOS runners: branch feature/merge-candidate-ba6590d6, Integration tests run 52544926243 and CI run 52544926260. Its log gives the stacks of a stuck worker (ba6590d6) and, from a diagnostic commit not for merging, whether a native AOT worker ends.
