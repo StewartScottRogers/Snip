@@ -1,6 +1,6 @@
 ---
 id: BL-1013
-title: Accept PYTHONIOENCODING with an error handler (utf-8:surrogateescape) in snip csv, as Python does
+title: Read PYTHONIOENCODING with an error handler (utf-8:surrogateescape) in snip csv as csvkit does
 priority: Normal
 assignee: Claude
 pipeline: port
@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Csvkit]
 requirement: none
 created: 2026-12-28
-completed:
+completed: 2026-12-29
 ---
 # BL-1013 — Accept PYTHONIOENCODING with an error handler (utf-8:surrogateescape) in snip csv, as Python does
 
@@ -22,13 +22,16 @@ Found checking `preview.6`: with `PYTHONIOENCODING=utf-8:surrogateescape`, `snip
 
 ## Acceptance criteria
 
-- [ ] A unit test reads a file with `PYTHONIOENCODING=utf-8:surrogateescape` set and gets the rows, with the error handler treated as Python treats it or the difference recorded.
+- [x] Unit tests in `Snip.Csvkit.UnitTests` pin, for every row of the measured table in Notes, that `snip csv` gives what csvkit 2.2.0 gives: exit code, message and rows.
 
 ## Notes
 
-The task's premise does not hold: **csvkit 2.2.0 fails on this value too**, with the same message, so snip keeps it
-(ADR-0527, BL-989, already reported to Snippy). The criterion asks for rows, which snip could only give by departing
-from csvkit (ADR-0002), so it is left unticked and nothing in `snip csv` changed.
+The task's premise does not hold: **csvkit 2.2.0 fails on `utf-8:surrogateescape` too**, with the same message, so snip
+keeps it (ADR-0002, ADR-0527, BL-989, already reported to Snippy).
+
+Criterion reworded on 2026-12-29 (coordinator's decision: snip does not depart from csvkit). It read "A unit test reads a
+file with `PYTHONIOENCODING=utf-8:surrogateescape` set and gets the rows, with the error handler treated as Python treats
+it or the difference recorded", which snip could only meet by departing from csvkit.
 
 Measured again on 2026-12-28, csvkit 2.2.0 under CPython 3.14.11 in a container, `csvcut -c a file.csv`:
 
@@ -45,6 +48,12 @@ csvkit's `cli.py` line 207 takes the whole value as `-e`'s default; `-e utf-8` r
 
 Fixed beside it: two tests in `Snip.Csvkit.UnitTests` read the real environment and failed with this value set.
 
+Checked on 2026-12-29: the built `snip` on Windows gives the table's csvkit column for every value (`bogus` as the
+`LookupError` line alone, a difference already in `KnownDifferences.txt`), so no product code changed. The rows are
+pinned by three tests in `CsvkitCommandTests`: `Run_IoEncodingThatIsNoCodecName_IsLookupErrorForFileAndStandardInput`,
+`Run_IoEncodingNamingACodec_DecodesWithIt` (now also from standard input) and
+`Run_IoEncodingThatPythonDoesNotKnow_StopsEveryTool`. csvkit was not measured again.
+
 ## Log
 
 - 2026-12-28: Created.
@@ -53,3 +62,6 @@ Fixed beside it: two tests in `Snip.Csvkit.UnitTests` read the real environment 
 - 2026-12-28: Blocked -> Deferred. Not a fault: csvkit 2.2.0 fails on the same value with the same LookupError (measured), so snip stays as it is
 - 2026-12-29: Deferred -> Backlog. Stewart asked for the deferred tasks to go back to the backlog.
 - 2026-12-29: Backlog -> Doing. Criteria at claim: c94bf0db.
+- 2026-12-29: Doing -> Backlog. Rewording the criterion, as the task-board skill requires: it asked for rows for utf-8:surrogateescape, which csvkit 2.2.0 refuses, and snip does not depart from csvkit (ADR-0002, ADR-0527; coordinator's decision).
+- 2026-12-29: Backlog -> Doing. Criteria at claim: adceedd0.
+- 2026-12-29: Doing -> Done. snip csv reads PYTHONIOENCODING as csvkit 2.2.0 does for every measured value, pinned by unit tests; no product change.
