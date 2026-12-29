@@ -38,3 +38,4 @@ Job Build and test (macos-latest): 11 of 916 tests of Snip.Ripgrep.UnitTests fai
 
 - 2026-12-29: Created.
 - 2026-12-29: Backlog -> Doing. Criteria at claim: 52c72265 7ec046a9.
+- 2026-12-29: Doing -> Blocked. Fix pushed as 55544400; criterion 2 waits for a finished macOS CI job on a commit that holds it (runs so far were cancelled by later pushes or are queued). The coordinating session can check it, tick the box and move the task to Done.
