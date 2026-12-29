@@ -33,3 +33,4 @@ the same kind of race were settled. It keeps a merge to `master` waiting.
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: b9ca6d5b 0ea7f7f6.
