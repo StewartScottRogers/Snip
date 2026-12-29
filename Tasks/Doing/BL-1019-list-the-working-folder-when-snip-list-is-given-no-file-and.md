@@ -32,3 +32,4 @@ A given text, `""` included (`PipedTextReader`, ADR-0581), must go on being read
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 01ff7582 c8b3032d.
