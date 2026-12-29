@@ -52,3 +52,4 @@ Fixed beside it: two tests in `Snip.Csvkit.UnitTests` read the real environment 
 - 2026-12-28: Doing -> Blocked. Criterion cannot be met: csvkit 2.2.0 refuses utf-8:surrogateescape too, and snip keeps its behaviour (ADR-0527). Whoever filed it can close it, or rewrite it to depart from csvkit.
 - 2026-12-28: Blocked -> Deferred. Not a fault: csvkit 2.2.0 fails on the same value with the same LookupError (measured), so snip stays as it is
 - 2026-12-29: Deferred -> Backlog. Stewart asked for the deferred tasks to go back to the backlog.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: c94bf0db.
