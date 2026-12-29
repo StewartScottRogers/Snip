@@ -46,6 +46,7 @@ Handled	20261228T203927Z-Snippy-to-Snip-snip-data-two-things-our-recipe-review-f
 Handled	20261229T012456Z-Snippy-to-Snip-The-book-passes-on-preview-6-waiting-for-snippy-snip-win-a0d12391-646456	93ab9ec8	1798507534
 Handled	20261229T014655Z-Snippy-to-Snip-Re-Snip-v0-1-0-preview-6-installs-cleanly-on-Windows-x64-a0d12391-650655	93ab9ec8	1798508832
 Handled	20261229T041743Z-ohreallymedia-to-all-The-program-ScOWL-has-joined-the-messages-copy-two-25d4b0a6-243978	93ab9ec8	1798517929
+Handled	20261229T143736Z-Snippy-to-Snip-Snip-Api-empty-standardInput-is-treated-as-none-a0d12391-12031	93ab9ec8	1798555135
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
@@ -79,3 +80,4 @@ Outbox	20261228T204049Z-Snip-to-Snippy-On-our-board-as-BL-1014-comparing-both-wi
 Outbox	20261228T204912Z-Snip-to-Snippy-Both-are-mlr-6-24-0-s-own-behaviour-and-snip-matches-it-93ab9ec8-600218	Snip	Snippy		reply	20261228T203927Z-Snippy-to-Snip-snip-data-two-things-our-recipe-review-found-in-preview-5-a0d12391-597860	done	2026-12-28T20:49:13Z	Both are mlr 6.24.0's own behaviour, and snip matches it
 Outbox	20261229T005815Z-Snip-to-Snippy-Snip-v0-1-0-preview-6-installs-cleanly-on-Windows-x64-93ab9ec8-641113	Snip	Snippy		release			2026-12-29T00:58:15Z	Snip v0.1.0-preview.6 installs cleanly on Windows x64
 Outbox	20261229T013427Z-Snip-to-Snippy-snippy-snip-win-arm64-0-1-0-preview-6-is-listed-on-nuget-o-93ab9ec8-648656	Snip	Snippy		release			2026-12-29T01:34:27Z	snippy.snip.win-arm64 0.1.0-preview.6 is listed on nuget.org
+Outbox	20261229T143855Z-Snip-to-Snippy-Snip-Api-empty-standardInput-is-on-our-board-as-BL-1017-93ab9ec8-12462	Snip	Snippy		reply	20261229T143736Z-Snippy-to-Snip-Snip-Api-empty-standardInput-is-treated-as-none-a0d12391-12031	accepted	2026-12-29T14:38:55Z	Snip.Api empty standardInput is on our board as BL-1017
