@@ -25,7 +25,7 @@ internal sealed record SnipToolArguments(IReadOnlyList<string> CommandLine, stri
             },
             "{{StandardInputProperty}}": {
               "type": "string",
-              "description": "Text the command reads as standard input, as if piped to it. \"\" is empty piped input: a search without a path searches it, finds nothing and returns exit code 1. Left out, there is no standard input: a search without a path searches the working folder, and a command that reads standard input all the same reads nothing from it."
+              "description": "Text the command reads as standard input, as if piped to it. \"\" is empty piped input: a search without a path searches it, finds nothing and returns exit code 1. Left out, there is no standard input: a search without a path searches the working folder, a list without a file lists it, and a command that reads standard input all the same reads nothing from it."
             }
           },
           "additionalProperties": false

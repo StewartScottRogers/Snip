@@ -15,12 +15,11 @@ The second argument of `RunAsync` stands for standard input. The calling process
 
 | Given | Means |
 |---|---|
-| omitted or `null` | No standard input. `search` without a path searches the working folder. A command that reads standard input all the same reads nothing from it. |
-| `""` | Empty piped input, as at the command line. `search` without a path searches it and exits 1. |
+| omitted or `null` | No standard input. `search` without a path searches the working folder, and `list` without a file lists it. A command that reads standard input all the same reads nothing from it. |
+| `""` | Empty piped input, as at the command line. `search` without a path searches it and exits 1; `list` without a file lists nothing. |
 | other text | That text, piped to the command. |
 
-`null` and `""` differ only for `search`. Either way `list` without a file lists nothing, where at a terminal it lists the
-working folder; name `.` to list it.
+`null` and `""` differ only for `search` and `list`.
 
 A path of `-`, as in `["search", "TODO", "-"]`, reads the text whatever it is.
 

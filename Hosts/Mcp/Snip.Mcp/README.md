@@ -27,7 +27,8 @@ A call takes two properties, and either may be left out:
 | `standardInput` | Text the command reads as standard input, as if piped to it. |
 
 `""` and a left-out `standardInput` differ. `""` is empty piped input: `snip_search` without a path searches it, finds nothing
-and returns exit code 1. Left out, there is no standard input: `snip_search` without a path searches the working folder. The
+and returns exit code 1, and `snip_list` without a file lists nothing. Left out, there is no standard input: `snip_search`
+without a path searches the working folder, and `snip_list` without a file lists it. The
 server's own standard input, which carries the protocol, is never given to a command.
 
 The result is a JSON object with `exitCode`, `standardOutput` and `standardError`. A nonzero exit code is not marked

@@ -35,6 +35,31 @@ public sealed class SnipMcpServerStandardInputTests
         }
     }
 
+    [TestMethod]
+    [TestCategory("Integration")]
+    [Timeout(120_000, CooperativeCancellation = true)]
+    public async Task SnipMcp_ListWithNoFile_ListsItsFolderOnlyWhenStandardInputIsLeftOut()
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("snip-mcp-input-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Join(folder.FullName, "file"), "TODO\n", TestContext.CancellationToken);
+            using McpServerProcess server = McpServerProcess.StartIn(folder.FullName, TestContext.CancellationToken);
+
+            JsonElement leftOut = await server.RequestAsync(McpServerProcess.CreateCall(1, "snip_list", """{"arguments":["-1"]}"""));
+            JsonElement empty = await server.RequestAsync(McpServerProcess.CreateCall(2, "snip_list", """{"arguments":["-1"],"standardInput":""}"""));
+            int exitCode = await server.EndInputAsync();
+
+            Assert.AreEqual((0, "file\n"), AnswerOf(leftOut));
+            Assert.AreEqual((0, string.Empty), AnswerOf(empty));
+            Assert.AreEqual(0, exitCode);
+        }
+        finally
+        {
+            await DeleteOnceFreeAsync(folder);
+        }
+    }
+
     private static (int ExitCode, string StandardOutput) AnswerOf(JsonElement result)
     {
         JsonElement content = result.GetProperty("structuredContent");

@@ -85,7 +85,7 @@ public sealed class SnipToolCatalogueStandardInputTests
         JsonElement schema = new SnipToolCatalogue(CommandCatalogue.All).ListTools()[0].InputSchema;
 
         Assert.AreEqual(
-            "Text the command reads as standard input, as if piped to it. \"\" is empty piped input: a search without a path searches it, finds nothing and returns exit code 1. Left out, there is no standard input: a search without a path searches the working folder, and a command that reads standard input all the same reads nothing from it.",
+            "Text the command reads as standard input, as if piped to it. \"\" is empty piped input: a search without a path searches it, finds nothing and returns exit code 1. Left out, there is no standard input: a search without a path searches the working folder, a list without a file lists it, and a command that reads standard input all the same reads nothing from it.",
             schema.GetProperty("properties").GetProperty("standardInput").GetProperty("description").GetString());
     }
 

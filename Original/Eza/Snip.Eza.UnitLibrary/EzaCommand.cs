@@ -77,7 +77,7 @@ public sealed class EzaCommand : ISnipCommand
 
         IReadOnlyList<string>? paths = options.Files.Count > 0
             ? FilesByTheirBytes(options.Files, invocation.Arguments)
-            : EzaStandardInputNames.Read(options.Stdin || !host.InputIsTerminal(invocation), invocation.Input, settings.StdinSeparator);
+            : EzaStandardInputNames.Read(options.Stdin || !NothingIsPiped(invocation), invocation.Input, settings.StdinSeparator);
         if (paths is null)
         {
             invocation.Error.Write(EzaStandardInputNames.NotUtf8Text);
@@ -86,6 +86,10 @@ public sealed class EzaCommand : ISnipCommand
 
         return new EzaListingWriter(settings, host, invocation).Write(paths);
     }
+
+    // Without a FILE eza reads names unless standard input is a terminal; a host given no standard input counts as one (ADR-0583).
+    private bool NothingIsPiped(SnipInvocation invocation) =>
+        invocation.Input is NoStandardInputReader || host.InputIsTerminal(invocation);
 
     // A usage error quotes arguments and variables, which a glob fills with file names (ADR-0415). Its line feeds stay.
     private string ForStandardError(string message, SnipInvocation invocation) =>

@@ -81,7 +81,6 @@ public sealed class SnipClientStandardInputTests
     [DataRow("view", "--no-config", "")]
     [DataRow("fuzzy", "-fa", null)]
     [DataRow("fuzzy", "-fa", "")]
-    [DataRow("list", "-1", null)]
     [DataRow("list", "-1", "")]
     [DataRow("duplicates", "-t", null)]
     [DataRow("duplicates", "-t", "")]

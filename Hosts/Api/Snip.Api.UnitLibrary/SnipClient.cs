@@ -37,8 +37,8 @@ public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
     /// </para>
     /// <para>
     /// <see langword="null"/>, which omitting the argument gives, is no standard input: a <c>search</c> without a path searches
-    /// the working folder. A command that reads standard input all the same reads nothing from it, so <c>list</c> without a
-    /// file lists nothing and <c>fuzzy -f</c> matches nothing.
+    /// the working folder, and a <c>list</c> without a file lists it. A command that reads standard input all the same reads
+    /// nothing from it, so <c>fuzzy -f</c> matches nothing.
     /// </para>
     /// </param>
     /// <param name="cancellationToken">
@@ -49,7 +49,7 @@ public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
     /// <exception cref="OperationCanceledException">The command was cancelled. There is no exit code then, and what it had written to standard output is lost.</exception>
     public Task<SnipResult> RunAsync(IReadOnlyList<string> arguments, string? standardInput = null, CancellationToken cancellationToken = default)
     {
-        using StringReader input = standardInput is null ? new StringReader(string.Empty) : new PipedTextReader(standardInput);
+        using StringReader input = standardInput is null ? new NoStandardInputReader() : new PipedTextReader(standardInput);
         using StringWriter output = new();
         using StringWriter error = new();
         int exitCode = RunUnlessRefused(new SnipInvocation(arguments, input, output, error, cancellationToken));

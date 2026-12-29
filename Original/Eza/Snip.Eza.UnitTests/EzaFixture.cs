@@ -139,9 +139,19 @@ internal sealed class EzaFixture : IDisposable
     /// <returns>The exit code, standard output and standard error.</returns>
     public (int ExitCode, string Output, string Error) RunWithInput(string input, params string[] arguments)
     {
+        using StringReader reader = new(input);
+        return RunReading(reader, arguments);
+    }
+
+    /// <summary>Runs <c>snip list</c> with the reader a host gives it as standard input.</summary>
+    /// <param name="input">The reader.</param>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The exit code, standard output and standard error.</returns>
+    public (int ExitCode, string Output, string Error) RunReading(TextReader input, params string[] arguments)
+    {
         using StringWriter output = new();
         using StringWriter error = new();
-        SnipInvocation invocation = new(arguments, new StringReader(input), output, error, CancellationToken.None);
+        SnipInvocation invocation = new(arguments, input, output, error, CancellationToken.None);
         int exitCode = new EzaCommand(Host()).Run(invocation);
         return (exitCode, output.ToString(), error.ToString());
     }
