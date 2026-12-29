@@ -24,6 +24,21 @@ public sealed class CallWaitTests
         Assert.AreEqual(16, CountSamples(sample => Math.Min(sample, 10) * 1000));
     }
 
+    // ADR-0580: two hours of samples, five seconds apart, however much the command works.
+    [TestMethod]
+    public void HasRunTooLong_WorkAtEverySample_IsTrueFromTheSampleThatEndsTheSecondHour()
+    {
+        CallWait wait = new();
+        for (int sample = 1; sample < 1440; sample++)
+        {
+            wait.HasLastedTooLong(TimeSpan.FromSeconds(sample));
+        }
+
+        Assert.IsFalse(wait.HasRunTooLong);
+        wait.HasLastedTooLong(TimeSpan.FromSeconds(1440));
+        Assert.IsTrue(wait.HasRunTooLong);
+    }
+
     // The first sample that says so, or null when none of a thousand does.
     private static int? CountSamples(Func<int, int> millisecondsAtSample)
     {

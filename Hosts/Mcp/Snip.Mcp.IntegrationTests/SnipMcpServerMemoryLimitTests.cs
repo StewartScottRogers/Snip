@@ -15,6 +15,9 @@ public sealed class SnipMcpServerMemoryLimitTests
 {
     private const string BreakOnOutOfMemory = "DOTNET_GCBreakOnOOM";
 
+    // Without it the runtime of macOS takes the breakpoint itself, and the worker did not end (ADR-0580).
+    private const string MachExceptionMode = "PAL_MachExceptionMode";
+
     public required TestContext TestContext { get; set; }
 
     [TestMethod]
@@ -38,6 +41,7 @@ public sealed class SnipMcpServerMemoryLimitTests
         }
 
         CollectionAssert.Contains(environment, $"{BreakOnOutOfMemory}=1");
+        CollectionAssert.Contains(environment, $"{MachExceptionMode}=2");
         Assert.AreEqual(0, await server.EndInputAsync());
     }
 
@@ -53,6 +57,7 @@ public sealed class SnipMcpServerMemoryLimitTests
             RedirectStandardError = true,
         };
         start.Environment[BreakOnOutOfMemory] = "1";
+        start.Environment[MachExceptionMode] = "2";
         using Process worker = Process.Start(start)!;
         byte[] request = Encoding.UTF8.GetBytes(string.Create(
             CultureInfo.InvariantCulture,
@@ -63,8 +68,20 @@ public sealed class SnipMcpServerMemoryLimitTests
         await worker.StandardInput.BaseStream.WriteAsync(request, TestContext.CancellationToken);
         worker.StandardInput.Close();
         Task<string> error = worker.StandardError.ReadToEndAsync(TestContext.CancellationToken);
-        string answer = await worker.StandardOutput.ReadToEndAsync(TestContext.CancellationToken);
-        await worker.WaitForExitAsync(TestContext.CancellationToken);
+        string answer;
+        try
+        {
+            answer = await worker.StandardOutput.ReadToEndAsync(TestContext.CancellationToken);
+            await worker.WaitForExitAsync(TestContext.CancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // Not left behind, and told apart: a worker that goes round uses processor time, one that is locked up does not.
+            TimeSpan processorTime = worker.TotalProcessorTime;
+            worker.Kill();
+            Assert.Fail($"The worker did not end. It had used {processorTime.TotalSeconds:F1} s of processor time.");
+            return;
+        }
 
         int expected = OperatingSystem.IsWindows() ? CallWorkerProgram.OutOfMemoryBreakpointStatus : CallWorkerProgram.OutOfMemorySignalExitCode;
         Assert.AreEqual(expected, worker.ExitCode, await error);

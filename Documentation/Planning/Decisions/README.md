@@ -451,3 +451,4 @@ as one line.
 | [0576](ADR-0576-two-miller-comparisons-run-mlr-on-one-processor-where-its-answer-is-fixed.md) | Two Miller comparisons run mlr on one processor, where its answer is fixed | Accepted | 2026-12-28 |
 | [0577](ADR-0577-the-garbage-collector-ends-a-call-s-worker-at-its-first-failed-allocation.md) | The garbage collector ends a call's worker at its first failed allocation | Accepted | 2026-12-28 |
 | [0578](ADR-0578-a-numbered-release-is-tagged-only-after-defender-passes-its-windows-build.md) | A numbered release is tagged only after Defender passes its Windows build | Accepted | 2026-12-28 |
+| [0580](ADR-0580-on-macos-the-runtime-is-kept-off-breakpoints-and-no-mcp-call-outlasts-two-hours.md) | On macOS the runtime is kept off breakpoints, and no MCP call outlasts two hours | Accepted | 2026-12-29 |

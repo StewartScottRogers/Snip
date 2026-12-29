@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [Hosts/Mcp]
+touches: [Hosts/Mcp, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-29
 completed:
@@ -26,6 +26,10 @@ Job Pack Snip.Mcp (macos-latest): SnipMcp_WorkerWhoseCollectorBreaks_EndsAtTheBr
 - [ ] The test passes in CI on macOS, or says why it does not apply there
 
 ## Notes
+
+- `touches` widened to Documentation/Planning/Decisions for ADR-0580; BL-1015 does not name it.
+- The failing test runs the framework-dependent build. By the runtime's source (release/10.0), CoreCLR on macOS takes the breakpoint on a Mach exception port before the signal; `PAL_MachExceptionMode=2` leaves breakpoints out. The shipped native AOT server registers no such port, so preview.6 as shipped should not hang. Neither was run on a Mac by hand.
+- The server now also ends any call after 2 hours (ADR-0580), so a worker that spins is bounded whatever its runtime does.
 
 ## Log
 

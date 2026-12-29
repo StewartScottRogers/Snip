@@ -39,7 +39,8 @@ three quarters of the memory that is free, and a call is refused when too little
 error that says so, with none of the output; the server and the other calls go on. Cancelling a call ends its process.
 
 A call whose command does nothing but wait for 30 seconds is stopped with a tool error, for example one that names a pipe that nothing
-writes to. A command that works may take as long as it needs. `snip` at the command line waits, as the upstream tools do.
+writes to. A call that has not been answered after 2 hours is stopped too, whatever its command is doing. `snip` at the command
+line has neither limit, as the upstream tools have none.
 
 ## A call reads its arguments, not the user's settings
 

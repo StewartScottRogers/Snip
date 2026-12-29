@@ -1,6 +1,6 @@
 # ADR-0459 — An MCP call that only waits is ended after 30 seconds
 
-- **Status:** Accepted; amends ADR-0348 and ADR-0353
+- **Status:** Accepted; amends ADR-0348 and ADR-0353; amended by ADR-0580
 - **Date:** 2026-12-26
 - **Decided by:** Claude under Stewart's delegation (BL-862)
 
