@@ -30,3 +30,4 @@ Job Build and test (macos-latest): 11 of 916 tests of Snip.Ripgrep.UnitTests fai
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 52c72265 7ec046a9.
