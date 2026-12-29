@@ -8,7 +8,7 @@ depends-on: []
 touches: [Hosts/Mcp, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-29
-completed:
+completed: 2026-12-29
 ---
 # BL-1016 — On macOS, a snip-mcp worker whose collector breaks does not end: the memory-limit integration test times out
 
@@ -22,10 +22,14 @@ Job Pack Snip.Mcp (macos-latest): SnipMcp_WorkerWhoseCollectorBreaks_EndsAtTheBr
 
 ## Acceptance criteria
 
-- [ ] - [ ] It is known whether a call can hang on macOS, and if so it is fixed
-- [ ] The test passes in CI on macOS, or says why it does not apply there
+- [x] - [x] It is known whether a call can hang on macOS, and if so it is fixed
+- [x] The test passes in CI on macOS, or says why it does not apply there
 
 ## Notes
+
+- Measured on macOS, native AOT, current source (run 52568404834): without a heap limit at start the worker did not end (9.5 GB
+  footprint under an 80 MB limit, 101.9 s of processor time); with `DOTNET_GCHeapHardLimit` (5,000,000 bytes) it ended in 0.6 s.
+  So the "by source only" below is now measured. The `preview.6` binary itself was not run.
 
 - `touches` widened to Documentation/Planning/Decisions for ADR-0580; BL-1015 does not name it.
 - Cause (stacks of CI run 52544926243: 2.5 GB footprint under an 80 MB limit; `gc.cpp` `refresh_memory_limit`): the runtime of
@@ -45,3 +49,5 @@ Job Pack Snip.Mcp (macos-latest): SnipMcp_WorkerWhoseCollectorBreaks_EndsAtTheBr
 - 2026-12-29: Blocked -> Backlog. Diagnostic run 52544926243 is in: the non-AOT worker sticks in the garbage collector on macOS; the native AOT case did not start.
 - 2026-12-29: Backlog -> Doing. Criteria at claim: 911cbc7e 145cb076.
 - 2026-12-29: Doing -> Blocked. Fix pushed in 88333a41; waiting for macOS runners: branch feature/merge-candidate-88333a41, Integration tests run 52568404834 and CI run 52568404851. Its diagnostic commit, not for merging, also measures a native AOT worker with and without the limit at start.
+- 2026-12-29: Blocked -> Doing. The macOS result has arrived. Criteria at claim: c04c548e 145cb076.
+- 2026-12-29: Doing -> Done. Integration tests on macOS pass the breakpoint and no-limit tests in run 52568404834; a native AOT worker ends with the limit set at start.
