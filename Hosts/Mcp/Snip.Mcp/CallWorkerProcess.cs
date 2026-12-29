@@ -26,8 +26,15 @@ internal sealed class CallWorkerProcess : ICallWorker
     // Has the collector break at the first allocation it cannot make (ADR-0577).
     private const string BreakOnOutOfMemoryVariable = "DOTNET_GCBreakOnOOM";
 
+    // Keeps the runtime of macOS off breakpoints, where it otherwise takes the collector's breakpoint before the signal that
+    // ends the worker can, and the worker did not end (ADR-0580). No other system reads it.
+    private const string MachExceptionModeVariable = "PAL_MachExceptionMode";
+
+    // The runtime's MachException_SuppressDebugging.
+    private const string NoBreakpointExceptions = "2";
+
     // Every variable Start sets for the worker alone.
-    private static readonly string[] s_workerVariables = [.. s_youngestGenerationVariables, BreakOnOutOfMemoryVariable];
+    private static readonly string[] s_workerVariables = [.. s_youngestGenerationVariables, BreakOnOutOfMemoryVariable, MachExceptionModeVariable];
 
     private readonly Process _process;
 
@@ -98,6 +105,7 @@ internal sealed class CallWorkerProcess : ICallWorker
         }
 
         start.Environment[BreakOnOutOfMemoryVariable] = "1";
+        start.Environment[MachExceptionModeVariable] = NoBreakpointExceptions;
 
         return new CallWorkerProcess(Process.Start(start)!);
     }

@@ -304,7 +304,8 @@ public sealed class CsvkitCommandTests
             string csv = Path.Join(directory.FullName, "t.csv");
             File.WriteAllText(csv, "a,b\nx,z\n");
             CsvkitCommand readOnly = CsvkitCommand.WithReadOnlyDatabaseFiles();
-            string[] insert = ["csvsql", "--db", $"sqlite:///{path}", "--insert", csv];
+            // These runs read the real environment: -e keeps a PYTHONIOENCODING of the test run's shell out (ADR-0527).
+            string[] insert = ["csvsql", "-e", "utf-8", "--db", $"sqlite:///{path}", "--insert", csv];
 
             AssertRefused(RunCommand(readOnly, insert));
             Assert.IsFalse(File.Exists(path));
@@ -318,7 +319,7 @@ public sealed class CsvkitCommandTests
             AssertRefused(RunCommand(readOnly, ["sql2csv", "--db", $"sqlite:///{path}", "--query", "drop table t"]));
             CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
             Assert.HasCount(2, directory.GetFiles());
-            Assert.AreEqual((0, "b\nz\n", string.Empty), RunCommand(readOnly, ["csvsql", "--query", "select b from t", csv]));
+            Assert.AreEqual((0, "b\nz\n", string.Empty), RunCommand(readOnly, ["csvsql", "-e", "utf-8", "--query", "select b from t", csv]));
         }
         finally
         {

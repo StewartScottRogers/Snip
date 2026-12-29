@@ -210,16 +210,17 @@ public sealed class SnipMcpServerTests
     [TestMethod]
     [TestCategory("Integration")]
     [Timeout(120_000, CooperativeCancellation = true)]
-    [DataRow(null, "[null,null,null]")]
-    [DataRow("DOTNET_GCgen0size", "[\"10000000\",null,null]")]
-    [DataRow("DOTNET_GCgen0MaxBudget", "[null,\"10000000\",null]")]
-    [DataRow("DOTNET_GCBreakOnOOM", "[null,null,\"10000000\"]")]
+    [DataRow(null, "[null,null,null,null]")]
+    [DataRow("DOTNET_GCgen0size", "[\"10000000\",null,null,null]")]
+    [DataRow("DOTNET_GCgen0MaxBudget", "[null,\"10000000\",null,null]")]
+    [DataRow("DOTNET_GCBreakOnOOM", "[null,null,\"10000000\",null]")]
+    [DataRow("PAL_MachExceptionMode", "[null,null,null,\"10000000\"]")]
     public async Task SnipMcp_CommandThatPrintsTheEnvironment_ShowsTheServersOwn(string? usersVariable, string expected)
     {
         (string, string)[] settings = usersVariable is null ? [] : [(usersVariable, "10000000")];
         using McpServerProcess server = McpServerProcess.Start(TestContext.CancellationToken, settings);
 
-        JsonElement result = await server.RequestAsync(McpServerProcess.CreateJsonCall(1, """{"arguments":["-n","-c","[$ENV.DOTNET_GCgen0size, $ENV.DOTNET_GCgen0MaxBudget, $ENV.DOTNET_GCBreakOnOOM]"]}"""));
+        JsonElement result = await server.RequestAsync(McpServerProcess.CreateJsonCall(1, """{"arguments":["-n","-c","[$ENV.DOTNET_GCgen0size, $ENV.DOTNET_GCgen0MaxBudget, $ENV.DOTNET_GCBreakOnOOM, $ENV.PAL_MachExceptionMode]"]}"""));
 
         Assert.IsFalse(result.GetProperty("isError").GetBoolean(), result.GetRawText());
         Assert.AreEqual(expected, result.GetProperty("structuredContent").GetProperty("standardOutput").GetString()?.TrimEnd(), result.GetRawText());

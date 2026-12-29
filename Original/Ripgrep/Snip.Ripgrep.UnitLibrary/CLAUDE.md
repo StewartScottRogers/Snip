@@ -23,6 +23,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - A write to standard output that fails is an `OutputGoneException`, never an `IOException`: lines are printed while the file is read.
 - Read the machine only through `RipgrepEnvironment`; tests replace it (`RipgrepFixture`).
 - Pin an expected text only after running the pinned rg.exe, with standard input redirected from nothing.
+- rg maps no file on macOS (`InputSettings`), so what it prints there can differ beside empty matches, after `-m` and with NUL or
+  stray bytes. Measure such a text with `--no-mmap` too, and pin each platform's in its own test (`RipgrepMappedFileTests`).
 
 ## Names that are not UTF-8 (ADR-0473)
 

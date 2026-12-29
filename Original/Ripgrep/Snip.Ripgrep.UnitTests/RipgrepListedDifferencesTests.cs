@@ -13,14 +13,12 @@ public sealed class RipgrepListedDifferencesTests : IDisposable
     {
         fixture.Write("a.txt", "one\nbeta\ntwo one\nbeta x\nend\n");
         fixture.Write("z.txt", "one\0two\nthree\0");
-        fixture.Write("v.txt", "\n\nx\ny\nz\n");
         fixture.Write("c.txt", [.. "caf"u8, 0xC3, 0xA9, (byte)'\n']);
         fixture.Write("r.txt", "ab \r\ncd\r\n\r\n");
         fixture.Write("h.txt", "hello 1\nline 2 filler\nhello 3\nhello 4\nline 5 filler\nhello 6\nhello 7\nline 8 filler\n");
         fixture.Write("s.txt", [(byte)'a', 0x80, (byte)'b', (byte)'\n']);
         fixture.Write("e.txt", "\n");
         fixture.Write("n.txt", "1\n2\n3\n4\n5\n6\n7\n");
-        fixture.Write("after.txt", "b\n\u0080foo foo\n");
     }
 
     public void Dispose() => fixture.Dispose();
@@ -28,13 +26,10 @@ public sealed class RipgrepListedDifferencesTests : IDisposable
     [TestMethod]
     [DataRow("-U --null-data -o ^t z.txt", 0, "t\0")]
     [DataRow("-U -o (?-m)d$ a.txt", 1, "")]
-    [DataRow("-v -m2 -B1 \\S v.txt", 0, "\n\nx\n")]
-    [DataRow("-U -v -m2 -B1 \\S v.txt", 0, "\n\nx\n")]
     [DataRow("--count-matches x* c.txt", 0, "6\n")]
     [DataRow("--crlf \\s$ r.txt", 0, "ab \r\n")]
     [DataRow("-v --stop-on-nonmatch hello h.txt", 0, "line 2 filler\n")]
     [DataRow("-o -b \\B s.txt", 0, "2:\n")]
-    [DataRow("-o -b -w foo after.txt", 0, "3:foo\n7:foo\n")]
     [DataRow("-P -r <$0> \\d{0,2}^ e.txt", 0, "<>\n")]
     [DataRow("--crlf --engine=auto [\\r\\n] r.txt", 1, "")]
     [DataRow("-U -c x{0} n.txt", 0, "7\n")]

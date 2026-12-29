@@ -17,7 +17,8 @@ public sealed class CsvkitProcessEnvironmentTests
             writer.Flush();
             using StringWriter output = new();
             using StringWriter error = new();
-            SnipInvocation invocation = new(["csvcut", "-c", "b", path], TextReader.Null, output, error, CancellationToken.None);
+            // -e keeps a PYTHONIOENCODING of the test run's own shell out of it (ADR-0527).
+            SnipInvocation invocation = new(["csvcut", "-e", "utf-8", "-c", "b", path], TextReader.Null, output, error, CancellationToken.None);
 
             using (StreamReader reader = new(CsvkitProcessEnvironment.For(invocation).OpenFile(path)))
             {

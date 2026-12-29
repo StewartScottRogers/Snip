@@ -170,6 +170,8 @@ public sealed class CallWorkerRunnerTests
             {
                 if (clock.Elapsed >= TimeSpan.FromHours(1))
                 {
+                    // Or the samples would go on to the two hours of ADR-0580 while the command still answers.
+                    clock.Stop();
                     hasWorkedForAnHour.Set();
                 }
 
@@ -180,6 +182,30 @@ public sealed class CallWorkerRunnerTests
         CallWorkerAnswer answer = await CallAsync(worker, clock);
 
         Assert.IsFalse(answer.IsError);
+        AssertAllGivenBack(worker);
+    }
+
+    // ADR-0580: as a worker that goes round for ever at its memory limit, using processor time all the while.
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task CallAsync_CommandWorksWithoutEnd_EndsTheWorkerAfterTwoHoursAndSaysWhy()
+    {
+        ElapsingClock clock = new();
+        using ManualResetEventSlim isEnded = new();
+        using InProcessCallWorker worker = new((_, _) =>
+        {
+            isEnded.Wait(TestContext.CancellationToken);
+            return 0;
+        })
+        {
+            OnEnd = isEnded.Set,
+            MeasureProcessorTime = () => clock.Elapsed,
+        };
+
+        CallWorkerAnswer answer = await CallAsync(worker, clock);
+
+        AssertError("snip_sample: stopped, because the command had not ended after 2 hours. None of its output is returned. Ask for less, or run snip at the command line, which has no such limit.", answer);
+        Assert.AreEqual(TimeSpan.FromHours(2), clock.Elapsed);
         AssertAllGivenBack(worker);
     }
 

@@ -97,6 +97,14 @@ public sealed class MillerFieldsVerbsDifferentialTests
         await AssertInputMatchesAsync(NestedJson, ["--ijson", "--ocsv", .. arguments]);
     }
 
+    /// <summary>mlr writes a row with more values, or fewer, than the CSV heading above it has names, and exits 0; so does <c>snip data</c>.</summary>
+    [TestMethod]
+    [DataRow("id,name,fax,note\n1,ada,,\n2,bob,,late\n", "skip-trivial-records", "then", "sparsify")]
+    [DataRow("id,name,fax,note\n2,bob,,late\n1,ada,,\n", "skip-trivial-records", "then", "sparsify")]
+    [DataRow("id,name,fax,note\n1,ada,,\n2,bob,,late\n", "sparsify")]
+    public async Task Sparsify_CsvRowsOfOtherLengthsThanTheHeading_MatchesMlr(string input, params string[] verbs) =>
+        await AssertInputMatchesAsync(input, ["--csv", .. verbs]);
+
     [TestMethod]
     [DataRow("-u")]
     [DataRow("-l")]
