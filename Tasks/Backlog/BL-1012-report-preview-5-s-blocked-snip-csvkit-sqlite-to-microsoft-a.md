@@ -33,3 +33,4 @@ Only Stewart sends it: it uploads a file to an outside service.
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Deferred. Cancelled by Stewart on 2026-12-29: no report to Microsoft
+- 2026-12-29: Deferred -> Backlog. Stewart asked for the deferred tasks to go back to the backlog.
