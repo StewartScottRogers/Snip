@@ -30,3 +30,4 @@ Found beside BL-1019. Both hosts give `NoStandardInputReader` for no standard in
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: b29eaf9e 10758db3.
