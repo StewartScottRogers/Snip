@@ -48,7 +48,9 @@ public sealed class SnipMcpServerMemoryLimitTests
     [TestMethod]
     [TestCategory("Integration")]
     [Timeout(120_000, CooperativeCancellation = true)]
-    public async Task SnipMcp_WorkerWhoseCollectorBreaks_EndsAtTheBreakpointWithNoAnswer()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task SnipMcp_WorkerWhoseCollectorBreaks_EndsAtTheBreakpointWithNoAnswer(bool hasTheServersYoungestGeneration)
     {
         ProcessStartInfo start = new("dotnet", [Path.Combine(AppContext.BaseDirectory, "Snip.Mcp.dll"), "answer-one-tool-call"])
         {
@@ -58,6 +60,13 @@ public sealed class SnipMcpServerMemoryLimitTests
         };
         start.Environment[BreakOnOutOfMemory] = "1";
         start.Environment[MachExceptionMode] = "2";
+        if (hasTheServersYoungestGeneration)
+        {
+            // As CallWorkerProcess sets them: half of the smallest share, in hexadecimal.
+            start.Environment["DOTNET_GCgen0size"] = "1000000";
+            start.Environment["DOTNET_GCgen0MaxBudget"] = "1000000";
+        }
+
         using Process worker = Process.Start(start)!;
         byte[] request = Encoding.UTF8.GetBytes(string.Create(
             CultureInfo.InvariantCulture,
@@ -67,7 +76,8 @@ public sealed class SnipMcpServerMemoryLimitTests
         await worker.StandardInput.BaseStream.WriteAsync(length, TestContext.CancellationToken);
         await worker.StandardInput.BaseStream.WriteAsync(request, TestContext.CancellationToken);
         worker.StandardInput.Close();
-        Task<string> error = worker.StandardError.ReadToEndAsync(TestContext.CancellationToken);
+        // Not cancelled with the test: what the worker wrote is read after it has been ended, too.
+        Task<string> error = worker.StandardError.ReadToEndAsync(CancellationToken.None);
         string answer;
         try
         {
@@ -76,10 +86,10 @@ public sealed class SnipMcpServerMemoryLimitTests
         }
         catch (OperationCanceledException)
         {
-            // Not left behind, and told apart: a worker that goes round uses processor time, one that is locked up does not.
-            TimeSpan processorTime = worker.TotalProcessorTime;
+            // Described while it still runs, and then not left behind.
+            string state = await WorkerState.DescribeAsync(worker);
             worker.Kill();
-            Assert.Fail($"The worker did not end. It had used {processorTime.TotalSeconds:F1} s of processor time.");
+            Assert.Fail($"The worker did not end. {state}\nIts standard error:\n{await error}");
             return;
         }
 

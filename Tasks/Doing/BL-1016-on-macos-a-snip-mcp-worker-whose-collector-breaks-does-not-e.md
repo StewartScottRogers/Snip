@@ -28,7 +28,8 @@ Job Pack Snip.Mcp (macos-latest): SnipMcp_WorkerWhoseCollectorBreaks_EndsAtTheBr
 ## Notes
 
 - `touches` widened to Documentation/Planning/Decisions for ADR-0580; BL-1015 does not name it.
-- The failing test runs the framework-dependent build. By the runtime's source (release/10.0), CoreCLR on macOS takes the breakpoint on a Mach exception port before the signal; `PAL_MachExceptionMode=2` leaves breakpoints out. The shipped native AOT server registers no such port, so preview.6 as shipped should not hang. Neither was run on a Mac by hand.
+- The failing test runs the framework-dependent build. By the runtime's source (release/10.0), CoreCLR on macOS takes the breakpoint on a Mach exception port before the signal; `PAL_MachExceptionMode=2` leaves breakpoints out. The shipped native AOT server registers no such port. Neither was run on a Mac by hand.
+- CI run 52530760372: still not ended with `PAL_MachExceptionMode=2` (19.0 s of processor time in 120 s). The claim that preview.6 should not hang is withdrawn: not known. The test now writes `ps` and `sample` output of a stuck worker on macOS, with and without the server's youngest generation settings.
 - The server now also ends any call after 2 hours (ADR-0580), so a worker that spins is bounded whatever its runtime does.
 
 ## Log

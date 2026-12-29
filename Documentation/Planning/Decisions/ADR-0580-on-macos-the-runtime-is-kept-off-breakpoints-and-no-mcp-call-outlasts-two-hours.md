@@ -12,9 +12,12 @@ makes a breakpoint instruction; CoreCLR listens for breakpoints on a Mach except
 which gets it before any signal, so the worker's `SIGTRAP` handler of ADR-0577 is not reached at once. The environment variable
 `PAL_MachExceptionMode` with 2 leaves breakpoints out of what the runtime listens for.
 
+**The setting was not enough.** With it the worker still did not end in 120 s, having used 19.0 s of processor time (CI run
+52530760372), so it mostly waited. Why is not known; the test now writes the threads' stacks of such a worker on macOS.
+
 The shipped `snip-mcp` is native AOT. Its runtime registers Mach exception ports for bad access and arithmetic only
-(`nativeaot/Runtime/unix/HardwareExceptions.cpp`), so by its source the breakpoint already reaches the handler there, in
-0.1.0-preview.6 too. That was not measured either.
+(`nativeaot/Runtime/unix/HardwareExceptions.cpp`). That alone does not show that it cannot hang as this worker did: whether
+it, and 0.1.0-preview.6, can is **not known**.
 
 ## Decision
 
