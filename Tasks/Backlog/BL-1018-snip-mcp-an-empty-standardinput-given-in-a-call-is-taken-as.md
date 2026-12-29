@@ -1,0 +1,36 @@
+---
+id: BL-1018
+title: Snip.Mcp: an empty standardInput given in a call is taken as none, so a search reads the working folder
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Hosts/Mcp]
+requirement: none
+created: 2026-12-29
+completed:
+---
+# BL-1018 — Snip.Mcp: an empty standardInput given in a call is taken as none, so a search reads the working folder
+
+## Goal
+
+A `snip_search` call that gives `"standardInput": ""` searches that empty input and exits 1, as `snip search` does with empty input piped in.
+
+## Context
+
+Found beside BL-1017, which fixed the same report from Snippy for the .NET API (ADR-0581). `SnipToolArguments` makes a
+left-out `standardInput` and a given `""` the same empty `StringReader`. Give the command a `PipedTextReader`
+(`Snip.Command.Abstractions`) when the call has the property, and keep the `StringReader` when it has not, so that a call
+without it still searches the folder. The schema's "Empty when left out" then needs to say what differs.
+
+## Acceptance criteria
+
+- [ ] A unit test shows a `snip_search` call with `"standardInput": ""` ending with exit code 1 and no file read.
+- [ ] A unit test shows a `snip_search` call without `standardInput` searching the working folder.
+- [ ] The tool's input schema says what a left-out and an empty `standardInput` each mean.
+
+## Notes
+
+## Log
+
+- 2026-12-29: Created.
