@@ -34,3 +34,4 @@ standard input. The report also says `RunAsync(args, null)` throws `ArgumentNull
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: b3ef4064 dbe278e5.
