@@ -34,3 +34,4 @@ without it still searches the folder. The schema's "Empty when left out" then ne
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 7615753d d49c0c88 33dcea3e.
