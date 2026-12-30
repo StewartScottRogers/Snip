@@ -36,3 +36,4 @@ Snippy's reports on Snippy.Snip.Api 0.1.0-preview.6 (messages of 2026-12-29). Wi
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 77e68991 d53c74b9 63992e6b 818f7cf4 c46ca32a.
