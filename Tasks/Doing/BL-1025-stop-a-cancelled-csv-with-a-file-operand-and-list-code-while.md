@@ -33,3 +33,4 @@ does not hold for them (Snippy's report of 2026-12-29). Writes of files must sti
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 9e6ea0b2 180778d4 7771c719 6ca67eb4.
