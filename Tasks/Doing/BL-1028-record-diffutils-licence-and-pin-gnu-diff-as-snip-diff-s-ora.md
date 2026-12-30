@@ -34,3 +34,4 @@ from its documentation and observed behaviour only. Snippy researched 3.12; pin 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: 33149144 5aebcc64 f9bf226b 632fda05.
