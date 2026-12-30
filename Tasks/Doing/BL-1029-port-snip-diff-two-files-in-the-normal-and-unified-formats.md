@@ -34,3 +34,4 @@ diffutils' source. Follow the `port` pipeline and `new-project`. The command onl
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: 88521f66 78ce8ed6 c5b660d0 9f1ca43f 792bd323.
