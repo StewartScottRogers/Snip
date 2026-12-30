@@ -63,9 +63,11 @@ and a lane blocks to ask.
   The pinned binaries come from `Get-UpstreamBinaries.ps1` (ADR-0015): run it, then
   `. .\Set-DifferentialEnvironment.ps1 -UpstreamDirectory (& .\Get-UpstreamBinaries.ps1 -PrintDestination)`.
   duff and csvkit have no release binary; their differential tests end Inconclusive.
+  GNU diff 3.12, the oracle of `snip diff` (approved, not yet ported), is pinned under `oracles` (ADR-0590).
 - **Licences first (ADR-0003).** Before any upstream source is read, its licence is confirmed and
   recorded. eza is EUPL-1.2: Snip.Eza is an independent reimplementation from eza's documentation
-  and observed behaviour, never a translation of its source.
+  and observed behaviour, never a translation of its source. GNU diffutils is GPL-3.0: its source is
+  never opened; work from its manual and the binary's behaviour (ADR-0590).
 - **BCL first.** Use `System.IO`, `System.Text.RegularExpressions`, `System.Text.Json`,
   `System.Security.Cryptography`, `System.IO.Compression`. The only package is MSTest, for tests.
   What the BCL lacks is built by hand in its own library under the same gates; never a package.

@@ -71,7 +71,8 @@ Integration test reaches counts as uncovered. Never change a threshold in
   `Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt`.
 - **Licences first (ADR-0003).** Before any upstream source is read, its licence is
   confirmed and recorded. eza is EUPL-1.2: `Snip.Eza` is an independent reimplementation
-  from eza's documentation and observed behaviour, never a translation of its source.
+  from eza's documentation and observed behaviour, never a translation of its source. GNU diffutils is GPL-3.0: its
+  source is never opened; `snip diff` is written from its manual and the pinned binary's behaviour (ADR-0590).
 - **Ask `SideEffectGate` first (ADR-0213).** Port code that creates, changes or deletes a file, starts a program or
   opens the terminal asks `SideEffectGate` (`Shared/SideEffects`) just before it does, and has a unit test that a
   refused call leaves nothing behind. The MCP server only reads, and nothing else checks this.

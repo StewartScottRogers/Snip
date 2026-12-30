@@ -461,3 +461,4 @@ as one line.
 | [0587](ADR-0587-snipclient-throws-for-every-cancelled-run-and-four-ports-stop-their-reads.md) | SnipClient throws for every cancelled run, and csvkit, duff, eza and ripgrep stop their reads | Accepted | 2026-12-29 |
 | [0589](ADR-0589-a-cancelled-csv-stops-reading-its-files-and-list-code-stops-counting.md) | A cancelled csv stops reading its files and saves no database, and list --code stops counting | Accepted | 2026-12-29 |
 | [0588](ADR-0588-snipclient-runs-each-command-on-a-thread-of-its-own.md) | SnipClient runs each command on a thread of its own | Accepted | 2026-12-29 |
+| [0590](ADR-0590-snip-diff-is-ported-without-reading-diffutils-source-against-gnu-diff-3-12.md) | snip diff is ported without reading diffutils' source, against GNU diff 3.12 | Accepted | 2026-12-30 |
