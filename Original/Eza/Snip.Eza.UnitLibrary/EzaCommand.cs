@@ -76,7 +76,7 @@ public sealed class EzaCommand : ISnipCommand
             return built.ExitCode;
         }
 
-        // A cancelled run stops at its next read of standard input or of an entry (ADR-0587).
+        // A cancelled run stops at its next read of standard input or of an entry, and --code at its next file or line (ADR-0587, ADR-0589).
         using CancellableCalls calls = new(invocation.Cancellation);
         IReadOnlyList<string>? paths = options.Files.Count > 0
             ? FilesByTheirBytes(options.Files, invocation.Arguments)

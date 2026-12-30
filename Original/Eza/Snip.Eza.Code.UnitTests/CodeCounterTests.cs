@@ -28,6 +28,16 @@ public sealed class CodeCounterTests
     }
 
     [TestMethod]
+    public void TotalCode_Cancelled_ThrowsBeforeTheFirstEntry()
+    {
+        using CodeFixture fixture = Mixed();
+        CodeCounter counter = new(fixture, fixture.ReadEnvironmentVariable, null, false, new CancellationToken(canceled: true));
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => counter.TotalCode([fixture.Root]));
+        Assert.ThrowsExactly<OperationCanceledException>(() => counter.Table([fixture.Root], CodeMode.Both));
+    }
+
+    [TestMethod]
     public void Table_Lines_ShowsTheCounts()
     {
         using CodeFixture fixture = new CodeFixture().File("a.py");

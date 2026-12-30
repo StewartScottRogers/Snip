@@ -106,7 +106,7 @@ public sealed class DatabaseConnection
 
     /// <summary>
     /// Uses the connection, then closes it, whether or not the use failed. When both fail, the use's exception is thrown and
-    /// the other is written to standard error first, so that neither is lost.
+    /// the other is written to standard error first, so that neither is lost. A use that is cancelled saves nothing.
     /// </summary>
     /// <param name="use">What to do with the open connection.</param>
     /// <param name="standardError">Standard error.</param>
@@ -118,6 +118,11 @@ public sealed class DatabaseConnection
         try
         {
             use();
+        }
+        catch (OperationCanceledException)
+        {
+            // Nothing is saved: a cancelled run leaves the database file as it found it (ADR-0589).
+            throw;
         }
         catch
         {

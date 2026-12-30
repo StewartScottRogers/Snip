@@ -459,3 +459,4 @@ as one line.
 | [0585](ADR-0585-a-run-of-mlr-that-reports-the-quote-before-the-wrong-row-is-repeated.md) | A run of mlr that reports the quote and not the wrong row is repeated | Accepted | 2026-12-29 |
 | [0586](ADR-0586-miller-comparisons-that-mlr-answers-by-timing-repeat-a-known-other-answer.md) | A Miller comparison that mlr answers by timing repeats a run that gave a known other answer | Accepted | 2026-12-29 |
 | [0587](ADR-0587-snipclient-throws-for-every-cancelled-run-and-four-ports-stop-their-reads.md) | SnipClient throws for every cancelled run, and csvkit, duff, eza and ripgrep stop their reads | Accepted | 2026-12-29 |
+| [0589](ADR-0589-a-cancelled-csv-stops-reading-its-files-and-list-code-stops-counting.md) | A cancelled csv stops reading its files and saves no database, and list --code stops counting | Accepted | 2026-12-29 |

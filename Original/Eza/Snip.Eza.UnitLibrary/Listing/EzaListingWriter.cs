@@ -68,7 +68,7 @@ internal sealed class EzaListingWriter
         filter = new EzaEntryFilter(settings.Filter, host.Windows, source.IsGitIgnored);
         walkOptions = new EzaWalkOptions(filter, settings.Sort) { Level = settings.Level, FollowSymlinks = settings.FollowSymlinks, ReversesTies = !host.Windows };
         listedEntries = new EzaListedEntries(settings.Render.Names, !settings.Dereference, host.LinkTargets, disk.IdentityOf, host.Windows);
-        code = new CodeCounter(host.Metadata, host.ReadEnvironmentVariable, settings.Render.Colours?.Theme, host.Windows);
+        code = new CodeCounter(host.Metadata, host.ReadEnvironmentVariable, settings.Render.Colours?.Theme, host.Windows, cancellation);
     }
 
     /// <summary>Lists the FILE arguments.</summary>

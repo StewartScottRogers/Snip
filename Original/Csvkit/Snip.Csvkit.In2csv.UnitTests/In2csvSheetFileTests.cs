@@ -212,6 +212,26 @@ public sealed class In2csvSheetFileTests
         CollectionAssert.AreEquivalent(new[] { "in/book.xls", "in/book_Data.csv" }, FilesOnDisk());
     }
 
+    /// <summary>Every read of the input comes before the first sheet file, so a cancelled read leaves none (ADR-0589).</summary>
+    [TestMethod]
+    public void Run_CancelledAtTheSecondReadOfTheWorkbook_CreatesNoSheetFile()
+    {
+        int opened = 0;
+        List<string> asked = [];
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => RunOver(
+            ["--write-sheets", "-", "book.xls"],
+            _ => ++opened == 1 ? new MemoryStream(Book("d")) : throw new OperationCanceledException(),
+            path =>
+            {
+                asked.Add(path);
+                return new MemoryStream();
+            }));
+
+        Assert.AreEqual(2, opened);
+        Assert.IsEmpty(asked);
+    }
+
     /// <summary>A workbook of the sheets <c>Data</c>, the one named and <c>Last</c>, each holding <see cref="SheetCsv"/>.</summary>
     private static byte[] Book(string secondSheet)
     {

@@ -20,14 +20,17 @@ internal sealed class CodeLineCounter
     /// <summary>Counts the lines of a text.</summary>
     /// <param name="text">The text.</param>
     /// <param name="syntax">The comments of its language.</param>
+    /// <param name="cancellation">Looked at before each line.</param>
     /// <returns>The counts.</returns>
-    public static CodeLineCounts Count(string text, CommentSyntax syntax)
+    /// <exception cref="OperationCanceledException">The count was cancelled.</exception>
+    public static CodeLineCounts Count(string text, CommentSyntax syntax, CancellationToken cancellation = default)
     {
         CodeLineCounter counter = new(syntax);
         CodeLineCounts counts = default;
         ReadOnlySpan<char> rest = text;
         while (!rest.IsEmpty)
         {
+            cancellation.ThrowIfCancellationRequested();
             int lineFeed = rest.IndexOf('\n');
             ReadOnlySpan<char> line = lineFeed < 0 ? rest : rest[..lineFeed];
             counts += counter.Classify(line);
