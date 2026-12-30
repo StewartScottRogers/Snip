@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Eza.Listing;
 using Snip.Eza.Options;
@@ -75,9 +76,11 @@ public sealed class EzaCommand : ISnipCommand
             return built.ExitCode;
         }
 
+        // A cancelled run stops at its next read of standard input or of an entry (ADR-0587).
+        using CancellableCalls calls = new(invocation.Cancellation);
         IReadOnlyList<string>? paths = options.Files.Count > 0
             ? FilesByTheirBytes(options.Files, invocation.Arguments)
-            : EzaStandardInputNames.Read(options.Stdin || !NothingIsPiped(invocation), invocation.Input, settings.StdinSeparator);
+            : EzaStandardInputNames.Read(options.Stdin || !NothingIsPiped(invocation), calls.Watch(invocation.Input), settings.StdinSeparator);
         if (paths is null)
         {
             invocation.Error.Write(EzaStandardInputNames.NotUtf8Text);

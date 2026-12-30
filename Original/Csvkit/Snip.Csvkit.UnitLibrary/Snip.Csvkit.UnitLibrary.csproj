@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Cancellation\Snip.Cancellation.UnitLibrary\Snip.Cancellation.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Csvkit.Arguments.UnitLibrary\Snip.Csvkit.Arguments.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Csvkit.Csvcut.UnitLibrary\Snip.Csvkit.Csvcut.UnitLibrary.csproj" />

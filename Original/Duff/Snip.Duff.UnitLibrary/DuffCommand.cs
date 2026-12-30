@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Duff.Grouping;
 using Snip.Duff.Verification;
@@ -97,17 +98,25 @@ public sealed class DuffCommand : ISnipCommand
         }
     }
 
+    // The files duff reads, each read of which looks at the run's cancellation.
+    private sealed class CancellableContents(IDuffFileContents contents, CancellableCalls calls) : IDuffFileContents
+    {
+        public Stream OpenRead(string path) => calls.Own(contents.OpenRead(path));
+    }
+
     // duffdriver.c process_args and process_clusters.
     private void ReportDuplicates(SnipInvocation invocation, DuffOptions options, DuffMessageWriter messages)
     {
+        // A cancelled run stops at its next name, path or read of a file (ADR-0587).
+        using CancellableCalls calls = new(invocation.Cancellation);
         IEnumerable<string> paths = options.Operands.Count > 0
             ? options.Operands
-            : new DuffNameInput(fileSystem, IsWindows).ReadNames(invocation.Input, options.Terminator);
+            : new DuffNameInput(fileSystem, IsWindows).ReadNames(calls.Watch(invocation.Input), options.Terminator);
         bool writesBytes = OutputTakesBytes(invocation.Output);
-        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, messages, IsWindows, writesBytes).Collect(paths);
+        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, messages, IsWindows, writesBytes, invocation.Cancellation).Collect(paths);
 
         string header = options.HeaderFormat!;
-        DuffCandidateGrouper grouper = new(ToGroupingOptions(options, header), contents, failure => WarnReadFailure(messages, options, failure));
+        DuffCandidateGrouper grouper = new(ToGroupingOptions(options, header), new CancellableContents(contents, calls), failure => WarnReadFailure(messages, options, failure));
 
         byte[] digest = [];
         ClusterReportOptions reportOptions = new(header, options.Excess, options.NullTerminate, OutputIsTerminal(invocation.Output))

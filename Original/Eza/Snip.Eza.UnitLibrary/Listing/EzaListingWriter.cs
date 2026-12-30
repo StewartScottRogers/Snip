@@ -32,6 +32,7 @@ internal sealed class EzaListingWriter
     private readonly EzaHost host;
     private readonly TextWriter output;
     private readonly TextWriter error;
+    private readonly CancellationToken cancellation;
     private readonly EzaEntryFilter filter;
     private readonly EzaGitIgnoreSource source;
     private readonly EzaWalkOptions walkOptions;
@@ -52,9 +53,14 @@ internal sealed class EzaListingWriter
         this.host = host;
         output = invocation.Output;
         error = invocation.Error;
+        cancellation = invocation.Cancellation;
         failures = new EzaReadFailures(error, host.Windows, host.ErrorIsTerminal(invocation));
         entryReader = new EzaEntryReader(settings, host);
-        IEzaDirectorySource disk = host.Directories(entryReader.ReadListed);
+        IEzaDirectorySource disk = host.Directories((path, kind) =>
+        {
+            cancellation.ThrowIfCancellationRequested();
+            return entryReader.ReadListed(path, kind);
+        });
         details = new EzaRowDetails(settings, new EzaMountPoints(host.MountPoints, host.LinkTargets, disk.IdentityOf));
         EzaGitRepositories repositories = new(host.ReadEnvironmentVariable, host.Windows);
         source = new EzaGitIgnoreSource(disk, repositories);
@@ -68,11 +74,13 @@ internal sealed class EzaListingWriter
     /// <summary>Lists the FILE arguments.</summary>
     /// <param name="paths">The FILE arguments, as given.</param>
     /// <returns>0, or 2 when a FILE could not be read.</returns>
+    /// <exception cref="OperationCanceledException">The run was cancelled.</exception>
     public int Write(IReadOnlyList<string> paths)
     {
         List<EzaArgument> arguments = [];
         foreach (string path in paths)
         {
+            cancellation.ThrowIfCancellationRequested();
             if (Read(path) is { } argument)
             {
                 arguments.Add(argument);

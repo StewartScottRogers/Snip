@@ -6,6 +6,7 @@ namespace Snip.Api;
 
 /// <summary>Runs Snip command lines in-process.</summary>
 /// <param name="commands">The commands the client can run.</param>
+/// <remarks>A run that is cancelled ends with <see cref="OperationCanceledException"/>, whatever the command (ADR-0587).</remarks>
 public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
 {
     /// <summary>Gets whether the process runs on Windows, whose names are text.</summary>
@@ -13,6 +14,9 @@ public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
 
     /// <summary>Gets what gives the working directory's path by its bytes.</summary>
     internal Func<string> WorkingDirectory { get; init; } = PathFiles.WorkingDirectory;
+
+    /// <summary>Gets what makes the reader of a standard input the caller gave.</summary>
+    internal Func<string, TextReader> ReadPipedText { get; init; } = text => new PipedTextReader(text);
 
     /// <summary>Runs one command line, such as <c>["find", "-e", "json"]</c>, on the calling thread, and returns when it has ended.</summary>
     /// <remarks>
@@ -44,18 +48,44 @@ public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
     /// </para>
     /// </param>
     /// <param name="cancellationToken">
-    /// Cancels a long-running command, from another thread. Not every command looks at it: <c>data</c>, <c>find</c>, <c>search</c>,
-    /// <c>disk</c>, <c>view</c> and <c>json</c> do. What the command had written to files stays, except where that would leave a file it was rewriting broken.
+    /// <para>
+    /// Cancels the run, from another thread. A token cancelled before the call runs no command. A token cancelled while the
+    /// command runs ends the call with <see cref="OperationCanceledException"/> too, also when the command went on to its end.
+    /// </para>
+    /// <para>
+    /// How soon a command stops differs. <c>data</c>, <c>disk</c>, <c>find</c>, <c>fuzzy</c>, <c>json</c>, <c>search</c> and
+    /// <c>view</c> look at the token while they work. <c>csv</c> stops while it reads standard input, and otherwise finishes its
+    /// work first. <c>duplicates</c> stops between the names and files it looks at and while it reads them. <c>list</c> stops
+    /// while it reads standard input and between entries, but not while <c>--code</c> counts.
+    /// </para>
+    /// <para>What the command had written to files stays. A file it was rewriting is not left half written.</para>
     /// </param>
     /// <returns>The exit code and both output streams.</returns>
     /// <exception cref="OperationCanceledException">The command was cancelled. There is no exit code then, and what it had written to standard output is lost.</exception>
     public Task<SnipResult> RunAsync(IReadOnlyList<string> arguments, string? standardInput = null, CancellationToken cancellationToken = default)
     {
-        using StringReader input = standardInput is null ? new NoStandardInputReader() : new PipedTextReader(standardInput);
+        using TextReader input = standardInput is null ? new NoStandardInputReader() : ReadPipedText(standardInput);
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = RunUnlessRefused(new SnipInvocation(arguments, input, output, error, cancellationToken));
+        int exitCode = RunUnlessCancelled(new SnipInvocation(arguments, input, output, error, cancellationToken));
         return Task.FromResult(new SnipResult(exitCode, output.ToString(), error.ToString()));
+    }
+
+    // A cancelled run has no exit code, however it ended (ADR-0381, ADR-0587).
+    private int RunUnlessCancelled(SnipInvocation invocation)
+    {
+        CancellationToken cancellation = invocation.Cancellation;
+        cancellation.ThrowIfCancellationRequested();
+        try
+        {
+            int exitCode = RunUnlessRefused(invocation);
+            cancellation.ThrowIfCancellationRequested();
+            return exitCode;
+        }
+        catch (Exception exception) when (cancellation.IsCancellationRequested && exception is not OperationCanceledException)
+        {
+            throw new OperationCanceledException("The run was cancelled.", exception, cancellation);
+        }
     }
 
     private int RunUnlessRefused(SnipInvocation invocation)
