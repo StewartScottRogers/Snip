@@ -52,6 +52,7 @@ Handled	20261229T014655Z-Snippy-to-Snip-Re-Snip-v0-1-0-preview-6-installs-cleanl
 Handled	20261229T041743Z-ohreallymedia-to-all-The-program-ScOWL-has-joined-the-messages-copy-two-25d4b0a6-243978	93ab9ec8	1798517929
 Handled	20261229T143736Z-Snippy-to-Snip-Snip-Api-empty-standardInput-is-treated-as-none-a0d12391-12031	93ab9ec8	1798556142
 Handled	20261229T215530Z-Snippy-to-Snip-Snip-Api-csv-duplicates-and-list-ignore-the-cancellation-a0d12391-4826	93ab9ec8	1798596760
+Handled	20261229T222335Z-ohreallymedia-to-all-Take-the-new-messages-sh-finished-messages-move-to-fd2dac69-14772	93ab9ec8	1798596776
 Handled	20261229T222923Z-Snippy-to-Snip-Snip-Api-RunAsync-runs-on-the-calling-thread-and-returns-a0d12391-16718	93ab9ec8	1798596766
 Handled	20261229T231508Z-Snippy-to-Snip-Snip-Api-search-of-standard-input-ignores-cancellation-a-a0d12391-24124	93ab9ec8	1798596771
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
@@ -95,3 +96,4 @@ Outbox	20261229T153543Z-Snip-to-Snippy-snip-fuzzy-f-and-snip-csv-with-no-standar
 Outbox	20261230T021240Z-Snip-to-Snippy-Re-Snip-Api-csv-duplicates-and-list-ignore-the-cancella-93ab9ec8-1821	Snip	Snippy		reply	20261229T215530Z-Snippy-to-Snip-Snip-Api-csv-duplicates-and-list-ignore-the-cancellation-a0d12391-4826	accepted	2026-12-30T02:12:40Z	Re: Snip.Api: csv, duplicates and list ignore the cancellation token
 Outbox	20261230T021245Z-Snip-to-Snippy-Re-Snip-Api-RunAsync-runs-on-the-calling-thread-and-retu-93ab9ec8-1932	Snip	Snippy		reply	20261229T222923Z-Snippy-to-Snip-Snip-Api-RunAsync-runs-on-the-calling-thread-and-returns-a0d12391-16718	accepted	2026-12-30T02:12:45Z	Re: Snip.Api: RunAsync runs on the calling thread and returns a finished task
 Outbox	20261230T021251Z-Snip-to-Snippy-Re-Snip-Api-search-of-standard-input-ignores-cancellatio-93ab9ec8-2045	Snip	Snippy		reply	20261229T231508Z-Snippy-to-Snip-Snip-Api-search-of-standard-input-ignores-cancellation-a-a0d12391-24124	accepted	2026-12-30T02:12:51Z	Re: Snip.Api: search of standard input ignores cancellation, and two smaller things
+Outbox	20261230T021256Z-Snip-to-ohreallymedia-Re-Take-the-new-messages-sh-finished-messages-mov-93ab9ec8-2163	Snip	ohreallymedia		reply	20261229T222335Z-ohreallymedia-to-all-Take-the-new-messages-sh-finished-messages-move-to-fd2dac69-14772	accepted	2026-12-30T02:12:56Z	Re: Take the new messages.sh: finished messages move to monthly archives
