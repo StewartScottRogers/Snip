@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Ripgrep.Logging;
 using Snip.Ripgrep.Options.Flags;
@@ -101,7 +102,8 @@ public sealed class RipgrepCommand : ISnipCommand
         RipgrepLog? log = StartLog(settings, messages, environment);
         if (settings.RunMode is RipgrepRunMode.Search or RipgrepRunMode.Files)
         {
-            return new RipgrepRun(settings, encoding, messages, log, invocation, environment).Run();
+            using CancellableCalls calls = new(invocation.Cancellation);
+            return new RipgrepRun(settings, encoding, messages, log, invocation, environment, calls).Run();
         }
 
         return PrintText(settings, invocation, environment, log);

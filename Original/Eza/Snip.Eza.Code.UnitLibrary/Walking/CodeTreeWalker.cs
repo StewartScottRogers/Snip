@@ -15,11 +15,13 @@ namespace Snip.Eza.Code.Walking;
 /// <param name="files">Counts the files.</param>
 /// <param name="readEnvironmentVariable">Reads the variables that say where git's own configuration is.</param>
 /// <param name="windows">Whether git's ignore files are matched as eza's Windows build matches them.</param>
-internal sealed class CodeTreeWalker(IEntryMetadataReader metadata, CodeFileReader files, Func<string, string?> readEnvironmentVariable, bool windows)
+/// <param name="cancellation">Looked at before each entry of a directory.</param>
+internal sealed class CodeTreeWalker(IEntryMetadataReader metadata, CodeFileReader files, Func<string, string?> readEnvironmentVariable, bool windows, CancellationToken cancellation = default)
 {
     /// <summary>Counts what is at or below a path.</summary>
     /// <param name="path">The path, as given.</param>
     /// <returns>The files eza counts.</returns>
+    /// <exception cref="OperationCanceledException">The run was cancelled.</exception>
     public IReadOnlyList<CountedFile> Walk(string path)
     {
         List<CountedFile> counted = [];
@@ -55,6 +57,7 @@ internal sealed class CodeTreeWalker(IEntryMetadataReader metadata, CodeFileRead
     {
         foreach (string entry in Entries(directory).Where(entry => !Path.GetFileName(entry).StartsWith('.')))
         {
+            cancellation.ThrowIfCancellationRequested();
             bool isDirectory = KindOf(entry) == EntryKind.Directory;
             if (ignored?.IsIgnored(entry, isDirectory) == true)
             {

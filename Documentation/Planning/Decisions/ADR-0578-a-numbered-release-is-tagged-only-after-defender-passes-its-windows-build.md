@@ -27,6 +27,7 @@ win-x64 command of `release.yml`, with `GITHUB_ACTIONS=true` so that paths are m
 
 - A detection is reported to Microsoft as a false positive; that is Stewart's to send. No Defender exclusion is added, nothing is
   restored from quarantine, and neither code nor build settings are changed to get past a detection.
+  For the `preview.5` detection above, Stewart decided on 2026-12-29 to send no report (BL-1012).
 - Before a numbered tag is pushed, whoever makes the release packs the commit to be tagged on a Windows computer with Defender's
   real-time and cloud protection on, as `release.yml` packs `win-x64` and `win-arm64`, and confirms that the packs succeed and
   Defender records no detection. A dry run of `release.yml` on the same commit gives the packages the release run would make;

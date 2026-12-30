@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Ripgrep.Logging;
 using Snip.Ripgrep.Matcher;
@@ -18,8 +19,9 @@ namespace Snip.Ripgrep;
 /// <param name="log">Writes the messages of <c>--debug</c> and <c>--trace</c>; null without them.</param>
 /// <param name="invocation">The arguments and standard streams.</param>
 /// <param name="environment">The machine.</param>
+/// <param name="calls">Makes the reads of standard input stop when the run is cancelled.</param>
 internal sealed class RipgrepRun(
-    RipgrepSettings settings, SearchEncoding encoding, RipgrepMessages messages, RipgrepLog? log, SnipInvocation invocation, RipgrepEnvironment environment)
+    RipgrepSettings settings, SearchEncoding encoding, RipgrepMessages messages, RipgrepLog? log, SnipInvocation invocation, RipgrepEnvironment environment, CancellableCalls calls)
 {
     private const int Matched = 0;
     private const int NothingMatched = 1;
@@ -29,7 +31,7 @@ internal sealed class RipgrepRun(
         "No files were searched, which means ripgrep probably applied a filter you didn't expect.\n"
         + "Running with --debug will show why files are being skipped.";
 
-    private readonly StandardInput input = new(invocation.Input);
+    private readonly StandardInput input = new(calls.Watch(invocation.Input));
 
     private int foundFiles;
     private int matchedFiles;

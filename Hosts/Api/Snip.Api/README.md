@@ -9,6 +9,19 @@ SnipResult empty = await client.RunAsync(["search", "TODO"], "");       // searc
 SnipResult text = await client.RunAsync(["search", "TODO"], "TODO\n");  // searches the text
 ```
 
+## Running commands side by side
+
+`RunAsync` returns before the command has ended: each call runs on a new background thread, so calls can be awaited together with
+`Task.WhenAll` and a UI thread does not block. In 0.1.0-preview.6 and earlier the command ran on the calling thread.
+
+No command sees what another run assigns to environment variables, or its output. All of them share the process's working folder,
+environment, terminal and the disk, so:
+
+- Do not change the working folder or the environment while a command runs.
+- Files that two commands write are not coordinated, as with two `snip` processes.
+- Run alone a command that takes the terminal (`disk`'s interactive view, which also changes the working folder, interactive
+  `fuzzy`, a pager).
+
 ## Standard input
 
 The second argument of `RunAsync` stands for standard input. The calling process's own standard input is never read.

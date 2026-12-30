@@ -14,9 +14,10 @@ namespace Snip.Eza.Code;
 /// Whether to answer as eza's Windows build does, which groups digits (<c>1,234</c>) and matches <c>.gitignore</c> against
 /// absolute paths.
 /// </param>
-public sealed class CodeCounter(IEntryMetadataReader metadata, Func<string, string?> readEnvironmentVariable, EzaTheme? theme, bool windows)
+/// <param name="cancellation">The run's cancellation: a cancelled count stops at its next entry or line (ADR-0589).</param>
+public sealed class CodeCounter(IEntryMetadataReader metadata, Func<string, string?> readEnvironmentVariable, EzaTheme? theme, bool windows, CancellationToken cancellation = default)
 {
-    private readonly CodeFileReader files = new(metadata);
+    private readonly CodeFileReader files = new(metadata, cancellation);
     private readonly CodeNumbers numbers = new(windows);
 
     /// <summary>Renders the <c>--code</c> table.</summary>
@@ -47,7 +48,7 @@ public sealed class CodeCounter(IEntryMetadataReader metadata, Func<string, stri
 
     private IEnumerable<CountedFile> Walk(IReadOnlyList<string> paths)
     {
-        CodeTreeWalker walker = new(metadata, files, readEnvironmentVariable, windows);
+        CodeTreeWalker walker = new(metadata, files, readEnvironmentVariable, windows, cancellation);
         return paths.SelectMany(walker.Walk);
     }
 }

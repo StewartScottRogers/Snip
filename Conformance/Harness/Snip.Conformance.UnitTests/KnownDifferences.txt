@@ -318,3 +318,4 @@ search: on Intel macOS, --debug --version writes other standard output than rg's
 search: -P '\Xz' on 100,000 combining marks and no z: rg looks for the z first and answers at once; snip reads every place and, on a computer too slow to finish within 30 s, gives up with the match limit error (BL-1008)
 data: for some damaged .zst files mlr on one processor writes another message, and no records, than on several; snip gives the answer mlr gives on several (BL-1022)
 data: an assertion that fails on records always ends with its message and no output, where mlr now and then ends without a message, names a later or earlier record, or has written part of the output, differing from run to run (ADR-0586)
+csv: in csvsql --query, SQLite's sqlite_version() is answered as no such function, where csvkit gives the version (reported by Snippy, 2026-12-29)
