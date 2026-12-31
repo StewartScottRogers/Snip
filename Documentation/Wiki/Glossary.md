@@ -10,10 +10,10 @@ Terms from the root `CLAUDE.md` and `UpstreamVersions.json`.
 
 | Term | Meaning | Name in code |
 | --- | --- | --- |
-| Upstream | One of the ten utilities Snip ports: fd, ripgrep, fzf, duff, gdu, eza, bat, csvkit, jq and Miller. One upstream's projects never reference another's (ADR-0004); code two ports need goes in `Shared/`. | the key in `UpstreamVersions.json`; the folder `Original/<Upstream>/` |
+| Upstream | One of the ten utilities Snip ports: fd, ripgrep, fzf, duff, gdu, eza, bat, csvkit, jq and Miller. One upstream's projects never reference another's (ADR-0004); code two ports need goes in `Shared/`. `snip diff` is compared with GNU diff, pinned under `oracles`, whose source is not used. | the key in `UpstreamVersions.json`; the folder `Original/<Upstream>/` |
 | Pinned release | The upstream release a port is measured against: the oracle for its options, bytes and exit codes. Only a deliberate change to `UpstreamVersions.json` moves it. | `version` in `UpstreamVersions.json` |
 | Port | The C# reimplementation of one upstream, as a `snip` subcommand that takes the upstream's own options and produces its bytes and exit codes (ADR-0002). | `Snip.<Upstream>.UnitLibrary` and its parts |
-| Subcommand | The `snip` word that reaches one port: `find`, `search`, `fuzzy`, `duplicates`, `disk`, `list`, `view`, `csv`, `json`, `data`. Snip's own options are only `snip --help`, `--version` and `--ai-help`. | `command` in `UpstreamVersions.json`; an `ISnipCommand` |
+| Subcommand | The `snip` word that reaches one port: `find`, `search`, `fuzzy`, `duplicates`, `disk`, `list`, `view`, `csv`, `json`, `data`, `diff`. Snip's own options are only `snip --help`, `--version` and `--ai-help`. | `command` in `UpstreamVersions.json`; an `ISnipCommand` |
 | Command | The object that runs one subcommand, held by the port's `Snip.<Upstream>.UnitLibrary`, which wires its parts. | `ISnipCommand` |
 | Command catalogue | The list of every command, one line per entry, that every host reaches the ports through. | `CommandCatalogue` in `Snip.Composition.UnitLibrary` |
 | Not yet ported | The answer of a command that is not ported yet: a message on standard error and exit 2. Nothing is described as working before it does. | `NotYetPorted.Report` |

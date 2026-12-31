@@ -7,7 +7,7 @@ Stewart what it pulled. If it says NOT UPDATED, sort that out before other work,
 
 ## Overview
 Snip is one .NET command line for files and data, ported to C# on .NET 10 from ten upstream
-utilities. It is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, the
+utilities, plus `snip diff`, written without reading GNU diffutils' source (ADR-0590). It is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, the
 sibling of Surly, which teaches surl and Curl. Snip never touches the network: that is Surly's.
 
 | Command | Upstream | Library package | Folder |
@@ -22,6 +22,7 @@ sibling of Surly, which teaches surl and Curl. Snip never touches the network: t
 | `snip csv` | csvkit | `Snippy.Csvkit` | `Original/Csvkit` |
 | `snip json` | jq | `Snippy.Jq` | `Original/Jq` |
 | `snip data` | Miller | `Snippy.Miller` | `Original/Miller` |
+| `snip diff` | GNU diff | `Snippy.Diff` | `Original/Diff` |
 
 Three hosts reach every command, as Curl's do:
 
@@ -66,7 +67,7 @@ and a lane blocks to ask.
   GNU diff 3.12, the oracle of `snip diff` (approved, not yet ported), is pinned under `oracles` (ADR-0590).
 - **Licences first (ADR-0003).** Before any upstream source is read, its licence is confirmed and
   recorded. eza is EUPL-1.2: Snip.Eza is an independent reimplementation from eza's documentation
-  and observed behaviour, never a translation of its source. GNU diffutils is GPL-3.0: its source is
+  and observed behaviour, never a translation of its source. GNU diffutils is GPL-3.0: its source is never opened (ADR-0590). GNU diffutils is GPL-3.0: its source is
   never opened; work from its manual and the binary's behaviour (ADR-0590).
 - **BCL first.** Use `System.IO`, `System.Text.RegularExpressions`, `System.Text.Json`,
   `System.Security.Cryptography`, `System.IO.Compression`. The only package is MSTest, for tests.
