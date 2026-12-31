@@ -51,6 +51,13 @@ public sealed class DiffCommand : ISnipCommand
     /// <summary>The clock that dates what has no file time, and the local time zone.</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
+    /// <summary>Whether a run's standard output is a terminal, which <c>--color=auto</c> asks.</summary>
+    internal Func<TextWriter, bool> IsTerminal { get; init; } =
+        output => IsConsoleTerminal(output, Console.Out, Console.IsOutputRedirected);
+
+    /// <summary>The most columns the formats of a run may pad to when its output is held in memory.</summary>
+    internal long MostPaddingHeld { get; init; } = 100_000_000;
+
     /// <summary>The most bytes of one text file, and the most lines, that are compared.</summary>
     internal (int Bytes, int Lines) Limits { get; init; } = (1 << 30, 50_000_000);
 
@@ -92,7 +99,11 @@ public sealed class DiffCommand : ISnipCommand
         // A cancelled run stops at its next read (ADR-0587).
         using CancellableCalls calls = new(invocation.Cancellation);
         DiffNames names = new(ReadVariable);
-        DiffSession session = new(options, FileSystem, names, calls, invocation.Output, invocation.Error);
+        DiffSession session = new(options, FileSystem, names, calls, invocation.Output, invocation.Error)
+        {
+            Colouring = new DiffColouring(IsColoured(options.Colour, invocation.Output), options.Palette),
+            MostPaddingHeld = MostPaddingHeld,
+        };
         DiffContent content = new(IsWindows ? 65536 : 4096, Limits, names, invocation.Cancellation);
         DiffTimestamps timestamps = new(ReadVariable, Clock.LocalTimeZone);
         FileComparison files = new(session, content, Clock, invocation.Input, timestamps, IsWindows);
@@ -106,6 +117,21 @@ public sealed class DiffCommand : ISnipCommand
         session.Output.Flush();
         return session.Status;
     }
+
+    /// <summary>Whether <paramref name="output"/> is the console's own standard output and that is not redirected.</summary>
+    /// <param name="output">The run's standard output.</param>
+    /// <param name="consoleOutput">The process's console writer.</param>
+    /// <param name="consoleIsRedirected">Whether the process's stream is redirected.</param>
+    internal static bool IsConsoleTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected) =>
+        ReferenceEquals(output, consoleOutput) && !consoleIsRedirected;
+
+    // As the pinned diff: auto colours a terminal unless TERM is dumb.
+    private bool IsColoured(DiffColourChoice choice, TextWriter output) => choice switch
+    {
+        DiffColourChoice.Always => true,
+        DiffColourChoice.Auto => IsTerminal(output) && ReadVariable("TERM") != "dumb",
+        _ => false,
+    };
 
     // --from-file and --to-file compare one file with every operand, each comparison complaining for itself.
     private static void CompareEach(DiffSession session, DiffOperands comparison)

@@ -12,14 +12,15 @@ internal static class NormalFormat
     {
         foreach (ChangedRun run in files.Runs.Where(run => !run.Ignorable))
         {
-            files.Output.Write($"{Range(run.OldStart, run.OldCount)}{Letter(run)}{Range(run.NewStart, run.NewCount)}\n");
-            files.WriteLines(files.Old, run.OldStart, run.OldEnd, "< ");
+            files.Paint.Write(DiffColour.Line, $"{Range(run.OldStart, run.OldCount)}{Letter(run)}{Range(run.NewStart, run.NewCount)}");
+            files.Output.Write("\n");
+            files.WriteLines(files.Old, run.OldStart, run.OldEnd, "< ", DiffColour.Deleted);
             if (run is { OldCount: > 0, NewCount: > 0 })
             {
                 files.Output.Write("---\n");
             }
 
-            files.WriteLines(files.New, run.NewStart, run.NewEnd, "> ");
+            files.WriteLines(files.New, run.NewStart, run.NewEnd, "> ", DiffColour.Added);
         }
     }
 

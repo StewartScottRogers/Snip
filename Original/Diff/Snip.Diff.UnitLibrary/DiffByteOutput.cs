@@ -27,6 +27,9 @@ internal sealed class DiffByteOutput
         }
     }
 
+    /// <summary>Gets a value indicating whether the results stay in memory: the writer takes text alone.</summary>
+    public bool IsHeldInMemory => stream is null;
+
     /// <summary>Writes a file's bytes.</summary>
     /// <param name="bytes">The bytes.</param>
     public void Write(ReadOnlySpan<byte> bytes) => held.Write(bytes);

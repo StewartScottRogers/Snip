@@ -14,7 +14,7 @@ internal static class UnifiedFormat
     {
         foreach (Hunk hunk in Hunks.Of(files, context))
         {
-            files.Output.Write($"@@ -{Range(hunk.OldStart, hunk.OldEnd)} +{Range(hunk.NewStart, hunk.NewEnd)} @@");
+            files.Paint.Write(DiffColour.Line, $"@@ -{Range(hunk.OldStart, hunk.OldEnd)} +{Range(hunk.NewStart, hunk.NewEnd)} @@");
             if (headings.Before(hunk.OldStart) is { } heading)
             {
                 files.Output.Write(" ");
@@ -33,8 +33,8 @@ internal static class UnifiedFormat
         {
             ChangedRun run = files.Runs[index];
             files.WriteLines(files.Old, shown, run.OldStart, " ");
-            files.WriteLines(files.Old, run.OldStart, run.OldEnd, "-");
-            files.WriteLines(files.New, run.NewStart, run.NewEnd, "+");
+            files.WriteLines(files.Old, run.OldStart, run.OldEnd, "-", DiffColour.Deleted);
+            files.WriteLines(files.New, run.NewStart, run.NewEnd, "+", DiffColour.Added);
             shown = run.OldEnd;
         }
 

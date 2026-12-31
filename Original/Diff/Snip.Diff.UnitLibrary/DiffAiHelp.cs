@@ -33,12 +33,21 @@ internal static class DiffAiHelp
           `--suppress-blank-empty`: no white space before an empty line.
         - `-d`, `--minimal`: take longer to find fewer changes. `--horizon-lines=NUM`. `--binary`: accepted.
         - `-a`, `--text`: compare binary files line by line.
+        - `-D NAME`, `--ifdef=NAME`: both files merged, what differs inside `#ifdef NAME` lines.
+        - `--old-group-format=GFMT`, `--new-group-format`, `--changed-group-format`, `--unchanged-group-format`: write both files as
+          groups of lines. In GFMT `%<`, `%>` and `%=` are the first file's, the second's and the common lines; `%(A=B?T:E)`,
+          `%dn` and the other numbers, `%c'C'` and `%%` as GNU diff's manual has them.
+        - `--line-format=LFMT`, `--old-line-format`, `--new-line-format`, `--unchanged-line-format`: how each of those lines is
+          written: `%L` the line, `%l` without its newline, `%dn` its number.
+        - A format's widths and precisions add up to at most 1000000. Through the API and the MCP server a run that pads to more
+          than 100000000 columns in all ends with exit code 2. These options compare two files, not two folders.
+        - `--color[=never|always|auto]`: colour the normal, context, unified and side by side formats; `auto`, which `--color`
+          alone means, only on a terminal. `--palette=PALETTE`: the colours, `rs=0:hd=1:ad=32:de=31:ln=36` by default.
         - `--`: what follows is an operand.
         - `-` as an operand is standard input. A directory beside a file means the file of that name in it.
         - Exit codes: 0 the same, 1 different, 2 trouble (also an option not yet ported).
         - Files with a NUL byte near their start are binary: only whether they differ is said.
-        - Not yet ported: `--color`, `-D` and the group and line formats, `-l`, `--no-dereference`,
-          `--speed-large-files`, `--help` and `--version`.
+        - Not yet ported: `-l`, `--no-dereference`, `--speed-large-files`, `--help` and `--version`.
 
         Examples:
 
@@ -48,6 +57,9 @@ internal static class DiffAiHelp
         snip diff -c -p old.c new.c
         snip diff -y -W 80 --suppress-common-lines old.txt new.txt
         snip diff -uB -I "^#" old.conf new.conf
+        snip diff --color=always -u old.txt new.txt
+        snip diff -D NEW_API old.h new.h
+        snip diff --unchanged-line-format= --old-line-format="-%dn:%L" --new-line-format="+%dn:%L" old.txt new.txt
         snip diff -rq old-folder new-folder
         snip diff -ruN -x "*.log" old-folder new-folder
         ```

@@ -466,3 +466,4 @@ as one line.
 | [0592](ADR-0592-snip-diff-walks-directories-as-the-pinned-diff-was-measured-to.md) | snip diff walks directories and ignores differences as the pinned diff was measured to | Accepted | 2026-12-30 |
 | [0593](ADR-0593-snip-diff-s-further-options-follow-the-pinned-diff-except-in-one-defect.md) | snip diff's further options follow the pinned diff, except in one defect and in how -t counts wide characters | Accepted | 2026-12-30 |
 | [0594](ADR-0594-snip-diff-s-side-by-side-columns-follow-the-pinned-diff-up-to-a-million-columns.md) | snip diff's side by side columns follow the pinned diff, up to a width of a million columns | Accepted | 2026-12-30 |
+| [0595](ADR-0595-snip-diff-s-colours-and-formats-follow-the-pinned-diff-with-their-padding-bounded.md) | snip diff's colours and formats follow the pinned diff, with their padding, nesting and palette bounded | Accepted | 2026-12-30 |

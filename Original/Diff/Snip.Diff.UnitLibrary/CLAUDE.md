@@ -24,6 +24,8 @@ Differential tests: `Conformance/Diff`. CI installs it on Windows and Linux; mac
 - `DiffSession`: the exit code, the complaints and the words a directory comparison shares with a file one.
 - `NormalFormat`, `ContextFormat`, `UnifiedFormat`, `ScriptFormats` (`-e`, `-f`, `-n`); `Hunks`, `HunkHeadings` (`-p`, `-F`).
 - `SideBySideFormat` (`-y`) and `ColumnLine`, which cuts a line to its column; every rule in them was measured (ADR-0594).
+- `GroupFormats` (`-D` and the group and line formats), `FormatParser`, `FormatPart`, `PrintfSpec`; `DiffPalette` and
+  `DiffColouring` (`--color`, `--palette`). Formats and palettes are hostile input: keep their bounds (ADR-0595).
 - `LineWriter` (`-t`, `-T`, the columns a character takes), `DiffNames` (quoting), `DiffTimestamps`, `DiffByteOutput` (files' bytes unchanged).
 - `DirectoryNames`: how two directories' names pair, also ignoring case.
 - `IDiffFileSystem`: the disk, read only. A special file in a directory is named, never opened. Tests use `DiffRun`.

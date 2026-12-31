@@ -37,6 +37,7 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
         ['c'] = "context",
         ['C'] = "context",
         ['d'] = "minimal",
+        ['D'] = "ifdef",
         ['e'] = "ed",
         ['E'] = "ignore-tab-expansion",
         ['f'] = "forward-ed",

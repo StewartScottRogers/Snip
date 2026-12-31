@@ -23,9 +23,12 @@ internal static class ContextFormat
                 files.Output.Write(heading.Span);
             }
 
-            files.Output.Write($"\n*** {NormalFormat.Range(hunk.OldStart, hunk.OldEnd - hunk.OldStart)} ****\n");
+            files.Output.Write("\n");
+            files.Paint.Write(DiffColour.Line, $"*** {NormalFormat.Range(hunk.OldStart, hunk.OldEnd - hunk.OldStart)} ****");
+            files.Output.Write("\n");
             WriteOld(files, hunk);
-            files.Output.Write($"--- {NormalFormat.Range(hunk.NewStart, hunk.NewEnd - hunk.NewStart)} ----\n");
+            files.Paint.Write(DiffColour.Line, $"--- {NormalFormat.Range(hunk.NewStart, hunk.NewEnd - hunk.NewStart)} ----");
+            files.Output.Write("\n");
             WriteNew(files, hunk);
         }
     }
@@ -41,12 +44,12 @@ internal static class ContextFormat
         int shown = hunk.OldStart;
         foreach (ChangedRun run in runs)
         {
-            files.WriteLines(files.Old, shown, run.OldStart, "  ");
-            files.WriteLines(files.Old, run.OldStart, run.OldEnd, run.NewCount > 0 ? "! " : "- ");
+            files.WriteLines(files.Old, shown, run.OldStart, "  ", DiffColour.Deleted);
+            files.WriteLines(files.Old, run.OldStart, run.OldEnd, run.NewCount > 0 ? "! " : "- ", DiffColour.Deleted);
             shown = run.OldEnd;
         }
 
-        files.WriteLines(files.Old, shown, hunk.OldEnd, "  ");
+        files.WriteLines(files.Old, shown, hunk.OldEnd, "  ", DiffColour.Deleted);
     }
 
     private static void WriteNew(DiffFiles files, Hunk hunk)
@@ -60,12 +63,12 @@ internal static class ContextFormat
         int shown = hunk.NewStart;
         foreach (ChangedRun run in runs)
         {
-            files.WriteLines(files.New, shown, run.NewStart, "  ");
-            files.WriteLines(files.New, run.NewStart, run.NewEnd, run.OldCount > 0 ? "! " : "+ ");
+            files.WriteLines(files.New, shown, run.NewStart, "  ", DiffColour.Added);
+            files.WriteLines(files.New, run.NewStart, run.NewEnd, run.OldCount > 0 ? "! " : "+ ", DiffColour.Added);
             shown = run.NewEnd;
         }
 
-        files.WriteLines(files.New, shown, hunk.NewEnd, "  ");
+        files.WriteLines(files.New, shown, hunk.NewEnd, "  ", DiffColour.Added);
     }
 
     private static IEnumerable<ChangedRun> Runs(DiffFiles files, Hunk hunk) =>

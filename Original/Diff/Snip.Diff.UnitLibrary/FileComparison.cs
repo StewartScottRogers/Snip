@@ -61,9 +61,48 @@ internal sealed class FileComparison(
         CompareLines(old, @new, inDirectory);
     }
 
-    // -y writes files that are the same too, unless their common lines are left out.
-    private static bool WritesCommonLines(DiffOptions options) =>
-        options is { Format: DiffFormat.SideBySide, Brief: false, Columns.SuppressCommonLines: false };
+    // -y writes files that are the same too, unless their common lines are left out, and so do the group formats.
+    private static bool WritesCommonLines(DiffOptions options) => !options.Brief && ShowsCommonLines(options);
+
+    private static bool ShowsCommonLines(DiffOptions options) =>
+        options.Format == DiffFormat.Grouped || options is { Format: DiffFormat.SideBySide, Columns.SuppressCommonLines: false };
+
+    /// <summary>
+    /// Compares a file with itself, which diff does not read unless the lines both sides have are written; it is then read once,
+    /// so that standard input serves as both.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    public void CompareWithItself(string path)
+    {
+        if (WritesCommonLines(session.Options))
+        {
+            using DiffInput? input = TryOpen(new DiffSide(path));
+            if (input is null)
+            {
+                return;
+            }
+
+            WriteWithItself(input);
+        }
+
+        ReportIdentical(path, path);
+    }
+
+    private void WriteWithItself(DiffInput input)
+    {
+        try
+        {
+            if (session.Options.Text || !content.IsBinary(input))
+            {
+                LineSet lines = content.ReadLines(input, session.Options.StripTrailingCr);
+                ReportDifference(input, input, inDirectory: false, lines, lines, [], differ: false);
+            }
+        }
+        catch (DiffTroubleException trouble)
+        {
+            session.Complain(trouble.Message);
+        }
+    }
 
     private static bool IsForEd(DiffOptions options) => options.Format is DiffFormat.Ed or DiffFormat.ForwardEd;
 
@@ -146,8 +185,9 @@ internal sealed class FileComparison(
             session.WriteLine(session.CommandLine(old.Name, @new.Name));
         }
 
-        LineWriter lines = new(session.Output, session.Options.Style, session.Names.IsUtf8Locale, windows);
-        Write(new DiffFiles(oldLines, newLines, runs, session.Output, lines), old, @new);
+        DiffPaint paint = session.Colouring.Next(session.Output, session.Warn);
+        LineWriter lines = new(session.Output, session.Options.Style, session.Names.IsUtf8Locale, windows) { Paint = paint };
+        Write(new DiffFiles(oldLines, newLines, runs, session.Output, lines, paint), old, @new);
     }
 
     // Both files are complained of, not only the first.
@@ -211,6 +251,9 @@ internal sealed class FileComparison(
             case DiffFormat.SideBySide:
                 SideBySideFormat.Write(files, session.Options.Style, session.Options.Columns);
                 break;
+            case DiffFormat.Grouped:
+                GroupFormats.Write(files, session.Options.Formats!, session.Padding, session.Cancellation);
+                break;
             default:
                 NormalFormat.Write(files);
                 break;
@@ -227,8 +270,10 @@ internal sealed class FileComparison(
         DiffInput @new,
         Func<DateTime, string> time)
     {
-        files.Output.Write($"{oldMark} {Header(0, old, time)}\n");
-        files.Output.Write($"{newMark} {Header(1, @new, time)}\n");
+        files.Paint.Write(DiffColour.Header, $"{oldMark} {Header(0, old, time)}");
+        files.Output.Write("\n");
+        files.Paint.Write(DiffColour.Header, $"{newMark} {Header(1, @new, time)}");
+        files.Output.Write("\n");
     }
 
     // A label stands for the name and the time.

@@ -22,6 +22,10 @@ internal sealed class DiffRun : IDiffFileSystem
 
     public bool Windows { get; init; }
 
+    public bool Terminal { get; set; }
+
+    public long MostPaddingHeld { get; set; } = 1 << 30;
+
     public (int Bytes, int Lines) Limits { get; init; } = (1 << 20, 1 << 16);
 
     public DiffRun With(string path, string content)
@@ -52,6 +56,8 @@ internal sealed class DiffRun : IDiffFileSystem
         ReadVariable = name => Variables.GetValueOrDefault(name),
         Clock = new FixedClock(),
         Limits = Limits,
+        IsTerminal = _ => Terminal,
+        MostPaddingHeld = MostPaddingHeld,
     };
 
     public bool IsDirectory(string path) => Directories.Contains(path);

@@ -29,7 +29,7 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
         bool newIsDirectory = FileSystem.IsDirectory(@new);
         if (oldIsDirectory && newIsDirectory)
         {
-            directories.Compare(new DiffSide(old), new DiffSide(@new));
+            CompareDirectories(new DiffSide(old), new DiffSide(@new));
         }
         else if (oldIsDirectory || newIsDirectory)
         {
@@ -46,7 +46,26 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
     {
         if (!FileSystem.IsDirectory(path))
         {
-            files.ReportIdentical(path, path);
+            files.CompareWithItself(path);
+        }
+        else if (session.Options.Format == DiffFormat.Grouped)
+        {
+            RefuseDirectories();
+        }
+    }
+
+    // The group and line formats write one file's worth of output, so diff refuses them two directories.
+    private void RefuseDirectories() => session.Complain("diff: -D option not supported with directories\n");
+
+    private void CompareDirectories(DiffSide old, DiffSide @new)
+    {
+        if (session.Options.Format == DiffFormat.Grouped)
+        {
+            RefuseDirectories();
+        }
+        else
+        {
+            directories.Compare(old, @new);
         }
     }
 
@@ -108,7 +127,7 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
     {
         if (session.Options.NewFile)
         {
-            directories.Compare(new DiffSide(directory), new DiffSide(missing, Absent: true));
+            CompareDirectories(new DiffSide(directory), new DiffSide(missing, Absent: true));
         }
         else
         {

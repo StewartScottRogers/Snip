@@ -67,6 +67,27 @@ internal sealed class DiffNames(Func<string, string?> readVariable)
             : $"'{name.Replace("'", @"'\''", StringComparison.Ordinal)}'";
     }
 
+    /// <summary>A value of an option as a refusal shows it: in quotes, what cannot be printed as C writes it.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The quoted value.</returns>
+    public string Quoted(string value)
+    {
+        StringBuilder quoted = new(utf8 ? "‘" : "'");
+        foreach (Rune rune in value.EnumerateRunes())
+        {
+            quoted.Append(InQuotes(rune.ToString()));
+        }
+
+        return quoted.Append(utf8 ? '’' : '\'').ToString();
+    }
+
+    // A backslash is escaped, and in any but a UTF-8 locale the quote itself.
+    private string InQuotes(string text)
+    {
+        bool escaped = text == "\\" || (text == "'" && !utf8);
+        return escaped ? $"\\{text}" : IsPrintable(text[0]) ? text : Escape(text);
+    }
+
     private static bool NeedsShellQuoting(string name) =>
         "#~".Contains(name[0], StringComparison.Ordinal) || name is "{" or "}" || name.Any(ShellSpecial.Contains);
 

@@ -48,6 +48,26 @@ internal sealed class DiffSession(
     /// <summary>Gets the exit code so far: 0 the same, 1 different, 2 trouble.</summary>
     public int Status { get; private set; }
 
+    /// <summary>Gets the run's colouring.</summary>
+    public DiffColouring Colouring { get; init; } = new(coloured: false, text: null);
+
+    /// <summary>Gets what the run's formats may still pad.</summary>
+    public PaddingBudget Padding { get; private set; } = new(null);
+
+    /// <summary>Sets the most columns the formats may pad to, which counts only while the results are held in memory.</summary>
+    public long MostPaddingHeld
+    {
+        init => Padding = new(Output.IsHeldInMemory ? value : null);
+    }
+
+    /// <summary>Writes a warning, which leaves the exit code as it is.</summary>
+    /// <param name="line">The line, with its newline.</param>
+    public void Warn(string line)
+    {
+        Output.Flush();
+        error.Write(line);
+    }
+
     /// <summary>The words for why something cannot be read, or <see langword="null"/> for a failure that is not the system's.</summary>
     /// <param name="failure">What was thrown.</param>
     /// <returns>strerror's words, never .NET's message.</returns>

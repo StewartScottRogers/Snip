@@ -14,7 +14,19 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     /// <summary>The widest <c>-y</c> output: a wider one would write nothing but blanks without end.</summary>
     public const int WidestOutput = 1_000_000;
 
+    /// <summary>The longest <c>--palette</c> that is coloured with: its values are written around every line.</summary>
+    public const int LongestPalette = 4096;
+
     private const string CFunction = "^[[:alpha:]$_]";
+
+    // The four group formats and the three line formats, by their long names.
+    private const string OldGroup = "old-group-format";
+    private const string NewGroup = "new-group-format";
+    private const string UnchangedGroup = "unchanged-group-format";
+    private const string ChangedGroup = "changed-group-format";
+    private const string OldLine = "old-line-format";
+    private const string NewLine = "new-line-format";
+    private const string UnchangedLine = "unchanged-line-format";
 
     // No file has as many lines as this, and twice it still fits an int.
     private const int Longest = int.MaxValue / 4;
@@ -60,16 +72,26 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         ["exclude"] = (builder, value) => builder.excludes.Add(value),
         ["exclude-from"] = (builder, value) => builder.excludeFiles.Add(value),
         ["starting-file"] = (builder, value) =>
-            builder.found = builder.found with { StartingFile = Only("-S", builder.found.StartingFile, value) },
+            builder.found = builder.found with { StartingFile = builder.Only("-S", builder.found.StartingFile, value) },
         ["from-file"] = (builder, value) =>
-            builder.found = builder.found with { FromFile = Only("--from-file", builder.found.FromFile, value) },
+            builder.found = builder.found with { FromFile = builder.Only("--from-file", builder.found.FromFile, value) },
         ["to-file"] = (builder, value) =>
-            builder.found = builder.found with { ToFile = Only("--to-file", builder.found.ToFile, value) },
+            builder.found = builder.found with { ToFile = builder.Only("--to-file", builder.found.ToFile, value) },
         ["show-function-line"] = (builder, value) => builder.headings.Add(builder.Compile(value)),
         ["ignore-matching-lines"] = (builder, value) => builder.ignored.Add(builder.Compile(value)),
         ["horizon-lines"] = (builder, value) => builder.horizon = Math.Max(builder.horizon, Length(value, "horizon")),
         ["tabsize"] = (builder, value) => builder.SetTabSize(value),
         ["width"] = (builder, value) => builder.SetWidth(value),
+        ["palette"] = (builder, value) => builder.found = builder.found with { Palette = value },
+        ["ifdef"] = (builder, value) => builder.SetIfdef(value),
+        ["line-format"] = (builder, value) => builder.SetFormats("--line-format", value, OldLine, NewLine, UnchangedLine),
+        [OldGroup] = (builder, value) => builder.SetFormats($"--{OldGroup}", value, OldGroup),
+        [NewGroup] = (builder, value) => builder.SetFormats($"--{NewGroup}", value, NewGroup),
+        [UnchangedGroup] = (builder, value) => builder.SetFormats($"--{UnchangedGroup}", value, UnchangedGroup),
+        [ChangedGroup] = (builder, value) => builder.SetFormats($"--{ChangedGroup}", value, ChangedGroup),
+        [OldLine] = (builder, value) => builder.SetFormats($"--{OldLine}", value, OldLine),
+        [NewLine] = (builder, value) => builder.SetFormats($"--{NewLine}", value, NewLine),
+        [UnchangedLine] = (builder, value) => builder.SetFormats($"--{UnchangedLine}", value, UnchangedLine),
     };
 
     // -c and -u, which may have a length.
@@ -84,6 +106,7 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     private readonly List<string> excludeFiles = [];
     private readonly List<LinePattern> headings = [];
     private readonly List<LinePattern> ignored = [];
+    private readonly Dictionary<string, string> formats = [];
     private DiffOptions found = new();
     private DiffFormat? format;
     private bool showCFunction;
@@ -107,6 +130,10 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         if (Contextual.TryGetValue(name, out DiffFormat contextual))
         {
             ShowContext(contextual, value);
+        }
+        else if (name == "color")
+        {
+            SetColour(value);
         }
         else if (Switches.TryGetValue(name, out Action<DiffOptionsBuilder>? apply))
         {
@@ -142,8 +169,10 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         DiffFormat chosen = format ?? (showCFunction ? DiffFormat.Context : DiffFormat.Normal);
         int context = chosen is DiffFormat.Context or DiffFormat.Unified ? ContextLines() : 0;
         CheckWidth(chosen);
+        CheckPalette();
         return found with
         {
+            Formats = chosen == DiffFormat.Grouped ? ParsedFormats() : null,
             Operands = operands,
             Written = written,
             Format = chosen,
@@ -199,6 +228,68 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     }
 
     private void Ignore(LineIgnore ignore) => found = found with { Ignore = found.Ignore | ignore };
+
+    // --color alone is auto.
+    private void SetColour(string? value)
+    {
+        DiffColourChoice choice = value switch
+        {
+            null or "auto" => DiffColourChoice.Auto,
+            "always" => DiffColourChoice.Always,
+            "never" => DiffColourChoice.Never,
+            _ => throw DiffOptionParser.Usage($"invalid color {names.Quoted(value)}"),
+        };
+        found = found with { Colour = choice };
+    }
+
+    private void CheckPalette()
+    {
+        if (found.Colour != DiffColourChoice.Never && found.Palette?.Length > LongestPalette)
+        {
+            throw new DiffTroubleException($"snip diff: a palette over {LongestPalette} characters is not coloured with.\n");
+        }
+    }
+
+    // -D NAME is the four group formats that put #ifdef around what differs.
+    private void SetIfdef(string name)
+    {
+        SetFormats("-D", $"#ifndef {name}\n%<#endif /* ! {name} */\n", OldGroup);
+        SetFormats("-D", $"#ifdef {name}\n%>#endif /* {name} */\n", NewGroup);
+        SetFormats("-D", "%=", UnchangedGroup);
+        SetFormats("-D", $"#ifndef {name}\n%<#else /* {name} */\n%>#endif /* {name} */\n", ChangedGroup);
+    }
+
+    private void SetFormats(string option, string value, params string[] kinds)
+    {
+        SetFormat(DiffFormat.Grouped);
+        foreach (string kind in kinds)
+        {
+            if (formats.TryGetValue(kind, out string? before) && before != value)
+            {
+                throw DiffOptionParser.Usage($"conflicting {option} option value {names.Quoted(value)}");
+            }
+
+            formats[kind] = value;
+        }
+    }
+
+    // A group format not given is the changed one's, if that is; a changed one not given is the old and then the new.
+    private DiffFormats ParsedFormats()
+    {
+        string? changed = formats.GetValueOrDefault(ChangedGroup);
+        string old = formats.GetValueOrDefault(OldGroup) ?? changed ?? "%<";
+        string @new = formats.GetValueOrDefault(NewGroup) ?? changed ?? "%>";
+        return new DiffFormats(
+            FormatParser.Group(old),
+            FormatParser.Group(@new),
+            FormatParser.Group(changed ?? (old + @new)),
+            FormatParser.Group(formats.GetValueOrDefault(UnchangedGroup, "%=")),
+            LineFormat(OldLine),
+            LineFormat(NewLine),
+            LineFormat(UnchangedLine));
+    }
+
+    private IReadOnlyList<FormatPart> LineFormat(string kind) => FormatParser.Line(formats.GetValueOrDefault(kind, "%l\n"));
 
     private void Style(Func<DiffLineStyle, DiffLineStyle> change) => found = found with { Style = change(found.Style) };
 
@@ -270,9 +361,9 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         labels.Add(label);
     }
 
-    private static string Only(string option, string? before, string value) => before is null || before == value
+    private string Only(string option, string? before, string value) => before is null || before == value
         ? value
-        : throw DiffOptionParser.Usage($"conflicting {option} option value '{value}'");
+        : throw DiffOptionParser.Usage($"conflicting {option} option value {names.Quoted(value)}");
 
     private void SetTabSize(string value)
     {

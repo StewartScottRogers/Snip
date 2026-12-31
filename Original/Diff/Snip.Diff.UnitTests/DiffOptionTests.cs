@@ -36,15 +36,12 @@ public sealed class DiffOptionTests
 
     [TestMethod]
     [DataRow("-l", "-ul")]
-    [DataRow("-D", "-D", "x")]
+
     [DataRow("-l", "-l9")]
     [DataRow("-h", "-h")]
     [DataRow("-H", "-H")]
     [DataRow("-v", "-v")]
-    [DataRow("--color", "--color")]
-    [DataRow("--color", "--color=never")]
-    [DataRow("--palette", "--palette=x")]
-    [DataRow("--line-format", "--line-format=%L")]
+
     [DataRow("--no-dereference", "--no-dereference")]
     [DataRow("--speed-large-files", "--speed-large-files")]
     [DataRow("--paginate", "--paginate")]

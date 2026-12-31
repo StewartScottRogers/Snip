@@ -25,6 +25,22 @@ internal enum DiffFormat
 
     /// <summary><c>-y</c>: both files' lines side by side.</summary>
     SideBySide,
+
+    /// <summary><c>-D</c> and the group and line formats: both files as groups of lines.</summary>
+    Grouped,
+}
+
+/// <summary>When the output is coloured, as <c>--color</c>.</summary>
+internal enum DiffColourChoice
+{
+    /// <summary>Never, the default.</summary>
+    Never,
+
+    /// <summary>Always.</summary>
+    Always,
+
+    /// <summary>When standard output is a terminal.</summary>
+    Auto,
 }
 
 /// <summary>How the files' lines are written.</summary>
@@ -102,6 +118,15 @@ internal sealed record DiffOptions
 
     /// <summary>Gets how the files' lines are written.</summary>
     public DiffLineStyle Style { get; init; } = new();
+
+    /// <summary>Gets the group and line formats; <see langword="null"/> unless the format is <see cref="DiffFormat.Grouped"/>.</summary>
+    public DiffFormats? Formats { get; init; }
+
+    /// <summary>Gets when the output is coloured.</summary>
+    public DiffColourChoice Colour { get; init; }
+
+    /// <summary>Gets the colours of <c>--palette</c>.</summary>
+    public string? Palette { get; init; }
 
     /// <summary>Gets how <c>-y</c> lays its columns out.</summary>
     public SideBySideStyle Columns { get; init; } = new();

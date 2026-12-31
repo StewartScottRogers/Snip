@@ -122,6 +122,8 @@ internal sealed class SideBySideFormat
     // The line ends with a newline when either of the two it shows does.
     private void WriteLine(int? old, char between, int? @new)
     {
+        DiffColour colour = ColourOf(between);
+        files.Paint.Start(colour);
         (long at, bool oldEnds) = WriteLeft(old);
         bool newEnds = @new is { } line && files.New.EndsWithNewline(line);
         if (between != ' ')
@@ -141,8 +143,18 @@ internal sealed class SideBySideFormat
             files.Output.Write("\n");
         }
 
+        // diff ends the colour of a line side by side after its newline.
+        files.Paint.End(colour);
         files.Output.EndLine();
     }
+
+    // Only the lines one file alone has are coloured.
+    private static DiffColour ColourOf(char between) => between switch
+    {
+        '<' => DiffColour.Deleted,
+        '>' => DiffColour.Added,
+        _ => DiffColour.None,
+    };
 
     // The column reached and whether the line ends with a newline.
     private (long At, bool Ends) WriteLeft(int? old) => old is { } first

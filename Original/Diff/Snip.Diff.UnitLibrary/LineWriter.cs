@@ -28,22 +28,31 @@ internal sealed class LineWriter(DiffByteOutput output, DiffLineStyle style, boo
         (0x1F900, 0x1F9FF), (0x20000, 0x3FFFD),
     ];
 
+    /// <summary>Colours the lines; nothing does unless a comparison is coloured.</summary>
+    public DiffPaint Paint { get; init; } = new(null, output);
+
     /// <summary>Writes a mark and a line, newline included when it has one.</summary>
     /// <param name="mark">What goes before the line, such as <c>&gt; </c>; empty in a script.</param>
     /// <param name="line">The line.</param>
-    public void Write(string mark, ReadOnlySpan<byte> line)
+    /// <param name="colour">The colour of the mark and the line, which ends before the newline.</param>
+    public void Write(string mark, ReadOnlySpan<byte> line, DiffColour colour = DiffColour.None)
     {
         string marked = Mark(mark, line);
+        ReadOnlySpan<byte> contents = line is [.., (byte)'\n'] ? line[..^1] : line;
+        Paint.Start(colour);
         output.Write(marked);
         if (style.ExpandTabs)
         {
             // The unified format writes its mark apart from the line, and so not again.
-            WriteExpanded(mark.Length > 1 ? marked : string.Empty, line);
+            WriteExpanded(mark.Length > 1 ? marked : string.Empty, contents);
         }
         else
         {
-            output.Write(line);
+            output.Write(contents);
         }
+
+        Paint.End(colour);
+        output.Write(line[contents.Length..]);
     }
 
     // With -T a tab stands for the mark's last space, or follows a mark that ends otherwise.
