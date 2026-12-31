@@ -15,6 +15,12 @@ internal sealed class DiffNames(Func<string, string?> readVariable)
     private const string NamedEscapes = "abtnvfr";
     private const string ShellSpecial = " !\"$&'()*;<=>?[\\^`|";
 
+    // What a name with a ' may not also hold to be shown in double quotes.
+    private const string NotInDoubleQuotes = "!\"#$&()*;<=>?[\\^`{|}~";
+
+    /// <summary>Gets a value indicating whether the locale is a UTF-8 one.</summary>
+    public bool IsUtf8Locale => utf8;
+
     private readonly bool utf8 = IsUtf8(new[] { "LC_ALL", "LC_CTYPE", "LANG" }.Select(readVariable).FirstOrDefault(value => !string.IsNullOrEmpty(value)));
 
     /// <summary>A name as a unified header shows it.</summary>
@@ -56,7 +62,7 @@ internal sealed class DiffNames(Func<string, string?> readVariable)
             return name;
         }
 
-        return name.Contains('\'', StringComparison.Ordinal) && name.IndexOfAny(['"', '$', '\\', '`']) < 0
+        return name.Contains('\'', StringComparison.Ordinal) && !name.Any(NotInDoubleQuotes.Contains)
             ? $"\"{name}\""
             : $"'{name.Replace("'", @"'\''", StringComparison.Ordinal)}'";
     }

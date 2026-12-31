@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Diff.Comparison;
@@ -5,7 +6,7 @@ using Snip.Diff.Comparison;
 namespace Snip.Diff;
 
 /// <summary>
-/// <c>snip diff</c>: compare two files line by line, in GNU diff's normal or unified format. An independent implementation from
+/// <c>snip diff</c>: compare two files or two directories, in GNU diff's normal or unified format. An independent implementation from
 /// GNU diffutils' manual, published algorithms and the behaviour of the pinned binary; none of diffutils' source was read (ADR-0590).
 /// It only reads.
 /// </summary>
@@ -29,7 +30,7 @@ public sealed class DiffCommand : ISnipCommand
     public string Name => "diff";
 
     /// <inheritdoc/>
-    public string Summary => "Compare two files line by line";
+    public string Summary => "Compare files and folders line by line";
 
     /// <inheritdoc/>
     public UpstreamReference Upstream { get; } = new("diff", new Uri("https://www.gnu.org/software/diffutils/"));
@@ -73,16 +74,11 @@ public sealed class DiffCommand : ISnipCommand
         {
             return CompareOperands(options, invocation);
         }
-        catch (DiffTroubleException trouble)
-        {
-            invocation.Error.Write(trouble.Message);
-        }
         catch (OutOfMemoryException)
         {
             invocation.Error.Write("diff: memory exhausted\n");
+            return Trouble;
         }
-
-        return Trouble;
     }
 
     private int CompareOperands(DiffOptions options, SnipInvocation invocation)
@@ -90,59 +86,60 @@ public sealed class DiffCommand : ISnipCommand
         // A cancelled run stops at its next read (ADR-0587).
         using CancellableCalls calls = new(invocation.Cancellation);
         DiffNames names = new(ReadVariable);
-        using DiffOperands operands = new(FileSystem, names, Clock, calls, invocation.Input);
-        if (operands.AreOneFile(options.Old, options.New))
-        {
-            return Same;
-        }
-
-        (DiffInput old, DiffInput @new) = operands.Open(options.Old, options.New, IsWindows);
+        DiffSession session = new(options, FileSystem, names, calls, invocation.Output, invocation.Error);
         DiffContent content = new(IsWindows ? 65536 : 4096, Limits, names, invocation.Cancellation);
-
-        // Both first blocks are read, so neither side is skipped by the first one being binary.
-        if (content.IsBinary(old) | content.IsBinary(@new))
-        {
-            return ReportBinary(content, old, @new, names, invocation.Output);
-        }
-
-        LineSet oldLines = content.ReadLines(old);
-        LineSet newLines = content.ReadLines(@new);
-        IReadOnlyList<ChangedRun> runs = LineComparison.Compare(oldLines, newLines, options.Context ?? 0, invocation.Cancellation);
-        if (runs.Count == 0)
-        {
-            return Same;
-        }
-
-        DiffByteOutput output = new(invocation.Output, invocation.Cancellation);
-        Write(new DiffFiles(oldLines, newLines, runs, output), options.Context, old, @new, names);
-        output.Flush();
-        return Different;
-    }
-
-    private void Write(DiffFiles files, int? context, DiffInput old, DiffInput @new, DiffNames names)
-    {
-        if (context is not { } lines)
-        {
-            NormalFormat.Write(files);
-            return;
-        }
-
         DiffTimestamps timestamps = new(ReadVariable, Clock.LocalTimeZone);
-        files.Output.Write($"--- {names.InHeader(old.Name)}\t{timestamps.Format(old.Modified)}\n");
-        files.Output.Write($"+++ {names.InHeader(@new.Name)}\t{timestamps.Format(@new.Modified)}\n");
-        UnifiedFormat.Write(files, lines);
-    }
-
-    private static int ReportBinary(DiffContent content, DiffInput old, DiffInput @new, DiffNames names, TextWriter output)
-    {
-        if (content.HaveSameBytes(old, @new))
+        FileComparison files = new(session, content, Clock, invocation.Input, timestamps, IsWindows);
+        if (ExcludePatterns(session, content, invocation.Input) is { } patterns)
         {
-            return Same;
+            ExcludedNames excluded = new(patterns, names.IsUtf8Locale);
+            DirectoryComparison directories = new(session, files, excluded, IsWindows);
+            new DiffOperands(session, files, directories, IsWindows).Compare(options.Old, options.New);
         }
 
-        DiffByteOutput bytes = new(output, CancellationToken.None);
-        bytes.Write($"Binary files {names.InMessage(old.Name)} and {names.InMessage(@new.Name)} differ\n");
-        bytes.Flush();
-        return Different;
+        session.Output.Flush();
+        return session.Status;
+    }
+
+    // The patterns of -x and of the files -X names; null when such a file cannot be read, which is complained of.
+    private List<string>? ExcludePatterns(DiffSession session, DiffContent content, TextReader input)
+    {
+        List<string> patterns = [.. session.Options.Excludes];
+        foreach (string path in session.Options.ExcludeFiles)
+        {
+            try
+            {
+                if (session.FileSystem.IsDirectory(path))
+                {
+                    session.ComplainAbout(path, "Is a directory");
+                    return null;
+                }
+
+                patterns.AddRange(PatternLines(session, content, path, input, IsWindows));
+            }
+            catch (DiffTroubleException trouble)
+            {
+                session.Complain(trouble.Message);
+                return null;
+            }
+            catch (Exception exception) when (DiffSession.ReasonFor(exception) is { } reason)
+            {
+                session.ComplainAbout(path, reason);
+                return null;
+            }
+        }
+
+        return patterns;
+    }
+
+    // A pattern a line. The pinned Windows build reads the file as text, which takes the CR of a CR and newline.
+    private static IEnumerable<string> PatternLines(DiffSession session, DiffContent content, string path, TextReader input, bool windows)
+    {
+        using Stream stream = path == "-"
+            ? new MemoryStream(Encoding.UTF8.GetBytes(session.Calls.Watch(input).ReadToEnd()))
+            : session.Calls.Own(session.FileSystem.Open(path).Content);
+        LineSet lines = content.ReadLines(new DiffInput(path, stream, DateTime.UnixEpoch), stripTrailingCr: windows);
+        Encoding encoding = session.Names.IsUtf8Locale ? Encoding.UTF8 : Encoding.Latin1;
+        return [.. Enumerable.Range(0, lines.Count).Select(index => encoding.GetString(lines[index].Span).TrimEnd('\n'))];
     }
 }

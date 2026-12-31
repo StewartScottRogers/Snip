@@ -118,16 +118,6 @@ public sealed class DiffOperandTests
     }
 
     [TestMethod]
-    public void TwoDirectories_AreNotYetPorted()
-    {
-        DiffRun run = new();
-        run.Directories.Add("d");
-        run.Directories.Add("e");
-
-        Assert.AreEqual((2, string.Empty, "snip diff: comparing two directories is not yet ported from GNU diff.\n"), run.Run("d", "e"));
-    }
-
-    [TestMethod]
     [DataRow("/dev/null", "--- /dev/null\t2026-01-02 03:04:05.000000000 +0000")]
     [DataRow("NUL", "--- NUL\t2026-01-02 03:04:05.000000000 +0000")]
     public void NullDevice_OnWindows_IsEmptyAndDatedNow(string name, string expected)
@@ -215,6 +205,10 @@ public sealed class DiffOperandTests
         public bool IsDirectory(string path) => files.IsDirectory(path);
 
         public bool Exists(string path) => files.Exists(path);
+
+        public DiffEntry Look(string path) => files.Look(path);
+
+        public IEnumerable<string> List(string path) => files.List(path);
 
         public (Stream Content, DateTime ModifiedUtc) Open(string path) => (new Unreadable(), DiffRun.Written);
     }

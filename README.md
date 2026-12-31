@@ -58,7 +58,7 @@ difference:
 - **Find it:** `snip find` (fd), `snip search` (ripgrep), `snip fuzzy` (fzf)
 - **See it:** `snip list` (eza), `snip view` (bat), `snip disk` (gdu), `snip duplicates` (duff)
 - **Reshape it:** `snip csv` (csvkit), `snip json` (jq), `snip data` (Miller)
-- **Compare it:** `snip diff` (GNU diff): two files, in the normal or unified format
+- **Compare it:** `snip diff` (GNU diff): two files or two folders, in the normal or unified format
 
 The same snips are there for people at a terminal, for .NET code through `Snip.Api`, and for AI
 agents through the `snip-mcp` server.

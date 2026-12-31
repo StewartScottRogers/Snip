@@ -63,7 +63,7 @@ public sealed class DiffNameAndTimeTests
         DiffCommand command = new();
 
         Assert.AreEqual("diff", command.Name);
-        Assert.AreEqual("Compare two files line by line", command.Summary);
+        Assert.AreEqual("Compare files and folders line by line", command.Summary);
         Assert.AreEqual("diff", command.Upstream.Name);
         Assert.IsTrue(command.IsPorted);
         StringAssert.StartsWith(command.AiHelp, "## snip diff ");

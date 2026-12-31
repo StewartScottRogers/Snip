@@ -1,145 +1,129 @@
-using System.Text;
-using Snip.Cancellation;
-
 namespace Snip.Diff;
 
 /// <summary>
-/// Turns the two operands into two opened inputs: <c>-</c> is standard input, and a directory beside a file stands for the file of
-/// the same name inside it. Comparing two directories is not yet ported.
+/// Decides what the two operands stand for and compares it: two files, two directories, or beside a directory the file of the
+/// other operand's name inside it. With <c>-N</c>, an operand that is not there beside one that is counts as empty.
 /// </summary>
-internal sealed class DiffOperands(IDiffFileSystem fileSystem, DiffNames names, TimeProvider clock, CancellableCalls calls, TextReader input) : IDisposable
+/// <param name="session">The run.</param>
+/// <param name="files">Compares two files.</param>
+/// <param name="directories">Compares two directories.</param>
+/// <param name="windows">Whether names are divided by <c>\</c> too, and <c>/dev/null</c> is to be provided.</param>
+internal sealed class DiffOperands(DiffSession session, FileComparison files, DirectoryComparison directories, bool windows)
 {
     private const string StandardInput = "-";
-    private const string NoSuchFile = "No such file or directory";
 
-    private static readonly (Type Kind, string Words)[] Reasons =
-    [
-        (typeof(FileNotFoundException), NoSuchFile),
-        (typeof(DirectoryNotFoundException), NoSuchFile),
-        (typeof(ArgumentException), NoSuchFile),
-        (typeof(NotSupportedException), NoSuchFile),
-        (typeof(UnauthorizedAccessException), "Permission denied"),
-        (typeof(PathTooLongException), "File name too long"),
-        (typeof(IOException), "Input/output error"),
-    ];
+    private IDiffFileSystem FileSystem => session.FileSystem;
 
-    private readonly List<Stream> opened = [];
-
-    /// <summary>Tells whether both operands name the same existing thing by the same words, which diff does not read.</summary>
+    /// <summary>Compares the operands.</summary>
     /// <param name="old">The first operand.</param>
     /// <param name="new">The second operand.</param>
-    /// <returns><see langword="true"/> when they do.</returns>
-    public bool AreOneFile(string old, string @new) =>
-        old == @new && (old == StandardInput || fileSystem.Exists(old));
-
-    /// <summary>Opens both operands, reporting each that cannot be opened.</summary>
-    /// <param name="old">The first operand.</param>
-    /// <param name="new">The second operand.</param>
-    /// <param name="windows">Whether names are divided by <c>\</c> too, and <c>/dev/null</c> is to be provided.</param>
-    /// <returns>The two inputs.</returns>
-    /// <exception cref="DiffTroubleException">An operand cannot be opened or compared.</exception>
-    public (DiffInput Old, DiffInput New) Open(string old, string @new, bool windows)
+    public void Compare(string old, string @new)
     {
-        (old, @new) = FilesMeant(old, @new, windows);
-        StringBuilder failures = new();
-        DiffInput? first = TryOpen(old, windows, failures);
-        DiffInput? second = TryOpen(@new, windows, failures);
-        return failures.Length == 0 ? (first!, second!) : throw new DiffTroubleException(failures.ToString());
-    }
-
-    // A directory beside a file means the file of the same name in it.
-    private (string Old, string New) FilesMeant(string old, string @new, bool windows)
-    {
-        bool oldIsDirectory = fileSystem.IsDirectory(old);
-        if (oldIsDirectory == fileSystem.IsDirectory(@new))
+        if (old == @new && (old == StandardInput || FileSystem.Exists(old)))
         {
-            return oldIsDirectory
-                ? throw new DiffTroubleException("snip diff: comparing two directories is not yet ported from GNU diff.\n")
-                : (old, @new);
+            CompareWithItself(old);
+            return;
         }
 
+        bool oldIsDirectory = FileSystem.IsDirectory(old);
+        bool newIsDirectory = FileSystem.IsDirectory(@new);
+        if (oldIsDirectory && newIsDirectory)
+        {
+            directories.Compare(new DiffSide(old), new DiffSide(@new));
+        }
+        else if (oldIsDirectory || newIsDirectory)
+        {
+            CompareWithDirectory(old, @new, oldIsDirectory);
+        }
+        else
+        {
+            CompareFiles(old, @new);
+        }
+    }
+
+    // The same words name the same thing, which diff does not read.
+    private void CompareWithItself(string path)
+    {
+        if (!FileSystem.IsDirectory(path))
+        {
+            files.ReportIdentical(path, path);
+        }
+    }
+
+    private void CompareFiles(string old, string @new)
+    {
+        DiffOptions options = session.Options;
+        bool oldAbsent = (options.NewFile || options.UnidirectionalNewFile) && IsMissing(old) && !IsMissing(@new);
+        bool newAbsent = options.NewFile && IsMissing(@new) && !IsMissing(old);
+        files.Compare(new DiffSide(old, oldAbsent), new DiffSide(@new, newAbsent), inDirectory: false);
+    }
+
+    private bool IsMissing(string path) =>
+        path != StandardInput && !(windows && FileComparison.IsNullDevice(path)) && !FileSystem.Exists(path);
+
+    private void CompareWithDirectory(string old, string @new, bool oldIsDirectory)
+    {
         string file = oldIsDirectory ? @new : old;
-        RefuseMissing(file, windows);
-        string inside = Inside(oldIsDirectory ? old : @new, file, windows);
-        return oldIsDirectory ? (inside, @new) : (old, inside);
-    }
-
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        foreach (Stream stream in opened)
+        if (IsMissing(file))
         {
-            stream.Dispose();
+            CompareMissingWithDirectory(old, @new, oldIsDirectory);
+        }
+        else if (file == StandardInput)
+        {
+            session.Complain("diff: cannot compare '-' to a directory\n");
+        }
+        else
+        {
+            CompareWithFileInside(Inside(oldIsDirectory ? old : @new, file), file, oldIsDirectory);
         }
     }
 
-    // Beside a directory, a file that is not there is reported by its own name, not looked for inside the directory.
-    private void RefuseMissing(string file, bool windows)
+    private void CompareWithFileInside(string inside, string file, bool oldIsDirectory)
     {
-        StringBuilder failures = new();
-        if (file != StandardInput && !fileSystem.Exists(file) && TryOpen(file, windows, failures) is null)
+        bool mayBeAbsent = session.Options.NewFile || (oldIsDirectory && session.Options.UnidirectionalNewFile);
+        DiffSide found = new(inside, mayBeAbsent && IsMissing(inside));
+        DiffSide given = new(file);
+        (DiffSide first, DiffSide second) = oldIsDirectory ? (found, given) : (given, found);
+        files.Compare(first, second, inDirectory: false);
+    }
+
+    // A file that is not there is reported by its own name, unless it may count as an empty directory or diff says otherwise.
+    private void CompareMissingWithDirectory(string old, string @new, bool oldIsDirectory)
+    {
+        if (oldIsDirectory)
         {
-            throw new DiffTroubleException(failures.ToString());
+            CompareDirectoryWithMissing(old, @new);
+        }
+        else if (session.Options.NewFile || session.Options.UnidirectionalNewFile)
+        {
+            session.ComplainAbout(@new, "Is a directory");
+        }
+        else
+        {
+            ReportMissing(old);
         }
     }
+
+    private void CompareDirectoryWithMissing(string directory, string missing)
+    {
+        if (session.Options.NewFile)
+        {
+            directories.Compare(new DiffSide(directory), new DiffSide(missing, Absent: true));
+        }
+        else
+        {
+            ReportMissing(missing);
+        }
+    }
+
+    // Opening it says why it cannot be.
+    private void ReportMissing(string path) => files.Compare(new DiffSide(path), new DiffSide(path), inDirectory: false);
 
     // The path of the file in the directory that has the other operand's name.
-    private string Inside(string directory, string file, bool windows)
+    private string Inside(string directory, string file)
     {
-        if (file == StandardInput)
-        {
-            throw new DiffTroubleException("diff: cannot compare '-' to a directory\n");
-        }
-
         char[] separators = windows ? ['/', '\\'] : ['/'];
         string name = file[(file.LastIndexOfAny(separators) + 1)..];
         return $"{directory.TrimEnd(separators)}/{name}";
     }
-
-    private DiffInput? TryOpen(string path, bool windows, StringBuilder failures)
-    {
-        if (path == StandardInput)
-        {
-            return new DiffInput(path, StandardInputBytes(), Now());
-        }
-
-        // The pinned Windows build has /dev/null, and Git Bash turns it into nul for a program such as snip.
-        if (windows && (path == "/dev/null" || path.Equals("nul", StringComparison.OrdinalIgnoreCase)))
-        {
-            return new DiffInput(path, Stream.Null, Now());
-        }
-
-        try
-        {
-            (Stream content, DateTime modified) = fileSystem.Open(path);
-            Stream owned = calls.Own(content);
-            opened.Add(owned);
-            return new DiffInput(path, owned, modified);
-        }
-        catch (Exception exception) when (ReasonFor(exception) is { } reason)
-        {
-            string line = $"diff: {names.InMessage(path)}: {reason}\n";
-
-            // Two operands that fail alike by the same name are reported once, as diff does.
-            if (failures.ToString() != line)
-            {
-                failures.Append(line);
-            }
-
-            return null;
-        }
-    }
-
-    private DateTime Now() => clock.GetUtcNow().UtcDateTime;
-
-    // The host's own standard input as bytes; a caller's reader gives text.
-    private Stream StandardInputBytes()
-    {
-        TextReader watched = calls.Watch(input);
-        return watched is StreamReader reader ? reader.BaseStream : new MemoryStream(Encoding.UTF8.GetBytes(watched.ReadToEnd()));
-    }
-
-    // strerror's words for why a file cannot be read, never .NET's message. The first kind that fits is the one.
-    private static string? ReasonFor(Exception exception) =>
-        Array.Find(Reasons, reason => reason.Kind.IsInstanceOfType(exception)).Words;
 }

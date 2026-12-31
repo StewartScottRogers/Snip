@@ -324,3 +324,7 @@ diff: for - read from a redirected file -u gives the time of the run where diff 
 diff: a text file of more than 1 GiB or 50 million lines ends with diff: memory exhausted and exit code 2 (ADR-0591)
 diff: on Linux and macOS, piped to a program that stops reading, exit 0 where SIGPIPE ends diff (ADR-0192)
 diff: from Git Bash on Windows, /dev/null reaches snip as nul, so -u's header names nul where diff names /dev/null (ADR-0591)
+diff: a directory's names are listed in the order of their characters in every locale, where diff follows the collation of a locale that is neither C nor C.UTF-8 (ADR-0592)
+diff: on Linux and macOS a file name that is not UTF-8 is read with replacement characters, so snip says it cannot be read where diff compares it (ADR-0592)
+diff: -i changes the case of one character at a time, so letters whose other case is two characters or a surrogate pair stay different (ADR-0592)
+diff: with -N, beside a directory that has no file of the other operand's name, -u dates the missing file at the epoch where diff's Windows build gives the directory's time (ADR-0592)

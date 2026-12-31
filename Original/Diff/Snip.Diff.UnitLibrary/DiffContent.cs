@@ -51,9 +51,10 @@ internal sealed class DiffContent(int blockSize, (int Bytes, int Lines) limits, 
 
     /// <summary>Reads a text input, whose first block has been read, to its end and splits it into lines.</summary>
     /// <param name="input">The input.</param>
+    /// <param name="stripTrailingCr">Whether a CR before a newline is taken away.</param>
     /// <returns>Its lines.</returns>
     /// <exception cref="DiffTroubleException">It cannot be read, or is too large.</exception>
-    public LineSet ReadLines(DiffInput input)
+    public LineSet ReadLines(DiffInput input, bool stripTrailingCr)
     {
         using MemoryStream all = new();
         all.Write(input.FirstBlock);
@@ -70,7 +71,24 @@ internal sealed class DiffContent(int blockSize, (int Bytes, int Lines) limits, 
         }
 
         byte[] content = all.ToArray();
-        return content.AsSpan().Count((byte)'\n') > limits.Lines ? throw Exhausted() : LineSet.Split(content);
+        return content.AsSpan().Count((byte)'\n') > limits.Lines
+            ? throw Exhausted()
+            : LineSet.Split(stripTrailingCr ? WithoutTrailingCr(content) : content);
+    }
+
+    // Each CR that a newline follows goes; one alone stays.
+    private static byte[] WithoutTrailingCr(byte[] content)
+    {
+        int length = 0;
+        for (int index = 0; index < content.Length; index++)
+        {
+            if (content[index] != (byte)'\r' || index + 1 == content.Length || content[index + 1] != (byte)'\n')
+            {
+                content[length++] = content[index];
+            }
+        }
+
+        return content[..length];
     }
 
     private static DiffTroubleException Exhausted() => new("diff: memory exhausted\n");

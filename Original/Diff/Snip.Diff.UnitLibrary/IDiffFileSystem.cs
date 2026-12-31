@@ -13,6 +13,16 @@ internal interface IDiffFileSystem
     /// <returns><see langword="true"/> when it does.</returns>
     bool Exists(string path);
 
+    /// <summary>Finds what a path leads to, without opening a pipe or a device.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns>What it is.</returns>
+    DiffEntry Look(string path);
+
+    /// <summary>Gives the names in a directory, in no particular order.</summary>
+    /// <param name="path">The directory.</param>
+    /// <returns>The names.</returns>
+    IEnumerable<string> List(string path);
+
     /// <summary>Opens a file to read it.</summary>
     /// <param name="path">The path.</param>
     /// <returns>Its contents and the time they were last written.</returns>

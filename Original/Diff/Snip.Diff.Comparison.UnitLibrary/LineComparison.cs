@@ -15,11 +15,22 @@ public static class LineComparison
     /// </param>
     /// <param name="cancellation">Stops the comparison.</param>
     /// <returns>The changed runs, in order.</returns>
-    public static IReadOnlyList<ChangedRun> Compare(LineSet old, LineSet @new, int horizon, CancellationToken cancellation)
+    public static IReadOnlyList<ChangedRun> Compare(LineSet old, LineSet @new, int horizon, CancellationToken cancellation) =>
+        Compare(old, @new, horizon, new LineKey(LineIgnore.None, utf8: true), cancellation);
+
+    /// <summary>Compares two files' lines, taking lines with the same key as equal.</summary>
+    /// <param name="old">The first file's lines.</param>
+    /// <param name="new">The second file's lines.</param>
+    /// <param name="horizon">How many lines of the common beginning and end are compared too.</param>
+    /// <param name="key">What of a line is compared.</param>
+    /// <param name="cancellation">Stops the comparison.</param>
+    /// <returns>The changed runs, in order.</returns>
+    public static IReadOnlyList<ChangedRun> Compare(LineSet old, LineSet @new, int horizon, LineKey key, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(old);
         ArgumentNullException.ThrowIfNull(@new);
-        (int[] oldNumbers, int[] newNumbers, int distinct) = LineNumbering.Number(old, @new);
+        ArgumentNullException.ThrowIfNull(key);
+        (int[] oldNumbers, int[] newNumbers, int distinct) = LineNumbering.Number(old, @new, key);
         (int before, int after) = CommonEnds(oldNumbers, newNumbers);
         before = Math.Max(before - horizon, 0);
         after = Math.Max(after - horizon, 0);

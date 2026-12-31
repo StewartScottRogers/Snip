@@ -14,6 +14,10 @@ internal sealed class DiffRun : IDiffFileSystem
 
     public Dictionary<string, Exception> Failures { get; } = [];
 
+    public Dictionary<string, DiffEntry> Entries { get; } = [];
+
+    public Dictionary<string, Exception> ListFailures { get; } = [];
+
     public Dictionary<string, string> Variables { get; } = new() { ["TZ"] = "UTC0" };
 
     public bool Windows { get; init; }
@@ -53,6 +57,46 @@ internal sealed class DiffRun : IDiffFileSystem
     public bool IsDirectory(string path) => Directories.Contains(path);
 
     public bool Exists(string path) => Directories.Contains(path) || Files.ContainsKey(path) || Failures.ContainsKey(path);
+
+    public DiffEntry Look(string path)
+    {
+        if (Entries.TryGetValue(path, out DiffEntry entry))
+        {
+            return entry;
+        }
+
+        if (Failures.TryGetValue(path, out Exception? failure))
+        {
+            throw failure;
+        }
+
+        return Directories.Contains(path) ? new DiffEntry(DiffEntryKind.Directory, Identity(path), 0)
+            : Files.TryGetValue(path, out byte[]? content) ? new DiffEntry(DiffEntryKind.File, Identity(path), content.Length)
+            : throw new FileNotFoundException();
+    }
+
+    public IEnumerable<string> List(string path)
+    {
+        if (ListFailures.TryGetValue(path, out Exception? failure))
+        {
+            throw failure;
+        }
+
+        string start = path.TrimEnd('/') + "/";
+        return Files.Keys.Concat(Directories).Concat(Failures.Keys).Concat(Entries.Keys)
+            .Where(name => name.StartsWith(start, StringComparison.Ordinal) && name.Length > start.Length && !name[start.Length..].Contains('/'))
+            .Select(name => name[start.Length..])
+            .Distinct()
+            .Reverse();
+    }
+
+    public DiffRun Folder(params string[] paths)
+    {
+        Directories.UnionWith(paths);
+        return this;
+    }
+
+    private static Walk.FileIdentity Identity(string path) => new(1, (ulong)path.GetHashCode(StringComparison.Ordinal));
 
     public (Stream Content, DateTime ModifiedUtc) Open(string path) =>
         Failures.TryGetValue(path, out Exception? failure) ? throw failure
