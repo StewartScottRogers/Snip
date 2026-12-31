@@ -29,6 +29,7 @@ internal static partial class AiHelpRefusal
         | [Uu]nknown\ (?:option:?|flag:)\ (?<what>\S+)
         | unknown\ shorthand\ flag:\ '(?<what>[^']*)'
         | invalid\ option\ --\ '(?<what>[^']*)'
+        | unrecognized\ option\ '(?<what>[^']*)'
         | option\ (?:"(?<what>[^"]*)"\ )?not\ recognized
         | unknown\ command\ ["'](?<what>[^"']*)["']
         | (?:verb|format)\ "(?<what>[^"]*)"\ not\ found
