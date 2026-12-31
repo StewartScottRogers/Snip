@@ -34,3 +34,4 @@ version text is not copied: write Snip's own, and record that in an ADR. Never r
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: d5fbafcf feaee6de 31c53fe4 96ef9c3d.
