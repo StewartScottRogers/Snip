@@ -128,8 +128,8 @@ nullable on, explicit types for built-ins, `is null` / `is not null`, XML docume
 public member, `TimeProvider` and injected file-system seams instead of ambient state in units.
 
 ## Git and GitHub
-An interactive session does routine git and gh work itself (Stewart, 2026-12-31). It starts subagents only for parallel lanes,
-when Stewart asks, or when they type a command that says to delegate, such as `/commit` or `/release` to github-operator.
+An interactive session does routine git and gh work itself (Stewart, 2026-12-31). It starts subagents only for parallel lanes and
+a new command's audit, when Stewart asks, or when they type a command that says to delegate, such as `/commit` or `/release` to github-operator.
 
 Run `/verify` before committing a change to code, a build file or CI (not for docs or tests). In a subagent lane,
 `Test-Affected.ps1` satisfies it.
