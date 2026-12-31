@@ -29,3 +29,4 @@ Found in BL-1043 on Linux. `HeldOutputStream` (`Original/Ripgrep/Snip.Ripgrep.Un
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: 5f54d9f5.
