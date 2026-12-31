@@ -210,6 +210,17 @@ Stewart's standing rules for the board:
   ordinary use, or what a user reports. Fix what is small and in the same code on the spot. Only note the rest, one line each, in
   `KnownDifferences.txt`. The task-board skill has the whole rule.
 
+## New commands go one at a time
+(Stewart, 2026-12-31: "Yes, adopt it", of Snippy's request; Snippy ADR-0012.) A new command goes through these stages: start,
+create, test, audit, release, recipes, recipe audit, Stewart's sign-off. No new command starts until the one before is signed off,
+and a later fault sends it back. `snip diff` is the first; it was published in `v0.1.0-preview.8` before its audit, so its audit is
+followed by another release. Snip's part, each a board task:
+- **Scope:** what of the upstream it takes, and each thing left out with why.
+- **Test:** full line and branch coverage, every option with a test that would fail if the option did nothing, and output compared
+  with the real upstream.
+- **Audit:** by an auditor that built none of it, before release; then fix the findings.
+- **Release:** on nuget.org, with a release message to the linked repositories.
+
 ## Decisions
 Design and behaviour decisions are delegated to Claude: decide, never block on one. Match the
 pinned upstream, measure it before pinning output, base class library only, simplest thing that
