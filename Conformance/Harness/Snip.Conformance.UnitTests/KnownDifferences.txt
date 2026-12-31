@@ -319,3 +319,8 @@ search: -P '\Xz' on 100,000 combining marks and no z: rg looks for the z first a
 data: for some damaged .zst files mlr on one processor writes another message, and no records, than on several; snip gives the answer mlr gives on several (BL-1022)
 data: an assertion that fails on records always ends with its message and no output, where mlr now and then ends without a message, names a later or earlier record, or has written part of the output, differing from run to run (ADR-0586)
 csv: in csvsql --query, SQLite's sqlite_version() is answered as no such function, where csvkit gives the version (reported by Snippy, 2026-12-29)
+diff: -u's times have 100 ns steps, so on Linux and macOS the last two of their nine digits are 00 where diff prints the file system's (ADR-0591)
+diff: for - read from a redirected file -u gives the time of the run where diff gives the file's (ADR-0591)
+diff: a text file of more than 1 GiB or 50 million lines ends with diff: memory exhausted and exit code 2 (ADR-0591)
+diff: on Linux and macOS, piped to a program that stops reading, exit 0 where SIGPIPE ends diff (ADR-0192)
+diff: from Git Bash on Windows, /dev/null reaches snip as nul, so -u's header names nul where diff names /dev/null (ADR-0591)

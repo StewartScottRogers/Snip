@@ -6,12 +6,12 @@ namespace Snip.Composition;
 public sealed class CommandCatalogueTests
 {
     [TestMethod]
-    public void All_ListsTheTenPortsOnceEach()
+    public void All_ListsTheTenPortsAndDiffOnceEach()
     {
         string[] names = CommandCatalogue.All.Select(command => command.Name).ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { "find", "search", "fuzzy", "duplicates", "disk", "list", "view", "csv", "json", "data" },
+            new[] { "find", "search", "fuzzy", "duplicates", "disk", "list", "view", "csv", "json", "data", "diff" },
             names);
     }
 

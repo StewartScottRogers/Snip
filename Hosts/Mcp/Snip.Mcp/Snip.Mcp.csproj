@@ -19,7 +19,7 @@
     <PublishAot>true</PublishAot>
     <PackageId>Snippy.Snip.Mcp</PackageId>
     <Title>Snippy Snip MCP server</Title>
-    <Description>An MCP server that runs Snip's commands for AI agents over standard input and output: find, search, fuzzy, duplicates, disk, list, view, csv, json and data.</Description>
+    <Description>An MCP server that runs Snip's commands for AI agents over standard input and output: find, search, fuzzy, duplicates, disk, list, view, csv, json, data and diff.</Description>
     <PackageTags>AI; MCP; server; stdio; snip; aot</PackageTags>
     <Version>0.1.0</Version>
     <Authors>Stewart Scott Rogers</Authors>

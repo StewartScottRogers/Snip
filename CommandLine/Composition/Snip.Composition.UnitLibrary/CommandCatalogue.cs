@@ -1,6 +1,7 @@
 using Snip.Bat;
 using Snip.Command.Abstractions;
 using Snip.Csvkit;
+using Snip.Diff;
 using Snip.Duff;
 using Snip.Eza;
 using Snip.Fd;
@@ -48,6 +49,7 @@ public static class CommandCatalogue
         new DeferredSnipCommand("json", () => new JqCommand()),
         new DeferredSnipCommand("data", () => new MillerCommand()),
         new DeferredSnipCommand("search", () => new RipgrepCommand()),
+        new DeferredSnipCommand("diff", () => new DiffCommand()),
     ];
 
     /// <summary>

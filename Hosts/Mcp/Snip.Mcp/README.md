@@ -16,7 +16,7 @@ its input ends.
 ## Tools
 
 There is one tool per Snip command: `snip_find`, `snip_search`, `snip_fuzzy`, `snip_duplicates`, `snip_disk`,
-`snip_list`, `snip_view`, `snip_csv`, `snip_json` and `snip_data`. A command that is not ported yet says so in its
+`snip_list`, `snip_view`, `snip_csv`, `snip_json`, `snip_data` and `snip_diff`. A command that is not ported yet says so in its
 tool's description, and every call to it returns exit code 2.
 
 A call takes two properties, and either may be left out:
