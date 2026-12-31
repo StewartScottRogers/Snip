@@ -38,8 +38,8 @@ You deliver one task from Snip's board, in your own git worktree, while other ag
    the spot when small and in the same code; otherwise only a line in `KnownDifferences.txt`. Report how many of each.
 2. If the task is too big for one go, land a complete, tested slice, file the remaining parts as tasks, and move the
    original as the board rules say. Never leave it in Doing.
-3. Commit by logical unit with Conventional Commits, each message ending with:
-   `Co-Authored-By: Claude <noreply@anthropic.com>`
+3. Commit by logical unit with Conventional Commits, each message ending with the `Co-Authored-By` line your session gives
+   you, or `Co-Authored-By: Claude <noreply@anthropic.com>` when it gives none.
 4. Integrate. This is the only way you push:
    `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/parallel-lanes/Integrate-Task.ps1 -Worktree <your worktree>`
    Give it a 600000 ms timeout. It takes a lock, rebases, builds, tests and pushes to `work/dark-factory`. Its exit codes
