@@ -52,6 +52,9 @@
   <Folder Name="/Conformance/Csvkit/">
     <Project Path="Conformance/Csvkit/Snip.Conformance.Csvkit.IntegrationTests/Snip.Conformance.Csvkit.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/Conformance/Diff/">
+    <Project Path="Conformance/Diff/Snip.Conformance.Diff.IntegrationTests/Snip.Conformance.Diff.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Conformance/Duff/">
     <Project Path="Conformance/Duff/Snip.Conformance.Duff.IntegrationTests/Snip.Conformance.Duff.IntegrationTests.csproj" />
   </Folder>
@@ -156,6 +159,12 @@
     <Project Path="Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Snip.Csvkit.Sqlite.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.UnitLibrary/Snip.Csvkit.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.UnitTests/Snip.Csvkit.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Original/Diff/">
+    <Project Path="Original/Diff/Snip.Diff.Comparison.UnitLibrary/Snip.Diff.Comparison.UnitLibrary.csproj" />
+    <Project Path="Original/Diff/Snip.Diff.Comparison.UnitTests/Snip.Diff.Comparison.UnitTests.csproj" />
+    <Project Path="Original/Diff/Snip.Diff.UnitLibrary/Snip.Diff.UnitLibrary.csproj" />
+    <Project Path="Original/Diff/Snip.Diff.UnitTests/Snip.Diff.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Duff/">
     <Project Path="Original/Duff/Snip.Duff.Grouping.UnitLibrary/Snip.Duff.Grouping.UnitLibrary.csproj" />

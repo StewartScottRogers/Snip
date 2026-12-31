@@ -185,7 +185,7 @@ public static class AiHelpWriter
               `snip search -l -0 TODO src`, `snip fuzzy -f TODO --print0`, `snip duplicates -0 -e` (which also reads its names so),
               `snip json --raw-output0 .name data.json`.
 
-            `snip list` and `snip view` write text only.
+            `snip list`, `snip view` and `snip diff` write text only.
             """.ReplaceLineEndings(output.NewLine));
     }
 

@@ -461,3 +461,9 @@ as one line.
 | [0587](ADR-0587-snipclient-throws-for-every-cancelled-run-and-four-ports-stop-their-reads.md) | SnipClient throws for every cancelled run, and csvkit, duff, eza and ripgrep stop their reads | Accepted | 2026-12-29 |
 | [0589](ADR-0589-a-cancelled-csv-stops-reading-its-files-and-list-code-stops-counting.md) | A cancelled csv stops reading its files and saves no database, and list --code stops counting | Accepted | 2026-12-29 |
 | [0588](ADR-0588-snipclient-runs-each-command-on-a-thread-of-its-own.md) | SnipClient runs each command on a thread of its own | Accepted | 2026-12-29 |
+| [0590](ADR-0590-snip-diff-is-ported-without-reading-diffutils-source-against-gnu-diff-3-12.md) | snip diff is ported without reading diffutils' source, against GNU diff 3.12 | Accepted | 2026-12-30 |
+| [0591](ADR-0591-snip-diff-chooses-hunks-by-rules-measured-from-the-pinned-diff.md) | snip diff chooses hunks by rules measured from the pinned diff | Accepted | 2026-12-30 |
+| [0592](ADR-0592-snip-diff-walks-directories-as-the-pinned-diff-was-measured-to.md) | snip diff walks directories and ignores differences as the pinned diff was measured to | Accepted | 2026-12-30 |
+| [0593](ADR-0593-snip-diff-s-further-options-follow-the-pinned-diff-except-in-one-defect.md) | snip diff's further options follow the pinned diff, except in one defect and in how -t counts wide characters | Accepted | 2026-12-30 |
+| [0594](ADR-0594-snip-diff-s-side-by-side-columns-follow-the-pinned-diff-up-to-a-million-columns.md) | snip diff's side by side columns follow the pinned diff, up to a width of a million columns | Accepted | 2026-12-30 |
+| [0595](ADR-0595-snip-diff-s-colours-and-formats-follow-the-pinned-diff-with-their-padding-bounded.md) | snip diff's colours and formats follow the pinned diff, with their padding, nesting and palette bounded | Accepted | 2026-12-30 |

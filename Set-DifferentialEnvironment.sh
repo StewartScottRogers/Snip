@@ -25,6 +25,7 @@
 #   SNIP_UPSTREAM_CSVKIT   the directory holding csvkit's tools (csvcut, csvgrep, csvjson, ...), found by csvcut
 #   SNIP_UPSTREAM_JQ       jq
 #   SNIP_UPSTREAM_MILLER   mlr
+#   SNIP_UPSTREAM_DIFFUTILS  GNU diff (diff), pinned under "oracles"
 #
 # Each holds an absolute path with forward slashes. A variable whose upstream is missing, or reports
 # another version, is unset, so a differential test never compares Snip with the wrong release; such a
@@ -34,7 +35,8 @@
 #
 # OPTIONS
 #   --upstream-directory <dir>   A folder holding the pinned upstream binaries, searched before PATH.
-#                                Its csvkit tools may sit in it or in its "csvkit" subfolder.
+#                                Its csvkit tools may sit in it or in its "csvkit" subfolder, and diff
+#                                in its "diffutils" subfolder.
 #   --require-all                Return 1 when any upstream is missing or reports another version,
 #                                after setting the rest.
 #   -h, --help                   Print this help (the lines of this header) and return.
@@ -78,7 +80,7 @@ _sde_pin() {
 # Prints, one per line, the folders to search: --upstream-directory first, then PATH.
 _sde_folders() {
     local rest="${PATH:-}" entry
-    if [ -n "$_sde_directory" ]; then echo "$_sde_directory"; echo "$_sde_directory/csvkit"; fi
+    if [ -n "$_sde_directory" ]; then echo "$_sde_directory"; echo "$_sde_directory/csvkit"; echo "$_sde_directory/diffutils"; fi
     while [ -n "$rest" ]; do
         entry="${rest%%:*}"
         if [ "$entry" = "$rest" ]; then rest=""; else rest="${rest#*:}"; fi
@@ -131,7 +133,11 @@ EOF
     else
         printf 'missing  %-8s %-9s %s unset: no %s on PATH%s\n' "$key" "$version" "$variable" "$(printf '%s\n' "$@" | paste -sd '|' - | sed 's/|/ or /g')" "${_sde_directory:+ or in --upstream-directory}"
     fi
-    printf '         install the pinned release from %s/releases/tag/%s and put it on PATH or in --upstream-directory\n' "$repository" "$version"
+    if [ "$key" = diffutils ]; then
+        printf '         install the pinned release from its pinned address with Get-UpstreamBinaries.ps1 and put it on PATH or in --upstream-directory\n'
+    else
+        printf '         install the pinned release from %s/releases/tag/%s and put it on PATH or in --upstream-directory\n' "$repository" "$version"
+    fi
     return 1
 }
 
@@ -167,6 +173,7 @@ _sde_main() {
     _sde_locate csvkit  SNIP_UPSTREAM_CSVKIT  --version 1 csvcut     || failures="$failures csvkit"
     _sde_locate jq      SNIP_UPSTREAM_JQ      --version 0 jq         || failures="$failures jq"
     _sde_locate Miller  SNIP_UPSTREAM_MILLER  --version 0 mlr        || failures="$failures Miller"
+    _sde_locate diffutils SNIP_UPSTREAM_DIFFUTILS --version 0 diff   || failures="$failures diffutils"
 
     if [ "$require_all" = 1 ] && [ -n "$failures" ]; then
         _sde_fail "not at the pinned version:$failures."

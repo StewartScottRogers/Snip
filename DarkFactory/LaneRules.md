@@ -9,7 +9,7 @@ before changing anything in that folder. A rule a lane needs is kept in both fil
 
 ## What Snip is
 Snip is one .NET command line for files and data, ported to C# on .NET 10 from ten
-upstream utilities. Each subcommand takes its upstream's own options and produces its
+upstream utilities, plus `snip diff`, written without reading GNU diffutils' source (ADR-0590). Each subcommand takes its upstream's own options and produces its
 upstream's bytes and exit codes, so a script cannot tell `snip find -e json` from
 `fd -e json`. Snip never touches the network.
 
@@ -25,6 +25,7 @@ upstream's bytes and exit codes, so a script cannot tell `snip find -e json` fro
 | `snip csv` | csvkit | `Original/Csvkit` |
 | `snip json` | jq | `Original/Jq` |
 | `snip data` | Miller | `Original/Miller` |
+| `snip diff` | GNU diff | `Original/Diff` |
 
 Three hosts reach every command: `Hosts/Snip/Snip.Console` (the `snip` executable),
 `Hosts/Api/Snip.Api` (the in-process .NET API) and `Hosts/Mcp/Snip.Mcp` (the MCP server,
@@ -71,7 +72,8 @@ Integration test reaches counts as uncovered. Never change a threshold in
   `Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt`.
 - **Licences first (ADR-0003).** Before any upstream source is read, its licence is
   confirmed and recorded. eza is EUPL-1.2: `Snip.Eza` is an independent reimplementation
-  from eza's documentation and observed behaviour, never a translation of its source.
+  from eza's documentation and observed behaviour, never a translation of its source. GNU diffutils is GPL-3.0: its
+  source is never opened; `snip diff` is written from its manual and the pinned binary's behaviour (ADR-0590).
 - **Ask `SideEffectGate` first (ADR-0213).** Port code that creates, changes or deletes a file, starts a program or
   opens the terminal asks `SideEffectGate` (`Shared/SideEffects`) just before it does, and has a unit test that a
   refused call leaves nothing behind. The MCP server only reads, and nothing else checks this.

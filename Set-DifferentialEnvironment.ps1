@@ -22,6 +22,7 @@ current process only:
   SNIP_UPSTREAM_CSVKIT   the directory holding csvkit's tools (csvcut, csvgrep, csvjson, ...), found by csvcut
   SNIP_UPSTREAM_JQ       jq
   SNIP_UPSTREAM_MILLER   mlr
+  SNIP_UPSTREAM_DIFFUTILS  GNU diff (diff), pinned under "oracles"
 
 Each variable holds an absolute path. A variable whose upstream is missing, or reports another version,
 is removed, so a differential test never compares Snip with the wrong release; such a test ends
@@ -32,7 +33,8 @@ The search order is -UpstreamDirectory (when given), then every folder on PATH.
 
 .PARAMETER UpstreamDirectory
 A folder holding the pinned upstream binaries (for example one you unpacked the release assets into),
-searched before PATH. Its csvkit tools may sit in it or in its "csvkit" subfolder.
+searched before PATH. Its csvkit tools may sit in it or in its "csvkit" subfolder, and diff in its
+"diffutils" subfolder, where Get-UpstreamBinaries.ps1 puts it.
 
 .PARAMETER RequireAll
 Fail with an error when any upstream is missing or reports another version, after setting the rest.
@@ -64,6 +66,7 @@ param([string]$UpstreamDirectory, [switch]$RequireAll)
         @{ Key = 'csvkit';  Variable = 'SNIP_UPSTREAM_CSVKIT';  Names = @('csvcut');        VersionOption = '--version'; Folder = $true }
         @{ Key = 'jq';      Variable = 'SNIP_UPSTREAM_JQ';      Names = @('jq');            VersionOption = '--version'; Folder = $false }
         @{ Key = 'Miller';  Variable = 'SNIP_UPSTREAM_MILLER';  Names = @('mlr');           VersionOption = '--version'; Folder = $false }
+        @{ Key = 'diffutils'; Variable = 'SNIP_UPSTREAM_DIFFUTILS'; Names = @('diff');      VersionOption = '--version'; Folder = $false }
     )
 
     # The pinned Linux x86_64 eza is built with musl, which shows no time a file was made (ADR-0572).
@@ -73,7 +76,8 @@ param([string]$UpstreamDirectory, [switch]$RequireAll)
 
     $pinsPath = Join-Path $Root 'UpstreamVersions.json'
     if (-not (Test-Path -LiteralPath $pinsPath -PathType Leaf)) { throw "Set-DifferentialEnvironment.ps1: '$pinsPath' does not exist." }
-    $pins = (Get-Content -LiteralPath $pinsPath -Raw | ConvertFrom-Json).upstreams
+    $versions = Get-Content -LiteralPath $pinsPath -Raw | ConvertFrom-Json
+    $pins = $versions.upstreams
 
     if ($UpstreamDirectory -and -not (Test-Path -LiteralPath $UpstreamDirectory -PathType Container)) {
         throw "Set-DifferentialEnvironment.ps1: the -UpstreamDirectory '$UpstreamDirectory' does not exist."
@@ -83,6 +87,7 @@ param([string]$UpstreamDirectory, [switch]$RequireAll)
     if ($UpstreamDirectory) {
         $folders.Add((Resolve-Path -LiteralPath $UpstreamDirectory).Path)
         $folders.Add((Join-Path $folders[0] 'csvkit'))
+        $folders.Add((Join-Path $folders[0] 'diffutils'))
     }
     foreach ($entry in ($env:PATH -split [IO.Path]::PathSeparator)) { if ($entry -and -not $folders.Contains($entry)) { $folders.Add($entry) } }
 
@@ -113,6 +118,7 @@ param([string]$UpstreamDirectory, [switch]$RequireAll)
     $failures = New-Object Collections.Generic.List[string]
     foreach ($upstream in $upstreams) {
         $pin = $pins.($upstream.Key)
+        if ($null -eq $pin) { $pin = $versions.oracles.($upstream.Key) }
         if ($null -eq $pin) { throw "Set-DifferentialEnvironment.ps1: UpstreamVersions.json pins no '$($upstream.Key)'." }
         $wanted = Get-VersionNumber $pin.version
         $pattern = '(?<![\d.])' + [regex]::Escape($wanted) + '(?![\d.])'
@@ -142,6 +148,7 @@ param([string]$UpstreamDirectory, [switch]$RequireAll)
         else {
             Write-Host "missing  $label $($upstream.Variable) unset: no $($upstream.Names -join ' or ') on PATH$(if ($UpstreamDirectory) { ' or in -UpstreamDirectory' })" -ForegroundColor Yellow
         }
+        if ($pin.PSObject.Properties['binaries']) { $release = 'its pinned address with Get-UpstreamBinaries.ps1' }
         Write-Host "         install the pinned release from $release and put it on PATH or in -UpstreamDirectory"
         $failures.Add($upstream.Key)
     }

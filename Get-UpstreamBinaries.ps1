@@ -16,6 +16,12 @@ Hash rule (trust on first use): the downloaded asset's SHA-256 is written to
 names both hashes and leaves the binary in place. An upstream whose executable is already in
 -Destination at its pinned version (recorded in <Destination>/.versions/<upstream>) is skipped.
 
+GNU diff (diffutils, under "oracles" in UpstreamVersions.json) has no GitHub release. Its pin gives each
+platform its own address and SHA-256 (ADR-0590): Git for Windows' MinGit on Windows, Debian's package on
+Linux (unpacked with dpkg-deb, without which it is reported as not installable). A file with another
+SHA-256 is refused before it is unpacked, -RequireRecordedHash or not. diff and the libraries it needs go
+in the "diffutils" subfolder of -Destination. macOS is "not published".
+
 Not downloadable, by design: duff publishes no release (only a source tag), csvkit is a Python
 package installed with pip, and eza publishes no macOS binary. On Linux x86_64 eza is fetched twice:
 "eza" is its musl build, and "eza-gnu" the glibc build of the same pinned release, which alone shows
@@ -26,7 +32,7 @@ differential tests end Inconclusive.
 Runs under Windows PowerShell 5.1, PowerShell 7 and pwsh on Linux and macOS.
 
 .PARAMETER Upstream
-UpstreamVersions.json keys to fetch (fd, ripgrep, fzf, gdu, eza, bat, jq, Miller), or eza-gnu.
+UpstreamVersions.json keys to fetch (fd, ripgrep, fzf, gdu, eza, bat, jq, Miller, diffutils), or eza-gnu.
 Default: all, and eza-gnu on Linux x86_64.
 
 .PARAMETER Destination
@@ -182,6 +188,55 @@ function Install-UpstreamBinary {
     finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+function Get-OracleBinary {
+    # The pin's entry for -Platform (url, sha256 and the files to unpack), or $null when it has none.
+    param($Pin, [string]$Platform)
+    $entry = $Pin.binaries.PSObject.Properties[$Platform]
+    if ($null -eq $entry) { return $null }
+    return $entry.Value
+}
+
+function Install-OracleBinary {
+    # Downloads an oracle's package, checks it against the pinned SHA-256 and copies its files into
+    # <Destination>/<Name>. Returns one report line.
+    param([string]$Name, $Pin, [string]$Platform, [string]$Destination)
+    $binary = Get-OracleBinary -Pin $Pin -Platform $Platform
+    if ($null -eq $binary) { return "not published  $Name $($Pin.version) has no $Platform binary" }
+    $folder = Join-Path $Destination $Name
+    $target = Join-Path $folder (Split-Path -Leaf $binary.files[0])
+    $versionFile = Join-Path $Destination ".versions/$Name"
+    if ((Test-Path -LiteralPath $target) -and (Test-Path -LiteralPath $versionFile) -and ((Get-Content -LiteralPath $versionFile -Raw).Trim() -eq $Pin.version)) {
+        return "cached         $Name $($Pin.version) $target"
+    }
+    $onWindows = $PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows
+    $isDeb = $binary.url -like '*.deb'
+    if ($isDeb -and -not (Get-Command dpkg-deb -ErrorAction SilentlyContinue)) { return "not installed  $Name $($Pin.version) needs dpkg-deb to unpack its Debian package" }
+    $work = Join-Path ([IO.Path]::GetTempPath()) ("snip-upstream-" + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $work | Out-Null
+    try {
+        $download = Join-Path $work $(if ($isDeb) { 'package.deb' } else { 'package.zip' })
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        try { Invoke-WebRequest -Uri $binary.url -OutFile $download -UseBasicParsing }
+        catch { throw "$($binary.url) was not downloaded: $($_.Exception.Message)" }
+        $hash = Get-Sha256 $download
+        if ($hash -ne $binary.sha256) { throw "$($binary.url): SHA-256 $hash differs from the $($binary.sha256) pinned in UpstreamVersions.json" }
+        $unpacked = Join-Path $work 'unpacked'
+        New-Item -ItemType Directory -Path $unpacked | Out-Null
+        if ($isDeb) { & dpkg-deb -x $download $unpacked }
+        else {
+            $tar = if ($onWindows) { Join-Path $env:SystemRoot 'System32\tar.exe' } else { 'tar' }
+            & $tar -xf $download -C $unpacked @($binary.files)
+        }
+        if ($LASTEXITCODE -ne 0) { throw "$($binary.url): unpacking exited $LASTEXITCODE" }
+        New-Item -ItemType Directory -Force -Path $folder, (Join-Path $Destination '.versions') | Out-Null
+        foreach ($file in $binary.files) { Copy-Item -LiteralPath (Join-Path $unpacked $file) -Destination $folder -Force }
+        if (-not $onWindows) { & chmod +x $target }
+        Set-Content -LiteralPath $versionFile -Value $Pin.version -NoNewline
+        return "downloaded     $Name $($Pin.version) $target"
+    }
+    finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 function Invoke-SelfTest {
     $script:failed = 0
     $check = {
@@ -209,6 +264,13 @@ function Invoke-SelfTest {
     & $check 'duff is not published' '' (& $asset 'duff' '0.5.2' 'linux-x64')
     & $check 'csvkit is not published' '' (& $asset 'csvkit' '2.2.0' 'windows-x64')
     & $check 'repository path' 'sharkdp/fd' (Get-RepositoryPath 'https://github.com/sharkdp/fd')
+    $diffutils = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'UpstreamVersions.json') -Raw | ConvertFrom-Json).oracles.diffutils
+    $oracle = { param($p) $b = Get-OracleBinary -Pin $diffutils -Platform $p; if ($null -eq $b) { '' } else { ($b.url -split '/')[-1] } }
+    & $check 'diffutils on windows-x64' 'MinGit-2.56.1.2-64-bit.zip' (& $oracle 'windows-x64')
+    & $check 'diffutils on windows-arm64' 'MinGit-2.56.1.2-arm64.zip' (& $oracle 'windows-arm64')
+    & $check 'diffutils on linux-x64' 'diffutils_3.12-1_amd64.deb' (& $oracle 'linux-x64')
+    & $check 'diffutils on linux-arm64' 'diffutils_3.12-1%2Bb1_arm64.deb' (& $oracle 'linux-arm64')
+    & $check 'diffutils on macos is not published' '' (& $oracle 'macos-arm64')
     if ($script:failed) { exit 1 }
     exit 0
 }
@@ -217,12 +279,18 @@ if ($SelfTest) { Invoke-SelfTest }
 if (-not $Destination) { $Destination = Get-DefaultDestination }
 if ($PrintDestination) { Write-Output $Destination; exit 0 }
 
-$pins = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'UpstreamVersions.json') -Raw | ConvertFrom-Json).upstreams
-$names = if ($Upstream.Count) { $Upstream } else { @($pins.PSObject.Properties.Name) }
+$versions = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'UpstreamVersions.json') -Raw | ConvertFrom-Json
+$pins = $versions.upstreams
+$oracleNames = @($versions.oracles.PSObject.Properties.Name)
+$names = if ($Upstream.Count) { $Upstream } else { @($pins.PSObject.Properties.Name) + $oracleNames }
 $platform = Get-ThisPlatform
 if (-not $Upstream.Count -and $platform -eq 'linux-x64') { $names += 'eza-gnu' }
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 foreach ($name in $names) {
+    if ($oracleNames -contains $name) {
+        Write-Output (Install-OracleBinary -Name $name -Pin $versions.oracles.$name -Platform $platform -Destination $Destination)
+        continue
+    }
     $pin = $pins.($name -replace '-gnu$', '')
     if ($null -eq $pin) { throw "$name is not in UpstreamVersions.json" }
     Write-Output (Install-UpstreamBinary -Name $name -Pin $pin -Platform $platform -Destination $Destination -RequireRecordedHash $RequireRecordedHash.IsPresent)
