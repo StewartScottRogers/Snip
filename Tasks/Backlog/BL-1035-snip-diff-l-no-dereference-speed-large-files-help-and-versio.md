@@ -33,3 +33,4 @@ Follows BL-1032 (ADR-0590, ADR-0593; never read diffutils source). `-l` starts `
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-31: Deferred -> Backlog. Stewart asked for a deferred task; no Normal or High task is ready for Claude.
