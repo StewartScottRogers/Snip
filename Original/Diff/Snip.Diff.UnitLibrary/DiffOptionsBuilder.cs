@@ -63,6 +63,8 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         ["suppress-common-lines"] = builder => builder.Columns(columns => columns with { SuppressCommonLines = true }),
 
         ["binary"] = builder => builder.found = builder.found with { Binary = true },
+        ["paginate"] = builder => builder.found = builder.found with { Paginate = true },
+        ["no-dereference"] = builder => builder.found = builder.found with { NoDereference = true },
     };
 
     // The options that require a value.

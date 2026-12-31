@@ -22,9 +22,12 @@ internal enum DiffEntryKind
 
     /// <summary>A block device.</summary>
     BlockDevice,
+
+    /// <summary>A symbolic link, which only <c>--no-dereference</c> sees.</summary>
+    SymbolicLink,
 }
 
-/// <summary>What a path leads to once every link is followed.</summary>
+/// <summary>What a path leads to; a link only under <c>--no-dereference</c>.</summary>
 /// <param name="Kind">What it is.</param>
 /// <param name="Identity">Which one it is, to find a directory that holds itself.</param>
 /// <param name="Length">A file's length; 0 for anything else.</param>
@@ -48,6 +51,7 @@ internal readonly record struct DiffEntry(DiffEntryKind Kind, FileIdentity Ident
         [DiffEntryKind.Socket] = "socket",
         [DiffEntryKind.CharacterDevice] = "character special file",
         [DiffEntryKind.BlockDevice] = "block special file",
+        [DiffEntryKind.SymbolicLink] = "symbolic link",
     };
 
     /// <summary>The kind a Unix mode gives.</summary>

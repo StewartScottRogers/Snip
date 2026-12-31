@@ -18,6 +18,44 @@ internal sealed class DiskDiffFileSystem : IDiffFileSystem
     private readonly DiskWalkFileSystem disk = new();
 
     /// <inheritdoc/>
+    public string? LinkTarget(string path)
+    {
+        if (Path.EndsInDirectorySeparator(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new FileInfo(path).LinkTarget is { } target ? AsWritten(target, path) : null;
+        }
+        catch (Exception exception) when (DiffSession.ReasonFor(exception) is not null)
+        {
+            // Looking at the path then says why.
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// A link's target as the pinned Windows build, an MSYS program, writes it (ADR-0597): <c>/</c> between names, and a full
+    /// path under <c>/cygdrive</c>, on the link's own drive where the target names none.
+    /// </summary>
+    /// <param name="target">The target Windows holds.</param>
+    /// <param name="linkFullPath">The link's full path.</param>
+    /// <returns>The words diff writes.</returns>
+    internal static string AsMsysWrites(string target, string linkFullPath)
+    {
+        string slashed = target.Replace('\\', '/');
+        if (slashed.Length > 1 && slashed[1] == ':')
+        {
+            return $"/cygdrive/{char.ToLowerInvariant(slashed[0])}{slashed[2..]}";
+        }
+
+        bool rooted = slashed.StartsWith('/') && !slashed.StartsWith("//", StringComparison.Ordinal);
+        return rooted ? $"/cygdrive/{char.ToLowerInvariant(linkFullPath[0])}{slashed}" : slashed;
+    }
+
+    /// <inheritdoc/>
     public bool IsDirectory(string path) => Directory.Exists(path);
 
     /// <inheritdoc/>
@@ -66,6 +104,10 @@ internal sealed class DiskDiffFileSystem : IDiffFileSystem
         FileInfo file = new(path);
         return (file.ResolveLinkTarget(returnFinalTarget: true) as FileInfo ?? file).Length;
     }
+
+    [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+    private static string AsWritten(string target, string path) =>
+        OperatingSystem.IsWindows() ? AsMsysWrites(target, Path.GetFullPath(path)) : target;
 
     // Not measured: coverage is measured on Windows only, where the other platforms' arm cannot run.
     [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]

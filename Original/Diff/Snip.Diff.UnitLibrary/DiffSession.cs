@@ -35,7 +35,21 @@ internal sealed class DiffSession(
 
     public DiffOptions Options => options;
 
-    public IDiffFileSystem FileSystem => fileSystem;
+    /// <summary>Gets the disk as the run sees it: under <c>--no-dereference</c> a link is itself.</summary>
+    public IDiffFileSystem FileSystem { get; } = options.NoDereference ? new UnfollowedDiffFileSystem(fileSystem) : fileSystem;
+
+    /// <summary>Gets the disk with every link followed.</summary>
+    public IDiffFileSystem FollowingFileSystem => fileSystem;
+
+    /// <summary>Gets the program <c>-l</c> paginates with.</summary>
+    public IDiffPager Pager { get; init; } = new PrPager();
+
+    /// <summary>A page of <c>pr</c>'s for one comparison.</summary>
+    /// <param name="title">The heading of its pages.</param>
+    /// <param name="windows">Whether to answer as the Windows build does.</param>
+    /// <returns>The page, which starts nothing until it has something.</returns>
+    public DiffPage NewPage(string title, bool windows) =>
+        new(Pager, title, windows, Output.Deliver, text => error.Write(text), calls.Cancellation);
 
     public DiffNames Names => names;
 
@@ -103,7 +117,7 @@ internal sealed class DiffSession(
         // Held in a DiffInput, which closes the file if it is opened after the run has stopped waiting for it.
         DiffInput opened = calls.Call(() =>
         {
-            (Stream content, DateTime modified) = fileSystem.Open(path);
+            (Stream content, DateTime modified) = FileSystem.Open(path);
             return new DiffInput(path, content, modified) { OwnsContent = true };
         });
         return (calls.Own(opened.Content), opened.Modified);

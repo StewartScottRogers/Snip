@@ -44,6 +44,7 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
         ['F'] = "show-function-line",
         ['i'] = "ignore-case",
         ['I'] = "ignore-matching-lines",
+        ['l'] = "paginate",
         ['L'] = "label",
         ['n'] = "rcs",
         ['N'] = "new-file",

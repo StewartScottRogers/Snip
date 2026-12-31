@@ -13,6 +13,7 @@ namespace Snip.Diff;
 /// <param name="windows">Whether names are divided by <c>\</c> too.</param>
 internal sealed class DirectoryComparison(DiffSession session, FileComparison files, ExcludedNames excluded, bool windows)
 {
+    private readonly LinkComparison links = new(session, files, windows);
     private readonly Stack<Level> levels = new();
     private readonly DirectoryNames names = new(session.Options.IgnoreFileNameCase);
     private readonly HashSet<FileIdentity> oldAbove = [];
@@ -151,6 +152,7 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
         }
 
         CompareEntries(
+            level,
             new DiffSide(Inside(level.Old.Path, oldName ?? newName!), !inOld),
             new DiffSide(Inside(level.New.Path, newName ?? oldName!), !inNew));
     }
@@ -166,7 +168,7 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
         directory.EndsWith('/') || (windows && directory.EndsWith('\\')) ? directory + name : $"{directory}/{name}";
 
     // Both names are looked at, so that each that cannot be is complained of.
-    private void CompareEntries(DiffSide old, DiffSide @new)
+    private void CompareEntries(Level level, DiffSide old, DiffSide @new)
     {
         DiffEntry? oldEntry = Look(old);
         DiffEntry? newEntry = Look(@new);
@@ -178,8 +180,24 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
         // What is absent is taken to be what the other side is.
         DiffEntry first = oldEntry ?? newEntry!.Value;
         DiffEntry second = newEntry ?? first;
-        CompareFound(old, @new, first, second);
+        CompareLinksOrFound(level, old, @new, first, second);
     }
+
+    private void CompareLinksOrFound(Level level, DiffSide old, DiffSide @new, DiffEntry first, DiffEntry second)
+    {
+        if (first.Kind == DiffEntryKind.SymbolicLink && second.Kind == DiffEntryKind.SymbolicLink)
+        {
+            links.CompareInDirectory(old, @new, IsInAbsentDirectory(level, old, @new));
+        }
+        else
+        {
+            CompareFound(old, @new, first, second);
+        }
+    }
+
+    // Whether the name that is not there is in a directory that is not there either.
+    private static bool IsInAbsentDirectory(Level level, DiffSide old, DiffSide @new) =>
+        (old.Absent && level.Old.Absent) || (@new.Absent && level.New.Absent);
 
     private void CompareFound(DiffSide old, DiffSide @new, DiffEntry first, DiffEntry second)
     {

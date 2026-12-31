@@ -33,11 +33,13 @@ internal static class DiffHelpText
           -T, --initial-tab               put a tab before each line
           --tabsize=NUM                   columns between tab stops (8)
           --suppress-blank-empty          no white space before an empty line
+          -l, --paginate                  pass each comparison through pr (none on Windows)
           --color[=WHEN]                  never, always or auto
           --palette=PALETTE               the colours
 
         Directories and operands:
           -r, --recursive                 compare the directories found in them too
+          --no-dereference                compare symbolic links, not what they lead to
           -N, --new-file                  compare a missing file as an empty one
           -P, --unidirectional-new-file   the same, for a missing first file only
           -x PAT, --exclude=PAT           leave out names that match PAT

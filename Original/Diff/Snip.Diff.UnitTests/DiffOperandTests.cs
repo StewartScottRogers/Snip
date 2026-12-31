@@ -202,6 +202,8 @@ public sealed class DiffOperandTests
 
     private sealed class FailingReads(IDiffFileSystem files) : IDiffFileSystem
     {
+        public string? LinkTarget(string path) => files.LinkTarget(path);
+
         public bool IsDirectory(string path) => files.IsDirectory(path);
 
         public bool Exists(string path) => files.Exists(path);

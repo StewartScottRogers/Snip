@@ -203,14 +203,45 @@ internal sealed class FileComparison(
             session.Differ();
         }
 
-        if (inDirectory)
+        // Through pr the command line heads the pages instead.
+        if (inDirectory && !session.Options.Paginate)
         {
             session.WriteLine(session.CommandLine(old.Name, @new.Name));
         }
 
         DiffPaint paint = session.Colouring.Next(session.Output, session.Warn);
         LineWriter lines = new(session.Output, session.Options.Style, session.Names.IsUtf8Locale, windows) { Paint = paint };
-        Write(new DiffFiles(oldLines, newLines, runs, session.Output, lines, paint), old, @new);
+        WriteOrPaginate(new DiffFiles(oldLines, newLines, runs, session.Output, lines, paint), old, @new, differ);
+    }
+
+    private void WriteOrPaginate(DiffFiles files, DiffInput old, DiffInput @new, bool differ)
+    {
+        if (!session.Options.Paginate)
+        {
+            Write(files, old, @new);
+            return;
+        }
+
+        // Measured: pr runs for files that differ and for both files side by side even with nothing to write, else only for output.
+        WritePaginated(files, old, @new, startEmpty: differ || IsSideBySideWithCommonLines(session.Options));
+    }
+
+    private static bool IsSideBySideWithCommonLines(DiffOptions options) =>
+        options is { Format: DiffFormat.SideBySide, Columns.SuppressCommonLines: false };
+
+    private void WritePaginated(DiffFiles files, DiffInput old, DiffInput @new, bool startEmpty)
+    {
+        using DiffPage page = session.NewPage(session.CommandLine(old.Name, @new.Name)[..^1], windows);
+        session.Output.EnterPage(page);
+        try
+        {
+            Write(files, old, @new);
+            session.Output.FinishPage(startEmpty);
+        }
+        finally
+        {
+            session.Output.LeavePage();
+        }
     }
 
     // Both files are complained of, not only the first.
@@ -348,7 +379,8 @@ internal sealed class FileComparison(
 
     private bool IsSeparator(char character) => character == '/' || (windows && character == '\\');
 
-    private bool IsAFile(string path) => session.FileSystem.Exists(path) && !session.FileSystem.IsDirectory(path);
+    private bool IsAFile(string path) =>
+        session.FollowingFileSystem.Exists(path) && !session.FollowingFileSystem.IsDirectory(path);
 
     /// <summary>Tells whether a path is one the Windows build reads as empty.</summary>
     /// <param name="path">The path.</param>

@@ -1,6 +1,6 @@
 # Snip.Diff.UnitLibrary
 
-`snip diff`: compare files or directories and write what differs in GNU diff's formats. It only reads.
+`snip diff`: compare files or directories and write what differs in GNU diff's formats. It writes no file; `-l` starts `pr`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -29,6 +29,8 @@ Differential tests: `Conformance/Diff`. CI installs it on Windows and Linux; mac
   `DiffColouring` (`--color`, `--palette`). Formats and palettes are hostile input: keep their bounds (ADR-0595).
 - `LineWriter` (`-t`, `-T`, the columns a character takes), `DiffNames` (quoting), `DiffTimestamps`, `DiffByteOutput` (files' bytes unchanged).
 - `DirectoryNames`: how two directories' names pair, also ignoring case.
+- `DiffPage` and `PrPager` (`-l`): ask `SideEffectGate` before `/usr/bin/pr`; never start a program on Windows (ADR-0597).
+- `LinkComparison` and `UnfollowedDiffFileSystem` (`--no-dereference`).
 - `IDiffFileSystem`: the disk, read only. A special file in a directory is named, never opened. Tests use `DiffRun`.
 - `DiffAiHelp`: the `snip --ai-help diff` section. Keep it in step with every option and exit code.
 - Which lines are shown as changed, what `-i`, `-w`, `-b`, `-Z` and `-E` ignore, `-B`, `-I` and the regular expressions are `Snip.Diff.Comparison`'s.

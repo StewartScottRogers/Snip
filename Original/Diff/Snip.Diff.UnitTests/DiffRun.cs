@@ -20,6 +20,10 @@ internal sealed class DiffRun : IDiffFileSystem
 
     public Dictionary<string, string> Variables { get; } = new() { ["TZ"] = "UTC0" };
 
+    public Dictionary<string, string> Links { get; } = [];
+
+    public FakePager Pager { get; } = new();
+
     public bool Windows { get; init; }
 
     public bool Terminal { get; set; }
@@ -58,7 +62,16 @@ internal sealed class DiffRun : IDiffFileSystem
         Limits = Limits,
         IsTerminal = _ => Terminal,
         MostPaddingHeld = MostPaddingHeld,
+        Pager = Pager,
     };
+
+    public DiffRun Link(string path, string target)
+    {
+        Links[path] = target;
+        return this;
+    }
+
+    public string? LinkTarget(string path) => Links.GetValueOrDefault(path);
 
     public bool IsDirectory(string path) => Directories.Contains(path);
 
@@ -89,7 +102,7 @@ internal sealed class DiffRun : IDiffFileSystem
         }
 
         string start = path.TrimEnd('/') + "/";
-        return Files.Keys.Concat(Directories).Concat(Failures.Keys).Concat(Entries.Keys)
+        return Files.Keys.Concat(Directories).Concat(Failures.Keys).Concat(Entries.Keys).Concat(Links.Keys)
             .Where(name => name.StartsWith(start, StringComparison.Ordinal) && name.Length > start.Length && !name[start.Length..].Contains('/'))
             .Select(name => name[start.Length..])
             .Distinct()

@@ -8,6 +8,9 @@ public abstract class DiffDifferentialCases
     private static readonly string SnipExecutablePath =
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
 
+    // SIGPIPE as Windows reports an MSYS program's.
+    private const int BrokenPipeOnWindows = 13 << 8;
+
     public TestContext TestContext { get; set; } = null!;
 
     /// <summary>Lines written as words, a dot for an empty one.</summary>
@@ -37,7 +40,8 @@ public abstract class DiffDifferentialCases
             string.Join(' ', arguments));
     }
 
-    private async Task<DifferentialOutcome> RunBothAsync(DiffRunCase run, string[] arguments)
+    /// <summary>Runs both programs; <paramref name="prepare"/> adds to each one's fresh tree what a fixture cannot hold.</summary>
+    protected async Task<DifferentialOutcome> RunBothAsync(DiffRunCase run, string[] arguments, Action<string>? prepare = null)
     {
         string? upstream = UpstreamEnvironment.Find("diffutils", Environment.GetEnvironmentVariable);
         if (upstream is null)
@@ -51,8 +55,10 @@ public abstract class DiffDifferentialCases
             StandardInput = Encoding.UTF8.GetBytes(run.StandardInput),
             // MSYS=noglob keeps the Windows build from reading quotes in an argument itself.
             Environment = new Dictionary<string, string?> { ["TZ"] = "UTC0", ["LC_ALL"] = run.Locale, ["MSYS"] = "noglob" },
+            // The Windows build, which has no pr, now and then dies writing to the pr it could not start, with no message.
+            UpstreamGaveNoAnswer = result => OperatingSystem.IsWindows() && result.ExitCode == BrokenPipeOnWindows,
         };
-        DifferentialHarness harness = new(new ProgramNameRunner(upstream), upstream, SnipExecutablePath);
+        DifferentialHarness harness = new(new PreparingRunner(new ProgramNameRunner(upstream), prepare), upstream, SnipExecutablePath);
 
         return await harness.RunAsync(differentialCase, run.Fixture, root, TestContext.CancellationToken);
     }

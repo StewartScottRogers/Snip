@@ -9,7 +9,7 @@ namespace Snip.Diff;
 /// <summary>
 /// <c>snip diff</c>: compare files or directories and write their differences in GNU diff's formats. An independent implementation from
 /// GNU diffutils' manual, published algorithms and the behaviour of the pinned binary; none of diffutils' source was read (ADR-0590).
-/// It only reads.
+/// It writes no file; <c>-l</c> starts <c>pr</c>.
 /// </summary>
 public sealed class DiffCommand : ISnipCommand
 {
@@ -61,6 +61,9 @@ public sealed class DiffCommand : ISnipCommand
     /// <summary>The most bytes of one text file, and the most lines, that are compared.</summary>
     internal (int Bytes, int Lines) Limits { get; init; } = (1 << 30, 50_000_000);
 
+    /// <summary>The program <c>-l</c> paginates with.</summary>
+    internal IDiffPager Pager { get; init; } = new PrPager();
+
     private IDiffFileSystem FileSystem { get; }
 
     /// <inheritdoc/>
@@ -88,6 +91,11 @@ public sealed class DiffCommand : ISnipCommand
         {
             return CompareOperands(options, invocation);
         }
+        catch (DiffFatalException fatal)
+        {
+            invocation.Error.Write(fatal.Message);
+            return Trouble;
+        }
         catch (OutOfMemoryException)
         {
             invocation.Error.Write("diff: memory exhausted\n");
@@ -107,8 +115,9 @@ public sealed class DiffCommand : ISnipCommand
         DiffNames names = new(ReadVariable);
         DiffSession session = new(options, FileSystem, names, calls, invocation.Output, invocation.Error)
         {
-            Colouring = new DiffColouring(IsColoured(options.Colour, invocation.Output), options.Palette),
+            Colouring = new DiffColouring(IsColoured(options, invocation.Output), options.Palette),
             MostPaddingHeld = MostPaddingHeld,
+            Pager = Pager,
         };
         DiffContent content = new(IsWindows ? 65536 : 4096, Limits, names, invocation.Cancellation);
         DiffTimestamps timestamps = new(ReadVariable, Clock.LocalTimeZone);
@@ -131,11 +140,11 @@ public sealed class DiffCommand : ISnipCommand
     internal static bool IsConsoleTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected) =>
         ReferenceEquals(output, consoleOutput) && !consoleIsRedirected;
 
-    // As the pinned diff: auto colours a terminal unless TERM is dumb.
-    private bool IsColoured(DiffColourChoice choice, TextWriter output) => choice switch
+    // As the pinned diff: auto colours a terminal unless TERM is dumb, and never what goes through pr.
+    private bool IsColoured(DiffOptions options, TextWriter output) => options.Colour switch
     {
         DiffColourChoice.Always => true,
-        DiffColourChoice.Auto => IsTerminal(output) && ReadVariable("TERM") != "dumb",
+        DiffColourChoice.Auto => !options.Paginate && IsTerminal(output) && ReadVariable("TERM") != "dumb",
         _ => false,
     };
 
@@ -164,7 +173,7 @@ public sealed class DiffCommand : ISnipCommand
         {
             try
             {
-                if (session.FileSystem.IsDirectory(path))
+                if (session.FollowingFileSystem.IsDirectory(path))
                 {
                     session.ComplainAbout(path, "Is a directory");
                     return null;
