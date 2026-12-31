@@ -94,8 +94,8 @@ and the MCP server 100,000,000 padded columns in a run.
 | `--speed-large-files` | No | It changes which changes are chosen in large files, a rule that would have to be measured from the binary as ADR-0591's were. Accepting it and doing nothing could write other bytes than diff. Deferred in BL-1035. |
 | `--color[=WHEN]` | Yes | |
 | `--palette=PALETTE` | In part | With colour on, a palette over 4096 characters ends with exit code 2 (ADR-0595). |
-| `--help` | No, to be taken | BL-1040. The refusals of a command line, GNU's words, say `Try 'diff --help'`, so it has to answer. In Snip's own words: GNU's help text is part of a GPL-3.0 program and is not copied. |
-| `-v`, `--version` | No, to be taken | BL-1040. In Snip's own words: GNU's text names another program and its authors. |
+| `--help` | In part | It writes Snip's own help, not GNU's text, which is part of a GPL-3.0 program (ADR-0596). |
+| `-v`, `--version` | In part | It writes Snip's own line, not GNU's text, which names another program and its authors (ADR-0596). |
 
 ## What `diff --help` does not list
 
@@ -133,3 +133,5 @@ Every `diff:` line of
 | A format's width or precision past `INT_MAX` on Windows | `-D`, group and line formats | ADR-0595 |
 | The bounds on padding, nesting and palettes | `-D`, group and line formats, `--palette` | ADR-0595 |
 | `-h`, `--inhibit-hunk-merge` and `--sdiff-merge-assist` are refused | those options | This document |
+| `--help` and `--version` write Snip's own words | `--help`, `-v`, `--version` | ADR-0596 |
+| A missing `-X` file before `--help` | `-X` with `--help` or `--version` | ADR-0596 |

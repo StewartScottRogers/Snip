@@ -96,12 +96,27 @@ public sealed class DiffDifferentialTests : DiffDifferentialCases
     [DataRow("-U")]
     [DataRow("-U", "x", "old", "new")]
     [DataRow("-u", "--normal", "old", "new")]
+    [DataRow("-Qv")]
+    [DataRow("--nope", "--help")]
+    [DataRow("--help=1")]
+    [DataRow("--version=1")]
+    [DataRow("-e", "-f", "--help")]
+    [DataRow("--", "--help")]
     public async Task OperandsAndRefusals_MatchDiff(params string[] arguments)
     {
         FixtureTreeBuilder fixture = Files("1\n", "2\n").AddFile("dir/old", "3\n");
 
         await AssertMatchesDiffAsync(fixture, arguments);
     }
+
+    [TestMethod]
+    [DataRow("--help")]
+    [DataRow("-v")]
+    [DataRow("--version")]
+    [DataRow("--help", "--nope")]
+    [DataRow("-vQ")]
+    public async Task HelpAndVersion_EndAsDiffDoes(params string[] arguments) =>
+        await AssertEndsQuietlyAsDiffDoesAsync(Files("1\n", "2\n"), arguments);
 
     [TestMethod]
     [DataRow("-", "old")]

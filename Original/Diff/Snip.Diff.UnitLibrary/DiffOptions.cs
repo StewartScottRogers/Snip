@@ -59,6 +59,9 @@ internal sealed record SideBySideStyle(long Width = 130, bool LeftColumn = false
 /// <summary>What a command line asks for.</summary>
 internal sealed record DiffOptions
 {
+    /// <summary>Gets what <c>--help</c> or <c>--version</c> writes; when it is not <see langword="null"/>, nothing is compared.</summary>
+    public string? Answer { get; init; }
+
     /// <summary>Gets the operands.</summary>
     public IReadOnlyList<string> Operands { get; init; } = [];
 

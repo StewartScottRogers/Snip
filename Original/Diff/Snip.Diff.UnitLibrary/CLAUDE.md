@@ -18,6 +18,7 @@ Differential tests: `Conformance/Diff`. CI installs it on Windows and Linux; mac
 
 - `DiffCommand`: wires the run. Exit 0 the same, 1 different, 2 trouble.
 - `DiffOptionParser`: `getopt_long` over all of GNU diff's options; `DiffOptionsBuilder`: what each ported one means (ADR-0593, ADR-0594).
+- `DiffHelpText`: `--help` and `--version`, in Snip's words, never GNU's (ADR-0596). A new option goes in it.
 - `DiffOperands`: two files, two directories, or a file beside a directory; what `-N` and `-P` take as empty.
 - `DirectoryComparison`: the walk, on its own stack, with the loop check (ADR-0592). `ExcludedNames`: `-x`'s fnmatch.
 - `FileComparison` and `DiffContent`: standard input, binary detection, the size limits, `--strip-trailing-cr`.

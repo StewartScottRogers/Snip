@@ -78,6 +78,12 @@ public sealed class DiffCommand : ISnipCommand
             return Trouble;
         }
 
+        if (options.Answer is { } answer)
+        {
+            invocation.Output.Write(answer);
+            return Same;
+        }
+
         try
         {
             return CompareOperands(options, invocation);

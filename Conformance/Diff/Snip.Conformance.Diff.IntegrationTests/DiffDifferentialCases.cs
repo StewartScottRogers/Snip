@@ -21,6 +21,24 @@ public abstract class DiffDifferentialCases
 
     protected async Task AssertMatchesDiffAsync(DiffRunCase run, params string[] arguments)
     {
+        DifferentialOutcome outcome = await RunBothAsync(run, arguments);
+
+        Assert.AreEqual(string.Empty, outcome.DifferenceReport, string.Join(' ', arguments));
+    }
+
+    /// <summary>For a command line whose words are Snip's own (ADR-0596): the same exit code and nothing on standard error.</summary>
+    protected async Task AssertEndsQuietlyAsDiffDoesAsync(FixtureTreeBuilder fixture, params string[] arguments)
+    {
+        DifferentialOutcome outcome = await RunBothAsync(new DiffRunCase(fixture), arguments);
+
+        Assert.AreEqual(
+            (outcome.Upstream.ExitCode, 0, 0),
+            (outcome.Snip.ExitCode, outcome.Upstream.StandardError.Length, outcome.Snip.StandardError.Length),
+            string.Join(' ', arguments));
+    }
+
+    private async Task<DifferentialOutcome> RunBothAsync(DiffRunCase run, string[] arguments)
+    {
         string? upstream = UpstreamEnvironment.Find("diffutils", Environment.GetEnvironmentVariable);
         if (upstream is null)
         {
@@ -36,8 +54,6 @@ public abstract class DiffDifferentialCases
         };
         DifferentialHarness harness = new(new ProgramNameRunner(upstream), upstream, SnipExecutablePath);
 
-        DifferentialOutcome outcome = await harness.RunAsync(differentialCase, run.Fixture, root, TestContext.CancellationToken);
-
-        Assert.AreEqual(string.Empty, outcome.DifferenceReport, string.Join(' ', arguments));
+        return await harness.RunAsync(differentialCase, run.Fixture, root, TestContext.CancellationToken);
     }
 }
