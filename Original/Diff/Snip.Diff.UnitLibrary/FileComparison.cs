@@ -27,7 +27,7 @@ internal sealed class FileComparison(
     public void Compare(DiffSide old, DiffSide @new, bool inDirectory)
     {
         using DiffInput? first = TryOpen(old);
-        using DiffInput? second = TryOpen(@new, windows && old.Absent && !inDirectory);
+        using DiffInput? second = TryOpen(@new, old.Absent && !inDirectory);
         if (first is not null && second is not null)
         {
             CompareOpened(first, second, inDirectory);
@@ -129,7 +129,7 @@ internal sealed class FileComparison(
         ? session.Options.Labels[side]
         : $"{session.Names.InHeader(file.Name)}\t{timestamps.Format(file.Modified)}";
 
-    // datedAtEpoch: the pinned Windows build dates the second operand at the epoch too when the first is not there.
+    // datedAtEpoch: diff dates the second operand at the epoch too when the first operand is not there.
     private DiffInput? TryOpen(DiffSide side, bool datedAtEpoch = false)
     {
         if (side.Absent)

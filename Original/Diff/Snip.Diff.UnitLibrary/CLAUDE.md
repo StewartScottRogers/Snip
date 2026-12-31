@@ -12,7 +12,7 @@ independent implementation from the manual, published algorithms and the pinned 
 ## Oracle
 
 GNU diff 3.12, in `UpstreamVersions.json` under `oracles`; `Get-UpstreamBinaries.ps1 -Upstream diffutils` fetches it.
-Differential tests: `Conformance/Diff`. macOS has none, and CI installs none, so they end Inconclusive there.
+Differential tests: `Conformance/Diff`. CI installs it on Windows and Linux; macOS has none, so they end Inconclusive there.
 
 ## What is here
 

@@ -335,13 +335,11 @@ public sealed class DiffDirectoryTests
         Assert.IsInstanceOfType(DiskDiffFileSystem.Clearer(new IOException("x", unchecked((int)0x80070000) | number)), expected);
 
     [TestMethod]
-    [DataRow(true, "1970-01-01 00:00:00")]
-    [DataRow(false, "2026-03-04 05:06:07")]
-    public void AFirstOperandThatIsNotThere_DatesTheSecondAsTheBuildDoes(bool windows, string second)
+    public void AFirstOperandThatIsNotThere_DatesTheSecondAtTheEpochToo()
     {
-        (_, string output, _) = new DiffRun { Windows = windows }.With("a", "1\n").Run("-uN", "none", "a");
+        (_, string output, _) = new DiffRun().With("a", "1\n").Run("-uN", "none", "a");
 
-        StringAssert.Contains(output, $"+++ a\t{second}.000000000 +0000\n", StringComparison.Ordinal);
+        StringAssert.Contains(output, "+++ a\t1970-01-01 00:00:00.000000000 +0000\n", StringComparison.Ordinal);
     }
 
     [TestMethod]

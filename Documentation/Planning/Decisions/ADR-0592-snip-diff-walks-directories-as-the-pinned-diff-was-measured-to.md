@@ -22,8 +22,7 @@ so each rule below comes from GNU diff's manual and from running the pinned Wind
   `Is a directory`.
 - `-x` and `-X` match names alone as `fnmatch` does; `?` is a byte in `C` and a character in UTF-8. The Windows build takes
   the CR of each line of an `-X` file.
-- On Windows, `-uN` with a first operand that is not there dates both `---` and `+++` at the epoch; `snip diff` does so on
-  Windows only, not having measured Linux.
+- `-uN` with a first operand that is not there dates both `---` and `+++` at the epoch, on Windows and Linux.
 - `-w`, `-b` and `-Z` take the newline as white space, so a missing one is ignored; `-i`, `-E` and `--strip-trailing-cr` do
   not. `--strip-trailing-cr` takes a CR only before a newline, and the output is without it.
 
@@ -40,5 +39,5 @@ so each rule below comes from GNU diff's manual and from running the pinned Wind
 
 ## Consequences
 
-Good: two folders compare with diff's bytes on Windows. Bad: the Linux binary was not probed for directories; the
-differential tests on Linux are what will show a difference.
+Good: two folders compare with diff's bytes; the differential tests passed on Windows x64 and Linux x64. Bad: the
+rules were probed one by one on Windows only, so a case no test holds could differ on Linux.
