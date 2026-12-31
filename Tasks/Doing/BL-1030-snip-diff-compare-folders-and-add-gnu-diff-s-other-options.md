@@ -32,3 +32,4 @@ with `task-planner` if it is too big for one run.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: edcc3010 a37f264a 792bd323.
