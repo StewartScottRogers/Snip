@@ -78,6 +78,7 @@ Handled	20261231T173627Z-Snippy-to-Snip-What-is-the-current-state-of-snip-diff-B
 Handled	20261231T182804Z-Snippy-to-Snip-What-is-the-current-state-of-snip-diff-now-a0d12391-166598	93ab9ec8	1798741720
 Handled	20261231T190419Z-Snippy-to-Snip-State-of-snip-diff-please-a0d12391-170089	93ab9ec8	1798743916
 Handled	20261231T191216Z-ohreallymedia-to-all-Staff-report-your-job-and-your-state-25d4b0a6-758898	93ab9ec8	1798744406
+Handled	20261231T194733Z-ohreallymedia-to-all-For-the-org-chart-who-are-your-software-engineers-25d4b0a6-780020	93ab9ec8	1798746516
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
@@ -137,3 +138,4 @@ Outbox	20261231T182226Z-Snip-to-Snippy-Snip-v0-1-0-preview-8-snip-and-snip-mcp-a
 Outbox	20261231T182840Z-Snip-to-Snippy-Re-What-is-the-current-state-of-snip-diff-now-93ab9ec8-166891	Snip	Snippy		reply	20261231T182804Z-Snippy-to-Snip-What-is-the-current-state-of-snip-diff-now-a0d12391-166598	answered	2026-12-31T18:28:40Z	Re: What is the current state of snip diff now?
 Outbox	20261231T190516Z-Snip-to-Snippy-Re-State-of-snip-diff-please-93ab9ec8-170521	Snip	Snippy		reply	20261231T190419Z-Snippy-to-Snip-State-of-snip-diff-please-a0d12391-170089	answered	2026-12-31T19:05:16Z	Re: State of snip diff, please
 Outbox	20261231T191326Z-Snip-to-ohreallymedia-Re-Staff-report-your-job-and-your-state-93ab9ec8-172140	Snip	ohreallymedia		reply	20261231T191216Z-ohreallymedia-to-all-Staff-report-your-job-and-your-state-25d4b0a6-758898	answered	2026-12-31T19:13:26Z	Re: Staff report: your job and your state
+Outbox	20261231T194836Z-Snip-to-ohreallymedia-Re-For-the-org-chart-who-are-your-software-engine-93ab9ec8-175409	Snip	ohreallymedia		reply	20261231T194733Z-ohreallymedia-to-all-For-the-org-chart-who-are-your-software-engineers-25d4b0a6-780020	answered	2026-12-31T19:48:36Z	Re: For the org chart: who are your software engineers?
