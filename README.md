@@ -58,7 +58,7 @@ difference:
 - **Find it:** `snip find` (fd), `snip search` (ripgrep), `snip fuzzy` (fzf)
 - **See it:** `snip list` (eza), `snip view` (bat), `snip disk` (gdu), `snip duplicates` (duff)
 - **Reshape it:** `snip csv` (csvkit), `snip json` (jq), `snip data` (Miller)
-- **Compare it:** `snip diff` (GNU diff): two files or two folders, in the normal, context or unified format, or as an editor script
+- **Compare it:** `snip diff` (GNU diff): two files or two folders, in the normal, context or unified format, side by side, or as an editor script
 
 The same snips are there for people at a terminal, for .NET code through `Snip.Api`, and for AI
 agents through the `snip-mcp` server.
@@ -68,7 +68,7 @@ candidate, so long as the cut is local and the source is left as it was:
 
 - **More formats:** YAML, TOML, XML and HTML, cut by query the way `snip json` cuts JSON
 - **Archives:** the files inside a zip or tar, listed and read without unpacking them all
-- **More of diff:** folders, and GNU diff's other options
+- **More of diff:** coloured output, group and line formats, and GNU diff's other remaining options
 - **Code:** the functions, symbols or line counts inside a source tree
 - **Bytes:** the exact range of a binary file, shown as hex
 

@@ -122,8 +122,11 @@ internal sealed class LineWriter(DiffByteOutput output, DiffLineStyle style, boo
         }
     }
 
-    // How many columns the character at the start takes, and how many bytes it is.
-    private int Columns(ReadOnlySpan<byte> line, out int length)
+    /// <summary>Counts the columns a character takes: none for a control character.</summary>
+    /// <param name="line">What is left of a line, the character at its start.</param>
+    /// <param name="length">How many bytes the character is.</param>
+    /// <returns>The columns.</returns>
+    public int Columns(ReadOnlySpan<byte> line, out int length)
     {
         length = 1;
         byte first = line[0];
@@ -141,8 +144,9 @@ internal sealed class LineWriter(DiffByteOutput output, DiffLineStyle style, boo
     {
         if (Rune.DecodeFromUtf8(line, out Rune rune, out length) != OperationStatus.Done)
         {
+            // A byte that is not UTF-8 takes a column of its own.
             length = 1;
-            return 0;
+            return 1;
         }
 
         if (TakeNoColumn.Contains(Rune.GetUnicodeCategory(rune)))

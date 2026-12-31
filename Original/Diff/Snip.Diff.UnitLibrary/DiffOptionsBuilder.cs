@@ -11,6 +11,9 @@ namespace Snip.Diff;
 internal sealed class DiffOptionsBuilder(DiffNames names)
 {
     private const int DefaultContext = 3;
+    /// <summary>The widest <c>-y</c> output: a wider one would write nothing but blanks without end.</summary>
+    public const int WidestOutput = 1_000_000;
+
     private const string CFunction = "^[[:alpha:]$_]";
 
     // No file has as many lines as this, and twice it still fits an int.
@@ -43,6 +46,9 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         ["ed"] = builder => builder.SetFormat(DiffFormat.Ed),
         ["forward-ed"] = builder => builder.SetFormat(DiffFormat.ForwardEd),
         ["rcs"] = builder => builder.SetFormat(DiffFormat.Rcs),
+        ["side-by-side"] = builder => builder.SetFormat(DiffFormat.SideBySide),
+        ["left-column"] = builder => builder.Columns(columns => columns with { LeftColumn = true }),
+        ["suppress-common-lines"] = builder => builder.Columns(columns => columns with { SuppressCommonLines = true }),
 
         ["binary"] = builder => builder.found = builder.found with { Binary = true },
     };
@@ -63,6 +69,7 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         ["ignore-matching-lines"] = (builder, value) => builder.ignored.Add(builder.Compile(value)),
         ["horizon-lines"] = (builder, value) => builder.horizon = Math.Max(builder.horizon, Length(value, "horizon")),
         ["tabsize"] = (builder, value) => builder.SetTabSize(value),
+        ["width"] = (builder, value) => builder.SetWidth(value),
     };
 
     // -c and -u, which may have a length.
@@ -82,6 +89,7 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     private bool showCFunction;
     private int horizon;
     private int? tabSize;
+    private long? width;
 
     // The length -C, -U or a long option gave, the one -c or -u stands for, and the one written as digits.
     private int? givenContext;
@@ -133,6 +141,7 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     {
         DiffFormat chosen = format ?? (showCFunction ? DiffFormat.Context : DiffFormat.Normal);
         int context = chosen is DiffFormat.Context or DiffFormat.Unified ? ContextLines() : 0;
+        CheckWidth(chosen);
         return found with
         {
             Operands = operands,
@@ -145,9 +154,14 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
             ExcludeFiles = excludeFiles,
             IgnorePatterns = ignored,
             HeadingPatterns = headings,
-            Style = found.Style with { TabSize = tabSize ?? found.Style.TabSize },
+            Style = Sized(found.Style),
+            Columns = Sized(found.Columns),
         };
     }
+
+    private DiffLineStyle Sized(DiffLineStyle style) => style with { TabSize = tabSize ?? style.TabSize };
+
+    private SideBySideStyle Sized(SideBySideStyle columns) => columns with { Width = width ?? columns.Width };
 
     // Of several lengths, diff shows the longest; digits stand alone unless a length was given in full.
     private int ContextLines()
@@ -192,6 +206,45 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     {
         showCFunction = true;
         headings.Add(Compile(CFunction));
+    }
+
+    private void Columns(Func<SideBySideStyle, SideBySideStyle> change) => found = found with { Columns = change(found.Columns) };
+
+    // 0 for what is no number; a number past the largest is the largest, as diff reads a width.
+    private static long Width(string value)
+    {
+        string number = Digits(value);
+        if (long.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out long size))
+        {
+            return size;
+        }
+
+        return number.Length > 0 && !number.AsSpan().ContainsAnyExceptInRange('0', '9') ? long.MaxValue : 0;
+    }
+
+    private void SetWidth(string value)
+    {
+        long size = Width(value);
+        if (size == 0)
+        {
+            throw DiffOptionParser.Usage($"invalid width '{value}'");
+        }
+
+        if (width is { } before && before != size)
+        {
+            throw new DiffTroubleException("diff: conflicting width options\n");
+        }
+
+        width = size;
+    }
+
+    // Only -y uses the width, so only it refuses one.
+    private void CheckWidth(DiffFormat chosen)
+    {
+        if (chosen == DiffFormat.SideBySide && width > WidestOutput)
+        {
+            throw new DiffTroubleException($"snip diff: a width over {WidestOutput} is not written side by side.\n");
+        }
     }
 
     private LinePattern Compile(string pattern)

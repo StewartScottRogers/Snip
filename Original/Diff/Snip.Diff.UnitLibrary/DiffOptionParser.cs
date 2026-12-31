@@ -57,8 +57,10 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
         ['u'] = "unified",
         ['U'] = "unified",
         ['w'] = "ignore-all-space",
+        ['W'] = "width",
         ['x'] = "exclude",
         ['X'] = "exclude-from",
+        ['y'] = "side-by-side",
         ['Z'] = "ignore-trailing-space",
     };
 

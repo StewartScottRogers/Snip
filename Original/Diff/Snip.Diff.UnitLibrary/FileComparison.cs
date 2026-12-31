@@ -61,6 +61,10 @@ internal sealed class FileComparison(
         CompareLines(old, @new, inDirectory);
     }
 
+    // -y writes files that are the same too, unless their common lines are left out.
+    private static bool WritesCommonLines(DiffOptions options) =>
+        options is { Format: DiffFormat.SideBySide, Brief: false, Columns.SuppressCommonLines: false };
+
     private static bool IsForEd(DiffOptions options) => options.Format is DiffFormat.Ed or DiffFormat.ForwardEd;
 
     // The pinned Windows build reads text, so to it -q with a script to be written means reading the lines.
@@ -85,21 +89,22 @@ internal sealed class FileComparison(
         LineSet newLines = content.ReadLines(@new, options.StripTrailingCr);
         IReadOnlyList<ChangedRun> runs = ChangedRuns(oldLines, newLines);
         bool differ = runs.Any(run => !run.Ignorable);
-        if (differ)
+        if (differ || WritesCommonLines(options))
         {
-            ReportDifference(old, @new, inDirectory, oldLines, newLines, runs);
+            ReportDifference(old, @new, inDirectory, oldLines, newLines, runs, differ);
         }
 
         // ed reads whole lines, so diff says of each file that does not end with one, and then the files are not called the same.
-        bool complained = false;
-        if (IsForEd(options))
-        {
-            complained = ComplainOfAnIncompleteLine(0, old, oldLines) | ComplainOfAnIncompleteLine(1, @new, newLines);
-        }
+        bool complained = IsForEd(options) && ComplainOfIncompleteLines(old, oldLines, @new, newLines);
 
-        if (!differ && !complained)
+        ReportIdenticalUnless(differ || complained, old.Name, @new.Name);
+    }
+
+    private void ReportIdenticalUnless(bool otherwise, string old, string @new)
+    {
+        if (!otherwise)
         {
-            ReportIdentical(old.Name, @new.Name);
+            ReportIdentical(old, @new);
         }
     }
 
@@ -122,7 +127,8 @@ internal sealed class FileComparison(
         bool inDirectory,
         LineSet oldLines,
         LineSet newLines,
-        IReadOnlyList<ChangedRun> runs)
+        IReadOnlyList<ChangedRun> runs,
+        bool differ)
     {
         if (session.Options.Brief)
         {
@@ -130,7 +136,11 @@ internal sealed class FileComparison(
             return;
         }
 
-        session.Differ();
+        if (differ)
+        {
+            session.Differ();
+        }
+
         if (inDirectory)
         {
             session.WriteLine(session.CommandLine(old.Name, @new.Name));
@@ -139,6 +149,10 @@ internal sealed class FileComparison(
         LineWriter lines = new(session.Output, session.Options.Style, session.Names.IsUtf8Locale, windows);
         Write(new DiffFiles(oldLines, newLines, runs, session.Output, lines), old, @new);
     }
+
+    // Both files are complained of, not only the first.
+    private bool ComplainOfIncompleteLines(DiffInput old, LineSet oldLines, DiffInput @new, LineSet newLines) =>
+        ComplainOfAnIncompleteLine(0, old, oldLines) | ComplainOfAnIncompleteLine(1, @new, newLines);
 
     private bool ComplainOfAnIncompleteLine(int side, DiffInput file, LineSet lines)
     {
@@ -193,6 +207,9 @@ internal sealed class FileComparison(
                 break;
             case DiffFormat.Rcs:
                 ScriptFormats.WriteRcs(files);
+                break;
+            case DiffFormat.SideBySide:
+                SideBySideFormat.Write(files, session.Options.Style, session.Options.Columns);
                 break;
             default:
                 NormalFormat.Write(files);

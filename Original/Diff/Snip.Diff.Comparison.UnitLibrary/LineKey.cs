@@ -12,6 +12,7 @@ namespace Snip.Diff.Comparison;
 public sealed class LineKey(LineIgnore ignore, bool utf8, int tabSize = 8)
 {
     private const string AsciiSpace = " \t\n\v\f\r";
+    private const int WidestWrittenTab = 64;
     private const string NotBreaking = "\u0085\u00a0\u2007\u202f";
 
     /// <summary>Gives a line's key.</summary>
@@ -27,12 +28,12 @@ public sealed class LineKey(LineIgnore ignore, bool utf8, int tabSize = 8)
         // Latin-1 keeps every byte as one character; UTF-8 text is read as characters.
         Encoding encoding = utf8 ? Encoding.UTF8 : Encoding.Latin1;
         string text = WithNewline(encoding.GetString(line.Span));
-        if (ignore.HasFlag(LineIgnore.TabExpansion))
+        text = WithoutSpace(text);
+        if (ExpandsTabs)
         {
             text = ExpandTabs(text);
         }
 
-        text = WithoutSpace(text);
         if (ignore.HasFlag(LineIgnore.Case))
         {
             text = Lower(text);
@@ -51,6 +52,10 @@ public sealed class LineKey(LineIgnore ignore, bool utf8, int tabSize = 8)
     internal bool SameAtAnEnd(ReadOnlySpan<byte> old, ReadOnlySpan<byte> @new) => ignore.HasFlag(LineIgnore.MissingNewline)
         ? old.TrimEnd((byte)'\n').SequenceEqual(@new.TrimEnd((byte)'\n'))
         : old.SequenceEqual(@new);
+
+    // -w and -b take a tab as the white space it is, whatever columns it spans.
+    private bool ExpandsTabs =>
+        ignore.HasFlag(LineIgnore.TabExpansion) && (ignore & (LineIgnore.AllSpace | LineIgnore.SpaceChange)) == LineIgnore.None;
 
     private string WithNewline(string text) =>
         ignore.HasFlag(LineIgnore.MissingNewline) && !text.EndsWith('\n') ? text + "\n" : text;
@@ -115,25 +120,46 @@ public sealed class LineKey(LineIgnore ignore, bool utf8, int tabSize = 8)
     private string ExpandTabs(string text)
     {
         StringBuilder expanded = new(text.Length);
-        int column = 0;
+        long column = 0;
+        long spaces = 0;
         foreach (char character in text)
         {
-            if (character == '\t')
+            if (character is ' ' or '\t')
             {
-                int spaces = tabSize - (column % tabSize);
-                expanded.Append(' ', spaces);
-                column += spaces;
+                long width = character == ' ' ? 1 : tabSize - (column % tabSize);
+                spaces += width;
+                column += width;
                 continue;
             }
 
-            expanded.Append(character);
+            AppendSpaces(expanded, spaces);
+            spaces = 0;
+            AppendCharacter(expanded, character);
             column = ColumnAfter(character, column);
         }
 
+        AppendSpaces(expanded, spaces);
         return expanded.ToString();
     }
 
-    private static int ColumnAfter(char character, int column) => character switch
+    // A tab can be very wide, so with wide tab stops a run of spaces is kept as its length, between two NULs.
+    private void AppendSpaces(StringBuilder expanded, long spaces)
+    {
+        if (tabSize <= WidestWrittenTab)
+        {
+            expanded.Append(' ', (int)spaces);
+        }
+        else if (spaces > 0)
+        {
+            expanded.Append('\0').Append(spaces).Append('\0');
+        }
+    }
+
+    // A NUL of the line itself is then written twice, so that it is not taken for a length.
+    private void AppendCharacter(StringBuilder expanded, char character) =>
+        expanded.Append(character, character == '\0' && tabSize > WidestWrittenTab ? 2 : 1);
+
+    private static long ColumnAfter(char character, long column) => character switch
     {
         '\r' => 0,
         '\b' => Math.Max(column - 1, 0),

@@ -22,6 +22,9 @@ internal enum DiffFormat
 
     /// <summary><c>-n</c>: RCS's format.</summary>
     Rcs,
+
+    /// <summary><c>-y</c>: both files' lines side by side.</summary>
+    SideBySide,
 }
 
 /// <summary>How the files' lines are written.</summary>
@@ -30,6 +33,12 @@ internal enum DiffFormat
 /// <param name="SuppressBlankEmpty">Whether no white space is written before an empty line.</param>
 /// <param name="TabSize">The columns between tab stops.</param>
 internal sealed record DiffLineStyle(bool ExpandTabs = false, bool InitialTab = false, bool SuppressBlankEmpty = false, int TabSize = 8);
+
+/// <summary>How <c>-y</c> lays its columns out.</summary>
+/// <param name="Width">The columns of the whole output, as <c>-W</c>.</param>
+/// <param name="LeftColumn">Whether a common line is written once, as <c>--left-column</c>.</param>
+/// <param name="SuppressCommonLines">Whether common lines are left out, as <c>--suppress-common-lines</c>.</param>
+internal sealed record SideBySideStyle(long Width = 130, bool LeftColumn = false, bool SuppressCommonLines = false);
 
 /// <summary>What a command line asks for.</summary>
 internal sealed record DiffOptions
@@ -93,6 +102,9 @@ internal sealed record DiffOptions
 
     /// <summary>Gets how the files' lines are written.</summary>
     public DiffLineStyle Style { get; init; } = new();
+
+    /// <summary>Gets how <c>-y</c> lays its columns out.</summary>
+    public SideBySideStyle Columns { get; init; } = new();
 
     /// <summary>Gets a value indicating whether names in directories are matched ignoring the case of letters.</summary>
     public bool IgnoreFileNameCase { get; init; }

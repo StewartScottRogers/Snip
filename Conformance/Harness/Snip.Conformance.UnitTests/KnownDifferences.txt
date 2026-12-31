@@ -330,3 +330,6 @@ diff: -i changes the case of one character at a time, so letters whose other cas
 diff: with -N, beside a directory that has no file of the other operand's name, -u dates the missing file at the epoch where diff's Windows build gives the directory's time (ADR-0592)
 diff: --from-file or --to-file naming a directory, with several operands - diff 3.12 compares the first and then says the directory is not there; snip compares each with it (ADR-0593)
 diff: -t in a UTF-8 locale counts wide and combining characters by a short table, so a character outside it may take another number of spaces than in diff (ADR-0593)
+diff: -y with a width over 1,000,000 columns ends with exit code 2, where diff writes blanks for as long as it is let (ADR-0594)
+diff: a --tabsize over 2147483647 is refused as invalid, where diff takes it (ADR-0594)
+diff: -Z in a UTF-8 locale ignores all white space at the end of a line, where diff 3.12 still finds a space followed by a tab there different from nothing (ADR-0594)

@@ -190,15 +190,15 @@ public sealed class DiffStyleTests
         Assert.Contains(text + new string(' ', spaces) + "z", run.Run("-t", "a", "b").Output);
     }
 
-    // A byte that is no UTF-8 takes no column.
+    // A byte that is no UTF-8 takes one column, as the pinned diff counts it.
     [TestMethod]
-    public void ExpandedTabs_GiveABrokenByteNoColumn()
+    public void ExpandedTabs_GiveABrokenByteOneColumn()
     {
         DiffRun run = new DiffRun().With("b", "x\n");
         run.Files["a"] = [0xFF, (byte)'\t', (byte)'z', (byte)'\n'];
         run.Variables["LC_ALL"] = "C.UTF-8";
 
-        Assert.Contains("\ufffd        z", run.Run("-t", "a", "b").Output);
+        Assert.Contains("\ufffd       z", run.Run("-t", "a", "b").Output);
     }
 
     [TestMethod]

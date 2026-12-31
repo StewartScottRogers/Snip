@@ -17,13 +17,14 @@ Differential tests: `Conformance/Diff`. CI installs it on Windows and Linux; mac
 ## What is here
 
 - `DiffCommand`: wires the run. Exit 0 the same, 1 different, 2 trouble.
-- `DiffOptionParser`: `getopt_long` over all of GNU diff's options; `DiffOptionsBuilder`: what each ported one means (ADR-0593).
+- `DiffOptionParser`: `getopt_long` over all of GNU diff's options; `DiffOptionsBuilder`: what each ported one means (ADR-0593, ADR-0594).
 - `DiffOperands`: two files, two directories, or a file beside a directory; what `-N` and `-P` take as empty.
 - `DirectoryComparison`: the walk, on its own stack, with the loop check (ADR-0592). `ExcludedNames`: `-x`'s fnmatch.
 - `FileComparison` and `DiffContent`: standard input, binary detection, the size limits, `--strip-trailing-cr`.
 - `DiffSession`: the exit code, the complaints and the words a directory comparison shares with a file one.
 - `NormalFormat`, `ContextFormat`, `UnifiedFormat`, `ScriptFormats` (`-e`, `-f`, `-n`); `Hunks`, `HunkHeadings` (`-p`, `-F`).
-- `LineWriter` (`-t`, `-T`), `DiffNames` (quoting), `DiffTimestamps`, `DiffByteOutput` (files' bytes unchanged).
+- `SideBySideFormat` (`-y`) and `ColumnLine`, which cuts a line to its column; every rule in them was measured (ADR-0594).
+- `LineWriter` (`-t`, `-T`, the columns a character takes), `DiffNames` (quoting), `DiffTimestamps`, `DiffByteOutput` (files' bytes unchanged).
 - `DirectoryNames`: how two directories' names pair, also ignoring case.
 - `IDiffFileSystem`: the disk, read only. A special file in a directory is named, never opened. Tests use `DiffRun`.
 - `DiffAiHelp`: the `snip --ai-help diff` section. Keep it in step with every option and exit code.
