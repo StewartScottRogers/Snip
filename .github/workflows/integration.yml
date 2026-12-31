@@ -144,13 +144,13 @@ jobs:
         continue-on-error: true
         run: dotnet build -c Release
 
-      # The pinned releases that .github/integration/Install-PinnedUpstreams.ps1 records a hash for: eight on
-      # Linux, ripgrep, gdu and jq on macOS. The differential tests then compare Snip with them. No downloaded
+      # The pinned programs that .github/integration/Install-PinnedUpstreams.ps1 records a hash for: eight
+      # upstreams and GNU diff on Linux, ripgrep, gdu and jq on macOS, GNU diff alone on Windows. The
+      # differential tests then compare Snip with them. No downloaded
       # program runs before its hash has matched. This step and the test steps are given no token, and the
       # checkout above leaves none in .git/config. When it fails, the job goes on and the tests of a
       # missing tool end Inconclusive; the report step at the end of the log says what was compared.
       - name: Install the pinned upstreams
-        if: runner.os != 'Windows'
         continue-on-error: true
         timeout-minutes: 15
         shell: pwsh

@@ -40,8 +40,9 @@ Where the differential tests end Inconclusive:
 - **macOS:** no trustworthy GNU diff 3.12 binary has a plain, stable address. macOS's own `diff` is not GNU's.
 - **Linux with glibc older than 2.38** (Debian 12, Ubuntu 22.04): Debian's build needs 2.38. Without `dpkg-deb` it is not
   unpacked.
-- **GitHub's runners:** `.github/integration/Install-PinnedUpstreams.ps1` does not install it, because Stewart approves
-  each program a workflow downloads and runs (ADR-0015).
+
+GitHub's Linux and Windows runners download it: Stewart approves each program a workflow downloads and runs (ADR-0015),
+and approved these on 2026-12-30. `.github/integration/Install-PinnedUpstreams.ps1` installs them.
 
 Measured on 2026-12-30: the Windows x64 and Linux x64 downloads report 3.12 and `Set-DifferentialEnvironment` finds them.
 The two arm64 downloads have not been run.
@@ -86,5 +87,5 @@ Also measured:
 
 ## Consequences
 
-Good: the command can be built and checked on Windows and Linux without any doubt about its origin. Bad: macOS and CI do
+Good: the command can be built and checked on Windows and Linux without any doubt about its origin. Bad: macOS does
 not compare it with GNU diff, and large-input answers have to be matched from behaviour alone.

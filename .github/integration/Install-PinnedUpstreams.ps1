@@ -19,7 +19,7 @@
 
     Writes one error annotation per tool that is not installed, then the tools the tests compare
     Snip with, and exits 1 when any is missing or when this kind of runner has no line in $recorded.
-    Needs PowerShell 7 on Linux or macOS.
+    A Windows runner gets only GNU diff (diffutils). Needs PowerShell 7.
 
 .PARAMETER Directory
     The folder the downloads and the programs go in. It should not exist yet.
@@ -53,6 +53,10 @@ $recorded = @{
         bat     = '350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c  bat-v0.27.0-x86_64-unknown-linux-musl.tar.gz'
         jq      = 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f  jq-linux-amd64'
         Miller  = '2077af0043ad9e65e9037a86d137779c6b48ee4e199810c7d58ddcf2068cb0d9  miller-6.24.0-linux-amd64.tar.gz'
+        diffutils = '681796e743a07d6eac76eb05f0862dc2f7bc5061c7cd46c1e2cb595c8d9cf6c2  diffutils_3.12-1_amd64.deb'
+    }
+    'Windows' = [ordered]@{
+        diffutils = 'e9a9cad9be796c049d2bf709aadb728d85615011675b8e0c67548bda66f30d28  MinGit-2.56.1.2-64-bit.zip'
     }
     'Darwin arm64' = [ordered]@{
         ripgrep = '5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1  ripgrep-16.0.0-aarch64-apple-darwin.tar.gz'
@@ -74,7 +78,10 @@ if (-not $sums) {
 }
 
 $repository = Split-Path (Split-Path $PSScriptRoot)
-$pins = (Get-Content -LiteralPath (Join-Path $repository 'UpstreamVersions.json') -Raw | ConvertFrom-Json).upstreams
+$versions = Get-Content -LiteralPath (Join-Path $repository 'UpstreamVersions.json') -Raw | ConvertFrom-Json
+$pins = $versions.upstreams
+# diffutils is pinned apart, under "oracles", with its own hash (ADR-0590).
+$pins | Add-Member -NotePropertyName diffutils -NotePropertyValue $versions.oracles.diffutils
 $bin = (New-Item -ItemType Directory -Force (Join-Path $Directory 'bin')).FullName
 $downloaded = foreach ($tool in $sums.Keys) {
     $hash, $asset = $sums[$tool] -split '  '
@@ -97,7 +104,8 @@ $downloaded = foreach ($tool in $sums.Keys) {
         Write-NotInstalled $tool "The release asset for $($pins.($tool -replace '-gnu$', '').version) was not downloaded, or is not $asset with the SHA-256 recorded for it: see the error above." | Out-Host
         continue
     }
-    Get-ChildItem -LiteralPath $folder -File | Move-Item -Destination $bin
+    # diff and the libraries it needs come in a folder of their own, which moves as it is.
+    Get-ChildItem -LiteralPath $folder | Where-Object Name -NE '.hashes' | Move-Item -Destination $bin
     $tool
 }
 
@@ -106,7 +114,7 @@ $downloaded = foreach ($tool in $sums.Keys) {
 $installed = @(foreach ($tool in $sums.Keys) {
     $variable = "SNIP_UPSTREAM_$($tool.ToUpperInvariant().Replace('-', '_'))"
     $path = [Environment]::GetEnvironmentVariable($variable)
-    if ($path -and $path.StartsWith("$bin/")) {
+    if ($path -and $path.StartsWith($bin + [IO.Path]::DirectorySeparatorChar)) {
         if ($env:GITHUB_ENV) { "$variable=$path" | Add-Content -LiteralPath $env:GITHUB_ENV }
         "$tool $($pins.($tool -replace '-gnu$', '').version)"
     }
