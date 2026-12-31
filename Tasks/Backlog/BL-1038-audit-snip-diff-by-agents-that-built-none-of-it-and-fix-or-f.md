@@ -4,7 +4,7 @@ title: Audit snip diff by agents that built none of it, and fix or file the find
 priority: Normal
 assignee: Claude
 pipeline: direct
-depends-on: [BL-1037, BL-1040]
+depends-on: [BL-1037, BL-1040, BL-1041]
 touches: [Original/Diff, Conformance/Diff]
 lane: no
 requirement: none
@@ -35,3 +35,4 @@ truthfulness of its documents. They only report. This is not the audit office's 
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: 27680ccb 6c51bd9a 94fcf498.
+- 2026-12-31: Doing -> Backlog. The three audits have reported; BL-1041 fixes the findings first.
