@@ -65,9 +65,10 @@ public sealed class SnipClient(IReadOnlyList<ISnipCommand> commands)
     /// </para>
     /// <para>
     /// How soon a command stops differs. <c>data</c>, <c>disk</c>, <c>find</c>, <c>fuzzy</c>, <c>json</c>, <c>search</c> and
-    /// <c>view</c> look at the token while they work. <c>csv</c> stops while it reads standard input, and otherwise finishes its
-    /// work first. <c>duplicates</c> stops between the names and files it looks at and while it reads them. <c>list</c> stops
-    /// while it reads standard input and between entries, but not while <c>--code</c> counts.
+    /// <c>view</c> look at the token while they work. <c>csv</c> stops while it reads standard input and its files, but work in
+    /// memory between reads, such as type inference and sorting, runs to its end (ADR-0589). <c>duplicates</c> stops between the
+    /// names and files it looks at and while it reads them. <c>list</c> stops while it reads standard input, between entries and
+    /// while <c>--code</c> counts.
     /// </para>
     /// <para>What the command had written to files stays. A file it was rewriting is not left half written.</para>
     /// </param>
