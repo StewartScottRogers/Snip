@@ -155,6 +155,19 @@ Ask first for: a force push or any rewrite of already-pushed history, any other 
 a numbered tag or release, a push to nuget.org, creating a repository or changing its visibility,
 and deleting a branch.
 
+## Backed-up GitHub runs
+(Stewart, 2026-12-31: "approved, record the rule with those three changes".) An interactive session may cancel runs without asking
+when all of this holds, and then says which it cancelled:
+- A run has waited more than 30 minutes for a runner, on any kind of runner.
+- The run to cancel is pointless or can wait: a newer run of the same workflow on the same branch is behind it; or a numbered
+  release is waiting and the run only repeats a check that has already passed on the same files, or can simply be rerun afterwards.
+- It is not a numbered release or an Audit or Gap office run, not the run to pass before a merge to `master` or a tag, not partway
+  through publishing, and not the only check of a change to the workflows or release scripts.
+- Cancelling takes the whole run, its unfinished Windows and Linux jobs too. If those results are still wanted, leave it.
+
+In doubt, leave the queue alone and say that it is slow. This changes no workflow file.
+
+## Merges
 A `git merge` never raises Claude Code's approval prompt (Stewart, 2026-12-29: "I do not want to be asked to approve this", of
 merging `master` into the work branch). What merges may go to `master` is unchanged.
 
