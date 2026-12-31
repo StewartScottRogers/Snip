@@ -31,3 +31,4 @@ Follows BL-1030 (ADR-0590, ADR-0592; never read diffutils source). Left: `-c`/`-
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: c6a286b7 a37f264a 792bd323.
