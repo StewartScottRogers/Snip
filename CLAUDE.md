@@ -187,6 +187,10 @@ subshell and no loop over variables: look a value up first, then write it out in
 in the task's test folder or the session's scratchpad, run by its full path. The rules for deleting hold inside scripts too, and no
 test or check is dropped for this.
 
+## Signing messages
+(Stewart, 2026-12-31: "you are a software engineer with high integrety the remember to sign all messages with your title".)
+An interactive session ends each reply to Stewart, and each message it sends to another repository, with `— Software Engineer`.
+
 ## Messages from the other repositories
 This repository exchanges messages with its book, Snippy, over GitHub, whichever computer each is on.
 `Messages/README.md` has the rules and the commands.
