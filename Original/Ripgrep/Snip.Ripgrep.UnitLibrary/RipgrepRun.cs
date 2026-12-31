@@ -125,6 +125,10 @@ internal sealed class RipgrepRun(
         {
             // Standard output is a pipe whose reader has seen enough, as head has. ripgrep ends quietly too.
         }
+        catch (OutputUnwritableException)
+        {
+            // Only the totals and what was still held are left. ripgrep drops a failure to write them.
+        }
     }
 
     /// <summary>When output is written. On several threads each file is written whole, whatever <c>--line-buffered</c> says.</summary>
@@ -158,29 +162,45 @@ internal sealed class RipgrepRun(
             isReaderGone = true;
             return haystack.IsExplicit;
         }
+        catch (OutputUnwritableException failure)
+        {
+            ReportUnwritable(haystack, failure);
+        }
 
         return !(counts && stopsAtFirstFile);
     }
 
     /// <summary>Searches one file on the only thread, printing what it finds as it goes.</summary>
     /// <returns>Whether the walk goes on.</returns>
+    /// <remarks>A file whose lines cannot be written is reported, is not counted as a match, and the walk goes on, as in ripgrep.</remarks>
     /// <exception cref="OutputGoneException">The reader of the output has gone, which on one thread ends the run.</exception>
     private bool SearchFileAsPrinted(Haystack haystack, FileSearcher searcher, ResultWriter writer, bool stopsAtFirstFile)
     {
         using FilePrinter printer = writer.Open(haystack.Path);
-        SearchedFile file = searcher.Search(haystack, printer, out bool isComplete);
-        bool counts = writer.CountsAsMatch(file, isComplete);
-        writer.Write(printer, file, isComplete);
-        CountMatch(counts);
-        return !(counts && stopsAtFirstFile);
+        try
+        {
+            SearchedFile file = searcher.Search(haystack, printer, out bool isComplete);
+            bool counts = writer.CountsAsMatch(file, isComplete);
+            writer.Write(printer, file, isComplete);
+            CountMatch(counts);
+            return !(counts && stopsAtFirstFile);
+        }
+        catch (OutputUnwritableException failure)
+        {
+            ReportUnwritable(haystack, failure);
+            return true;
+        }
     }
+
+    private void ReportUnwritable(Haystack haystack, OutputUnwritableException failure) =>
+        messages.ReportError($"{haystack.Path}: {FileSystemErrorText.Describe(failure.Cause, environment.IsWindows)}");
 
     private void ListFiles(WalkSettings walk, EntryRules rules, OutputSettings output)
     {
         Lock writing = new();
+        using HeldOutputStream stream = new(Utf8TextStream.For(invocation.Output), RipgrepBufferMode.Block);
         try
         {
-            using BufferedStream stream = new(Utf8TextStream.For(invocation.Output));
             VisitFiles(walk, rules, OpenIgnoreRules(walk), haystack =>
             {
                 CountMatch(true);
@@ -197,10 +217,28 @@ internal sealed class RipgrepRun(
 
                 return true;
             });
+            FlushList(stream);
         }
-        catch (IOException)
+        catch (OutputGoneException)
         {
             // As in a search, the reader of a pipe has seen enough.
+        }
+        catch (OutputUnwritableException failure)
+        {
+            // rg ends the listing and says so, even under --no-messages.
+            messages.ReportUnsilenceableError(FileSystemErrorText.Describe(failure.Cause, environment.IsWindows));
+        }
+    }
+
+    private static void FlushList(HeldOutputStream stream)
+    {
+        try
+        {
+            stream.Flush();
+        }
+        catch (OutputUnwritableException)
+        {
+            // A list that rg holds whole until its end is dropped without a word.
         }
     }
 
