@@ -1,0 +1,31 @@
+---
+id: BL-1044
+title: snip search > a full disk ends a search with exit code 0 or 1 and no message
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: []
+touches: [Original/Ripgrep/Snip.Ripgrep.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.UnitTests]
+requirement: none
+created: 2026-12-31
+completed:
+---
+# BL-1044 — snip search > a full disk ends a search with exit code 0 or 1 and no message
+
+## Goal
+
+With standard output on `/dev/full`, a `snip search` that has output to write ends as the pinned rg does, not quietly with exit code 0 or 1.
+
+## Context
+
+Found in BL-1043 on Linux. `HeldOutputStream` (`Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Searching`) takes every `IOException` for a gone reader, `OutputWriteFailedException` (ADR-0598) included. `snip search a` in a folder exits 0 and says nothing, where rg names each file it could not write and exits 2; a large single file exits 1. rg itself is quiet for a small single file, `--files`, `-c` and `-q`: measure each before changing it.
+
+## Acceptance criteria
+
+- [ ] With standard output on `/dev/full`, `snip search` over a folder and over a large file ends with exit code 2 and the words the pinned rg writes.
+
+## Notes
+
+## Log
+
+- 2026-12-31: Created.
