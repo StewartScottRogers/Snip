@@ -29,3 +29,4 @@ Found in BL-1035 on Linux: `snip diff a b > /dev/full` aborts (exit code 134) wi
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: d267a5b9.
