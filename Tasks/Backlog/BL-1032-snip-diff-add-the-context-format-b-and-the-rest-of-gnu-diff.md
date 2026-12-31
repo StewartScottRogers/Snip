@@ -1,5 +1,5 @@
 ---
-id: BL-1031
+id: BL-1032
 title: snip diff: add the context format, -B and the rest of GNU diff's options
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-30
 completed:
 ---
-# BL-1031 — snip diff: add the context format, -B and the rest of GNU diff's options
+# BL-1032 — snip diff: add the context format, -B and the rest of GNU diff's options
 
 ## Goal
 

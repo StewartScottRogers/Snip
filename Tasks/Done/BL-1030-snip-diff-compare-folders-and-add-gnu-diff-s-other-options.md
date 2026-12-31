@@ -30,10 +30,10 @@ with `task-planner` if it is too big for one run.
 ## Notes
 
 Ported: `-r`, `-q`, `-s`, `-N`, `-P`, `-x`, `-X`, `-L`, `-i`, `-w`, `-b`, `-Z`, `-E`, `--strip-trailing-cr`, `-a` (ADR-0592). The rest is
-BL-1031. Differential tests run on Windows x64 (135 passed); Linux was not run.
+BL-1032. Differential tests run on Windows x64 (135 passed); Linux was not run.
 
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing. Criteria at claim: edcc3010 a37f264a 792bd323.
-- 2026-12-30: Doing -> Done. snip diff compares folders and takes -q, -s, -N, -P, -x, -X, -L, -i, -w, -b, -Z, -E, -a and --strip-trailing-cr; the rest is BL-1031
+- 2026-12-30: Doing -> Done. snip diff compares folders and takes -q, -s, -N, -P, -x, -X, -L, -i, -w, -b, -Z, -E, -a and --strip-trailing-cr; the rest is BL-1032
