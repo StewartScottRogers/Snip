@@ -64,5 +64,5 @@ internal static class DiffAiHelp
         snip diff -rq old-folder new-folder
         snip diff -ruN -x "*.log" old-folder new-folder
         ```
-        """;
+        """.ReplaceLineEndings("\n");
 }

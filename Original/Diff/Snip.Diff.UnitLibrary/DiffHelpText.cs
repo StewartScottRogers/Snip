@@ -7,6 +7,7 @@ internal static class DiffHelpText
     public const string Version = "snip diff, following GNU diff 3.12\n";
 
     /// <summary>Gets what <c>--help</c> writes: every option that is taken.</summary>
+    // A Windows checkout gives this file, and so the literal, CRLF line ends; snip writes LF.
     public static string Help { get; } = """
         Usage: snip diff [OPTION]... OLD NEW
         Compare two files or two directories line by line, following GNU diff 3.12.
@@ -77,5 +78,5 @@ internal static class DiffHelpText
 
         Exit status: 0 the files are the same, 1 they differ, 2 trouble.
 
-        """;
+        """.ReplaceLineEndings("\n");
 }
