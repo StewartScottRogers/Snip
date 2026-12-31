@@ -335,3 +335,4 @@ diff: a --tabsize over 2147483647 is refused as invalid, where diff takes it (AD
 diff: -Z in a UTF-8 locale ignores all white space at the end of a line, where diff 3.12 still finds a space followed by a tab there different from nothing (ADR-0594)
 diff: on Windows a format's width or precision past INT_MAX writes nothing, as on Linux, where the Windows build writes some two thousand million characters (ADR-0595)
 diff: a group or line format that pads to more than 1,000,000 columns, conditions more than 100 deep, a --palette over 4096 characters with colour on, and through the .NET API and MCP server more than 100,000,000 padded columns in all, end with exit code 2 where diff writes on (ADR-0595)
+diff: -h, which diff takes and ignores, --inhibit-hunk-merge and --sdiff-merge-assist are refused as not yet ported, with exit code 2 (BL-1036)

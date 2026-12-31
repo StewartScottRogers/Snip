@@ -1,6 +1,6 @@
 ---
 id: BL-1035
-title: snip diff: -l, --no-dereference, --speed-large-files, --help and --version
+title: snip diff: -l, --no-dereference and --speed-large-files
 priority: Low
 assignee: Claude
 pipeline: port
@@ -10,11 +10,11 @@ requirement: none
 created: 2026-12-30
 completed:
 ---
-# BL-1035 — snip diff: -l, --no-dereference, --speed-large-files, --help and --version
+# BL-1035 — snip diff: -l, --no-dereference and --speed-large-files
 
 ## Goal
 
-`snip diff` takes `-l`, `--no-dereference`, `--speed-large-files`, `--help` and `--version` as GNU diff does.
+`snip diff` takes `-l`, `--no-dereference` and `--speed-large-files` (also `-H`) as GNU diff does.
 
 ## Context
 
@@ -25,6 +25,9 @@ Follows BL-1032 (ADR-0590, ADR-0593; never read diffutils source). `-l` starts `
 - [ ] Differential tests match the pinned `diff` for each option ported, and what is not ends with exit code 2 saying so.
 
 ## Notes
+
+- Stays deferred: `-l` (`--paginate`), `--no-dereference` and `--speed-large-files` (`-H`); `Original/Diff/SCOPE.md` says why.
+- `--help`, `-v` and `--version` moved to BL-1040 (BL-1036, 2026-12-31).
 
 ## Log
 

@@ -4,7 +4,7 @@ title: Audit snip diff by agents that built none of it, and fix or file the find
 priority: Normal
 assignee: Claude
 pipeline: direct
-depends-on: [BL-1037]
+depends-on: [BL-1037, BL-1040]
 touches: [Original/Diff, Conformance/Diff]
 lane: no
 requirement: none
