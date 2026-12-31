@@ -19,12 +19,12 @@ GNU's `getopt_long`.
 | `--normal` | Yes | |
 | `-q`, `--brief` | Yes | |
 | `-s`, `--report-identical-files` | Yes | |
-| `-c`, `-C NUM`, `--context[=NUM]` | Yes | |
+| `-c`, `-C NUM`, `--context[=NUM]` | In part | File times differ as under `-u`; their last two digits only in a locale other than C or POSIX. |
 | `-u`, `-U NUM`, `--unified[=NUM]` | In part | File times differ in the cases under "Differences kept": their last two digits on Linux and macOS, standard input's, and a file `-N` takes as empty. |
 | `-e`, `--ed` | Yes | |
 | `-f`, `--forward-ed` | Yes | |
 | `-n`, `--rcs` | Yes | |
-| `-y`, `--side-by-side` | Yes | Its width is limited, see `-W`. |
+| `-y`, `--side-by-side` | In part | Its width is limited, see `-W`; wide and combining characters are counted as under `-t`. |
 | `-W NUM`, `--width=NUM` | In part | With `-y`, a width over 1,000,000 ends with exit code 2 (ADR-0594). |
 | `--left-column` | Yes | |
 | `--suppress-common-lines` | Yes | |
@@ -50,7 +50,7 @@ GNU's `getopt_long`.
 | `-x PAT`, `--exclude=PAT` | Yes | |
 | `-X FILE`, `--exclude-from=FILE` | Yes | |
 | `-S FILE`, `--starting-file=FILE` | Yes | |
-| `--from-file=FILE1` | In part | With a directory and several operands, every operand is compared, where diff stops after the first (ADR-0593). |
+| `--from-file=FILE1` | In part | With a directory and several operands, every operand is compared, where diff stops after the first (ADR-0593). With `-` used more than once, the corners under "Differences kept". |
 | `--to-file=FILE2` | In part | As `--from-file`. |
 
 ## What is ignored, and how files are read
@@ -59,7 +59,7 @@ GNU's `getopt_long`.
 |---|---|---|
 | `-i`, `--ignore-case` | In part | Case is changed one character at a time (ADR-0592). |
 | `-E`, `--ignore-tab-expansion` | Yes | |
-| `-Z`, `--ignore-trailing-space` | In part | In a UTF-8 locale, a space then a tab at a line's end is ignored too, where diff 3.12 does not (ADR-0594). |
+| `-Z`, `--ignore-trailing-space` | In part | In a UTF-8 locale, all white space at a line's end is ignored, where diff 3.12 still finds many such lines different, mostly when the first file's has two or more white space characters past where the two part (ADR-0594). |
 | `-b`, `--ignore-space-change` | Yes | |
 | `-w`, `--ignore-all-space` | Yes | |
 | `-B`, `--ignore-blank-lines` | Yes | |
@@ -94,7 +94,7 @@ and the MCP server 100,000,000 padded columns in a run.
 | `--horizon-lines=NUM` | Yes | |
 | `--speed-large-files` | No | It changes which changes are chosen in large files, a rule that would have to be measured from the binary as ADR-0591's were. Accepting it and doing nothing could write other bytes than diff. Deferred in BL-1035. |
 | `--color[=WHEN]` | Yes | |
-| `--palette=PALETTE` | In part | With colour on, a palette over 4096 characters ends with exit code 2 (ADR-0595). |
+| `--palette=PALETTE` | In part | With `--color` given as anything but `never`, a palette over 4096 characters ends with exit code 2, also when `auto` colours nothing (ADR-0595). |
 | `--help` | In part | It writes Snip's own help, not GNU's text, which is part of a GPL-3.0 program (ADR-0596). |
 | `-v`, `--version` | In part | It writes Snip's own line, not GNU's text, which names another program and its authors (ADR-0596). |
 
@@ -117,22 +117,24 @@ Every `diff:` line of
 
 | Line about | Concerns | Why |
 |---|---|---|
-| The last two digits of `-u`'s times on Linux and macOS | `-u` | ADR-0591 |
-| The time `-u` gives for `-` read from a redirected file | `-u`, `-` | ADR-0591 |
+| The last two digits of header times on Linux and macOS | `-u`, `-c` | ADR-0591 |
+| The time given for `-` read from a redirected file | `-u`, `-c`, `-` | ADR-0591 |
 | `memory exhausted` over 1 GiB or 50 million lines | every comparison of text | ADR-0591 |
 | Exit 0, not `SIGPIPE`, when the reader of a pipe stops | every run on Linux and macOS | ADR-0192 |
-| `/dev/null` from Git Bash on Windows is named `nul` | `-u` header | ADR-0591 |
+| `/dev/null` from Git Bash on Windows is named `nul` | `-u`, `-c` headers | ADR-0591 |
 | A directory's names are in character order in every locale | directories | ADR-0592 |
 | A file name that is not UTF-8 cannot be read on Linux and macOS | directories, operands | ADR-0592 |
 | `-i` changes the case of one character at a time | `-i` | ADR-0592 |
-| The time of a file `-N` takes as empty beside a directory | `-N` with `-u` | ADR-0592 |
+| The time of a file `-N` takes as empty beside a directory | `-N` with `-u` or `-c` | ADR-0592 |
 | `--from-file` or `--to-file` naming a directory, with several operands | `--from-file`, `--to-file` | ADR-0593 |
-| Wide and combining characters | `-t` | ADR-0593 |
+| Wide and combining characters | `-t`, `-y` | ADR-0593 |
 | A width over 1,000,000 | `-y`, `-W` | ADR-0594 |
 | A `--tabsize` over 2147483647 | `--tabsize` | ADR-0594 |
-| A space then a tab at a line's end | `-Z` | ADR-0594 |
+| White space at a line's end in a UTF-8 locale | `-Z` | ADR-0594 |
 | A format's width or precision past `INT_MAX` on Windows | `-D`, group and line formats | ADR-0595 |
 | The bounds on padding, nesting and palettes | `-D`, group and line formats, `--palette` | ADR-0595 |
 | `-h`, `--inhibit-hunk-merge` and `--sdiff-merge-assist` are refused | those options | This document |
 | `--help` and `--version` write Snip's own words | `--help`, `-v`, `--version` | ADR-0596 |
 | A missing `-X` file before `--help` | `-X` with `--help` or `--version` | ADR-0596 |
+| Standard input used more than once, past one input against several files | `-`, `--from-file`, `--to-file` | BL-1041 |
+| An operand with a character no Windows file name may hold | operands on Windows | BL-1041 |

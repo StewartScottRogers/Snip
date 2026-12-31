@@ -38,7 +38,8 @@ BL-1032 adds to `snip diff` the context format, the editor scripts, `-B`, `-I`, 
 - In a UTF-8 locale `-t` gives East Asian wide characters and emoji two columns and combining marks none, from a short table: the
   two builds carry their own tables, and .NET has none.
 - `-l` (it starts `pr`), `-y`, `--color`, the group and line formats and `-D`, `--no-dereference` and `--speed-large-files` stay
-  unported and end with exit code 2.
+  unported and end with exit code 2. *Superseded:* ADR-0594 ported `-y` and ADR-0595 `--color`, the group and line formats
+  and `-D`.
 
 ## Consequences
 

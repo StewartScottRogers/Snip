@@ -35,7 +35,8 @@ so each rule below comes from GNU diff's manual and from running the pinned Wind
   an operand is still read, as a shell's `<(command)` gives one.
 - A character device is not compared with another by its number; the two are only named.
 - Not ported, ending with exit code 2: `-c`, `-C`, `-e`, `-f`, `-n`, `-y`, `-p`, `-F`, `-B`, `-I`, `-d`, `-l`, `-S`, `-t`,
-  `-T`, `--no-dereference`, `--ignore-file-name-case`, `--from-file`, `--to-file`, `--color` and the group and line formats.
+  `-T`, `--no-dereference`, `--ignore-file-name-case`, `--from-file`, `--to-file`, `--color` and the group and line formats. *Superseded:* ADR-0593 to ADR-0595 ported all of these
+  but `-l` and `--no-dereference`.
 
 ## Consequences
 

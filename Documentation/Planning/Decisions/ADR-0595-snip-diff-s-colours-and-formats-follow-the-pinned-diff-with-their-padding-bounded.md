@@ -28,7 +28,7 @@ on Windows and Linux (with a pseudo-terminal for `--color=auto`).
 ## Choices
 
 - **Formats and palettes are hostile input.** The conversions of one format may pad to at most 1,000,000 columns, conditions may
-  stand 100 deep, and a palette that would colour may be 4096 characters; past each, exit code 2. Where the output is held in
+  stand 100 deep, and a palette given with `--color` other than `never` may be 4096 characters; past each, exit code 2. Where the output is held in
   memory (the .NET API and the MCP server), a run may pad to at most 100,000,000 columns in all. A format is parsed once, without
   backtracking, and written a part at a time, so the MCP server's output limit and cancellation stop it.
 - `TERM` is read only for `auto`, and a host that is not the console is never a terminal, so through the .NET API and the MCP

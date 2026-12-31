@@ -31,7 +31,8 @@ the binary printed.
    Under `-d` no line is left out, not even one the other file lacks: leaving those out kept a different one of two equal
    lines in about one in five small random pairs (measured 2026-12-31, BL-1037; none of 624 pairs differed after).
 3. **The search** takes diagonals from the highest down, going forwards and then backwards. After 4096 steps without meeting
-   (more for very large files: four times the square root of the lines searched) it splits at the point that has covered
+   (more for very large files: four times the square root of the lines compared, both files' together, counted before any
+   is left out; `-d` has no limit) it splits at the point that has covered
    most; where the two directions have covered as much, at the backward one.
 4. **Runs slide** as far down as equal lines allow, merging with the runs they meet, unless a place higher up puts a run of
    one file beside a run of the other (ADR-0590).
@@ -55,10 +56,12 @@ words it elsewhere; a file is binary when a NUL byte is in its first 65,536 byte
 - A text file of more than 1 GiB or 50 million lines ends with `diff: memory exhausted` and exit code 2, so that an endless
   input cannot take all memory. Binary files are compared block by block, whatever their size.
 - Ported: `--normal`, `-u`, `-U`, `--unified`, `--`. Every other option of GNU diff, and comparing two directories, ends with
-  exit code 2 and says it is not yet ported (BL-1030).
+  exit code 2 and says it is not yet ported (BL-1030). *Superseded:* ADR-0592 to ADR-0596 ported more;
+  `Original/Diff/SCOPE.md` says what is taken now.
 - The libraries are `Snip.Diff.UnitLibrary` and `Snip.Diff.Comparison.UnitLibrary`.
 - CI does not compare `snip diff` with GNU diff: the workflow that installs the pinned binaries downloads only programs
-  Stewart has approved (ADR-0015, ADR-0590).
+  Stewart has approved (ADR-0015, ADR-0590). *Superseded:* the Integration tests workflow installs GNU diff on Windows and
+  Linux and compares them; on macOS the tests end Inconclusive.
 
 ## Consequences
 
