@@ -22,6 +22,7 @@ GNU's `getopt_long`.
 | `-c`, `-C NUM`, `--context[=NUM]` | Yes | |
 | `-u`, `-U NUM`, `--unified[=NUM]` | In part | File times differ in the cases under "Differences kept": their last two digits on Linux and macOS, standard input's, and a file `-N` takes as empty. |
 | `-e`, `--ed` | Yes | |
+| `-f`, `--forward-ed` | Yes | |
 | `-n`, `--rcs` | Yes | |
 | `-y`, `--side-by-side` | Yes | Its width is limited, see `-W`. |
 | `-W NUM`, `--width=NUM` | In part | With `-y`, a width over 1,000,000 ends with exit code 2 (ADR-0594). |

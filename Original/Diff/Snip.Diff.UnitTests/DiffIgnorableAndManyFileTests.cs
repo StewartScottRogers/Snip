@@ -54,6 +54,7 @@ public sealed class DiffIgnorableAndManyFileTests
         Assert.AreEqual((1, "1c1\n< 1\n---\n> 2\nFiles one and b are identical\n", string.Empty), run.Run("-s", "--from-file=one", "a", "b"));
         Assert.AreEqual((1, "1c1\n< 2\n---\n> 1\n", string.Empty), run.Run("--to-file", "one", "a", "b"));
         Assert.AreEqual((0, string.Empty, string.Empty), run.Run("--from-file=one"));
+        Assert.AreEqual((1, "1c1\n< 2\n---\n> 1\n", string.Empty), run.Run("--to-file=one", "a"));
     }
 
     // Each comparison complains for itself, and a directory named as the one file serves them all.
@@ -91,6 +92,17 @@ public sealed class DiffIgnorableAndManyFileTests
 
         Assert.AreEqual(1, code);
         Assert.AreEqual("Files o/_ and n/_ are identical\nFiles o/a and n/a are identical\n" + Expected, output);
+    }
+
+    [TestMethod]
+    public void NoIgnoreFileNameCase_TakesBackIgnoreFileNameCase()
+    {
+        DiffRun run = new DiffRun().Folder("o", "n").With("o/A", "1\n").With("n/a", "1\n");
+
+        Assert.AreEqual((0, string.Empty, string.Empty), run.Run("--ignore-file-name-case", "o", "n"));
+        Assert.AreEqual(
+            (1, "Only in o: A\nOnly in n: a\n", string.Empty),
+            run.Run("--ignore-file-name-case", "--no-ignore-file-name-case", "o", "n"));
     }
 
     [TestMethod]

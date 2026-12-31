@@ -230,6 +230,16 @@ public sealed class DiffStyleTests
     public void RepeatedEqualValues_AreAllowed() =>
         Assert.AreEqual(1, Files("1\n", "2\n").Run("--tabsize=4", "--tabsize=+4", "-S", "x", "-Sx", "--horizon-lines=9", "a", "b").ExitCode);
 
+    // Each option changes which of two answers is written; the expected output is the pinned GNU diff 3.12's.
+    [TestMethod]
+    [DataRow("-d", "b\na\na\nc\n", "d\na\n", "1c1\n< b\n---\n> d\n3,4d2\n< a\n< c\n", "1,2c1\n< b\n< a\n---\n> d\n4d2\n< c\n")]
+    [DataRow("--horizon-lines=100", "c\na\n", "b\nc\na\na\n", "0a1\n> b\n1a3\n> a\n", "0a1\n> b\n2a4\n> a\n")]
+    public void TheMinimalSearchAndTheHorizon_ChangeWhichLinesAreShown(string option, string old, string @new, string without, string with)
+    {
+        Assert.AreEqual(without, Files(old, @new).Run("a", "b").Output);
+        Assert.AreEqual(with, Files(old, @new).Run(option, "a", "b").Output);
+    }
+
     [TestMethod]
     public void TheHorizonAndTheMinimalSearchChangeNothingWhereThereIsOneAnswer() =>
         Assert.AreEqual("2c2\n< b\n---\n> B\n", Files("a\nb\nc\n", "a\nB\nc\n").Run("-d", "--horizon-lines=2", "a", "b").Output);
