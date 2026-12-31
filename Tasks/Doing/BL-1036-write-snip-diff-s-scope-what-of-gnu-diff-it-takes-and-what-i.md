@@ -33,3 +33,4 @@ binary's behaviour, never its source (ADR-0590). ADR-0590 to ADR-0595 and `Known
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: daf98a3b 9c1af809 246763e2.
