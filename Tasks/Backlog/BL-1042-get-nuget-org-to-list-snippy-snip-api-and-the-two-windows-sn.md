@@ -31,6 +31,9 @@ then nuget.org support. Installing the snip tool on Windows is expected to fail 
 
 ## Notes
 
+- 2026-12-31: preview.9's push run again: all 15 packages answered 'already exists', the three unlisted ones too, so
+  nuget.org holds them and is not publishing them. Pushing again cannot help.
+
 ## Log
 
 - 2026-12-31: Created.
