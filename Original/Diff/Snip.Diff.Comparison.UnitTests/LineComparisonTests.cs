@@ -86,6 +86,20 @@ public sealed class LineComparisonTests
     public void Compare_Cancelled_Stops() =>
         Assert.ThrowsExactly<OperationCanceledException>(() => LineComparison.Compare(Lines("a b"), Lines("b a"), 0, new CancellationToken(canceled: true)));
 
+    // Under -d no cost limit ends the search, which for these files goes on for minutes.
+    [TestMethod]
+    [Timeout(30_000, CooperativeCancellation = true)]
+    public void Compare_Minimal_CancelledWhileSearching_Stops()
+    {
+        Random random = new(1);
+        LineSet old = Lines(string.Join(' ', Enumerable.Range(0, 100_000).Select(_ => random.Next(20))));
+        LineSet @new = Lines(string.Join(' ', Enumerable.Range(0, 100_000).Select(_ => random.Next(20))));
+        using CancellationTokenSource cancelled = new(TimeSpan.FromMilliseconds(500));
+
+        Assert.ThrowsExactly<OperationCanceledException>(() =>
+            LineComparison.Compare(old, @new, 0, new LineKey(LineIgnore.None, utf8: true), cancelled.Token, minimal: true));
+    }
+
     [TestMethod]
     [DataRow(10, 4096)]
     [DataRow(4_000_000, 8000)]

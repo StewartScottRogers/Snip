@@ -6,7 +6,7 @@ namespace Snip.Diff;
 /// <summary>Compares two files and writes how they differ.</summary>
 /// <param name="session">The run.</param>
 /// <param name="content">Reads what the files hold.</param>
-/// <param name="clock">Dates standard input and the local time zone.</param>
+/// <param name="clock">Dates what has no file time: standard input, and the Windows build's <c>/dev/null</c>.</param>
 /// <param name="input">Standard input.</param>
 /// <param name="timestamps">Formats a header's time.</param>
 /// <param name="windows">Whether to answer as the Windows build does.</param>
@@ -20,19 +20,42 @@ internal sealed class FileComparison(
 {
     private const string StandardInput = "-";
 
+    // Whether a comparison has had standard input as an operand, which only --from-file and --to-file can do again.
+    private bool inputTaken;
+
     /// <summary>Compares two files, reporting each that cannot be opened.</summary>
     /// <param name="old">The first file.</param>
     /// <param name="new">The second file.</param>
     /// <param name="inDirectory">Whether they were found in directories, so that a difference is headed by a command line.</param>
     public void Compare(DiffSide old, DiffSide @new, bool inDirectory)
     {
-        using DiffInput? first = TryOpen(old);
-        using DiffInput? second = TryOpen(@new, old.Absent && !inDirectory);
+        using DiffInput? first = TryOpenFirst(old);
+        using DiffInput? second = TryOpenSecond(old, @new, old.Absent && !inDirectory);
+        inputTaken |= old.Path == StandardInput || @new.Path == StandardInput;
         if (first is not null && second is not null)
         {
             CompareOpened(first, second, inDirectory);
         }
     }
+
+    // diff closes standard input after the comparison that has it, so as a first file it cannot be read again.
+    private DiffInput? TryOpenFirst(DiffSide old)
+    {
+        if (inputTaken && old.Path == StandardInput)
+        {
+            session.ComplainAbout(StandardInput, "Bad file descriptor");
+            return null;
+        }
+
+        return TryOpen(old);
+    }
+
+    // As a second file it can: the first file is then opened on the descriptor that was standard input's, so diff compares
+    // that file with itself under the name -.
+    private DiffInput? TryOpenSecond(DiffSide old, DiffSide @new, bool datedAtEpoch) =>
+        inputTaken && @new.Path == StandardInput
+            ? TryOpen(old, shownAs: StandardInput)
+            : TryOpen(@new, datedAtEpoch);
 
     private void CompareOpened(DiffInput old, DiffInput @new, bool inDirectory)
     {
@@ -201,8 +224,8 @@ internal sealed class FileComparison(
             return false;
         }
 
-        // The pinned diff ends this message with an empty line.
-        session.Complain($"diff: {session.Shown(side, file.Name)}: No newline at end of file\n\n");
+        // The pinned diff ends this message with an empty line, and writes it again for a second file of the same label.
+        session.ComplainEachTime($"diff: {session.Shown(side, file.Name)}: No newline at end of file\n\n");
         return true;
     }
 
@@ -282,35 +305,50 @@ internal sealed class FileComparison(
         : $"{session.Names.InHeader(file.Name)}\t{time(file.Modified)}";
 
     // datedAtEpoch: diff dates the second operand at the epoch too when the first operand is not there.
-    private DiffInput? TryOpen(DiffSide side, bool datedAtEpoch = false)
+    private DiffInput? TryOpen(DiffSide side, bool datedAtEpoch = false, string? shownAs = null)
+    {
+        string name = shownAs ?? side.Path;
+        return WithNoFileToOpen(side, name) ?? TryOpenFile(side.Path, name, datedAtEpoch);
+    }
+
+    // A side that is read from no file of its own; null for one that is.
+    private DiffInput? WithNoFileToOpen(DiffSide side, string name)
     {
         if (side.Absent)
         {
-            return new DiffInput(side.Path, Stream.Null, DateTime.UnixEpoch);
+            return new DiffInput(name, Stream.Null, DateTime.UnixEpoch);
         }
 
         if (side.Path == StandardInput)
         {
-            return new DiffInput(side.Path, StandardInputBytes(), Now());
+            return new DiffInput(name, StandardInputBytes(), Now());
         }
 
         // The pinned Windows build has /dev/null, and Git Bash turns it into nul for a program such as snip.
-        if (windows && IsNullDevice(side.Path))
-        {
-            return new DiffInput(side.Path, Stream.Null, Now());
-        }
+        return windows && IsNullDevice(side.Path) ? new DiffInput(name, Stream.Null, Now()) : null;
+    }
 
+    private DiffInput? TryOpenFile(string path, string name, bool datedAtEpoch)
+    {
         try
         {
-            (Stream opened, DateTime modified) = session.FileSystem.Open(side.Path);
-            return new DiffInput(side.Path, session.Calls.Own(opened), datedAtEpoch ? DateTime.UnixEpoch : modified) { OwnsContent = true };
+            (Stream opened, DateTime modified) = session.Open(path);
+            return new DiffInput(name, opened, datedAtEpoch ? DateTime.UnixEpoch : modified) { OwnsContent = true };
         }
         catch (Exception exception) when (DiffSession.ReasonFor(exception) is { } reason)
         {
-            session.ComplainAbout(side.Path, reason);
+            session.ComplainAbout(path, RunsPastAFile(path) ? "Not a directory" : reason);
             return null;
         }
     }
+
+    // Whether a path goes on past a file, as a/b does when a is one; .NET's exceptions do not say so.
+    private bool RunsPastAFile(string path) =>
+        Enumerable.Range(0, path.Length).Any(at => at > 0 && IsSeparator(path[at]) && IsAFile(path[..at]));
+
+    private bool IsSeparator(char character) => character == '/' || (windows && character == '\\');
+
+    private bool IsAFile(string path) => session.FileSystem.Exists(path) && !session.FileSystem.IsDirectory(path);
 
     /// <summary>Tells whether a path is one the Windows build reads as empty.</summary>
     /// <param name="path">The path.</param>

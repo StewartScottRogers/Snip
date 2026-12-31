@@ -5,8 +5,8 @@ namespace Snip.Diff.Comparison;
 
 /// <summary>
 /// A regular expression of <c>-I</c>, <c>-F</c> or <c>-p</c>, matched anywhere in a line without its newline. It is matched in
-/// time linear in the line unless it holds a back reference, <c>\&lt;</c> or <c>\&gt;</c>; and no match takes longer than a few
-/// seconds, so that no expression hangs the run.
+/// time linear in the line unless it holds a back reference, <c>\&lt;</c> or <c>\&gt;</c>; and no one match takes longer than a
+/// few seconds. That limit is for each match, not for the run: many lines that each come close to it make a run that long.
 /// </summary>
 public sealed class LinePattern
 {

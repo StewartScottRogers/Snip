@@ -47,7 +47,7 @@ internal static class DiffAiHelp
         - `-` as an operand is standard input. A directory beside a file means the file of that name in it.
         - `--help`: the options taken. `-v`, `--version`: one line, "snip diff, following GNU diff 3.12". Both exit 0.
         - Exit codes: 0 the same, 1 different, 2 trouble (also an option not yet ported).
-        - Files with a NUL byte near their start are binary: only whether they differ is said.
+        - Files with a NUL byte near their start are binary unless `-a`: only whether they differ is said.
         - Not yet ported: `-l`, `--no-dereference` and `--speed-large-files`.
 
         Examples:

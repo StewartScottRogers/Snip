@@ -12,4 +12,5 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `IgnorableLines` marks the changes `-B` and `-I` ignore. `LinePattern` reads GNU's basic regular expressions
   (`GnuPatternTranslator`, `BracketTranslator`) for `-I`, `-F` and `-p` (ADR-0593).
 - Time and memory must stay bounded for large, very different files: the search's cost limit does it, except under `-d`,
-  which asks for the whole search. No expression may hang a run: linear matching, else a time limit.
+  which asks for the whole search and so must stop when the run is cancelled. No one match may run without end: linear
+  matching, else a time limit for each match, which is not a limit on the run.

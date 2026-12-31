@@ -3,6 +3,19 @@ using System.Text;
 namespace Snip.Diff;
 
 /// <summary>
+/// A pattern of <c>-x</c>, or the file of <c>-X</c> that holds some. diff matches it with the case rule in force where the option
+/// stands: <c>--ignore-file-name-case</c> given after it does not change it.
+/// </summary>
+/// <param name="Text">The pattern, or the file's path.</param>
+/// <param name="IgnoreCase">Whether letters match in either case.</param>
+internal readonly record struct ExcludePattern(string Text, bool IgnoreCase)
+{
+    /// <summary>A pattern that matches letters in their own case.</summary>
+    /// <param name="text">The pattern.</param>
+    public static implicit operator ExcludePattern(string text) => new(text, false);
+}
+
+/// <summary>
 /// The names <c>-x</c> and <c>-X</c> keep out of a directory comparison: C's <c>fnmatch</c> on a name alone, with <c>*</c>,
 /// <c>?</c>, <c>[...]</c> and a backslash. In a locale that is not UTF-8 a character is a byte.
 /// </summary>
@@ -25,14 +38,12 @@ internal sealed class ExcludedNames
     };
 
     private readonly bool utf8;
-    private readonly bool ignoreCase;
-    private readonly string[] patterns;
+    private readonly ExcludePattern[] patterns;
 
-    public ExcludedNames(IEnumerable<string> patterns, bool utf8, bool ignoreCase = false)
+    public ExcludedNames(IEnumerable<ExcludePattern> patterns, bool utf8)
     {
         this.utf8 = utf8;
-        this.ignoreCase = ignoreCase;
-        this.patterns = [.. patterns.Select(Characters)];
+        this.patterns = [.. patterns.Select(pattern => pattern with { Text = Characters(pattern.Text, pattern.IgnoreCase) })];
     }
 
     /// <summary>Tells whether a pattern matches a name.</summary>
@@ -40,11 +51,12 @@ internal sealed class ExcludedNames
     /// <returns><see langword="true"/> when one does.</returns>
     public bool Excludes(string name)
     {
-        string text = Characters(name);
-        return patterns.Any(pattern => Matches(pattern, text));
+        string asIs = Characters(name, ignoreCase: false);
+        string lowered = Characters(name, ignoreCase: true);
+        return patterns.Any(pattern => Matches(pattern.Text, pattern.IgnoreCase ? lowered : asIs));
     }
 
-    private string Characters(string text)
+    private string Characters(string text, bool ignoreCase)
     {
         string characters = utf8 ? text : Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(text));
         return ignoreCase ? characters.ToLowerInvariant() : characters;

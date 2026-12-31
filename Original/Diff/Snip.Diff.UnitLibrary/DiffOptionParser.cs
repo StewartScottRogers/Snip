@@ -122,12 +122,12 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
     {
         if (operands.Count < 2)
         {
-            throw Usage($"missing operand after '{(arguments.Count > 0 ? arguments[^1] : "diff")}'");
+            throw Usage($"missing operand after {names.Quoted(arguments.Count > 0 ? arguments[^1] : "diff")}");
         }
 
         if (operands.Count > 2)
         {
-            throw Usage($"extra operand '{operands[2]}'");
+            throw Usage($"extra operand {names.Quoted(operands[2])}");
         }
     }
 

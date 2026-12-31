@@ -115,7 +115,7 @@ public sealed class DiffCommand : ISnipCommand
         FileComparison files = new(session, content, Clock, invocation.Input, timestamps, IsWindows);
         if (ExcludePatterns(session, content, invocation.Input) is { } patterns)
         {
-            ExcludedNames excluded = new(patterns, names.IsUtf8Locale, options.IgnoreFileNameCase);
+            ExcludedNames excluded = new(patterns, names.IsUtf8Locale);
             DirectoryComparison directories = new(session, files, excluded, IsWindows);
             CompareEach(session, new DiffOperands(session, files, directories, IsWindows));
         }
@@ -157,10 +157,10 @@ public sealed class DiffCommand : ISnipCommand
     }
 
     // The patterns of -x and of the files -X names; null when such a file cannot be read, which is complained of.
-    private List<string>? ExcludePatterns(DiffSession session, DiffContent content, TextReader input)
+    private List<ExcludePattern>? ExcludePatterns(DiffSession session, DiffContent content, TextReader input)
     {
-        List<string> patterns = [.. session.Options.Excludes];
-        foreach (string path in session.Options.ExcludeFiles)
+        List<ExcludePattern> patterns = [.. session.Options.Excludes];
+        foreach ((string path, bool ignoreCase) in session.Options.ExcludeFiles)
         {
             try
             {
@@ -170,7 +170,7 @@ public sealed class DiffCommand : ISnipCommand
                     return null;
                 }
 
-                patterns.AddRange(PatternLines(session, content, path, input, IsWindows));
+                patterns.AddRange(PatternLines(session, content, path, input, IsWindows).Select(line => new ExcludePattern(line, ignoreCase)));
             }
             catch (DiffTroubleException trouble)
             {
@@ -192,7 +192,7 @@ public sealed class DiffCommand : ISnipCommand
     {
         using Stream stream = path == "-"
             ? new MemoryStream(Encoding.UTF8.GetBytes(session.Calls.Watch(input).ReadToEnd()))
-            : session.Calls.Own(session.FileSystem.Open(path).Content);
+            : session.Open(path).Content;
         LineSet lines = content.ReadLines(new DiffInput(path, stream, DateTime.UnixEpoch), stripTrailingCr: windows);
         Encoding encoding = session.Names.IsUtf8Locale ? Encoding.UTF8 : Encoding.Latin1;
         return [.. Enumerable.Range(0, lines.Count).Select(index => encoding.GetString(lines[index].Span).TrimEnd('\n'))];

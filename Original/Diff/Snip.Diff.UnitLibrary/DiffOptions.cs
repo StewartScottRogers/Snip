@@ -144,10 +144,10 @@ internal sealed record DiffOptions
     public IReadOnlyList<string> Labels { get; init; } = [];
 
     /// <summary>Gets the patterns whose names are not compared in directories.</summary>
-    public IReadOnlyList<string> Excludes { get; init; } = [];
+    public IReadOnlyList<ExcludePattern> Excludes { get; init; } = [];
 
     /// <summary>Gets the files that hold more such patterns.</summary>
-    public IReadOnlyList<string> ExcludeFiles { get; init; } = [];
+    public IReadOnlyList<ExcludePattern> ExcludeFiles { get; init; } = [];
 
     /// <summary>Gets the options as they were written, which head each difference found in a directory.</summary>
     public IReadOnlyList<string> Written { get; init; } = [];

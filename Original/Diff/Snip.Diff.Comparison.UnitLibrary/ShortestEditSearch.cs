@@ -83,6 +83,8 @@ internal sealed class ShortestEditSearch
         backward[offset + up.Middle] = box.OldEnd;
         for (int cost = 1; ; cost++)
         {
+            // Under -d no cost limit ends this search, which for large, very different files goes on for minutes.
+            cancellation.ThrowIfCancellationRequested();
             if (StepForward(box, ref down, up, odd) is { } met)
             {
                 return met;
@@ -95,7 +97,6 @@ internal sealed class ShortestEditSearch
 
             if (cost >= costLimit)
             {
-                cancellation.ThrowIfCancellationRequested();
                 return Furthest(box, down, up);
             }
         }
