@@ -93,16 +93,39 @@ internal sealed class DiffSession(
         Output.EndLine();
     }
 
+    /// <summary>
+    /// Opens a file to read it. Opening a pipe that nothing writes to waits, so it is a call a cancelled run stops waiting for.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>Its contents, which the caller closes, and the time they were last written.</returns>
+    public (Stream Content, DateTime ModifiedUtc) Open(string path)
+    {
+        // Held in a DiffInput, which closes the file if it is opened after the run has stopped waiting for it.
+        DiffInput opened = calls.Call(() =>
+        {
+            (Stream content, DateTime modified) = fileSystem.Open(path);
+            return new DiffInput(path, content, modified) { OwnsContent = true };
+        });
+        return (calls.Own(opened.Content), opened.Modified);
+    }
+
     /// <summary>Writes a complaint, once, and makes the exit code 2.</summary>
     /// <param name="line">The line, with its newline.</param>
     public void Complain(string line)
     {
-        Status = 2;
         if (complaints.Add(line))
         {
-            Output.Flush();
-            error.Write(line);
+            ComplainEachTime(line);
         }
+    }
+
+    /// <summary>Writes a complaint, also one written before, and makes the exit code 2.</summary>
+    /// <param name="line">The line, with its newline.</param>
+    public void ComplainEachTime(string line)
+    {
+        Status = 2;
+        Output.Flush();
+        error.Write(line);
     }
 
     /// <summary>Complains that a path cannot be read.</summary>

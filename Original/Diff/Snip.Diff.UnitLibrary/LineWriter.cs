@@ -12,7 +12,7 @@ namespace Snip.Diff;
 /// <param name="output">Where the line goes.</param>
 /// <param name="style">How it is written.</param>
 /// <param name="utf8">Whether the locale is a UTF-8 one; otherwise each byte is a character.</param>
-/// <param name="windows">Whether the bytes 0x80 to 0x9F take no column, as in the pinned Windows build.</param>
+/// <param name="windows">Whether the bytes 0x80 to 0x9F and 0xAD take no column, as in the pinned Windows build.</param>
 internal sealed class LineWriter(DiffByteOutput output, DiffLineStyle style, bool utf8, bool windows)
 {
     private const int SpacesAtOnce = 4096;
@@ -147,7 +147,8 @@ internal sealed class LineWriter(DiffByteOutput output, DiffLineStyle style, boo
         return utf8 ? WideColumns(line, out length) : ByteColumns(first);
     }
 
-    private int ByteColumns(byte value) => windows && value < 0xA0 ? 0 : 1;
+    // 0xAD is the soft hyphen of the Windows build's character table.
+    private int ByteColumns(byte value) => windows && value is < 0xA0 or 0xAD ? 0 : 1;
 
     private static int WideColumns(ReadOnlySpan<byte> line, out int length)
     {

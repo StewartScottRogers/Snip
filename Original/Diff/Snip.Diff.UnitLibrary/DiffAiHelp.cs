@@ -45,9 +45,10 @@ internal static class DiffAiHelp
           alone means, only on a terminal. `--palette=PALETTE`: the colours, `rs=0:hd=1:ad=32:de=31:ln=36` by default.
         - `--`: what follows is an operand.
         - `-` as an operand is standard input. A directory beside a file means the file of that name in it.
+        - `--help`: the options taken. `-v`, `--version`: one line, "snip diff, following GNU diff 3.12". Both exit 0.
         - Exit codes: 0 the same, 1 different, 2 trouble (also an option not yet ported).
-        - Files with a NUL byte near their start are binary: only whether they differ is said.
-        - Not yet ported: `-l`, `--no-dereference`, `--speed-large-files`, `--help` and `--version`.
+        - Files with a NUL byte near their start are binary unless `-a`: only whether they differ is said.
+        - Not yet ported: `-l`, `--no-dereference` and `--speed-large-files`.
 
         Examples:
 
@@ -63,5 +64,5 @@ internal static class DiffAiHelp
         snip diff -rq old-folder new-folder
         snip diff -ruN -x "*.log" old-folder new-folder
         ```
-        """;
+        """.ReplaceLineEndings("\n");
 }

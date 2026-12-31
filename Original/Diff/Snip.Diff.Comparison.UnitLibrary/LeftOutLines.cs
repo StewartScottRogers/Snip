@@ -4,7 +4,8 @@ namespace Snip.Diff.Comparison;
 /// Chooses the lines of one file that are left out of the search and marked changed. A line the other file does not have is
 /// changed whatever else is. A line the other file has very many times, such as an empty one, is left out too when it lies well
 /// inside a stretch of lines the other file does not have, so that a rewritten block is shown as one change and is not tied
-/// together by such lines. The numbers were measured from the pinned diff's behaviour, not read from its source (ADR-0591).
+/// together by such lines. Under <c>-d</c> no line is left out, and this is not asked. The numbers were measured from the pinned
+/// diff's behaviour, not read from its source (ADR-0591).
 /// </summary>
 internal static class LeftOutLines
 {
@@ -24,11 +25,10 @@ internal static class LeftOutLines
     /// <summary>Marks the lines of one file that are not to be searched.</summary>
     /// <param name="lines">The file's line numbers.</param>
     /// <param name="counts">How many times the other file has each number.</param>
-    /// <param name="minimal">Whether only lines the other file does not have are left out, as <c>-d</c>.</param>
     /// <returns><see langword="true"/> for each line left out.</returns>
-    public static bool[] Of(int[] lines, int[] counts, bool minimal = false)
+    public static bool[] Of(int[] lines, int[] counts)
     {
-        int many = minimal ? int.MaxValue : Scaled(5, lines.Length / 64);
+        int many = Scaled(5, lines.Length / 64);
         Fate[] fates = [.. lines.Select(line => FateOf(counts[line], many))];
         SettleStretches(fates);
 

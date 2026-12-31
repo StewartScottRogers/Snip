@@ -36,17 +36,12 @@ public sealed class DiffOptionTests
 
     [TestMethod]
     [DataRow("-l", "-ul")]
-
     [DataRow("-l", "-l9")]
     [DataRow("-h", "-h")]
     [DataRow("-H", "-H")]
-    [DataRow("-v", "-v")]
-
     [DataRow("--no-dereference", "--no-dereference")]
     [DataRow("--speed-large-files", "--speed-large-files")]
     [DataRow("--paginate", "--paginate")]
-    [DataRow("--help", "--help")]
-    [DataRow("--version", "--v")]
     public void OptionNotYetPorted_EndsWithTwoAndSaysSo(string named, params string[] arguments) =>
         Assert.AreEqual((2, string.Empty, $"snip diff: the option '{named}' is not yet ported from GNU diff.\n"), new DiffRun().Run([.. arguments, "a", "b"]));
 

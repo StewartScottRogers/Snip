@@ -103,7 +103,16 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
         DiffSide found = new(inside, mayBeAbsent && IsMissing(inside));
         DiffSide given = new(file);
         (DiffSide first, DiffSide second) = oldIsDirectory ? (found, given) : (given, found);
-        files.Compare(first, second, inDirectory: false);
+
+        // diff does not quote the path in this message.
+        if (FileSystem.IsDirectory(inside))
+        {
+            session.Complain($"diff: {inside}: Is a directory\n");
+        }
+        else
+        {
+            files.Compare(first, second, inDirectory: false);
+        }
     }
 
     // A file that is not there is reported by its own name, unless it may count as an empty directory or diff says otherwise.

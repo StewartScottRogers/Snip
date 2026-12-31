@@ -3,7 +3,7 @@ namespace Snip.Diff;
 /// <summary>
 /// Reads the command line as GNU's <c>getopt_long</c> does: options may follow operands, short options cluster, a long option may
 /// be cut short while only one begins so, and <c>--</c> ends the options. An option of GNU diff that is not ported ends the run
-/// saying so. The words of a refused command line are the pinned binaries': the Windows build words an unknown option differently
+/// saying so. <c>--help</c> and <c>--version</c> end the reading where they stand, as in GNU diff (ADR-0596). The words of a refused command line are the pinned binaries': the Windows build words an unknown option differently
 /// from the Linux one. One parser reads one command line.
 /// </summary>
 /// <param name="windows">Whether to word refusals as the Windows build does.</param>
@@ -57,6 +57,7 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
         ['T'] = "initial-tab",
         ['u'] = "unified",
         ['U'] = "unified",
+        ['v'] = "version",
         ['w'] = "ignore-all-space",
         ['W'] = "width",
         ['x'] = "exclude",
@@ -69,6 +70,9 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
     private readonly List<string> written = [];
     private readonly DiffOptionsBuilder builder = new(names);
 
+    // What --help or --version writes, once one of them is read.
+    private string? answer;
+
     /// <summary>Reads a command line.</summary>
     /// <param name="arguments">The arguments after <c>diff</c>.</param>
     /// <returns>What it asks for.</returns>
@@ -76,7 +80,7 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
     public DiffOptions Parse(IReadOnlyList<string> arguments)
     {
         Queue<string> left = new(arguments);
-        while (left.TryDequeue(out string? argument))
+        while (answer is null && left.TryDequeue(out string? argument))
         {
             if (argument == "--")
             {
@@ -88,6 +92,11 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
             ReadArgument(argument, left);
         }
 
+        return answer is null ? Built(arguments) : new DiffOptions { Answer = answer };
+    }
+
+    private DiffOptions Built(IReadOnlyList<string> arguments)
+    {
         DiffOptions options = builder.Build(operands, written);
         CheckOperands(options, arguments);
         return options;
@@ -113,12 +122,12 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
     {
         if (operands.Count < 2)
         {
-            throw Usage($"missing operand after '{(arguments.Count > 0 ? arguments[^1] : "diff")}'");
+            throw Usage($"missing operand after {names.Quoted(arguments.Count > 0 ? arguments[^1] : "diff")}");
         }
 
         if (operands.Count > 2)
         {
-            throw Usage($"extra operand '{operands[2]}'");
+            throw Usage($"extra operand {names.Quoted(operands[2])}");
         }
     }
 
@@ -143,23 +152,31 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
 
     private void ReadCluster(string argument, Queue<string> left)
     {
-        for (int index = 1; index < argument.Length; index++)
+        int index = 1;
+        while (index < argument.Length && ReadLetter(argument, index, left))
         {
-            char option = argument[index];
-            if (!ShortOptions.Contains(option, StringComparison.Ordinal))
-            {
-                throw Invalid(windows ? $"diff: unknown option -- {option}" : $"diff: invalid option -- '{option}'");
-            }
-
-            if (ShortOptionsWithValue.Contains(option, StringComparison.Ordinal))
-            {
-                string attached = argument[(index + 1)..];
-                TakeShort(option, attached.Length > 0 ? attached : NextValue(option, left));
-                return;
-            }
-
-            TakeSwitch(option);
+            index++;
         }
+    }
+
+    // Reads one letter of a cluster; false when the rest is not read, being its value or following -v.
+    private bool ReadLetter(string argument, int index, Queue<string> left)
+    {
+        char option = argument[index];
+        if (!ShortOptions.Contains(option, StringComparison.Ordinal))
+        {
+            throw Invalid(windows ? $"diff: unknown option -- {option}" : $"diff: invalid option -- '{option}'");
+        }
+
+        if (ShortOptionsWithValue.Contains(option, StringComparison.Ordinal))
+        {
+            string attached = argument[(index + 1)..];
+            TakeShort(option, attached.Length > 0 ? attached : NextValue(option, left));
+            return false;
+        }
+
+        TakeSwitch(option);
+        return answer is null;
     }
 
     private void TakeSwitch(char option)
@@ -176,7 +193,7 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
 
     private void TakeShort(char option, string? value)
     {
-        if (!LongNames.TryGetValue(option, out string? name) || !builder.Take(name, value))
+        if (!LongNames.TryGetValue(option, out string? name) || !Take(name, value))
         {
             throw NotPorted($"-{option}");
         }
@@ -199,10 +216,22 @@ internal sealed class DiffOptionParser(bool windows, DiffNames names)
         string specification = Find(equals < 0 ? text : text[..equals], text);
         string name = specification.TrimEnd('=', '?');
         string? attached = equals < 0 ? null : text[(equals + 1)..];
-        if (!builder.Take(name, ValueOf(specification[^1], name, attached, left)))
+        if (!Take(name, ValueOf(specification[^1], name, attached, left)))
         {
             throw NotPorted($"--{name}");
         }
+    }
+
+    // Whether the option is ported. --help and --version are the parser's own: they end the reading.
+    private bool Take(string name, string? value)
+    {
+        answer = name switch
+        {
+            "help" => DiffHelpText.Help,
+            "version" => DiffHelpText.Version,
+            _ => null,
+        };
+        return answer is not null || builder.Take(name, value);
     }
 
     // The value a long option has: what follows its =, or for one that requires a value the next argument.

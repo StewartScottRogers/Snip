@@ -19,11 +19,12 @@ internal sealed class FormatParser
     private const string GroupLetters = "eflmnEFLMN";
     private const string LineLetters = "n";
 
-    // Each is anchored where the reading has got to, and none backtracks over more than the digits it has just read.
+    // Each is anchored where the reading has got to, and none backtracks over more than the digits it has just read. The flags
+    // are atomic: 0 is a flag and a digit of the width, and trying every split of many zeros takes their number squared.
     private static readonly Regex CharacterDirective = new(@"\Gc'(?:\\(?<octal>[0-7]{1,3})|(?<plain>[\x00-\x7F-['\\]]))'");
     private static readonly Regex ConditionDirective = new(@"\G\((?<left>[0-9]+|[eflmnEFLMN])=(?<right>[0-9]+|[eflmnEFLMN])\?");
     private static readonly Regex NumberDirective =
-        new(@"\G(?<flags>[-'0]*)(?<width>[0-9]*)(?:\.(?<precision>[0-9]*))?(?<conversion>[doxX])(?<letter>[A-Za-z])");
+        new(@"\G(?<flags>(?>[-'0]*))(?<width>[0-9]*)(?:\.(?<precision>[0-9]*))?(?<conversion>[doxX])(?<letter>[A-Za-z])");
 
     private readonly string format;
     private readonly bool group;

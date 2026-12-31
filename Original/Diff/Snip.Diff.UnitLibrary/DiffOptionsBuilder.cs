@@ -69,8 +69,8 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     private static readonly Dictionary<string, Action<DiffOptionsBuilder, string>> Valued = new()
     {
         ["label"] = (builder, value) => builder.AddLabel(value),
-        ["exclude"] = (builder, value) => builder.excludes.Add(value),
-        ["exclude-from"] = (builder, value) => builder.excludeFiles.Add(value),
+        ["exclude"] = (builder, value) => builder.excludes.Add(new ExcludePattern(value, builder.found.IgnoreFileNameCase)),
+        ["exclude-from"] = (builder, value) => builder.excludeFiles.Add(new ExcludePattern(value, builder.found.IgnoreFileNameCase)),
         ["starting-file"] = (builder, value) =>
             builder.found = builder.found with { StartingFile = builder.Only("-S", builder.found.StartingFile, value) },
         ["from-file"] = (builder, value) =>
@@ -79,7 +79,7 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
             builder.found = builder.found with { ToFile = builder.Only("--to-file", builder.found.ToFile, value) },
         ["show-function-line"] = (builder, value) => builder.headings.Add(builder.Compile(value)),
         ["ignore-matching-lines"] = (builder, value) => builder.ignored.Add(builder.Compile(value)),
-        ["horizon-lines"] = (builder, value) => builder.horizon = Math.Max(builder.horizon, Length(value, "horizon")),
+        ["horizon-lines"] = (builder, value) => builder.horizon = Math.Max(builder.horizon, builder.Length(value, "horizon")),
         ["tabsize"] = (builder, value) => builder.SetTabSize(value),
         ["width"] = (builder, value) => builder.SetWidth(value),
         ["palette"] = (builder, value) => builder.found = builder.found with { Palette = value },
@@ -102,8 +102,8 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     };
 
     private readonly List<string> labels = [];
-    private readonly List<string> excludes = [];
-    private readonly List<string> excludeFiles = [];
+    private readonly List<ExcludePattern> excludes = [];
+    private readonly List<ExcludePattern> excludeFiles = [];
     private readonly List<LinePattern> headings = [];
     private readonly List<LinePattern> ignored = [];
     private readonly Dictionary<string, string> formats = [];
@@ -250,12 +250,13 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         }
     }
 
-    // -D NAME is the four group formats that put #ifdef around what differs.
+    // -D NAME is the four group formats that put #ifdef around what differs. They are set in the order diff's complaint of a
+    // conflict was measured to name them in: unchanged, old, new, changed.
     private void SetIfdef(string name)
     {
+        SetFormats("-D", "%=", UnchangedGroup);
         SetFormats("-D", $"#ifndef {name}\n%<#endif /* ! {name} */\n", OldGroup);
         SetFormats("-D", $"#ifdef {name}\n%>#endif /* {name} */\n", NewGroup);
-        SetFormats("-D", "%=", UnchangedGroup);
         SetFormats("-D", $"#ifndef {name}\n%<#else /* {name} */\n%>#endif /* {name} */\n", ChangedGroup);
     }
 
@@ -318,7 +319,7 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
         long size = Width(value);
         if (size == 0)
         {
-            throw DiffOptionParser.Usage($"invalid width '{value}'");
+            throw DiffOptionParser.Usage($"invalid width {names.Quoted(value)}");
         }
 
         if (width is { } before && before != size)
@@ -369,7 +370,7 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     {
         if (!int.TryParse(Digits(value), NumberStyles.None, CultureInfo.InvariantCulture, out int size) || size == 0)
         {
-            throw DiffOptionParser.Usage($"invalid tabsize '{value}'");
+            throw DiffOptionParser.Usage($"invalid tabsize {names.Quoted(value)}");
         }
 
         if (tabSize is { } before && before != size)
@@ -388,12 +389,12 @@ internal sealed class DiffOptionsBuilder(DiffNames names)
     }
 
     // A number past the largest is the largest.
-    private static int Length(string value, string what)
+    private int Length(string value, string what)
     {
         string digits = Digits(value);
         if (digits.Length == 0 || !digits.All(char.IsAsciiDigit))
         {
-            throw DiffOptionParser.Usage($"invalid {what} length '{value}'");
+            throw DiffOptionParser.Usage($"invalid {what} length {names.Quoted(value)}");
         }
 
         return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int length) ? Math.Min(length, Longest) : Longest;

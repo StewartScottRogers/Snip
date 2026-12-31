@@ -160,6 +160,20 @@ public sealed class DiffStyleDifferentialTests : DiffDifferentialCases
         }
     }
 
+    // Small files on which -d and --horizon-lines each write other bytes than diff does without them.
+    [TestMethod]
+    [DataRow("-d", "b a a c", "d a")]
+    [DataRow("--horizon-lines=100", "c a", "b c a a")]
+    public async Task OptionsThatChangeWhichLinesAreShown_MatchDiff(string option, string old, string @new) =>
+        await AssertMatchesDiffAsync(Files(Lines(old), Lines(@new)), option, "old", "new");
+
+    // --binary changes what the Windows build compares: here the files differ in the last newline alone.
+    [TestMethod]
+    [DataRow("-e")]
+    [DataRow("-f")]
+    public async Task Binary_MatchesDiff(string script) =>
+        await AssertMatchesDiffAsync(Files("x", "x\n"), script, "-q", "--binary", "old", "new");
+
     private async Task BothWays(string old, string @new, string[] options)
     {
         await AssertMatchesDiffAsync(Files(old, @new), [.. options, "old", "new"]);
