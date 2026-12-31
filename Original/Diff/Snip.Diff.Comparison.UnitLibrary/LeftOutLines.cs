@@ -24,11 +24,20 @@ internal static class LeftOutLines
     /// <summary>Marks the lines of one file that are not to be searched.</summary>
     /// <param name="lines">The file's line numbers.</param>
     /// <param name="counts">How many times the other file has each number.</param>
+    /// <param name="minimal">Whether only lines the other file does not have are left out, as <c>-d</c>.</param>
     /// <returns><see langword="true"/> for each line left out.</returns>
-    public static bool[] Of(int[] lines, int[] counts)
+    public static bool[] Of(int[] lines, int[] counts, bool minimal = false)
     {
-        int many = Scaled(5, lines.Length / 64);
-        Fate[] fates = [.. lines.Select(line => counts[line] == 0 ? Fate.Unmatched : counts[line] > many ? Fate.Frequent : Fate.Searched)];
+        int many = minimal ? int.MaxValue : Scaled(5, lines.Length / 64);
+        Fate[] fates = [.. lines.Select(line => FateOf(counts[line], many))];
+        SettleStretches(fates);
+
+        return [.. fates.Select(fate => fate != Fate.Searched)];
+    }
+
+    // A stretch is the lines between two that are searched whatever else is.
+    private static void SettleStretches(Fate[] fates)
+    {
         for (int start = 0; start < fates.Length;)
         {
             int end = start;
@@ -44,8 +53,16 @@ internal static class LeftOutLines
 
             start = end + 1;
         }
+    }
 
-        return [.. fates.Select(fate => fate != Fate.Searched)];
+    private static Fate FateOf(int count, int many)
+    {
+        if (count == 0)
+        {
+            return Fate.Unmatched;
+        }
+
+        return count > many ? Fate.Frequent : Fate.Searched;
     }
 
     // Doubled for each time the size can be quartered, so that it grows as the square root of the file does.

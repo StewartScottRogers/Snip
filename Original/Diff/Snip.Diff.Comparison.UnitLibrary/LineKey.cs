@@ -8,9 +8,9 @@ namespace Snip.Diff.Comparison;
 /// </summary>
 /// <param name="ignore">What is ignored.</param>
 /// <param name="utf8">Whether the locale is a UTF-8 one, where characters past ASCII have a case and may be white space.</param>
-public sealed class LineKey(LineIgnore ignore, bool utf8)
+/// <param name="tabSize">The columns between tab stops, which <c>-E</c> takes a tab to.</param>
+public sealed class LineKey(LineIgnore ignore, bool utf8, int tabSize = 8)
 {
-    private const int TabStop = 8;
     private const string AsciiSpace = " \t\n\v\f\r";
     private const string NotBreaking = "\u0085\u00a0\u2007\u202f";
 
@@ -26,7 +26,7 @@ public sealed class LineKey(LineIgnore ignore, bool utf8)
 
         // Latin-1 keeps every byte as one character; UTF-8 text is read as characters.
         Encoding encoding = utf8 ? Encoding.UTF8 : Encoding.Latin1;
-        string text = encoding.GetString(line.Span);
+        string text = WithNewline(encoding.GetString(line.Span));
         if (ignore.HasFlag(LineIgnore.TabExpansion))
         {
             text = ExpandTabs(text);
@@ -40,6 +40,20 @@ public sealed class LineKey(LineIgnore ignore, bool utf8)
 
         return encoding.GetBytes(text);
     }
+
+    /// <summary>
+    /// Tells whether two lines are the same for the files' common beginning and end, which nothing that is ignored makes longer:
+    /// their bytes are the same, or differ only by a last line's missing newline where that is one with it.
+    /// </summary>
+    /// <param name="old">A line of the first file.</param>
+    /// <param name="new">A line of the second file.</param>
+    /// <returns><see langword="true"/> when they are.</returns>
+    internal bool SameAtAnEnd(ReadOnlySpan<byte> old, ReadOnlySpan<byte> @new) => ignore.HasFlag(LineIgnore.MissingNewline)
+        ? old.TrimEnd((byte)'\n').SequenceEqual(@new.TrimEnd((byte)'\n'))
+        : old.SequenceEqual(@new);
+
+    private string WithNewline(string text) =>
+        ignore.HasFlag(LineIgnore.MissingNewline) && !text.EndsWith('\n') ? text + "\n" : text;
 
     private string WithoutSpace(string text)
     {
@@ -97,8 +111,8 @@ public sealed class LineKey(LineIgnore ignore, bool utf8)
     private string Lower(string text) =>
         new([.. text.Select(character => utf8 || char.IsAscii(character) ? char.ToLowerInvariant(character) : character)]);
 
-    // A tab goes to the next multiple of eight; a CR starts the columns again and a backspace goes back one.
-    private static string ExpandTabs(string text)
+    // A tab goes to the next tab stop; a CR starts the columns again and a backspace goes back one.
+    private string ExpandTabs(string text)
     {
         StringBuilder expanded = new(text.Length);
         int column = 0;
@@ -106,7 +120,7 @@ public sealed class LineKey(LineIgnore ignore, bool utf8)
         {
             if (character == '\t')
             {
-                int spaces = TabStop - (column % TabStop);
+                int spaces = tabSize - (column % tabSize);
                 expanded.Append(' ', spaces);
                 column += spaces;
                 continue;

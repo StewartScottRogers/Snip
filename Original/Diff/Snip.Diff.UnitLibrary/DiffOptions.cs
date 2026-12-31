@@ -2,12 +2,56 @@ using Snip.Diff.Comparison;
 
 namespace Snip.Diff;
 
-/// <summary>What a command line asks for.</summary>
-/// <param name="Old">The first operand.</param>
-/// <param name="New">The second operand.</param>
-/// <param name="Context">The lines of context of the unified format, or <see langword="null"/> for the normal format.</param>
-internal sealed record DiffOptions(string Old, string New, int? Context)
+/// <summary>How differences are written.</summary>
+internal enum DiffFormat
 {
+    /// <summary>The default: <c>2a3</c> and lines marked <c>&lt;</c> and <c>&gt;</c>.</summary>
+    Normal,
+
+    /// <summary><c>-c</c>: hunks of the first file's lines and the second's.</summary>
+    Context,
+
+    /// <summary><c>-u</c>: hunks of both files' lines together.</summary>
+    Unified,
+
+    /// <summary><c>-e</c>: a script for <c>ed</c>.</summary>
+    Ed,
+
+    /// <summary><c>-f</c>: the ed script's commands in order.</summary>
+    ForwardEd,
+
+    /// <summary><c>-n</c>: RCS's format.</summary>
+    Rcs,
+}
+
+/// <summary>How the files' lines are written.</summary>
+/// <param name="ExpandTabs">Whether tabs are written as spaces, as <c>-t</c>.</param>
+/// <param name="InitialTab">Whether a tab follows each line's mark, as <c>-T</c>.</param>
+/// <param name="SuppressBlankEmpty">Whether no white space is written before an empty line.</param>
+/// <param name="TabSize">The columns between tab stops.</param>
+internal sealed record DiffLineStyle(bool ExpandTabs = false, bool InitialTab = false, bool SuppressBlankEmpty = false, int TabSize = 8);
+
+/// <summary>What a command line asks for.</summary>
+internal sealed record DiffOptions
+{
+    /// <summary>Gets the operands.</summary>
+    public IReadOnlyList<string> Operands { get; init; } = [];
+
+    /// <summary>Gets the file every operand is compared from, as <c>--from-file</c>.</summary>
+    public string? FromFile { get; init; }
+
+    /// <summary>Gets the file every operand is compared to, as <c>--to-file</c>.</summary>
+    public string? ToFile { get; init; }
+
+    /// <summary>Gets how differences are written.</summary>
+    public DiffFormat Format { get; init; }
+
+    /// <summary>Gets the lines of context of the context and unified formats; 0 for the others.</summary>
+    public int Context { get; init; }
+
+    /// <summary>Gets how many lines of the common beginning and end are compared too.</summary>
+    public int Horizon { get; init; }
+
     /// <summary>Gets a value indicating whether directories found in directories are compared too.</summary>
     public bool Recursive { get; init; }
 
@@ -29,8 +73,32 @@ internal sealed record DiffOptions(string Old, string New, int? Context)
     /// <summary>Gets a value indicating whether a CR before a newline is taken away.</summary>
     public bool StripTrailingCr { get; init; }
 
+    /// <summary>Gets a value indicating whether <c>--binary</c> was given, which changes what the Windows build reads.</summary>
+    public bool Binary { get; init; }
+
+    /// <summary>Gets a value indicating whether the time is taken to find a smallest set of changes.</summary>
+    public bool Minimal { get; init; }
+
     /// <summary>Gets what two lines may differ in and still be equal.</summary>
     public LineIgnore Ignore { get; init; }
+
+    /// <summary>Gets a value indicating whether changes of empty lines alone are ignored.</summary>
+    public bool IgnoreBlankLines { get; init; }
+
+    /// <summary>Gets the expressions of <c>-I</c>: changes of lines they match alone are ignored.</summary>
+    public IReadOnlyList<LinePattern> IgnorePatterns { get; init; } = [];
+
+    /// <summary>Gets the expressions whose last match before a hunk heads it, as <c>-F</c> and <c>-p</c>.</summary>
+    public IReadOnlyList<LinePattern> HeadingPatterns { get; init; } = [];
+
+    /// <summary>Gets how the files' lines are written.</summary>
+    public DiffLineStyle Style { get; init; } = new();
+
+    /// <summary>Gets a value indicating whether names in directories are matched ignoring the case of letters.</summary>
+    public bool IgnoreFileNameCase { get; init; }
+
+    /// <summary>Gets the name the compared directories' names start at, as <c>-S</c>.</summary>
+    public string? StartingFile { get; init; }
 
     /// <summary>Gets the names shown in place of the files', the first file's first.</summary>
     public IReadOnlyList<string> Labels { get; init; } = [];
@@ -45,5 +113,6 @@ internal sealed record DiffOptions(string Old, string New, int? Context)
     public IReadOnlyList<string> Written { get; init; } = [];
 
     /// <summary>Gets a value indicating whether files with different bytes can be equal.</summary>
-    public bool IgnoresSomething => Ignore != LineIgnore.None || StripTrailingCr;
+    public bool IgnoresSomething =>
+        Ignore != LineIgnore.None || StripTrailingCr || IgnoreBlankLines || IgnorePatterns.Count > 0;
 }

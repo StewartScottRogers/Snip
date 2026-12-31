@@ -3,7 +3,7 @@ using Snip.Walk;
 namespace Snip.Diff;
 
 /// <summary>
-/// Compares two directories name by name, in the order of the names' characters, and with <c>-r</c> the directories in them. The
+/// Compares two directories name by name, in the order DirectoryNames gives, and with <c>-r</c> the directories in them. The
 /// directories being walked are held in a list of its own, not on the call stack, so that no tree is too deep. A directory that
 /// holds itself on both sides ends that branch. It only reads.
 /// </summary>
@@ -14,6 +14,7 @@ namespace Snip.Diff;
 internal sealed class DirectoryComparison(DiffSession session, FileComparison files, ExcludedNames excluded, bool windows)
 {
     private readonly Stack<Level> levels = new();
+    private readonly DirectoryNames names = new(session.Options.IgnoreFileNameCase);
     private readonly HashSet<FileIdentity> oldAbove = [];
     private readonly HashSet<FileIdentity> newAbove = [];
 
@@ -28,7 +29,7 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
             session.Cancellation.ThrowIfCancellationRequested();
             if (level.Names.MoveNext())
             {
-                CompareName(level, level.Names.Current);
+                CompareName(level, level.Names.Current.Old, level.Names.Current.New);
             }
             else
             {
@@ -66,17 +67,25 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
 
         if (ListNames(old) is { } oldNames && ListNames(@new) is { } newNames)
         {
-            SortedSet<string> both = new(oldNames, StringComparer.Ordinal);
-            both.UnionWith(newNames);
             levels.Push(new Level(
                 old,
                 @new,
                 Add(oldAbove, oldEntry),
                 Add(newAbove, newEntry),
-                oldNames,
-                newNames,
-                ((IEnumerable<string>)both).GetEnumerator()));
+                ((IEnumerable<(string? Old, string? New)>)FromStart(names.Pair(oldNames, newNames))).GetEnumerator()));
         }
+    }
+
+    // -S leaves out the names before it, in the two directories compared but not in those inside them.
+    private List<(string? Old, string? New)> FromStart(List<(string? Old, string? New)> pairs)
+    {
+        if (levels.Count == 0 && session.Options.StartingFile is { } start)
+        {
+            string key = names.Key(start);
+            pairs.RemoveAll(pair => string.CompareOrdinal(names.Key(pair.Old ?? pair.New!), key) < 0);
+        }
+
+        return pairs;
     }
 
     // A side that is absent goes as deep as the other one does.
@@ -101,12 +110,12 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
         }
     }
 
-    private SortedSet<string>? ListNames(DiffSide side)
+    private List<string>? ListNames(DiffSide side)
     {
-        SortedSet<string> names = new(StringComparer.Ordinal);
+        List<string> listed = [];
         if (side.Absent)
         {
-            return names;
+            return listed;
         }
 
         try
@@ -116,11 +125,11 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
                 session.Cancellation.ThrowIfCancellationRequested();
                 if (!excluded.Excludes(name))
                 {
-                    names.Add(name);
+                    listed.Add(name);
                 }
             }
 
-            return names;
+            return listed;
         }
         catch (Exception exception) when (DiffSession.ReasonFor(exception) is { } reason)
         {
@@ -129,18 +138,21 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
         }
     }
 
-    private void CompareName(Level level, string name)
+    // Each side is named as it is there; a name one side lacks is taken to be as the other has it.
+    private void CompareName(Level level, string? oldName, string? newName)
     {
-        bool inOld = level.OldNames.Contains(name);
-        bool inNew = level.NewNames.Contains(name);
+        bool inOld = oldName is not null;
+        bool inNew = newName is not null;
         if (!IsCompared(inOld, inNew))
         {
             string directory = inOld ? level.Old.Path : level.New.Path;
-            session.WriteDifference($"Only in {session.Names.InMessage(directory)}: {session.Names.InMessage(name)}\n");
+            session.WriteDifference($"Only in {session.Names.InMessage(directory)}: {session.Names.InMessage(oldName ?? newName!)}\n");
             return;
         }
 
-        CompareEntries(new DiffSide(Inside(level.Old.Path, name), !inOld), new DiffSide(Inside(level.New.Path, name), !inNew));
+        CompareEntries(
+            new DiffSide(Inside(level.Old.Path, oldName ?? newName!), !inOld),
+            new DiffSide(Inside(level.New.Path, newName ?? oldName!), !inNew));
     }
 
     // A name on one side alone is compared when the side without it may count as empty.
@@ -202,7 +214,5 @@ internal sealed class DirectoryComparison(DiffSession session, FileComparison fi
         DiffSide New,
         FileIdentity? OldAdded,
         FileIdentity? NewAdded,
-        SortedSet<string> OldNames,
-        SortedSet<string> NewNames,
-        IEnumerator<string> Names);
+        IEnumerator<(string? Old, string? New)> Names);
 }

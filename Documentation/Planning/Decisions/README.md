@@ -464,3 +464,4 @@ as one line.
 | [0590](ADR-0590-snip-diff-is-ported-without-reading-diffutils-source-against-gnu-diff-3-12.md) | snip diff is ported without reading diffutils' source, against GNU diff 3.12 | Accepted | 2026-12-30 |
 | [0591](ADR-0591-snip-diff-chooses-hunks-by-rules-measured-from-the-pinned-diff.md) | snip diff chooses hunks by rules measured from the pinned diff | Accepted | 2026-12-30 |
 | [0592](ADR-0592-snip-diff-walks-directories-as-the-pinned-diff-was-measured-to.md) | snip diff walks directories and ignores differences as the pinned diff was measured to | Accepted | 2026-12-30 |
+| [0593](ADR-0593-snip-diff-s-further-options-follow-the-pinned-diff-except-in-one-defect.md) | snip diff's further options follow the pinned diff, except in one defect and in how -t counts wide characters | Accepted | 2026-12-30 |

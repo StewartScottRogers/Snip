@@ -25,11 +25,13 @@ internal sealed class ExcludedNames
     };
 
     private readonly bool utf8;
+    private readonly bool ignoreCase;
     private readonly string[] patterns;
 
-    public ExcludedNames(IEnumerable<string> patterns, bool utf8)
+    public ExcludedNames(IEnumerable<string> patterns, bool utf8, bool ignoreCase = false)
     {
         this.utf8 = utf8;
+        this.ignoreCase = ignoreCase;
         this.patterns = [.. patterns.Select(Characters)];
     }
 
@@ -42,7 +44,11 @@ internal sealed class ExcludedNames
         return patterns.Any(pattern => Matches(pattern, text));
     }
 
-    private string Characters(string text) => utf8 ? text : Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(text));
+    private string Characters(string text)
+    {
+        string characters = utf8 ? text : Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(text));
+        return ignoreCase ? characters.ToLowerInvariant() : characters;
+    }
 
     // Each * is tried at every length in turn, only the latest one again, so the time is bounded by the two lengths multiplied.
     private static bool Matches(string pattern, string name)

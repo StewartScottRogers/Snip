@@ -1,6 +1,6 @@
 # Snip.Diff.UnitLibrary
 
-`snip diff`: compare two files or two directories, in GNU diff's normal or unified format. It only reads.
+`snip diff`: compare files or directories and write what differs in GNU diff's formats. It only reads.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -17,12 +17,14 @@ Differential tests: `Conformance/Diff`. CI installs it on Windows and Linux; mac
 ## What is here
 
 - `DiffCommand`: wires the run. Exit 0 the same, 1 different, 2 trouble.
-- `DiffOptionParser`: `getopt_long` over all of GNU diff's options; what is ported is in `Switches` and its two neighbours.
+- `DiffOptionParser`: `getopt_long` over all of GNU diff's options; `DiffOptionsBuilder`: what each ported one means (ADR-0593).
 - `DiffOperands`: two files, two directories, or a file beside a directory; what `-N` and `-P` take as empty.
 - `DirectoryComparison`: the walk, on its own stack, with the loop check (ADR-0592). `ExcludedNames`: `-x`'s fnmatch.
 - `FileComparison` and `DiffContent`: standard input, binary detection, the size limits, `--strip-trailing-cr`.
 - `DiffSession`: the exit code, the complaints and the words a directory comparison shares with a file one.
-- `NormalFormat`, `UnifiedFormat`, `DiffNames` (quoting), `DiffTimestamps`, `DiffByteOutput` (files' bytes unchanged).
+- `NormalFormat`, `ContextFormat`, `UnifiedFormat`, `ScriptFormats` (`-e`, `-f`, `-n`); `Hunks`, `HunkHeadings` (`-p`, `-F`).
+- `LineWriter` (`-t`, `-T`), `DiffNames` (quoting), `DiffTimestamps`, `DiffByteOutput` (files' bytes unchanged).
+- `DirectoryNames`: how two directories' names pair, also ignoring case.
 - `IDiffFileSystem`: the disk, read only. A special file in a directory is named, never opened. Tests use `DiffRun`.
 - `DiffAiHelp`: the `snip --ai-help diff` section. Keep it in step with every option and exit code.
-- Which lines are shown as changed, and what `-i`, `-w`, `-b`, `-Z` and `-E` ignore, is `Snip.Diff.Comparison`'s.
+- Which lines are shown as changed, what `-i`, `-w`, `-b`, `-Z` and `-E` ignore, `-B`, `-I` and the regular expressions are `Snip.Diff.Comparison`'s.

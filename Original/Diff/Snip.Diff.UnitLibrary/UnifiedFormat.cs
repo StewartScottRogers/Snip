@@ -3,50 +3,42 @@ using Snip.Diff.Comparison;
 
 namespace Snip.Diff;
 
-/// <summary>
-/// The unified format's hunks: each shows the runs that have no more than twice the context between them, with that many unchanged
-/// lines around them.
-/// </summary>
+/// <summary>The unified format: each hunk's lines of both files together.</summary>
 internal static class UnifiedFormat
 {
     /// <summary>Writes every hunk.</summary>
     /// <param name="files">The compared files.</param>
     /// <param name="context">The unchanged lines shown before and after a change.</param>
-    public static void Write(DiffFiles files, int context)
+    /// <param name="headings">What heads each hunk.</param>
+    public static void Write(DiffFiles files, int context, HunkHeadings headings)
     {
-        IReadOnlyList<ChangedRun> runs = files.Runs;
-        for (int first = 0; first < runs.Count;)
+        foreach (Hunk hunk in Hunks.Of(files, context))
         {
-            int last = first;
-            while (last + 1 < runs.Count && runs[last + 1].OldStart - runs[last].OldEnd <= 2 * context)
+            files.Output.Write($"@@ -{Range(hunk.OldStart, hunk.OldEnd)} +{Range(hunk.NewStart, hunk.NewEnd)} @@");
+            if (headings.Before(hunk.OldStart) is { } heading)
             {
-                last++;
+                files.Output.Write(" ");
+                files.Output.Write(heading.Span);
             }
 
-            WriteHunk(files, context, first, last);
-            first = last + 1;
+            files.Output.Write("\n");
+            WriteHunk(files, hunk);
         }
     }
 
-    private static void WriteHunk(DiffFiles files, int context, int first, int last)
+    private static void WriteHunk(DiffFiles files, Hunk hunk)
     {
-        IReadOnlyList<ChangedRun> runs = files.Runs;
-        int oldStart = Math.Max(runs[first].OldStart - context, 0);
-        int oldEnd = Math.Min(runs[last].OldEnd + context, files.Old.Count);
-        int newStart = runs[first].NewStart - (runs[first].OldStart - oldStart);
-        int newEnd = runs[last].NewEnd + (oldEnd - runs[last].OldEnd);
-        files.Output.Write($"@@ -{Range(oldStart, oldEnd)} +{Range(newStart, newEnd)} @@\n");
-        int shown = oldStart;
-        for (int index = first; index <= last; index++)
+        int shown = hunk.OldStart;
+        for (int index = hunk.First; index <= hunk.Last; index++)
         {
-            ChangedRun run = runs[index];
+            ChangedRun run = files.Runs[index];
             files.WriteLines(files.Old, shown, run.OldStart, " ");
             files.WriteLines(files.Old, run.OldStart, run.OldEnd, "-");
             files.WriteLines(files.New, run.NewStart, run.NewEnd, "+");
             shown = run.OldEnd;
         }
 
-        files.WriteLines(files.Old, shown, oldEnd, " ");
+        files.WriteLines(files.Old, shown, hunk.OldEnd, " ");
     }
 
     // One line is its number; none is the line it follows and 0.

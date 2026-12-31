@@ -9,7 +9,7 @@ namespace Snip.Diff;
 /// <param name="clock">Dates standard input and the local time zone.</param>
 /// <param name="input">Standard input.</param>
 /// <param name="timestamps">Formats a header's time.</param>
-/// <param name="windows">Whether <c>/dev/null</c> is to be provided.</param>
+/// <param name="windows">Whether to answer as the Windows build does.</param>
 internal sealed class FileComparison(
     DiffSession session,
     DiffContent content,
@@ -52,7 +52,7 @@ internal sealed class FileComparison(
 
         // Both first blocks are read, so neither side is skipped by the first one being binary.
         bool binary = !options.Text && (content.IsBinary(old) | content.IsBinary(@new));
-        if (binary || (options.Brief && !options.IgnoresSomething))
+        if (binary || (options.Brief && !options.IgnoresSomething && !ReadsLinesAsText(options)))
         {
             CompareBytes(old, @new);
             return;
@@ -60,6 +60,11 @@ internal sealed class FileComparison(
 
         CompareLines(old, @new, inDirectory);
     }
+
+    private static bool IsForEd(DiffOptions options) => options.Format is DiffFormat.Ed or DiffFormat.ForwardEd;
+
+    // The pinned Windows build reads text, so to it -q with a script to be written means reading the lines.
+    private bool ReadsLinesAsText(DiffOptions options) => windows && !options.Binary && IsForEd(options);
 
     private void CompareBytes(DiffInput old, DiffInput @new)
     {
@@ -78,26 +83,73 @@ internal sealed class FileComparison(
         DiffOptions options = session.Options;
         LineSet oldLines = content.ReadLines(old, options.StripTrailingCr);
         LineSet newLines = content.ReadLines(@new, options.StripTrailingCr);
-        LineKey key = new(options.Ignore, session.Names.IsUtf8Locale);
-        IReadOnlyList<ChangedRun> runs = LineComparison.Compare(oldLines, newLines, options.Context ?? 0, key, session.Cancellation);
-        if (runs.Count == 0)
+        IReadOnlyList<ChangedRun> runs = ChangedRuns(oldLines, newLines);
+        bool differ = runs.Any(run => !run.Ignorable);
+        if (differ)
+        {
+            ReportDifference(old, @new, inDirectory, oldLines, newLines, runs);
+        }
+
+        // ed reads whole lines, so diff says of each file that does not end with one, and then the files are not called the same.
+        bool complained = false;
+        if (IsForEd(options))
+        {
+            complained = ComplainOfAnIncompleteLine(0, old, oldLines) | ComplainOfAnIncompleteLine(1, @new, newLines);
+        }
+
+        if (!differ && !complained)
         {
             ReportIdentical(old.Name, @new.Name);
         }
-        else if (options.Brief)
+    }
+
+    private IReadOnlyList<ChangedRun> ChangedRuns(LineSet old, LineSet @new)
+    {
+        DiffOptions options = session.Options;
+        LineIgnore ignore = IsForEd(options)
+            ? options.Ignore | LineIgnore.MissingNewline
+            : options.Ignore;
+        LineKey key = new(ignore, session.Names.IsUtf8Locale, options.Style.TabSize);
+        IReadOnlyList<ChangedRun> runs =
+            LineComparison.Compare(old, @new, options.Horizon, key, session.Cancellation, options.Minimal);
+        IgnorableLines ignorable = new(options.IgnoreBlankLines, key, options.IgnorePatterns);
+        return ignorable.Mark(runs, old, @new, session.Cancellation);
+    }
+
+    private void ReportDifference(
+        DiffInput old,
+        DiffInput @new,
+        bool inDirectory,
+        LineSet oldLines,
+        LineSet newLines,
+        IReadOnlyList<ChangedRun> runs)
+    {
+        if (session.Options.Brief)
         {
             session.WriteDifference($"Files {session.Shown(0, old.Name)} and {session.Shown(1, @new.Name)} differ\n");
+            return;
         }
-        else
-        {
-            session.Differ();
-            if (inDirectory)
-            {
-                session.WriteLine(session.CommandLine(old.Name, @new.Name));
-            }
 
-            Write(new DiffFiles(oldLines, newLines, runs, session.Output), old, @new);
+        session.Differ();
+        if (inDirectory)
+        {
+            session.WriteLine(session.CommandLine(old.Name, @new.Name));
         }
+
+        LineWriter lines = new(session.Output, session.Options.Style, session.Names.IsUtf8Locale, windows);
+        Write(new DiffFiles(oldLines, newLines, runs, session.Output, lines), old, @new);
+    }
+
+    private bool ComplainOfAnIncompleteLine(int side, DiffInput file, LineSet lines)
+    {
+        if (lines.Count == 0 || lines.EndsWithNewline(lines.Count - 1))
+        {
+            return false;
+        }
+
+        // The pinned diff ends this message with an empty line.
+        session.Complain($"diff: {session.Shown(side, file.Name)}: No newline at end of file\n\n");
+        return true;
     }
 
     /// <summary>Says that two files are the same, when that is asked for.</summary>
@@ -113,21 +165,59 @@ internal sealed class FileComparison(
 
     private void Write(DiffFiles files, DiffInput old, DiffInput @new)
     {
-        if (session.Options.Context is not { } lines)
+        switch (session.Options.Format)
         {
-            NormalFormat.Write(files);
-            return;
+            case DiffFormat.Context:
+                WriteHeaders(files, "***", old, "---", @new, timestamps.FormatContext);
+                ContextFormat.Write(files, session.Options.Context, Headings(files));
+                break;
+            case DiffFormat.Unified:
+                WriteHeaders(files, "---", old, "+++", @new, timestamps.Format);
+                UnifiedFormat.Write(files, session.Options.Context, Headings(files));
+                break;
+            default:
+                WriteWithoutHeaders(files);
+                break;
         }
+    }
 
-        files.Output.Write($"--- {Header(0, old)}\n");
-        files.Output.Write($"+++ {Header(1, @new)}\n");
-        UnifiedFormat.Write(files, lines);
+    private void WriteWithoutHeaders(DiffFiles files)
+    {
+        switch (session.Options.Format)
+        {
+            case DiffFormat.Ed:
+                ScriptFormats.WriteEd(files);
+                break;
+            case DiffFormat.ForwardEd:
+                ScriptFormats.WriteForwardEd(files);
+                break;
+            case DiffFormat.Rcs:
+                ScriptFormats.WriteRcs(files);
+                break;
+            default:
+                NormalFormat.Write(files);
+                break;
+        }
+    }
+
+    private HunkHeadings Headings(DiffFiles files) => new(files.Old, session.Options.HeadingPatterns, session.Cancellation);
+
+    private void WriteHeaders(
+        DiffFiles files,
+        string oldMark,
+        DiffInput old,
+        string newMark,
+        DiffInput @new,
+        Func<DateTime, string> time)
+    {
+        files.Output.Write($"{oldMark} {Header(0, old, time)}\n");
+        files.Output.Write($"{newMark} {Header(1, @new, time)}\n");
     }
 
     // A label stands for the name and the time.
-    private string Header(int side, DiffInput file) => side < session.Options.Labels.Count
+    private string Header(int side, DiffInput file, Func<DateTime, string> time) => side < session.Options.Labels.Count
         ? session.Options.Labels[side]
-        : $"{session.Names.InHeader(file.Name)}\t{timestamps.Format(file.Modified)}";
+        : $"{session.Names.InHeader(file.Name)}\t{time(file.Modified)}";
 
     // datedAtEpoch: diff dates the second operand at the epoch too when the first operand is not there.
     private DiffInput? TryOpen(DiffSide side, bool datedAtEpoch = false)

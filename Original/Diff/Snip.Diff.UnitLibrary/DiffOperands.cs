@@ -119,11 +119,29 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
     // Opening it says why it cannot be.
     private void ReportMissing(string path) => files.Compare(new DiffSide(path), new DiffSide(path), inDirectory: false);
 
-    // The path of the file in the directory that has the other operand's name.
+    // The path of the file in the directory that has the other operand's name, in another case when that is allowed and none has it.
     private string Inside(string directory, string file)
     {
         char[] separators = windows ? ['/', '\\'] : ['/'];
         string name = file[(file.LastIndexOfAny(separators) + 1)..];
-        return $"{directory.TrimEnd(separators)}/{name}";
+        string start = directory.TrimEnd(separators);
+        string same = $"{start}/{name}";
+        return session.Options.IgnoreFileNameCase && !FileSystem.Exists(same) ? $"{start}/{InAnotherCase(directory, name)}" : same;
+    }
+
+    // A directory that cannot be listed leaves the name as it is, and opening it then says why.
+    private string InAnotherCase(string directory, string name)
+    {
+        try
+        {
+            return FileSystem.List(directory)
+                .Where(listed => listed.Equals(name, StringComparison.OrdinalIgnoreCase))
+                .Order(StringComparer.Ordinal)
+                .FirstOrDefault(name);
+        }
+        catch (Exception exception) when (DiffSession.ReasonFor(exception) is not null)
+        {
+            return name;
+        }
     }
 }

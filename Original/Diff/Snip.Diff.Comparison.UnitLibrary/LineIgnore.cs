@@ -21,4 +21,7 @@ public enum LineIgnore
 
     /// <summary>Whether a tab or the spaces to the next tab stop stand there, as <c>-E</c>.</summary>
     TabExpansion = 16,
+
+    /// <summary>Whether the last line has a newline, as the ed formats do, which read whole lines.</summary>
+    MissingNewline = 32,
 }

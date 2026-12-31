@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Diff.Comparison;
@@ -6,7 +7,7 @@ using Snip.Diff.Comparison;
 namespace Snip.Diff;
 
 /// <summary>
-/// <c>snip diff</c>: compare two files or two directories, in GNU diff's normal or unified format. An independent implementation from
+/// <c>snip diff</c>: compare files or directories and write their differences in GNU diff's formats. An independent implementation from
 /// GNU diffutils' manual, published algorithms and the behaviour of the pinned binary; none of diffutils' source was read (ADR-0590).
 /// It only reads.
 /// </summary>
@@ -62,7 +63,7 @@ public sealed class DiffCommand : ISnipCommand
         DiffOptions options;
         try
         {
-            options = new DiffOptionParser(IsWindows).Parse(invocation.Arguments);
+            options = new DiffOptionParser(IsWindows, new DiffNames(ReadVariable)).Parse(invocation.Arguments);
         }
         catch (DiffTroubleException trouble)
         {
@@ -79,6 +80,11 @@ public sealed class DiffCommand : ISnipCommand
             invocation.Error.Write("diff: memory exhausted\n");
             return Trouble;
         }
+        catch (RegexMatchTimeoutException)
+        {
+            invocation.Error.Write("diff: regular expression takes too long\n");
+            return Trouble;
+        }
     }
 
     private int CompareOperands(DiffOptions options, SnipInvocation invocation)
@@ -92,13 +98,30 @@ public sealed class DiffCommand : ISnipCommand
         FileComparison files = new(session, content, Clock, invocation.Input, timestamps, IsWindows);
         if (ExcludePatterns(session, content, invocation.Input) is { } patterns)
         {
-            ExcludedNames excluded = new(patterns, names.IsUtf8Locale);
+            ExcludedNames excluded = new(patterns, names.IsUtf8Locale, options.IgnoreFileNameCase);
             DirectoryComparison directories = new(session, files, excluded, IsWindows);
-            new DiffOperands(session, files, directories, IsWindows).Compare(options.Old, options.New);
+            CompareEach(session, new DiffOperands(session, files, directories, IsWindows));
         }
 
         session.Output.Flush();
         return session.Status;
+    }
+
+    // --from-file and --to-file compare one file with every operand, each comparison complaining for itself.
+    private static void CompareEach(DiffSession session, DiffOperands comparison)
+    {
+        DiffOptions options = session.Options;
+        if (options.FromFile is null && options.ToFile is null)
+        {
+            comparison.Compare(options.Operands[0], options.Operands[1]);
+            return;
+        }
+
+        foreach (string operand in options.Operands)
+        {
+            session.ForgetComplaints();
+            comparison.Compare(options.FromFile ?? operand, options.ToFile ?? operand);
+        }
     }
 
     // The patterns of -x and of the files -X names; null when such a file cannot be read, which is complained of.

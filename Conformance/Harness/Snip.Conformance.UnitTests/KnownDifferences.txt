@@ -328,3 +328,5 @@ diff: a directory's names are listed in the order of their characters in every l
 diff: on Linux and macOS a file name that is not UTF-8 is read with replacement characters, so snip says it cannot be read where diff compares it (ADR-0592)
 diff: -i changes the case of one character at a time, so letters whose other case is two characters or a surrogate pair stay different (ADR-0592)
 diff: with -N, beside a directory that has no file of the other operand's name, -u dates the missing file at the epoch where diff's Windows build gives the directory's time (ADR-0592)
+diff: --from-file or --to-file naming a directory, with several operands - diff 3.12 compares the first and then says the directory is not there; snip compares each with it (ADR-0593)
+diff: -t in a UTF-8 locale counts wide and combining characters by a short table, so a character outside it may take another number of spaces than in diff (ADR-0593)

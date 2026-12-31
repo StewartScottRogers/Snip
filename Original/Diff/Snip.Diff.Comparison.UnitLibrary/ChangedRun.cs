@@ -12,4 +12,7 @@ public readonly record struct ChangedRun(int OldStart, int OldCount, int NewStar
 
     /// <summary>Gets the line of the second file after the run.</summary>
     public int NewEnd => NewStart + NewCount;
+
+    /// <summary>Gets a value indicating whether the change alone is not a difference, as <c>-B</c> and <c>-I</c> say.</summary>
+    public bool Ignorable { get; init; }
 }

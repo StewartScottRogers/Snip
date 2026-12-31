@@ -30,6 +30,9 @@ internal sealed class DiffSession(
 
     private readonly HashSet<string> complaints = [];
 
+    /// <summary>Lets the next comparison of <c>--from-file</c> or <c>--to-file</c> complain again of what one before it did.</summary>
+    public void ForgetComplaints() => complaints.Clear();
+
     public DiffOptions Options => options;
 
     public IDiffFileSystem FileSystem => fileSystem;

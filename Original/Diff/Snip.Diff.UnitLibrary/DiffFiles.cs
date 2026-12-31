@@ -7,7 +7,8 @@ namespace Snip.Diff;
 /// <param name="New">The second file's lines.</param>
 /// <param name="Runs">The changed runs, in order.</param>
 /// <param name="Output">Where the differences go.</param>
-internal sealed record DiffFiles(LineSet Old, LineSet New, IReadOnlyList<ChangedRun> Runs, DiffByteOutput Output)
+/// <param name="Lines">Writes the files' lines.</param>
+internal sealed record DiffFiles(LineSet Old, LineSet New, IReadOnlyList<ChangedRun> Runs, DiffByteOutput Output, LineWriter Lines)
 {
     /// <summary>Writes lines of one file, each after a mark, and says when the last has no newline.</summary>
     /// <param name="lines">The file's lines.</param>
@@ -18,8 +19,7 @@ internal sealed record DiffFiles(LineSet Old, LineSet New, IReadOnlyList<Changed
     {
         for (int index = start; index < end; index++)
         {
-            Output.Write(mark);
-            Output.Write(lines[index].Span);
+            Lines.Write(mark, lines[index].Span);
             if (!lines.EndsWithNewline(index))
             {
                 Output.Write("\n\\ No newline at end of file\n");

@@ -9,6 +9,31 @@ namespace Snip.Diff;
 internal sealed class DiffTimestamps(Func<string, string?> readVariable, TimeZoneInfo local)
 {
     private readonly TimeZoneInfo zone = ZoneOf(readVariable("TZ"), local);
+    private readonly bool traditional = IsTraditional(readVariable);
+
+    /// <summary>
+    /// Writes a time as a context header gives it: in the C or POSIX locale as C's <c>asctime</c> does, in any other as a unified
+    /// header does.
+    /// </summary>
+    /// <param name="utc">The time, in UTC.</param>
+    /// <returns>The time.</returns>
+    public string FormatContext(DateTime utc)
+    {
+        if (!traditional)
+        {
+            return Format(utc);
+        }
+
+        DateTime there = utc + zone.GetUtcOffset(utc);
+        string day = there.Day.ToString(CultureInfo.InvariantCulture).PadLeft(2);
+        return string.Create(CultureInfo.InvariantCulture, $"{there:ddd MMM} {day} {there:HH:mm:ss yyyy}");
+    }
+
+    // The locale of times: LC_ALL, else LC_TIME, else LANG; C when none is set.
+    private static bool IsTraditional(Func<string, string?> readVariable) =>
+        new[] { "LC_ALL", "LC_TIME", "LANG" }.Select(readVariable).FirstOrDefault(value => !string.IsNullOrEmpty(value))
+            is null or "C" or "POSIX";
+
 
     /// <summary>Writes a time.</summary>
     /// <param name="utc">The time, in UTC.</param>

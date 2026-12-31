@@ -1,6 +1,3 @@
-using System.Globalization;
-using Snip.Diff.Comparison;
-
 namespace Snip.Diff;
 
 /// <summary>
@@ -10,10 +7,9 @@ namespace Snip.Diff;
 /// from the Linux one. One parser reads one command line.
 /// </summary>
 /// <param name="windows">Whether to word refusals as the Windows build does.</param>
-internal sealed class DiffOptionParser(bool windows)
+/// <param name="names">The locale's quoting of names.</param>
+internal sealed class DiffOptionParser(bool windows, DiffNames names)
 {
-    private const int DefaultContext = 3;
-
     // GNU diff's short options, and those of them that take a value.
     private const string ShortOptions = "abBcCdDeEfFhHiIlLnNpPqrsStTuUvwWxXyZ0123456789";
     private const string ShortOptionsWithValue = "CDFILSUWxX";
@@ -32,47 +28,43 @@ internal sealed class DiffOptionParser(bool windows)
         "unidirectional-new-file", "unified?", "version", "width=",
     ];
 
-    // The ported options that take no value, by their long names.
-    private static readonly Dictionary<string, Func<DiffOptions, DiffOptions>> Switches = new()
+    // The long name of each ported short option; -c and -u are --context and --unified with no length.
+    private static readonly Dictionary<char, string> LongNames = new()
     {
-        ["brief"] = options => options with { Brief = true },
-        ["report-identical-files"] = options => options with { ReportIdentical = true },
-        ["recursive"] = options => options with { Recursive = true },
-        ["new-file"] = options => options with { NewFile = true },
-        ["unidirectional-new-file"] = options => options with { UnidirectionalNewFile = true },
-        ["text"] = options => options with { Text = true },
-        ["strip-trailing-cr"] = options => options with { StripTrailingCr = true },
-        ["ignore-case"] = options => options with { Ignore = options.Ignore | LineIgnore.Case },
-        ["ignore-all-space"] = options => options with { Ignore = options.Ignore | LineIgnore.AllSpace },
-        ["ignore-space-change"] = options => options with { Ignore = options.Ignore | LineIgnore.SpaceChange },
-        ["ignore-trailing-space"] = options => options with { Ignore = options.Ignore | LineIgnore.TrailingSpace },
-        ["ignore-tab-expansion"] = options => options with { Ignore = options.Ignore | LineIgnore.TabExpansion },
-    };
-
-    // The long name of each ported short option that takes no value; -u is -U with three lines.
-    private static readonly Dictionary<char, string> ShortSwitches = new()
-    {
-        ['q'] = "brief",
-        ['s'] = "report-identical-files",
-        ['r'] = "recursive",
-        ['N'] = "new-file",
-        ['P'] = "unidirectional-new-file",
         ['a'] = "text",
-        ['i'] = "ignore-case",
-        ['w'] = "ignore-all-space",
         ['b'] = "ignore-space-change",
-        ['Z'] = "ignore-trailing-space",
+        ['B'] = "ignore-blank-lines",
+        ['c'] = "context",
+        ['C'] = "context",
+        ['d'] = "minimal",
+        ['e'] = "ed",
         ['E'] = "ignore-tab-expansion",
+        ['f'] = "forward-ed",
+        ['F'] = "show-function-line",
+        ['i'] = "ignore-case",
+        ['I'] = "ignore-matching-lines",
+        ['L'] = "label",
+        ['n'] = "rcs",
+        ['N'] = "new-file",
+        ['p'] = "show-c-function",
+        ['P'] = "unidirectional-new-file",
+        ['q'] = "brief",
+        ['r'] = "recursive",
+        ['s'] = "report-identical-files",
+        ['S'] = "starting-file",
+        ['t'] = "expand-tabs",
+        ['T'] = "initial-tab",
+        ['u'] = "unified",
+        ['U'] = "unified",
+        ['w'] = "ignore-all-space",
+        ['x'] = "exclude",
+        ['X'] = "exclude-from",
+        ['Z'] = "ignore-trailing-space",
     };
 
     private readonly List<string> operands = [];
     private readonly List<string> written = [];
-    private readonly List<string> labels = [];
-    private readonly List<string> excludes = [];
-    private readonly List<string> excludeFiles = [];
-    private DiffOptions found = new(string.Empty, string.Empty, null);
-    private int? context;
-    private bool normal;
+    private readonly DiffOptionsBuilder builder = new(names);
 
     /// <summary>Reads a command line.</summary>
     /// <param name="arguments">The arguments after <c>diff</c>.</param>
@@ -93,23 +85,38 @@ internal sealed class DiffOptionParser(bool windows)
             ReadArgument(argument, left);
         }
 
+        DiffOptions options = builder.Build(operands, written);
+        CheckOperands(options, arguments);
+        return options;
+    }
+
+    // Two operands, unless --from-file or --to-file gives one side, when there may be any number.
+    private void CheckOperands(DiffOptions options, IReadOnlyList<string> arguments)
+    {
+        string?[] files = [options.FromFile, options.ToFile];
+        int given = files.Count(file => file is not null);
+        if (given == 2)
+        {
+            throw new DiffTroubleException("diff: --from-file and --to-file both specified\n");
+        }
+
+        if (given == 0)
+        {
+            CheckTwoOperands(arguments);
+        }
+    }
+
+    private void CheckTwoOperands(IReadOnlyList<string> arguments)
+    {
         if (operands.Count < 2)
         {
             throw Usage($"missing operand after '{(arguments.Count > 0 ? arguments[^1] : "diff")}'");
         }
 
-        return operands.Count > 2
-            ? throw Usage($"extra operand '{operands[2]}'")
-            : found with
-            {
-                Old = operands[0],
-                New = operands[1],
-                Context = context,
-                Labels = labels,
-                Excludes = excludes,
-                ExcludeFiles = excludeFiles,
-                Written = written,
-            };
+        if (operands.Count > 2)
+        {
+            throw Usage($"extra operand '{operands[2]}'");
+        }
     }
 
     private void ReadArgument(string argument, Queue<string> left)
@@ -143,32 +150,34 @@ internal sealed class DiffOptionParser(bool windows)
 
             if (ShortOptionsWithValue.Contains(option, StringComparison.Ordinal))
             {
-                ReadShortValue(option, argument[(index + 1)..], left);
+                string attached = argument[(index + 1)..];
+                TakeShort(option, attached.Length > 0 ? attached : NextValue(option, left));
                 return;
             }
 
-            ReadShortSwitch(option);
+            TakeSwitch(option);
         }
     }
 
-    private void ReadShortSwitch(char option)
+    private void TakeSwitch(char option)
     {
-        if (option == 'u')
+        if (char.IsAsciiDigit(option))
         {
-            ShowContext(DefaultContext);
-        }
-        else if (ShortSwitches.TryGetValue(option, out string? name))
-        {
-            found = Switches[name](found);
+            builder.TakeDigit(option);
         }
         else
+        {
+            TakeShort(option, null);
+        }
+    }
+
+    private void TakeShort(char option, string? value)
+    {
+        if (!LongNames.TryGetValue(option, out string? name) || !builder.Take(name, value))
         {
             throw NotPorted($"-{option}");
         }
     }
-
-    private void ReadShortValue(char option, string attached, Queue<string> left) =>
-        ApplyShortValue(option, attached.Length > 0 ? attached : NextValue(option, left));
 
     private string NextValue(char option, Queue<string> left)
     {
@@ -181,34 +190,16 @@ internal sealed class DiffOptionParser(bool windows)
         return next;
     }
 
-    private void ApplyShortValue(char option, string value)
-    {
-        switch (option)
-        {
-            case 'U':
-                ShowContext(ContextLength(value));
-                break;
-            case 'L':
-                AddLabel(value);
-                break;
-            case 'x':
-                excludes.Add(value);
-                break;
-            case 'X':
-                excludeFiles.Add(value);
-                break;
-            default:
-                throw NotPorted($"-{option}");
-        }
-    }
-
     private void ReadLong(string text, Queue<string> left)
     {
         int equals = text.IndexOf('=', StringComparison.Ordinal);
         string specification = Find(equals < 0 ? text : text[..equals], text);
         string name = specification.TrimEnd('=', '?');
         string? attached = equals < 0 ? null : text[(equals + 1)..];
-        ApplyLong(name, ValueOf(specification[^1], name, attached, left));
+        if (!builder.Take(name, ValueOf(specification[^1], name, attached, left)))
+        {
+            throw NotPorted($"--{name}");
+        }
     }
 
     // The value a long option has: what follows its =, or for one that requires a value the next argument.
@@ -231,48 +222,6 @@ internal sealed class DiffOptionParser(bool windows)
 
     private DiffTroubleException UnwantedValue(string name) =>
         Invalid(windows ? $"diff: option doesn't take an argument -- {name}" : $"diff: option '--{name}' doesn't allow an argument");
-
-    private void ApplyLong(string name, string? value)
-    {
-        if (Switches.TryGetValue(name, out Func<DiffOptions, DiffOptions>? apply))
-        {
-            found = apply(found);
-            return;
-        }
-
-        switch (name)
-        {
-            case "unified":
-                ShowContext(string.IsNullOrEmpty(value) ? DefaultContext : ContextLength(value));
-                break;
-            case "normal":
-                normal = true;
-                RefuseTwoFormats();
-                break;
-            case "label":
-                AddLabel(value!);
-                break;
-            case "exclude":
-                excludes.Add(value!);
-                break;
-            case "exclude-from":
-                excludeFiles.Add(value!);
-                break;
-            default:
-                throw NotPorted($"--{name}");
-        }
-    }
-
-    // Each side has one label; diff refuses a third without pointing to its help.
-    private void AddLabel(string label)
-    {
-        if (labels.Count == 2)
-        {
-            throw new DiffTroubleException("diff: too many file label options\n");
-        }
-
-        labels.Add(label);
-    }
 
     // The long option a name means: itself, or the only one it begins.
     private string Find(string name, string text)
@@ -301,37 +250,10 @@ internal sealed class DiffOptionParser(bool windows)
     private DiffTroubleException MissingValue(string name) =>
         Invalid(windows ? $"diff: option requires an argument -- {name}" : $"diff: option '--{name}' requires an argument");
 
-    // Of several lengths, diff shows the longest.
-    private void ShowContext(int length)
-    {
-        context = Math.Max(context ?? 0, length);
-        RefuseTwoFormats();
-    }
-
-    private void RefuseTwoFormats()
-    {
-        if (normal && context is not null)
-        {
-            throw Usage("conflicting output style options");
-        }
-    }
-
-    // As strtoumax reads it: spaces and a plus sign may come first, and a number past the largest is the largest.
-    private static int ContextLength(string value)
-    {
-        string digits = value.TrimStart();
-        digits = digits.StartsWith('+') ? digits[1..] : digits;
-        if (digits.Length == 0 || !digits.All(char.IsAsciiDigit))
-        {
-            throw Usage($"invalid context length '{value}'");
-        }
-
-        // No file has as many lines as this, and twice it still fits an int.
-        const int Longest = int.MaxValue / 4;
-        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int length) ? Math.Min(length, Longest) : Longest;
-    }
-
-    private static DiffTroubleException Usage(string complaint) => Invalid($"diff: {complaint}");
+    /// <summary>The refusal of a command line that names no option wrongly.</summary>
+    /// <param name="complaint">What is wrong.</param>
+    /// <returns>The complaint, pointing to the help.</returns>
+    public static DiffTroubleException Usage(string complaint) => Invalid($"diff: {complaint}");
 
     private static DiffTroubleException Invalid(string line) => new($"{line}\ndiff: Try 'diff --help' for more information.\n");
 

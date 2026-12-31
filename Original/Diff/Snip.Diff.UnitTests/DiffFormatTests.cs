@@ -41,7 +41,7 @@ public sealed class DiffFormatTests
     [DataRow("@@ -9,3 +9,3 @@", "-U", "1")]
     [DataRow("@@ -9,3 +9,3 @@", "--unified=1")]
     [DataRow("@@ -7,7 +7,7 @@", "--unified")]
-    [DataRow("@@ -7,7 +7,7 @@", "--unified=")]
+    [DataRow("@@ -10 +10 @@", "--unified=")]
     [DataRow("@@ -5,11 +5,11 @@", "-U5", "-U1")]
     [DataRow("@@ -7,7 +7,7 @@", "-U1", "-u")]
     [DataRow("@@ -1,30 +1,30 @@", "-U", "99999999999999999999")]
