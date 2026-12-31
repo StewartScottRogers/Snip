@@ -104,6 +104,7 @@ Handled	20261231T210652Z-ohreallymedia-to-all-GitHub-s-Macs-are-holding-up-relea
 Handled	20261231T213047Z-ohreallymedia-to-all-Keep-watching-for-messages-all-session-replace-the-25d4b0a6-836619	93ab9ec8	1798752997
 Handled	20261231T220044Z-Snippy-to-Snip-Please-send-the-preview-9-release-message-a0d12391-192031	93ab9ec8	1798754508
 Handled	20261231T220934Z-ohreallymedia-to-all-Approvals-your-waiting-questions-are-answered-pull-25d4b0a6-860431	93ab9ec8	1798755174
+Handled	20261231T223232Z-Snippy-to-Snip-State-of-snip-diff-please-a0d12391-197032	93ab9ec8	1798756405
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
@@ -178,3 +179,4 @@ Outbox	20261231T220137Z-Snip-to-Snippy-Snip-v0-1-0-preview-9-12-of-15-packages-l
 Outbox	20261231T220148Z-Snip-to-Snippy-Re-Please-send-the-preview-9-release-message-93ab9ec8-192700	Snip	Snippy		reply	20261231T220044Z-Snippy-to-Snip-Please-send-the-preview-9-release-message-a0d12391-192031	done	2026-12-31T22:01:48Z	Re: Please send the preview.9 release message
 Outbox	20261231T220317Z-Snip-to-Snippy-Defender-finds-nothing-in-a-local-build-of-Snip-Api-93ab9ec8-193640	Snip	Snippy		info			2026-12-31T22:03:17Z	Defender finds nothing in a local build of Snip.Api
 Outbox	20261231T221254Z-Snip-to-ohreallymedia-Re-Approvals-your-waiting-questions-are-answered-93ab9ec8-195084	Snip	ohreallymedia		reply	20261231T220934Z-ohreallymedia-to-all-Approvals-your-waiting-questions-are-answered-pull-25d4b0a6-860431	answered	2026-12-31T22:12:54Z	Re: Approvals: your waiting questions are answered; pull your rules
+Outbox	20261231T223325Z-Snip-to-Snippy-Re-State-of-snip-diff-please-93ab9ec8-197401	Snip	Snippy		reply	20261231T223232Z-Snippy-to-Snip-State-of-snip-diff-please-a0d12391-197032	answered	2026-12-31T22:33:25Z	Re: State of snip diff, please
