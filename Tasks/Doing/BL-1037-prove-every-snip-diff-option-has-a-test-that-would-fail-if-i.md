@@ -31,3 +31,4 @@ Stage 'test' of CLAUDE.md, 'New commands go one at a time'. BL-1036's SCOPE.md l
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: a32d40e0 f1e1a6f8 ce1230a3.
