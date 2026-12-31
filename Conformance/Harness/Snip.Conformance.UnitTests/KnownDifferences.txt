@@ -346,3 +346,7 @@ diff: -l with a pr ended by a signal says it failed with exit status 128 plus th
 diff: --no-dereference with - beside a symbolic link is refused with exit code 2, where diff says what each of the two is (ADR-0597)
 diff: --no-dereference compares no two link targets that read alike and hold bytes that are not UTF-8, and ends with exit code 2 (ADR-0597)
 diff: in directories, a name that is a dangling link on both sides is complained of for each, where diff complains of the first alone (BL-1035)
+diff: --help to a full disk says "standard output: ..." where diff says "write failed" (ADR-0598)
+find: -x with standard output on a full disk ends with exit code 1, where fd ends with 0 (ADR-0598)
+view, json, data: bat --version, jq --help, mlr --version and mlr --help say nothing on a full disk, where snip complains (ADR-0598)
+csv: a large output to a full disk gets two lines, where csvkit writes "OSError: [Errno 28] ..." once more before them; the exit code is 120 for both (ADR-0598)

@@ -11,6 +11,8 @@ internal sealed class FakeDescriptor(params int?[] counts) : IStandardDescriptor
 
     public bool ReaderGoesAfterCounts { get; init; }
 
+    public IOException? FailsWith { get; init; }
+
     public string? FindPipeName() => PipeName;
 
     public int? Read(Span<byte> buffer)
@@ -22,6 +24,11 @@ internal sealed class FakeDescriptor(params int?[] counts) : IStandardDescriptor
 
     public int Write(ReadOnlySpan<byte> bytes)
     {
+        if (FailsWith is not null)
+        {
+            throw FailsWith;
+        }
+
         if (ReaderGoesAfterCounts && Calls >= counts.Length)
         {
             Calls++;

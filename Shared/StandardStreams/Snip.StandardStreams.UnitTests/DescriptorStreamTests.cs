@@ -51,6 +51,30 @@ public sealed class DescriptorStreamTests
         Assert.AreEqual(2, descriptor.Calls);
     }
 
+    // As on a full disk.
+    [TestMethod]
+    public void Write_RefusedAndReported_ThrowsWithTheSystemsWordsAndNumber()
+    {
+        FakeDescriptor descriptor = new() { FailsWith = new IOException("No space left on device", 28) };
+        using DescriptorStream stream = new(descriptor, FileAccess.Write, reportsGoneReader: true);
+
+        OutputWriteFailedException failure = Assert.ThrowsExactly<OutputWriteFailedException>(() => stream.Write("ab"u8));
+
+        Assert.AreEqual("No space left on device", failure.Message);
+        Assert.AreEqual(28, failure.HResult);
+    }
+
+    [TestMethod]
+    public void Write_RefusedAndNotReported_DropsIt()
+    {
+        FakeDescriptor descriptor = new() { FailsWith = new IOException("No space left on device", 28) };
+        using DescriptorStream stream = new(descriptor, FileAccess.Write);
+
+        stream.Write("ab"u8);
+
+        Assert.IsEmpty(descriptor.Written);
+    }
+
     // fzf's finder writes its empty selection when it is aborted.
     [TestMethod]
     public void Write_Nothing_DoesNotTouchTheDescriptor()

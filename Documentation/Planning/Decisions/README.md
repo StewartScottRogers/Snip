@@ -469,3 +469,4 @@ as one line.
 | [0595](ADR-0595-snip-diff-s-colours-and-formats-follow-the-pinned-diff-with-their-padding-bounded.md) | snip diff's colours and formats follow the pinned diff, with their padding, nesting and palette bounded | Accepted | 2026-12-30 |
 | [0596](ADR-0596-snip-diff-answers-help-and-version-in-snip-s-own-words.md) | snip diff answers --help and --version in Snip's own words | Accepted | 2026-12-31 |
 | [0597](ADR-0597-snip-diff-paginates-through-usr-bin-pr-compares-links-as-the-pinned-diff-does-and-refuses-speed-large-files.md) | snip diff paginates through /usr/bin/pr, compares links as the pinned diff does, and refuses --speed-large-files | Accepted | 2026-12-31 |
+| [0598](ADR-0598-output-that-cannot-be-written-ends-each-command-as-its-upstream-ends.md) | Standard output that cannot be written ends each command as its upstream ends | Accepted | 2026-12-31 |
