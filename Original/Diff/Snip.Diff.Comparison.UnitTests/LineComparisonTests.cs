@@ -26,6 +26,14 @@ public sealed class LineComparisonTests
     public void Compare_GivesDiffsRuns(string old, string @new, string expected) =>
         Assert.AreEqual(expected, Describe(Lines(old), Lines(@new), horizon: 0));
 
+    // Under -d no line is left out of the search, so another of two equal lines is kept than without it.
+    [TestMethod]
+    [DataRow(false, "1c1 3,4d2")]
+    [DataRow(true, "1,2c1 4d2")]
+    public void Compare_Minimal_SearchesTheLinesTheOtherFileLacksToo(bool minimal, string expected) => Assert.AreEqual(
+        expected,
+        Describe(LineComparison.Compare(Lines("b a a c"), Lines("d a"), 0, new LineKey(LineIgnore.None, utf8: true), CancellationToken.None, minimal)));
+
     [TestMethod]
     [DataRow(0, "1,2d0 3a2,3")]
     [DataRow(3, "1,2d0 4a3,4")]
@@ -101,7 +109,10 @@ public sealed class LineComparisonTests
         return [.. result];
     }
 
-    private static string Describe(LineSet old, LineSet @new, int horizon) => string.Join(' ', LineComparison.Compare(old, @new, horizon, CancellationToken.None)
+    private static string Describe(LineSet old, LineSet @new, int horizon) =>
+        Describe(LineComparison.Compare(old, @new, horizon, CancellationToken.None));
+
+    private static string Describe(IReadOnlyList<ChangedRun> runs) => string.Join(' ', runs
         .Select(run => run.OldCount == 0 ? $"{run.OldStart}a{Range(run.NewStart, run.NewCount)}"
             : run.NewCount == 0 ? $"{Range(run.OldStart, run.OldCount)}d{run.NewStart}"
             : $"{Range(run.OldStart, run.OldCount)}c{Range(run.NewStart, run.NewCount)}"));

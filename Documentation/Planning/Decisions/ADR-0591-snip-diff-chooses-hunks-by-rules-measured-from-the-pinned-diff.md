@@ -28,6 +28,8 @@ the binary printed.
    more than a quarter are frequent, all are searched; a block of frequent lines of at least the smallest block (1 doubled
    for each time the stretch's length divided by 4 can be quartered, plus 1) is searched; and from each end, frequent lines
    are searched until 3 lines the other file lacks stand together, or one is met 8 or more lines in. `LeftOutLines`.
+   Under `-d` no line is left out, not even one the other file lacks: leaving those out kept a different one of two equal
+   lines in about one in five small random pairs (measured 2026-12-31, BL-1037; none of 624 pairs differed after).
 3. **The search** takes diagonals from the highest down, going forwards and then backwards. After 4096 steps without meeting
    (more for very large files: four times the square root of the lines searched) it splits at the point that has covered
    most; where the two directions have covered as much, at the backward one.

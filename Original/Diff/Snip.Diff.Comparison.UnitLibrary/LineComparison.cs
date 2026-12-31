@@ -139,7 +139,7 @@ public static class LineComparison
     {
         public static SearchedLines Of(int[] lines, int[] otherCounts, bool minimal)
         {
-            bool[] leftOut = LeftOutLines.Of(lines, otherCounts, minimal);
+            bool[] leftOut = minimal ? new bool[lines.Length] : LeftOutLines.Of(lines, otherCounts);
             int[] places = [.. Enumerable.Range(0, lines.Length).Where(index => !leftOut[index])];
             return new SearchedLines([.. places.Select(index => lines[index])], places);
         }

@@ -6,7 +6,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - **Never open or read diffutils' source** (GPL-3.0, ADR-0590). A difference from GNU diff is settled by probing the
   pinned binary.
-- `LineComparison`: sets aside the common ends, leaves lines out (`LeftOutLines`), searches (`ShortestEditSearch`), slides
+- `LineComparison`: sets aside the common ends, leaves lines out (`LeftOutLines`; none under `-d`), searches (`ShortestEditSearch`), slides
   runs (`RunShifter`). `LineKey` gives what of a line is compared (ADR-0592). ADR-0591 gives each rule; every number in them was measured, so change one only with a differential
   test that shows why.
 - `IgnorableLines` marks the changes `-B` and `-I` ignore. `LinePattern` reads GNU's basic regular expressions
