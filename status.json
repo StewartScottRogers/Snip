@@ -1,0 +1,32 @@
+{
+    "schema":  1,
+    "shift":  "20270101-014841",
+    "branch":  "work/dark-factory",
+    "state":  "ended",
+    "publishedAt":  "2027-01-01T09:41:24Z",
+    "autoLanes":  null,
+    "lanes":  [
+                  {
+                      "lane":  1,
+                      "task":  null,
+                      "title":  null,
+                      "model":  null,
+                      "modelWhy":  null,
+                      "phase":  "finished",
+                      "step":  "",
+                      "taskStartedAt":  null,
+                      "heartbeatAt":  "2027-01-01T09:41:26Z"
+                  },
+                  {
+                      "lane":  2,
+                      "task":  "BL-1047",
+                      "title":  "Close GF-0003: snip fuzzy does not know fzf\u0027s --threads, --bench, --ambidouble and --no-tty-default (on linux)",
+                      "model":  "claude-sonnet-5-6",
+                      "modelWhy":  "the session\u0027s model",
+                      "phase":  "finished",
+                      "step":  "",
+                      "taskStartedAt":  "2027-01-01T08:48:13Z",
+                      "heartbeatAt":  "2027-01-01T09:40:37Z"
+                  }
+              ]
+}
