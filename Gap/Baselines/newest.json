@@ -1,5 +1,4 @@
 {
-  "$comment": "The newest release of each pinned upstream that the gap office has seen. .github/workflows/gap-release-watch.yml updates an entry when an upstream publishes a release newer than the one recorded here; until then each entry is the pinned release of UpstreamVersions.json.",
   "upstreams": {
     "fd": {
       "repository": "https://github.com/sharkdp/fd",
@@ -14,10 +13,10 @@
       "command": "search"
     },
     "fzf": {
-      "repository": "https://github.com/junegunn/fzf",
-      "version": "v0.76.0",
-      "tag": "v0.76.0",
-      "command": "fuzzy"
+      "version": "0.77.0",
+      "tag": "v0.77.0",
+      "published": "2026-12-26T15:57:30Z",
+      "checked": "2026-12-28T17:14:50Z"
     },
     "duff": {
       "repository": "https://github.com/elmindreda/duff",
@@ -56,10 +55,10 @@
       "command": "json"
     },
     "Miller": {
-      "repository": "https://github.com/johnkerl/miller",
-      "version": "v6.24.0",
-      "tag": "v6.24.0",
-      "command": "data"
+      "version": "6.25.0",
+      "tag": "v6.25.0",
+      "published": "2026-12-21T16:43:47Z",
+      "checked": "2026-12-28T17:14:50Z"
     }
   }
 }

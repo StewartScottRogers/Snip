@@ -1,0 +1,42 @@
+[
+  {
+    "stamp": "2027-01-01_0049",
+    "commit": "1def761a701ec64a1dedcf8437484463fcd399d8",
+    "platform": "linux",
+    "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+    "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+    "areas": { "options": { "x": 1138, "y": 1196 }, "features": { "x": 11, "y": 17 }, "exitcodes": { "x": 0, "y": 30 }, "environment": { "x": 0, "y": 43 }, "behaviour": { "x": 0, "y": 35 } },
+    "overall": { "x": 1149, "y": 1321 },
+    "newest": { "x": 1149, "y": 1321 }
+  },
+  {
+    "stamp": "2027-01-01_0049",
+    "commit": "1def761a701ec64a1dedcf8437484463fcd399d8",
+    "platform": "macos",
+    "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+    "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+    "areas": { "options": { "x": 1139, "y": 1196 }, "features": { "x": 237, "y": 242 }, "exitcodes": { "x": 4, "y": 30 }, "environment": { "x": 0, "y": 43 }, "behaviour": { "x": 6, "y": 35 } },
+    "overall": { "x": 1386, "y": 1546 },
+    "newest": { "x": 1386, "y": 1546 }
+  },
+  {
+    "stamp": "2027-01-01_0119",
+    "commit": "bf977265b0467427e662777e6ea0eaf4e789631c",
+    "platform": "linux",
+    "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+    "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+    "areas": { "options": { "x": 1138, "y": 1196 }, "features": { "x": 11, "y": 17 }, "exitcodes": { "x": 0, "y": 30 }, "environment": { "x": 0, "y": 43 }, "behaviour": { "x": 0, "y": 35 } },
+    "overall": { "x": 1149, "y": 1321 },
+    "newest": { "x": 1149, "y": 1321 }
+  },
+  {
+    "stamp": "2027-01-01_0119",
+    "commit": "bf977265b0467427e662777e6ea0eaf4e789631c",
+    "platform": "macos",
+    "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+    "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+    "areas": { "options": { "x": 1139, "y": 1196 }, "features": { "x": 237, "y": 242 }, "exitcodes": { "x": 4, "y": 30 }, "environment": { "x": 0, "y": 43 }, "behaviour": { "x": 6, "y": 35 } },
+    "overall": { "x": 1386, "y": 1546 },
+    "newest": { "x": 1386, "y": 1546 }
+  }
+]

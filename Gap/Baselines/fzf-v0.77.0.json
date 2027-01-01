@@ -1,0 +1,7 @@
+{
+  "upstream": "fzf",
+  "version": "v0.77.0",
+  "url": "https://github.com/junegunn/fzf/archive/refs/tags/v0.77.0.tar.gz",
+  "sha256": "80f2bf5b5f26ce39958de421f7c757a4ec1b42c365de037349b0acc101449f12",
+  "fetched": "2026-12-28"
+}

@@ -1,0 +1,1897 @@
+{
+  "area": "options",
+  "upstream": "Miller",
+  "version": "v6.25.0",
+  "items": [
+    {
+      "key": "options:Miller:--allow-ragged-csv-input",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--allow-ragged-csv-input"
+    },
+    {
+      "key": "options:Miller:--allow-ragged-tsv-input",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--allow-ragged-tsv-input"
+    },
+    {
+      "key": "options:Miller:--always-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--always-color"
+    },
+    {
+      "key": "options:Miller:--asv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--asv"
+    },
+    {
+      "key": "options:Miller:--asvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--asvlite"
+    },
+    {
+      "key": "options:Miller:--barred",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--barred"
+    },
+    {
+      "key": "options:Miller:--barred-input",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--barred-input"
+    },
+    {
+      "key": "options:Miller:--barred-output",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--barred-output"
+    },
+    {
+      "key": "options:Miller:--barred-unicode",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--barred-unicode"
+    },
+    {
+      "key": "options:Miller:--box",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--box"
+    },
+    {
+      "key": "options:Miller:--bz2in",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--bz2in"
+    },
+    {
+      "key": "options:Miller:--c2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2c"
+    },
+    {
+      "key": "options:Miller:--c2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2d"
+    },
+    {
+      "key": "options:Miller:--c2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2j"
+    },
+    {
+      "key": "options:Miller:--c2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2l"
+    },
+    {
+      "key": "options:Miller:--c2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2m"
+    },
+    {
+      "key": "options:Miller:--c2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2n"
+    },
+    {
+      "key": "options:Miller:--c2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2p"
+    },
+    {
+      "key": "options:Miller:--c2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2t"
+    },
+    {
+      "key": "options:Miller:--c2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2u"
+    },
+    {
+      "key": "options:Miller:--c2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2x"
+    },
+    {
+      "key": "options:Miller:--c2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--c2y"
+    },
+    {
+      "key": "options:Miller:--cpuprofile",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--cpuprofile"
+    },
+    {
+      "key": "options:Miller:--csv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--csv"
+    },
+    {
+      "key": "options:Miller:--csv-trim-leading-space",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--csv-trim-leading-space"
+    },
+    {
+      "key": "options:Miller:--csvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--csvlite"
+    },
+    {
+      "key": "options:Miller:--d2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2c"
+    },
+    {
+      "key": "options:Miller:--d2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2d"
+    },
+    {
+      "key": "options:Miller:--d2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2j"
+    },
+    {
+      "key": "options:Miller:--d2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2l"
+    },
+    {
+      "key": "options:Miller:--d2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2m"
+    },
+    {
+      "key": "options:Miller:--d2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2n"
+    },
+    {
+      "key": "options:Miller:--d2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2p"
+    },
+    {
+      "key": "options:Miller:--d2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2t"
+    },
+    {
+      "key": "options:Miller:--d2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2u"
+    },
+    {
+      "key": "options:Miller:--d2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2x"
+    },
+    {
+      "key": "options:Miller:--d2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--d2y"
+    },
+    {
+      "key": "options:Miller:--dcf",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--dcf"
+    },
+    {
+      "key": "options:Miller:--dkvp",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--dkvp"
+    },
+    {
+      "key": "options:Miller:--dkvpx",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--dkvpx"
+    },
+    {
+      "key": "options:Miller:--errors-json",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--errors-json"
+    },
+    {
+      "key": "options:Miller:--fail-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--fail-color"
+    },
+    {
+      "key": "options:Miller:--fflush",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--fflush"
+    },
+    {
+      "key": "options:Miller:--files",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--files"
+    },
+    {
+      "key": "options:Miller:--fixed",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--fixed"
+    },
+    {
+      "key": "options:Miller:--flatsep",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--flatsep"
+    },
+    {
+      "key": "options:Miller:--format1",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--format1"
+    },
+    {
+      "key": "options:Miller:--from",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--from"
+    },
+    {
+      "key": "options:Miller:--from-header",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--from-header"
+    },
+    {
+      "key": "options:Miller:--fs",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--fs"
+    },
+    {
+      "key": "options:Miller:--fw",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--fw"
+    },
+    {
+      "key": "options:Miller:--gen-field-name",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--gen-field-name"
+    },
+    {
+      "key": "options:Miller:--gen-start",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--gen-start"
+    },
+    {
+      "key": "options:Miller:--gen-step",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--gen-step"
+    },
+    {
+      "key": "options:Miller:--gen-stop",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--gen-stop"
+    },
+    {
+      "key": "options:Miller:--gzin",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--gzin"
+    },
+    {
+      "key": "options:Miller:--hash-records",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--hash-records"
+    },
+    {
+      "key": "options:Miller:--headerless-csv-input",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--headerless-csv-input"
+    },
+    {
+      "key": "options:Miller:--headerless-csv-output",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--headerless-csv-output"
+    },
+    {
+      "key": "options:Miller:--headerless-tsv-output",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--headerless-tsv-output"
+    },
+    {
+      "key": "options:Miller:--help-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--help-color"
+    },
+    {
+      "key": "options:Miller:--hi",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--hi"
+    },
+    {
+      "key": "options:Miller:--ho",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ho"
+    },
+    {
+      "key": "options:Miller:--iasv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--iasv"
+    },
+    {
+      "key": "options:Miller:--iasvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--iasvlite"
+    },
+    {
+      "key": "options:Miller:--ibox",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ibox"
+    },
+    {
+      "key": "options:Miller:--icsv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--icsv"
+    },
+    {
+      "key": "options:Miller:--icsvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--icsvlite"
+    },
+    {
+      "key": "options:Miller:--idcf",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--idcf"
+    },
+    {
+      "key": "options:Miller:--idkvp",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--idkvp"
+    },
+    {
+      "key": "options:Miller:--iformat1",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--iformat1"
+    },
+    {
+      "key": "options:Miller:--ifs",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ifs"
+    },
+    {
+      "key": "options:Miller:--ifs-regex",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ifs-regex"
+    },
+    {
+      "key": "options:Miller:--igen",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--igen"
+    },
+    {
+      "key": "options:Miller:--ijson",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ijson"
+    },
+    {
+      "key": "options:Miller:--ijsonl",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ijsonl"
+    },
+    {
+      "key": "options:Miller:--imarkdown",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--imarkdown"
+    },
+    {
+      "key": "options:Miller:--imd",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--imd"
+    },
+    {
+      "key": "options:Miller:--implicit-csv-header",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--implicit-csv-header"
+    },
+    {
+      "key": "options:Miller:--implicit-tsv-header",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--implicit-tsv-header"
+    },
+    {
+      "key": "options:Miller:--incr-key",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--incr-key"
+    },
+    {
+      "key": "options:Miller:--infer-int-as-float",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--infer-int-as-float"
+    },
+    {
+      "key": "options:Miller:--infer-none",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--infer-none"
+    },
+    {
+      "key": "options:Miller:--infer-octal",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--infer-octal"
+    },
+    {
+      "key": "options:Miller:--inidx",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--inidx"
+    },
+    {
+      "key": "options:Miller:--io",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--io"
+    },
+    {
+      "key": "options:Miller:--ipprint",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ipprint"
+    },
+    {
+      "key": "options:Miller:--ips",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ips"
+    },
+    {
+      "key": "options:Miller:--ips-regex",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ips-regex"
+    },
+    {
+      "key": "options:Miller:--irecutils",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--irecutils"
+    },
+    {
+      "key": "options:Miller:--irs",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--irs"
+    },
+    {
+      "key": "options:Miller:--itsv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--itsv"
+    },
+    {
+      "key": "options:Miller:--itsvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--itsvlite"
+    },
+    {
+      "key": "options:Miller:--iusv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--iusv"
+    },
+    {
+      "key": "options:Miller:--iusvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--iusvlite"
+    },
+    {
+      "key": "options:Miller:--ixtab",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ixtab"
+    },
+    {
+      "key": "options:Miller:--iyaml",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--iyaml"
+    },
+    {
+      "key": "options:Miller:--j2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2c"
+    },
+    {
+      "key": "options:Miller:--j2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2d"
+    },
+    {
+      "key": "options:Miller:--j2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2j"
+    },
+    {
+      "key": "options:Miller:--j2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2l"
+    },
+    {
+      "key": "options:Miller:--j2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2m"
+    },
+    {
+      "key": "options:Miller:--j2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2n"
+    },
+    {
+      "key": "options:Miller:--j2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2p"
+    },
+    {
+      "key": "options:Miller:--j2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2t"
+    },
+    {
+      "key": "options:Miller:--j2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2u"
+    },
+    {
+      "key": "options:Miller:--j2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2x"
+    },
+    {
+      "key": "options:Miller:--j2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--j2y"
+    },
+    {
+      "key": "options:Miller:--jflatsep",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jflatsep"
+    },
+    {
+      "key": "options:Miller:--jknquoteint",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jknquoteint"
+    },
+    {
+      "key": "options:Miller:--jl",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jl"
+    },
+    {
+      "key": "options:Miller:--jlistwrap",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jlistwrap"
+    },
+    {
+      "key": "options:Miller:--jquoteall",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jquoteall"
+    },
+    {
+      "key": "options:Miller:--json",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--json"
+    },
+    {
+      "key": "options:Miller:--json-fatal-arrays-on-input",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--json-fatal-arrays-on-input"
+    },
+    {
+      "key": "options:Miller:--json-map-arrays-on-input",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--json-map-arrays-on-input"
+    },
+    {
+      "key": "options:Miller:--json-skip-arrays-on-input",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--json-skip-arrays-on-input"
+    },
+    {
+      "key": "options:Miller:--jsonl",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jsonl"
+    },
+    {
+      "key": "options:Miller:--jsonx",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jsonx"
+    },
+    {
+      "key": "options:Miller:--jvquoteall",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jvquoteall"
+    },
+    {
+      "key": "options:Miller:--jvstack",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--jvstack"
+    },
+    {
+      "key": "options:Miller:--key-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--key-color"
+    },
+    {
+      "key": "options:Miller:--l2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2c"
+    },
+    {
+      "key": "options:Miller:--l2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2d"
+    },
+    {
+      "key": "options:Miller:--l2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2j"
+    },
+    {
+      "key": "options:Miller:--l2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2l"
+    },
+    {
+      "key": "options:Miller:--l2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2m"
+    },
+    {
+      "key": "options:Miller:--l2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2n"
+    },
+    {
+      "key": "options:Miller:--l2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2p"
+    },
+    {
+      "key": "options:Miller:--l2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2t"
+    },
+    {
+      "key": "options:Miller:--l2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2u"
+    },
+    {
+      "key": "options:Miller:--l2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2x"
+    },
+    {
+      "key": "options:Miller:--l2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--l2y"
+    },
+    {
+      "key": "options:Miller:--lazy-quotes",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--lazy-quotes"
+    },
+    {
+      "key": "options:Miller:--list-color-codes",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--list-color-codes"
+    },
+    {
+      "key": "options:Miller:--list-color-names",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--list-color-names"
+    },
+    {
+      "key": "options:Miller:--load",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--load"
+    },
+    {
+      "key": "options:Miller:--m2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2c"
+    },
+    {
+      "key": "options:Miller:--m2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2d"
+    },
+    {
+      "key": "options:Miller:--m2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2j"
+    },
+    {
+      "key": "options:Miller:--m2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2l"
+    },
+    {
+      "key": "options:Miller:--m2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2n"
+    },
+    {
+      "key": "options:Miller:--m2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2p"
+    },
+    {
+      "key": "options:Miller:--m2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2t"
+    },
+    {
+      "key": "options:Miller:--m2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2u"
+    },
+    {
+      "key": "options:Miller:--m2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2x"
+    },
+    {
+      "key": "options:Miller:--m2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--m2y"
+    },
+    {
+      "key": "options:Miller:--markdown",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--markdown"
+    },
+    {
+      "key": "options:Miller:--markdown-aligned",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--markdown-aligned"
+    },
+    {
+      "key": "options:Miller:--md",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--md"
+    },
+    {
+      "key": "options:Miller:--md-aligned",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--md-aligned"
+    },
+    {
+      "key": "options:Miller:--mfrom",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--mfrom"
+    },
+    {
+      "key": "options:Miller:--mload",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--mload"
+    },
+    {
+      "key": "options:Miller:--mmap",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--mmap"
+    },
+    {
+      "key": "options:Miller:--n2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2c"
+    },
+    {
+      "key": "options:Miller:--n2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2d"
+    },
+    {
+      "key": "options:Miller:--n2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2j"
+    },
+    {
+      "key": "options:Miller:--n2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2l"
+    },
+    {
+      "key": "options:Miller:--n2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2m"
+    },
+    {
+      "key": "options:Miller:--n2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2n"
+    },
+    {
+      "key": "options:Miller:--n2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2p"
+    },
+    {
+      "key": "options:Miller:--n2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2t"
+    },
+    {
+      "key": "options:Miller:--n2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2u"
+    },
+    {
+      "key": "options:Miller:--n2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2x"
+    },
+    {
+      "key": "options:Miller:--n2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--n2y"
+    },
+    {
+      "key": "options:Miller:--nidx",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--nidx"
+    },
+    {
+      "key": "options:Miller:--no-auto-flatten",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-auto-flatten"
+    },
+    {
+      "key": "options:Miller:--no-auto-unflatten",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-auto-unflatten"
+    },
+    {
+      "key": "options:Miller:--no-auto-unsparsify",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-auto-unsparsify"
+    },
+    {
+      "key": "options:Miller:--no-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-color"
+    },
+    {
+      "key": "options:Miller:--no-dedupe-field-names",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-dedupe-field-names"
+    },
+    {
+      "key": "options:Miller:--no-fflush",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-fflush"
+    },
+    {
+      "key": "options:Miller:--no-hash-records",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-hash-records"
+    },
+    {
+      "key": "options:Miller:--no-implicit-csv-header",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-implicit-csv-header"
+    },
+    {
+      "key": "options:Miller:--no-implicit-tsv-header",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-implicit-tsv-header"
+    },
+    {
+      "key": "options:Miller:--no-jlistwrap",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-jlistwrap"
+    },
+    {
+      "key": "options:Miller:--no-jvstack",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-jvstack"
+    },
+    {
+      "key": "options:Miller:--no-mmap",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-mmap"
+    },
+    {
+      "key": "options:Miller:--no-shell",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-shell"
+    },
+    {
+      "key": "options:Miller:--no-yarray",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--no-yarray"
+    },
+    {
+      "key": "options:Miller:--norc",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--norc"
+    },
+    {
+      "key": "options:Miller:--nr-progress-mod",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--nr-progress-mod"
+    },
+    {
+      "key": "options:Miller:--oasv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--oasv"
+    },
+    {
+      "key": "options:Miller:--oasvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--oasvlite"
+    },
+    {
+      "key": "options:Miller:--obox",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--obox"
+    },
+    {
+      "key": "options:Miller:--ocsv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ocsv"
+    },
+    {
+      "key": "options:Miller:--ocsvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ocsvlite"
+    },
+    {
+      "key": "options:Miller:--odcf",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--odcf"
+    },
+    {
+      "key": "options:Miller:--odkvp",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--odkvp"
+    },
+    {
+      "key": "options:Miller:--ofmt",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ofmt"
+    },
+    {
+      "key": "options:Miller:--ofmte",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ofmte"
+    },
+    {
+      "key": "options:Miller:--ofmtf",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ofmtf"
+    },
+    {
+      "key": "options:Miller:--ofmtg",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ofmtg"
+    },
+    {
+      "key": "options:Miller:--oformat2",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--oformat2"
+    },
+    {
+      "key": "options:Miller:--ofs",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ofs"
+    },
+    {
+      "key": "options:Miller:--ojson",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ojson"
+    },
+    {
+      "key": "options:Miller:--ojsonl",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ojsonl"
+    },
+    {
+      "key": "options:Miller:--ojsonx",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ojsonx"
+    },
+    {
+      "key": "options:Miller:--omarkdown",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--omarkdown"
+    },
+    {
+      "key": "options:Miller:--omarkdown-aligned",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--omarkdown-aligned"
+    },
+    {
+      "key": "options:Miller:--omd",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--omd"
+    },
+    {
+      "key": "options:Miller:--omd-aligned",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--omd-aligned"
+    },
+    {
+      "key": "options:Miller:--onidx",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--onidx"
+    },
+    {
+      "key": "options:Miller:--opprint",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--opprint"
+    },
+    {
+      "key": "options:Miller:--ops",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ops"
+    },
+    {
+      "key": "options:Miller:--orecutils",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--orecutils"
+    },
+    {
+      "key": "options:Miller:--ors",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ors"
+    },
+    {
+      "key": "options:Miller:--otsv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--otsv"
+    },
+    {
+      "key": "options:Miller:--otsvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--otsvlite"
+    },
+    {
+      "key": "options:Miller:--ousv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ousv"
+    },
+    {
+      "key": "options:Miller:--ousvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ousvlite"
+    },
+    {
+      "key": "options:Miller:--oxtab",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--oxtab"
+    },
+    {
+      "key": "options:Miller:--oyaml",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--oyaml"
+    },
+    {
+      "key": "options:Miller:--p2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2c"
+    },
+    {
+      "key": "options:Miller:--p2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2d"
+    },
+    {
+      "key": "options:Miller:--p2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2j"
+    },
+    {
+      "key": "options:Miller:--p2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2l"
+    },
+    {
+      "key": "options:Miller:--p2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2m"
+    },
+    {
+      "key": "options:Miller:--p2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2n"
+    },
+    {
+      "key": "options:Miller:--p2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2p"
+    },
+    {
+      "key": "options:Miller:--p2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2t"
+    },
+    {
+      "key": "options:Miller:--p2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2u"
+    },
+    {
+      "key": "options:Miller:--p2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2x"
+    },
+    {
+      "key": "options:Miller:--p2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--p2y"
+    },
+    {
+      "key": "options:Miller:--pass-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--pass-color"
+    },
+    {
+      "key": "options:Miller:--pass-comments",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--pass-comments"
+    },
+    {
+      "key": "options:Miller:--pass-comments-with",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--pass-comments-with"
+    },
+    {
+      "key": "options:Miller:--pass-terminal-escapes",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--pass-terminal-escapes"
+    },
+    {
+      "key": "options:Miller:--pprint",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--pprint"
+    },
+    {
+      "key": "options:Miller:--prepipe",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--prepipe"
+    },
+    {
+      "key": "options:Miller:--prepipe-bz2",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--prepipe-bz2"
+    },
+    {
+      "key": "options:Miller:--prepipe-gunzip",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--prepipe-gunzip"
+    },
+    {
+      "key": "options:Miller:--prepipe-zcat",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--prepipe-zcat"
+    },
+    {
+      "key": "options:Miller:--prepipe-zstdcat",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--prepipe-zstdcat"
+    },
+    {
+      "key": "options:Miller:--prepipex",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--prepipex"
+    },
+    {
+      "key": "options:Miller:--profile",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--profile"
+    },
+    {
+      "key": "options:Miller:--ps",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ps"
+    },
+    {
+      "key": "options:Miller:--quote-all",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--quote-all"
+    },
+    {
+      "key": "options:Miller:--quote-minimal",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--quote-minimal"
+    },
+    {
+      "key": "options:Miller:--quote-none",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--quote-none"
+    },
+    {
+      "key": "options:Miller:--quote-numeric",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--quote-numeric"
+    },
+    {
+      "key": "options:Miller:--quote-original",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--quote-original"
+    },
+    {
+      "key": "options:Miller:--ragged",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ragged"
+    },
+    {
+      "key": "options:Miller:--records-per-batch",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--records-per-batch"
+    },
+    {
+      "key": "options:Miller:--recutils",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--recutils"
+    },
+    {
+      "key": "options:Miller:--recutils-arrays",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--recutils-arrays"
+    },
+    {
+      "key": "options:Miller:--repifs",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--repifs"
+    },
+    {
+      "key": "options:Miller:--repl-ps1-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--repl-ps1-color"
+    },
+    {
+      "key": "options:Miller:--repl-ps2-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--repl-ps2-color"
+    },
+    {
+      "key": "options:Miller:--right",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--right"
+    },
+    {
+      "key": "options:Miller:--right-align-numeric",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--right-align-numeric"
+    },
+    {
+      "key": "options:Miller:--rs",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--rs"
+    },
+    {
+      "key": "options:Miller:--s-no-comment-strip",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--s-no-comment-strip"
+    },
+    {
+      "key": "options:Miller:--seed",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--seed"
+    },
+    {
+      "key": "options:Miller:--skip-comments",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--skip-comments"
+    },
+    {
+      "key": "options:Miller:--skip-comments-with",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--skip-comments-with"
+    },
+    {
+      "key": "options:Miller:--t2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2c"
+    },
+    {
+      "key": "options:Miller:--t2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2d"
+    },
+    {
+      "key": "options:Miller:--t2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2j"
+    },
+    {
+      "key": "options:Miller:--t2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2l"
+    },
+    {
+      "key": "options:Miller:--t2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2m"
+    },
+    {
+      "key": "options:Miller:--t2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2n"
+    },
+    {
+      "key": "options:Miller:--t2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2p"
+    },
+    {
+      "key": "options:Miller:--t2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2t"
+    },
+    {
+      "key": "options:Miller:--t2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2u"
+    },
+    {
+      "key": "options:Miller:--t2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2x"
+    },
+    {
+      "key": "options:Miller:--t2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--t2y"
+    },
+    {
+      "key": "options:Miller:--time",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--time"
+    },
+    {
+      "key": "options:Miller:--traceprofile",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--traceprofile"
+    },
+    {
+      "key": "options:Miller:--tsv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--tsv"
+    },
+    {
+      "key": "options:Miller:--tsvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--tsvlite"
+    },
+    {
+      "key": "options:Miller:--tz",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--tz"
+    },
+    {
+      "key": "options:Miller:--u2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2c"
+    },
+    {
+      "key": "options:Miller:--u2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2d"
+    },
+    {
+      "key": "options:Miller:--u2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2j"
+    },
+    {
+      "key": "options:Miller:--u2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2l"
+    },
+    {
+      "key": "options:Miller:--u2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2m"
+    },
+    {
+      "key": "options:Miller:--u2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2n"
+    },
+    {
+      "key": "options:Miller:--u2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2p"
+    },
+    {
+      "key": "options:Miller:--u2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2t"
+    },
+    {
+      "key": "options:Miller:--u2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2x"
+    },
+    {
+      "key": "options:Miller:--u2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--u2y"
+    },
+    {
+      "key": "options:Miller:--usv",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--usv"
+    },
+    {
+      "key": "options:Miller:--usvlite",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--usvlite"
+    },
+    {
+      "key": "options:Miller:--value-color",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--value-color"
+    },
+    {
+      "key": "options:Miller:--vflatsep",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--vflatsep"
+    },
+    {
+      "key": "options:Miller:--x2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2c"
+    },
+    {
+      "key": "options:Miller:--x2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2d"
+    },
+    {
+      "key": "options:Miller:--x2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2j"
+    },
+    {
+      "key": "options:Miller:--x2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2l"
+    },
+    {
+      "key": "options:Miller:--x2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2m"
+    },
+    {
+      "key": "options:Miller:--x2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2n"
+    },
+    {
+      "key": "options:Miller:--x2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2p"
+    },
+    {
+      "key": "options:Miller:--x2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2t"
+    },
+    {
+      "key": "options:Miller:--x2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2u"
+    },
+    {
+      "key": "options:Miller:--x2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2x"
+    },
+    {
+      "key": "options:Miller:--x2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--x2y"
+    },
+    {
+      "key": "options:Miller:--xtab",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--xtab"
+    },
+    {
+      "key": "options:Miller:--xvright",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--xvright"
+    },
+    {
+      "key": "options:Miller:--y2c",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2c"
+    },
+    {
+      "key": "options:Miller:--y2d",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2d"
+    },
+    {
+      "key": "options:Miller:--y2j",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2j"
+    },
+    {
+      "key": "options:Miller:--y2l",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2l"
+    },
+    {
+      "key": "options:Miller:--y2m",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2m"
+    },
+    {
+      "key": "options:Miller:--y2n",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2n"
+    },
+    {
+      "key": "options:Miller:--y2p",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2p"
+    },
+    {
+      "key": "options:Miller:--y2t",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2t"
+    },
+    {
+      "key": "options:Miller:--y2u",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2u"
+    },
+    {
+      "key": "options:Miller:--y2x",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2x"
+    },
+    {
+      "key": "options:Miller:--y2y",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--y2y"
+    },
+    {
+      "key": "options:Miller:--ya",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--ya"
+    },
+    {
+      "key": "options:Miller:--yaml",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--yaml"
+    },
+    {
+      "key": "options:Miller:--yarray",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--yarray"
+    },
+    {
+      "key": "options:Miller:--zin",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--zin"
+    },
+    {
+      "key": "options:Miller:--zstdin",
+      "upstream": "Miller",
+      "program": "mlr",
+      "name": "--zstdin"
+    }
+  ]
+}
