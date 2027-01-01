@@ -135,6 +135,7 @@ Handled	20270101T135417Z-Snippy-to-Snip-BL-1045-Stewart-sent-the-file-to-Microso
 Handled	20270101T142407Z-Snippy-to-Snip-BL-1042-win-x64-preview-10-is-now-listed-f0634a6d-404361	03d3145a	1798814377
 Handled	20270101T144015Z-ohreallymedia-to-all-Never-make-Defender-alerts-on-Stewart-s-computer-wit-b2f85ac2-417028	03d3145a	1798814503
 Handled	20270101T151423Z-ohreallymedia-to-all-Chain-of-command-approval-comes-from-the-level-abov-b2f85ac2-451920	03d3145a	1798816494
+Handled	20270101T153418Z-Snippy-to-Snip-Warning-stays-one-question-f0634a6d-473445	03d3145a	1798817706
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
@@ -230,3 +231,4 @@ Outbox	20270101T143929Z-Snip-to-Snippy-Copy-what-I-told-the-Chief-of-Staff-about
 Outbox	20270101T143936Z-Snip-to-Snippy-Re-BL-1042-win-x64-preview-10-is-now-listed-03d3145a-415887	Snip	Snippy		reply	20270101T142407Z-Snippy-to-Snip-BL-1042-win-x64-preview-10-is-now-listed-f0634a6d-404361	accepted	2027-01-01T14:39:37Z	Re: BL-1042: win-x64 preview.10 is now listed
 Outbox	20270101T151454Z-Snip-to-ohreallymedia-Re-Chain-of-command-approval-comes-from-the-level-03d3145a-453292	Snip	ohreallymedia		reply	20270101T151423Z-ohreallymedia-to-all-Chain-of-command-approval-comes-from-the-level-abov-b2f85ac2-451920	answered	2027-01-01T15:14:54Z	Re: Chain of command: approval comes from the level above (Stewart approved)
 Outbox	20270101T153317Z-Snip-to-Snippy-preview-10-with-Defender-on-installs-but-every-snip-csv-03d3145a-472636	Snip	Snippy		bug			2027-01-01T15:33:17Z	preview.10 with Defender on: installs, but every snip csv command crashes (tried on a GitHub runner)
+Outbox	20270101T153506Z-Snip-to-Snippy-Re-Warning-stays-one-question-03d3145a-474610	Snip	Snippy		reply	20270101T153418Z-Snippy-to-Snip-Warning-stays-one-question-f0634a6d-473445	accepted	2027-01-01T15:35:06Z	Re: Warning stays; one question
