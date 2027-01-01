@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Csvkit]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-1053 — Fix the csvclean faults Snippy found, and zero bytes dropped by csvcut and csvformat
 
@@ -63,3 +63,4 @@ Not run on this computer: the whole-solution build and fast tests, because Micro
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 3b6b1c2a 856fcf98 1fd5de8c.
+- 2027-01-01: Doing -> Done. All four answers are csvkit 2.2.0's own, now pinned by tests; merged.

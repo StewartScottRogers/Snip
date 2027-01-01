@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Jq/Snip.Jq.Evaluator.UnitLibrary, Original/Jq/Snip.Jq.Evaluator.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-1052 — snip json compares large integer literals as doubles, so different numbers are equal
 
@@ -40,3 +40,4 @@ Start at `Engine/JqValueEquality.cs` (`AreEqualScalars` compares `JqNumber.Value
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: d1f4e725.
+- 2027-01-01: Doing -> Done. Large number literals compare exactly, as jq 1.8.2 does; merged, Windows and Linux CI passed.
