@@ -53,6 +53,9 @@ helps building here and no user.
   field values and text were sent through Snippy ('For the Chief of Staff: BL-1045'). preview.10 `Snippy.Snip.Api`'s library:
   SHA-256 `6CF39CD5D2DE8842D54B4723175CAF491F9234079041915D33CBED38DE5CD30C`.
 
+- 2027-01-01: Stewart sent the flagged file to Microsoft (told by Snippy, from the Chief of Staff). Next: when newer
+  Defender definitions no longer detect it, check nuget.org for the three packages (BL-1042) and tell Snippy.
+
 ## Log
 
 - 2027-01-01: Created.
