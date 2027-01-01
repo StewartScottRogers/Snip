@@ -13,8 +13,8 @@ closed:
 regression: false
 items: [options:jq:--run-tests]
 touches: [Snip.Jq.UnitLibrary, Snip.Jq.UnitTests]
-task:
-tasks: []
+task: BL-1048
+tasks: [BL-1048]
 ---
 # GF-0004 - snip json answers jq's --run-tests with 'not yet ported'
 
@@ -38,3 +38,4 @@ Port jq-1.8.2's test-file runner. Snip.Jq.Options.UnitLibrary already parses --r
 ## Log
 
 - 2027-01-01_0049: Opened by gap-options.
+- 2027-01-01_0143: Filed BL-1048.

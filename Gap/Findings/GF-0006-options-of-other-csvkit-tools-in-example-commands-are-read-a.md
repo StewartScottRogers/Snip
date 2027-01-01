@@ -13,8 +13,8 @@ closed:
 regression: false
 items: [options:csvkit:csvclean:--count, options:csvkit:csvcut:--query]
 touches: []
-task:
-tasks: []
+task: BL-1050
+tasks: [BL-1050]
 ---
 # GF-0006 - Options of other csvkit tools in example commands are read as csvclean and csvcut options
 
@@ -38,3 +38,4 @@ Change nothing in Snip: these belong to csvstat and csvsql. The gap office shoul
 ## Log
 
 - 2027-01-01_0049: Opened by gap-options.
+- 2027-01-01_0143: Filed BL-1050.

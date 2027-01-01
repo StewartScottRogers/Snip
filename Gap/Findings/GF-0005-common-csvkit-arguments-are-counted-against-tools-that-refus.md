@@ -13,8 +13,8 @@ closed:
 regression: false
 items: [options:csvkit:csvclean:--blanks, options:csvkit:csvclean:--date-format, options:csvkit:csvclean:--datetime-format, options:csvkit:csvclean:--locale, options:csvkit:csvclean:--no-inference, options:csvkit:csvclean:--no-leading-zeroes, options:csvkit:csvclean:--null-value, options:csvkit:csvclean:--snifflimit, options:csvkit:csvcut:--blanks, options:csvkit:csvcut:--date-format, options:csvkit:csvcut:--datetime-format, options:csvkit:csvcut:--locale, options:csvkit:csvcut:--no-inference, options:csvkit:csvcut:--no-leading-zeroes, options:csvkit:csvcut:--null-value, options:csvkit:csvcut:--snifflimit, options:csvkit:csvformat:--blanks, options:csvkit:csvformat:--date-format, options:csvkit:csvformat:--datetime-format, options:csvkit:csvformat:--no-inference, options:csvkit:csvformat:--no-leading-zeroes, options:csvkit:csvformat:--null-value, options:csvkit:csvformat:--snifflimit, options:csvkit:csvgrep:--blanks, options:csvkit:csvgrep:--date-format, options:csvkit:csvgrep:--datetime-format, options:csvkit:csvgrep:--locale, options:csvkit:csvgrep:--no-inference, options:csvkit:csvgrep:--no-leading-zeroes, options:csvkit:csvgrep:--null-value, options:csvkit:csvgrep:--snifflimit, options:csvkit:csvstack:--blanks, options:csvkit:csvstack:--date-format, options:csvkit:csvstack:--datetime-format, options:csvkit:csvstack:--locale, options:csvkit:csvstack:--no-inference, options:csvkit:csvstack:--no-leading-zeroes, options:csvkit:csvstack:--null-value, options:csvkit:csvstack:--snifflimit]
 touches: []
-task:
-tasks: []
+task: BL-1049
+tasks: [BL-1049]
 ---
 # GF-0005 - Common csvkit arguments are counted against tools that refuse them upstream
 
@@ -38,3 +38,4 @@ Change nothing in Snip: refusing these matches csvkit 2.2.0, and Snip's tool tes
 ## Log
 
 - 2027-01-01_0049: Opened by gap-options.
+- 2027-01-01_0143: Filed BL-1049.
