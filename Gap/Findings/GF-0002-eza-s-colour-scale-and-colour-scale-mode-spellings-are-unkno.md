@@ -13,8 +13,8 @@ closed:
 regression: false
 items: [options:eza:--colour-scale, options:eza:--colour-scale-mode]
 touches: [Snip.Eza.Options.UnitLibrary, Snip.Eza.Options.UnitTests]
-task:
-tasks: []
+task: BL-1046
+tasks: [BL-1046]
 ---
 # GF-0002 - eza's --colour-scale and --colour-scale-mode spellings are unknown to snip list
 
@@ -37,3 +37,4 @@ In Snip.Eza.Options.UnitLibrary, add 'colour-scale' -> 'color-scale' and 'colour
 ## Log
 
 - 2027-01-01_0049: Opened by gap-options.
+- 2027-01-01_0138: Filed BL-1046.
