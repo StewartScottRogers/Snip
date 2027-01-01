@@ -44,6 +44,10 @@ helps building here and no user.
   `Snippy.Snip.win-x64` preview.6 (`21B04BDA45D9A466B859577119707280CC8E1FA107EC1AADC4F564F3FC6A20ED`). So the Goal's
   'three packages' was seen for preview.10; `win-arm64`'s file was not scanned on its own. Put these in the submission.
 
+- 2027-01-01, later: Debug builds are now removed too (seen by lane 1 on BL-1048), so no whole-solution build passes on
+  this computer and this task's 'A Debug build is not removed' no longer holds. Lane work is being verified by CI on its
+  own branch instead.
+
 ## Log
 
 - 2027-01-01: Created.
