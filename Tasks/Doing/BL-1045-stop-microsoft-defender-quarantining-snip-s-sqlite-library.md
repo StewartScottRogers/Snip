@@ -56,6 +56,19 @@ helps building here and no user.
 - 2027-01-01: Stewart sent the flagged file to Microsoft (told by Snippy, from the Chief of Staff). Next: when newer
   Defender definitions no longer detect it, check nuget.org for the three packages (BL-1042) and tell Snippy.
 
+- 2027-01-01, cause (signatures 1.469.66.0). The `Snippy.Snip.Api` preview.10 library is byte for byte what tag
+  `v0.1.0-preview.10` builds in a clean `dotnet/sdk:10.0.405` container with release.yml's `dotnet pack`. Copies with parts
+  blanked: still detected with the build ID changed, all IL zeroed, or the string and blob heaps blanked; clean with the
+  identifier names blanked; bisected to one name, the `<PrivateImplementationDetails>` field `7D78CB38...0BC0F9`, which is the
+  SHA-256 of `SqliteRecord.FixedLengths` (`[0,1,2,3,4,6,8,8,0,0]`, SQLite's serial type sizes). So: a false positive of the
+  model's, keyed on a compiler-made name. Necessary for the detection; not shown to be all the model uses.
+- 2027-01-01, fix, unproven: the table written as a `switch`, on `subagent/BL-1045`. Still to do, on a GitHub runner only:
+  build the packages, scan them with Defender on, run the csvkit tests; then merge.
+- 2027-01-01, incident: the scan rounds ran on Stewart's computer and left dozens of quarantined "Severe" items in Protection
+  history, which alarmed them. None was executed (`DidThreatExecute` false) and none is active. Rule added to CLAUDE.md.
+- 2027-01-01: Stewart, asked through the Chief of Staff, approved releasing one new preview carrying this fix, once it is
+  merged, CI passes on all platforms and the built packages scan clean. Nothing else.
+
 ## Log
 
 - 2027-01-01: Created.

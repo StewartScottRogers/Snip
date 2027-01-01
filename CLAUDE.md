@@ -175,6 +175,13 @@ In doubt, leave the queue alone and say that it is slow. This changes no workflo
 A `git merge` never raises Claude Code's approval prompt (Stewart, 2026-12-29: "I do not want to be asked to approve this", of
 merging `master` into the work branch). What merges may go to `master` is unchanged.
 
+## Antivirus detections
+(Stewart, 2027-01-01, after test files for BL-1045 filled their Defender history with "Severe" alerts: "record this".)
+Never put a file an antivirus detects, or a variant of one, on Stewart's computer to test it: no scan rounds, no builds you know
+will be quarantined. Build in a container and test on a CI runner. If a detection cannot be examined any other way, say first what
+alerts will appear and wait for their yes. Never restore or allow a quarantined file, change an antivirus setting or add an
+exclusion. Tell Stewart at once of any detection, and whether anything ran.
+
 ## Deleting files
 No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (Stewart, 2026-12-24). First list the exact items to be
 removed, so that Claude can check that each is safe to remove. Then delete only those, each written as a full literal path. Never give
