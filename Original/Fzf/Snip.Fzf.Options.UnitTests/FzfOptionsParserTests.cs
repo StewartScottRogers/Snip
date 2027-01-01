@@ -274,7 +274,7 @@ public sealed class FzfOptionsParserTests
     [TestMethod]
     public void Parse_EveryLongOption_IsRecognisedWithAValidValue()
     {
-        Dictionary<string, string> samples = new() { ["scheme"] = "path", ["algo"] = "v1", ["tiebreak"] = "begin", ["layout"] = "reverse", ["bind"] = "a:accept", ["wrap"] = "char", ["color"] = "fg:1", ["style"] = "full", ["info"] = "default", ["walker"] = "file", ["marker-multi-line"] = "abc" };
+        Dictionary<string, string> samples = new() { ["scheme"] = "path", ["algo"] = "v1", ["tiebreak"] = "begin", ["layout"] = "reverse", ["bind"] = "a:accept", ["wrap"] = "char", ["color"] = "fg:1", ["style"] = "full", ["info"] = "default", ["walker"] = "file", ["marker-multi-line"] = "abc", ["bench"] = "1s" };
         foreach (string border in new[] { "border", "list-border", "input-border", "preview-border", "header-border", "header-lines-border", "footer-border" })
         {
             samples[border] = "rounded";

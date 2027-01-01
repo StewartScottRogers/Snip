@@ -55,3 +55,4 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 - Depth (ADR-0475): a walk into a value or along a path keeps its place on a heap stack, never the thread's, and stops with jq's
   error at `JqDepthLimit.Maximum`. `==` is `JqValueEquality` (`jv_equal`); ordering is `JqValueOrder` (`jv_cmp`); they differ.
+  Both compare numbers through `JqNumberComparison`: two literals as exact decimals, anything computed as doubles.

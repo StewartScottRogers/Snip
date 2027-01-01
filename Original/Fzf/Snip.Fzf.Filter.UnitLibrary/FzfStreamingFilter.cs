@@ -19,10 +19,10 @@ internal sealed class FzfStreamingFilter(FzfQuery query, FzfFilterSettings setti
     private int recordsRead;
     private FzfCarriedColour carried = FzfCarriedColour.None;
 
-    /// <summary>Tells whether fzf matches each line as it is read, which it does only without sorting, <c>--tac</c> and <c>--sync</c>. It then ignores <c>--tail</c>.</summary>
+    /// <summary>Tells whether fzf matches each line as it is read, which it does only without sorting, <c>--tac</c>, <c>--sync</c> and <c>--bench</c>. It then ignores <c>--tail</c>.</summary>
     /// <param name="settings">The filter settings.</param>
     /// <returns><see langword="true"/> when this filter gives fzf's output.</returns>
-    public static bool Handles(FzfFilterSettings settings) => settings is { Sort: false, Tac: false, Sync: false };
+    public static bool Handles(FzfFilterSettings settings) => settings is { Sort: false, Tac: false, Sync: false } && settings.Bench == TimeSpan.Zero;
 
     /// <summary>Takes the next bytes of the input.</summary>
     /// <param name="piece">The bytes.</param>

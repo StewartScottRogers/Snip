@@ -54,8 +54,12 @@ Port jq-1.8.2's test-file runner. Snip.Jq.Options.UnitLibrary already parses --r
 - Not run: the whole-solution build, the other test projects, the gap-platforms workflow, and anything on linux.
 - To finish: run `Test-Affected.ps1` where the build passes, commit, integrate, then run gap-platforms on the pushed branch.
 - `touches` also covers `Documentation/Planning/Decisions` (ADR-0600 and its index row).
+- Stopped here, 2027-01-01. Code on `subagent/BL-1048` (2239d051), not merged; Integration passed, CI not yet seen to
+  pass. The Defender fault that blocks it is BL-1045.
+
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 3d5619e5 8b83e917 1fd5de8c c7f6ae5c.
 - 2027-01-01: Doing -> Blocked. Defender quarantines Snip.Csvkit.Sqlite.UnitLibrary.dll in Debug builds too (BL-1045), so the required solution build cannot pass on this computer; the code is written and uncommitted in the lane worktree.
+- 2027-01-01: Blocked -> Doing. Criteria at claim: 3d5619e5 8b83e917 1fd5de8c c7f6ae5c.

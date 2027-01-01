@@ -99,6 +99,7 @@ internal static class FzfOptionTable
         ("help", null, S.ShowHelp), ("man", null, S.ShowManual), ("no-sort", null, S.NoSort),
         ("no-tail", null, S.NoTail), ("no-multi", null, S.NoMulti), ("no-expect", null, S.NoExpect),
         ("no-header-lines", null, S.NoHeaderLines),
+        ("ambidouble", "no-ambidouble", S.Ambidouble), ("no-tty-default", null, S.NoTtyDefault),
     ];
 
     private static readonly (string Name, FzfValueKind Kind, string Missing, Func<FzfOptions, string?, FzfOptions> Apply)[] TypedValues =
@@ -115,6 +116,9 @@ internal static class FzfOptionTable
         ("filter", FzfValueKind.Required, "query string required", S.Filter),
         ("expect", FzfValueKind.Required, "key names required", S.Expect),
         ("header-lines", FzfValueKind.Required, "number of header lines required", S.HeaderLines),
+        ("threads", FzfValueKind.Required, FzfValueChecks.ThreadsRequired, S.Threads),
+        ("bench", FzfValueKind.Required, "duration required (e.g. 3s, 500ms)", S.Bench),
+        ("tty-default", FzfValueKind.Required, "tty device name required", S.TtyDefault),
         ("sort", FzfValueKind.OptionalInteger, string.Empty, S.SortThreshold),
         ("multi", FzfValueKind.OptionalInteger, string.Empty, S.Multi),
     ];

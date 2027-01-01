@@ -54,6 +54,12 @@ public sealed record FzfFilterSettings
     /// <summary>Gets a value indicating whether ANSI colour codes are removed before matching and printing (<c>--ansi</c>).</summary>
     public bool Ansi { get; init; }
 
+    /// <summary>Gets the most threads that match at once (<c>--threads</c>); 0 or 1 for the caller's thread alone.</summary>
+    public int Threads { get; init; }
+
+    /// <summary>Gets how long the search is repeated and timed instead of printed (<c>--bench</c>); zero prints the matches. A negative one prints them too.</summary>
+    public TimeSpan Bench { get; init; }
+
     /// <summary>The settings fzf's options give, <c>--with-nth</c> and <c>--accept-nth</c> each as ranges or a template.</summary>
     /// <param name="options">The parsed options.</param>
     /// <returns>The settings.</returns>
@@ -77,6 +83,8 @@ public sealed record FzfFilterSettings
             AcceptNthTemplate = FzfFieldTemplate.FromSelection(options.AcceptNth),
             Delimiter = FzfFieldDelimiter.FromOption(options.Delimiter),
             Ansi = options.Ansi,
+            Threads = options.Threads,
+            Bench = options.Bench,
         };
     }
 }

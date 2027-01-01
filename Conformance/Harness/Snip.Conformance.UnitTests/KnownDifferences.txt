@@ -350,4 +350,6 @@ diff: --help to a full disk says "standard output: ..." where diff says "write f
 find: -x with standard output on a full disk ends with exit code 1, where fd ends with 0 (ADR-0598)
 view, json, data: bat --version, jq --help, mlr --version and mlr --help say nothing on a full disk, where snip complains (ADR-0598)
 csv: a large output to a full disk gets two lines, where csvkit writes "OSError: [Errno 28] ..." once more before them; the exit code is 120 for both (ADR-0598)
+fuzzy: --threads matches on no more threads than there are processors, on one without the option and always on one in the finder, where fzf makes as many partitions as asked and with --threads=2000000000 ends out of memory (ADR-0601)
+fuzzy: --ambidouble's finder screen was not compared with fzf's; borders, scrollbar, pointer and text widths follow its source (ADR-0601)
 search: on one thread with standard output on a full disk, which of the files after the first are named can differ from rg's; the exit code is 2 for both (ADR-0599)

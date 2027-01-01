@@ -30,14 +30,20 @@ internal sealed class ScriptedFinderSystem
     /// <summary>Gets how often the terminal was opened.</summary>
     public int Openings { get; private set; }
 
+    /// <summary>Gets the clock; stopped unless the test gives one that moves.</summary>
+    public TimeProvider Clock { get; init; } = new StoppedClock();
+
+    /// <summary>Gets the devices the openings asked for.</summary>
+    public List<string> TtyDevices { get; } = [];
+
     public FzfFinderSystem ToSystem() => new(
-        _ => Open(),
+        (_, ttyDevice) => Open(ttyDevice),
         () => TerminalColourDepth.Extended256,
         _ => InputIsTerminal,
         name => Variables.GetValueOrDefault(name),
         IsWindows,
         Commands,
-        new StoppedClock(),
+        Clock,
         () => new FzfWalkerSystem(new DiskWalkFileSystem(), Directory));
 
     /// <summary>Runs <c>snip fuzzy</c> on this machine.</summary>
@@ -53,8 +59,9 @@ internal sealed class ScriptedFinderSystem
         return (exitCode, output.ToString(), error.ToString());
     }
 
-    private FzfTerminalOpening Open()
+    private FzfTerminalOpening Open(string ttyDevice)
     {
+        TtyDevices.Add(ttyDevice);
         Openings++;
 
         // The clock never ends the wait for the startup queries' answers, so they are there from the start.

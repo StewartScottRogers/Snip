@@ -32,6 +32,23 @@ internal static class FzfValueChecks
         return number >= minimum ? number : throw new FzfOptionsException(rangeMessage);
     }
 
+    /// <summary>fzf's message for a <c>--threads</c> value that is left out or is no integer.</summary>
+    public const string ThreadsRequired = "number of threads required";
+
+    /// <summary>
+    /// Parses <c>--threads</c>: an integer of at least 0, read in 64 bits as fzf reads it. A number above what an
+    /// <see cref="int"/> holds is cut to that.
+    /// </summary>
+    public static int ParseThreads(string value)
+    {
+        if (!long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long threads))
+        {
+            throw new FzfOptionsException(ThreadsRequired);
+        }
+
+        return threads >= 0 ? (int)Math.Min(threads, int.MaxValue) : throw new FzfOptionsException("--threads must be a positive integer");
+    }
+
     /// <summary>Checks an integer option value of at least <paramref name="minimum"/> and gives it back unchanged.</summary>
     public static string CheckBoundedInteger(string value, int minimum, string requiredMessage, string rangeMessage)
     {

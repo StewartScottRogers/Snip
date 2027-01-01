@@ -82,10 +82,9 @@ internal static class JqValueEquality
         return members.Concat(Enumerable.Repeat(((JqValue?)null, (JqValue?)null), left.Count == right.Count ? 0 : 1));
     }
 
-    // Not-a-number equals nothing, itself included.
     private static bool AreEqualScalars(JqValue left, JqValue right) => left switch
     {
-        JqNumber number => number.Value == ((JqNumber)right).Value,
+        JqNumber number => JqNumberComparison.AreEqual(number, (JqNumber)right),
         JqString text => string.Equals(text.Value, ((JqString)right).Value, StringComparison.Ordinal),
         JqBoolean boolean => boolean.Value == ((JqBoolean)right).Value,
         _ => true,
