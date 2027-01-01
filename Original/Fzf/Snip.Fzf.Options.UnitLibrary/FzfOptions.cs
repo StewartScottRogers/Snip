@@ -93,6 +93,24 @@ public sealed record FzfOptions
     /// <summary>How many first input lines are a header, not candidates (<c>--header-lines</c>).</summary>
     public int HeaderLines { get; init; }
 
+    /// <summary>The most threads that match at once (<c>--threads</c>), or 0 when it is not given.</summary>
+    public int Threads { get; init; }
+
+    /// <summary>How long <c>--filter</c> repeats its search to time it (<c>--bench</c>); zero when it does not. fzf takes a negative one too.</summary>
+    public TimeSpan Bench { get; init; }
+
+    /// <summary>
+    /// Whether characters of ambiguous East Asian width take two columns (<c>--ambidouble</c>, <c>--no-ambidouble</c>; on by
+    /// default when <c>RUNEWIDTH_EASTASIAN</c> is <c>1</c>).
+    /// </summary>
+    public bool Ambidouble { get; init; }
+
+    /// <summary>The terminal device the finder opens off Windows (<c>--tty-default</c>); empty after <c>--no-tty-default</c>.</summary>
+    public string TtyDefault { get; init; } = DefaultTtyDevice;
+
+    /// <summary>fzf's terminal device when none is named.</summary>
+    public const string DefaultTtyDevice = "/dev/tty";
+
     /// <summary>Whether <c>--version</c> was given.</summary>
     public bool ShowVersion { get; init; }
 

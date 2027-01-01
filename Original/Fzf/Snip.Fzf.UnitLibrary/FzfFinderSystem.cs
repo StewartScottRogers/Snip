@@ -12,7 +12,7 @@ using Snip.UserSettings;
 namespace Snip.Fzf;
 
 /// <summary>What <c>snip fuzzy</c> uses of the machine, each through a seam tests replace.</summary>
-/// <param name="OpenTerminal">Opens the terminal of a run, in raw mode.</param>
+/// <param name="OpenTerminal">Opens the terminal of a run, in raw mode; it is given <c>--tty-default</c>'s device.</param>
 /// <param name="ReadColourDepth">Finds how many colours the terminal shows, without opening it.</param>
 /// <param name="InputIsTerminal">Whether a run's standard input is a terminal.</param>
 /// <param name="ReadVariable">Reads an environment variable, null when it is not set.</param>
@@ -21,7 +21,7 @@ namespace Snip.Fzf;
 /// <param name="Clock">Times everything the finder does.</param>
 /// <param name="ReadWalkerSystem">Gives the disk the directory walker lists.</param>
 internal sealed record FzfFinderSystem(
-    Func<SnipInvocation, FzfTerminalOpening> OpenTerminal,
+    Func<SnipInvocation, string, FzfTerminalOpening> OpenTerminal,
     Func<TerminalColourDepth> ReadColourDepth,
     Func<SnipInvocation, bool> InputIsTerminal,
     Func<string, string?> ReadVariable,
@@ -45,8 +45,8 @@ internal sealed record FzfFinderSystem(
     /// <returns>The system.</returns>
     [ExcludeFromCodeCoverage(Justification = "Only names the real terminal, console, disk and processes; FzfFinderModeTests replace each.")]
     public static FzfFinderSystem ForThisMachine() => new(
-        invocation => FzfTerminalInput.IsOfThisProcess(invocation.Input, Console.In)
-            ? FzfTerminalFactory.Open()
+        (invocation, ttyDevice) => FzfTerminalInput.IsOfThisProcess(invocation.Input, Console.In)
+            ? FzfTerminalFactory.Open(ttyDevice)
             : new FzfTerminalUnavailable("The run was given a text as its standard input, not this process's own."),
         FzfTerminalFactory.ColourDepth,
         FzfTerminalInput.IsTerminal,

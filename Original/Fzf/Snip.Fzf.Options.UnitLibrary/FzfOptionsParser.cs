@@ -12,6 +12,9 @@ public static class FzfOptionsParser
     /// <summary>The environment variable naming a file of default options.</summary>
     public const string DefaultOptionsFileVariable = "FZF_DEFAULT_OPTS_FILE";
 
+    /// <summary>The environment variable that turns <c>--ambidouble</c> on when it is <c>1</c>.</summary>
+    public const string AmbiguousWidthVariable = "RUNEWIDTH_EASTASIAN";
+
     /// <summary>Parses the default options and <paramref name="arguments"/>.</summary>
     /// <param name="arguments">The command-line arguments after the command name.</param>
     /// <param name="readEnvironmentVariable">Gives an environment variable's value, or <see langword="null"/> when it is unset.</param>
@@ -43,7 +46,7 @@ public static class FzfOptionsParser
         string prefix = string.Empty;
         try
         {
-            FzfOptions options = FzfOptions.Default;
+            FzfOptions options = FzfOptions.Default with { Ambidouble = readEnvironmentVariable(AmbiguousWidthVariable) == "1" };
             string? path = readEnvironmentVariable(DefaultOptionsFileVariable);
             if (!string.IsNullOrEmpty(path))
             {

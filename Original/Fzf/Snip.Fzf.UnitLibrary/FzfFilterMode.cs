@@ -29,7 +29,7 @@ internal sealed class FzfFilterMode(FzfFinderSystem system)
         FzfFilterCandidates candidates = new(
             system,
             options,
-            (input, endWithNul, cancellationToken) => FzfFilter.RunAsync(input, invocation.Output, query, queryText, settings with { Read0 = endWithNul }, cancellationToken));
+            (input, endWithNul, cancellationToken) => FzfFilter.RunAsync(input, invocation.Output, query, queryText, settings with { Read0 = endWithNul }, cancellationToken, system.Clock));
         return candidates.FilterAsync(invocation);
     }
 }

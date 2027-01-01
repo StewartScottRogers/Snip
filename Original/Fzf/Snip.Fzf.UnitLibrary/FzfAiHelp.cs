@@ -42,13 +42,17 @@ internal static class FzfAiHelp
         - `--header-lines <n>`: the first n lines are a header, not candidates.
         - `--read0` / `--print0`: NUL-separated input / output. `--print-query`: print the query first.
         - `--ansi`: strip ANSI colour codes before matching.
+        - `--bench <duration>` (such as `500ms` or `3s`), with `-f`: reads all candidates, searches them again and again for that long and
+          prints one line of timings in place of the matches, exit 0. There is no upper limit: it runs as long as asked unless cancelled.
+        - `--threads <n>`: the most threads that match under `-f`, never more than the processors; the matches are the same. Without it, one.
         - `--version`, `--help`, `--man`: fzf's version line, help text and manual page source (roff,
           starting `.ig`; snip never pipes it to `man`); the last of these wins.
         - `--bash`, `--zsh`, `--fish`, `--nushell`: print fzf's key bindings and completion script for that
           shell, byte for byte as fzf 0.76.0 prints it (the script calls `fzf`, not `snip fuzzy`), exit 0.
           They join the last-wins rule of `--version`/`--help`/`--man`, and win over `-f`.
         Interactive options (`--height`, `--layout`, `--bind`, `--preview`, `-m`/`--multi`, `-q`/`--query`, `--history`,
-        `--expect`, `--color` and the rest) work as in fzf; under `-f` they are checked and ignored, except `start:reload`, `--with-shell`, `--walker`, `--walker-root` and `--walker-skip`.
+        `--expect`, `--color` and the rest) work as in fzf; `--ambidouble` (`--no-ambidouble`) draws characters of ambiguous width two columns wide, and `--tty-default <device>` or
+        `--no-tty-default` choose the finder's terminal on Linux and macOS; under `-f` interactive options are checked and ignored, except `start:reload`, `--with-shell`, `--walker`, `--walker-root` and `--walker-skip`.
         Not supported: `--listen` and `--listen-unsafe` exit 2 in the interactive finder, because snip never opens a network port.
         On Linux and macOS, inside tmux or Zellij (`TMUX` or `ZELLIJ` set), `--tmux`/`--popup` given after any `--height` open the
         finder in a popup: `snip` runs `tmux` or `zellij` and itself again inside it. A tmux popup is used where fzf opens a
