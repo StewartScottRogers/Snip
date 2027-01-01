@@ -30,6 +30,9 @@ Start at `Engine/JqValueEquality.cs` (`AreEqualScalars` compares `JqNumber.Value
 
 ## Notes
 
+- Stopped here, 2027-01-01. Fixed on `subagent/BL-1052` (4cbf1c2d), not merged; CI not yet finished. Next: merge when it
+  passes, tick and close.
+
 ## Log
 
 - 2027-01-01: Created.

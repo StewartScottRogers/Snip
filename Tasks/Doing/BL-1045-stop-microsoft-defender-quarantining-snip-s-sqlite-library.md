@@ -76,6 +76,12 @@ helps building here and no user.
   kept the library for 60 s (no control: preview.10's `Api` is not on nuget.org). An on-demand scan is no test: on the runner
   it passed the flagged preview.10 library. Not proven: win-arm64 run, and later definitions or cloud verdicts.
 
+- Stopped here, 2027-01-01, the factory closing. The fix is on `subagent/BL-1045` (71221fb7), not merged: tests and the
+  quality gate passed in a Linux container (only Windows-only members are left to CI); its CI and Integration runs were
+  still queued. Next: when every job passes, merge into `work/dark-factory`, then check the built packages on a runner
+  (`factory/bl-1045-proof` has the workflow; 71221fb7 is a later form of the table than the one proven there, so run it
+  again), then the one approved preview release.
+
 ## Log
 
 - 2027-01-01: Created.

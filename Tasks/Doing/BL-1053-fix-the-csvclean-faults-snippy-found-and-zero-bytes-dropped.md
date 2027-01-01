@@ -39,6 +39,9 @@ same, that is the behaviour to keep (ADR-0002): record it and tell Snippy.
 
 ## Notes
 
+- Stopped here, 2027-01-01. Tests on `subagent/BL-1053` (a6ab50b6), not merged; Integration passed, CI not yet seen to
+  pass. Next: merge when it passes, tick and close. Gap pull request 16 also waits for its CI.
+
 ## Log
 
 - 2027-01-01: Created.
