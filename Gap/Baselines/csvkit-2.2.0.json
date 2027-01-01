@@ -1,0 +1,7 @@
+{
+  "upstream": "csvkit",
+  "version": "2.2.0",
+  "url": "https://github.com/wireservice/csvkit/archive/refs/tags/2.2.0.tar.gz",
+  "sha256": "2edbec092e05a7e0f81037a616a0210621681046d25533f73c97adceaaeb2063",
+  "fetched": "2027-01-01"
+}

@@ -1,0 +1,7 @@
+{
+  "upstream": "jq",
+  "version": "jq-1.8.2",
+  "url": "https://github.com/jqlang/jq/archive/refs/tags/jq-1.8.2.tar.gz",
+  "sha256": "188d03d029e8242a366d2286f07638924afe997120f6057e606f3c7a33984312",
+  "fetched": "2027-01-01"
+}
