@@ -40,6 +40,10 @@ then nuget.org support. Installing the snip tool on Windows is expected to fail 
   A Microsoft Defender scan of preview.10's three unlisted `.nupkg` and their `.snupkg` found no threats. That is not
   nuget.org's own scan, so it does not rule one out. preview.6 (listed) and preview.7 have the same assets, `.snupkg` included.
 
+- 2027-01-01, correction: the `.nupkg` scan above missed the DLL inside. Unpacked, all three hold
+  `Snip.Csvkit.Sqlite.UnitLibrary.dll`, which Defender detects as a trojan (BL-1045); the listed Mcp win-x64 package does
+  not hold it. Likely, not proven, why nuget.org does not list them.
+
 ## Log
 
 - 2026-12-31: Created.
