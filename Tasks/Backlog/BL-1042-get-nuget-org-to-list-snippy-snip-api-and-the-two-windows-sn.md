@@ -36,6 +36,10 @@ then nuget.org support. Installing the snip tool on Windows is expected to fail 
 - 2026-12-31: preview.10, over two hours after its release: `Snippy.Snip` and `Snippy.Snip.Mcp` list it;
   `Snippy.Snip.Api` still stops at preview.6, `win-x64` at preview.6 and `win-arm64` at preview.7.
 
+- 2027-01-01: nuget.org's index: `Snippy.Snip.Api` and `win-x64` still end at preview.6, `win-arm64` at preview.7.
+  A Microsoft Defender scan of preview.10's three unlisted `.nupkg` and their `.snupkg` found no threats. That is not
+  nuget.org's own scan, so it does not rule one out. preview.6 (listed) and preview.7 have the same assets, `.snupkg` included.
+
 ## Log
 
 - 2026-12-31: Created.
