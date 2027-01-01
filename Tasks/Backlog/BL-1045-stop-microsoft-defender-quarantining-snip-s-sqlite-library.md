@@ -48,6 +48,11 @@ helps building here and no user.
   this computer and this task's 'A Debug build is not removed' no longer holds. Lane work is being verified by CI on its
   own branch instead.
 
+- 2027-01-01: Submission to Microsoft approved by Stewart, passed on by the Chief of Staff in the Snip session. Not sent:
+  the form has a CAPTCHA and needs a sign-in, and the session has no browser. Files (in the BL-1045 test folder, `pkg`),
+  field values and text were sent through Snippy ('For the Chief of Staff: BL-1045'). preview.10 `Snippy.Snip.Api`'s library:
+  SHA-256 `6CF39CD5D2DE8842D54B4723175CAF491F9234079041915D33CBED38DE5CD30C`.
+
 ## Log
 
 - 2027-01-01: Created.
