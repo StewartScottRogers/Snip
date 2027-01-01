@@ -33,3 +33,4 @@ Start at `Engine/JqValueEquality.cs` (`AreEqualScalars` compares `JqNumber.Value
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: d1f4e725.
