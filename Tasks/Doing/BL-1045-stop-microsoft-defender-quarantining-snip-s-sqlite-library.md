@@ -2,7 +2,7 @@
 id: BL-1045
 title: Stop Microsoft Defender quarantining snip's SQLite library
 priority: High
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: []
 touches: [Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary]
@@ -59,3 +59,4 @@ helps building here and no user.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 82f71f02 d4478f00.
