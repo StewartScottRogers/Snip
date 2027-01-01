@@ -33,11 +33,14 @@ jobs:
         run: |
           Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false -DisableBehaviorMonitoring $false -DisableArchiveScanning $false -MAPSReporting Advanced
           foreach ($path in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $path }
-          Update-MpSignature
+          try { Update-MpSignature -ErrorAction Stop; 'signatures updated' }
+          catch { "Update-MpSignature failed: $_"; Start-Sleep -Seconds 60; & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate; "MpCmdRun update exit $LASTEXITCODE" }
           Get-MpComputerStatus | Format-List AMServiceEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion
-          Get-MpPreference | Format-List ExclusionPath, MAPSReporting
+          Get-MpPreference | Format-List ExclusionPath, MAPSReporting, DisableRealtimeMonitoring
+          exit 0
 
       - name: Scan the published preview.10 library (the control) and the fixed ones
+        if: always()
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,6 +75,7 @@ jobs:
           & "$tool/snip.exe" csv csvsql --query "select a, b from t" t.csv
           "csvsql exit $LASTEXITCODE"
           Start-Sleep -Seconds 30
+          Get-MpComputerStatus | Format-List RealTimeProtectionEnabled, AntivirusSignatureVersion
           Get-MpThreatDetection | ForEach-Object { "$($_.InitialDetectionTime) $($_.Resources -join '; ')" }
           Get-MpThreat | ForEach-Object { "$($_.ThreatName) active=$($_.IsActive) ran=$($_.DidThreatExecute)" }
           exit 0
