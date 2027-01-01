@@ -106,7 +106,9 @@ jobs:
           foreach ($version in '0.1.0-preview.10', '0.1.0-preview.11') {
               $app = Join-Path $env:RUNNER_TEMP "app-$version"
               dotnet new console -o $app | Out-Null
-              dotnet add $app package Snippy.Snip.Api --version $version --source "$PWD/out" --source https://api.nuget.org/v3/index.json | Out-Null
+              Set-Content -Path (Join-Path $app 'nuget.config') -Value "<configuration><packageSources><clear /><add key='out' value='$PWD/out' /><add key='nuget' value='https://api.nuget.org/v3/index.json' /></packageSources></configuration>"
+              dotnet add $app package Snippy.Snip.Api --version $version
+              "$version add exit $LASTEXITCODE"
               dotnet build $app -v q --nologo
               "$version build exit $LASTEXITCODE"
               Start-Sleep -Seconds 60
