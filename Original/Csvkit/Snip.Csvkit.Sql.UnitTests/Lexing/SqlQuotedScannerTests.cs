@@ -4,7 +4,8 @@ namespace Snip.Csvkit.Sql.UnitTests.Lexing;
 
 /// <summary>
 /// Quoted tokens: string literals and BLOB literals (sqlite.org <c>lang_expr.html</c> section 3, "Literal Values") and
-/// quoted identifiers (<c>lang_keywords.html</c>, "four ways of quoting keywords"), SQLite 3.50.4.
+/// quoted identifiers (<c>lang_keywords.html</c>, "four ways of quoting keywords"), SQLite 3.50.4. Rows marked "observed"
+/// were run through the sqlite3 3.50.4 shell.
 /// </summary>
 [TestClass]
 public sealed class SqlQuotedScannerTests

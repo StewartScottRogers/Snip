@@ -43,7 +43,7 @@ internal sealed class FzfFinderSession : IDisposable
         Selection = new FzfSelection(SelectionSettingsOf(Options, querySettings.Delimiter));
         FzfFinderLook look = FzfFinderLook.From(Options, request);
         Display = new FzfFinderDisplay(Selection, look);
-        Screen = new FzfFinderScreen(request.Terminal, FzfFinderScreenSettings.From(Options, look.Layout.IsFullscreen), request.TimeProvider);
+        Screen = new FzfFinderScreen(request.Terminal, FzfFinderScreenSettings.From(Options, look.Layout.IsFullscreen, request.ReadEnvironmentVariable("TERM_PROGRAM")), request.TimeProvider);
         Ending = new FzfFinderEnding(new FzfSelectionWriter(request.Output, Options));
         Query = new FzfFinderQuery(EditorOf(Options), Selection, Display, Ending, () => Search!.IsPending);
         Candidates = new FzfCandidates(FzfFilterSettings.From(Options));

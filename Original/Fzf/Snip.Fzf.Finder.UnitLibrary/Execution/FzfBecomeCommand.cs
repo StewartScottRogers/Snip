@@ -32,6 +32,7 @@ internal sealed class FzfBecomeCommand(FzfFinderSession session, FzfShellCommand
             StandardInputMode = FzfInputMode.Terminal,
             StandardOutput = FzfOutputMode.Inherit,
             StandardError = FzfOutputMode.Inherit,
+            ReplacesFinder = true,
         };
         FzfProcessResult result = await session.Request.ProcessRunner.RunAsync(process, cancellationToken);
         if (result.StartFailure is null)

@@ -72,13 +72,13 @@ public sealed class JqAppleStrftimeTests
     [TestMethod]
     public void Format_NamelessZone_FailsAsAnEmptyResultDoes()
     {
-        Assert.IsNull(JqAppleStrftime.Format(new JqBrokenDownTime(), "%Z", TimeSpan.Zero, () => 0));
+        Assert.IsNull(JqAppleStrftime.Format(new JqBrokenDownTime(), "%Z", TimeSpan.Zero, () => 0, "%m/%d/%y"));
     }
 
     [TestMethod]
     public void Format_NullFormat_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => JqAppleStrftime.Format(new JqBrokenDownTime(), null!, TimeSpan.Zero, () => 0));
+        Assert.ThrowsExactly<ArgumentNullException>(() => JqAppleStrftime.Format(new JqBrokenDownTime(), null!, TimeSpan.Zero, () => 0, "%m/%d/%y"));
     }
 
     private static void AssertFormats(string input, string format, string expected) => Assert.AreEqual($"\"{expected}\"", Run(input, format));

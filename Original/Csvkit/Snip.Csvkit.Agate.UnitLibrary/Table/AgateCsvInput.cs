@@ -23,6 +23,7 @@ public sealed class AgateCsvInput
     private static readonly Encoding Utf8IgnoringErrors = Encoding.GetEncoding("utf-8", EncoderFallback.ReplacementFallback, new DecoderReplacementFallback(string.Empty));
 
     private readonly Func<IReadOnlyList<string>> readLines;
+    private readonly Func<byte[]?>? readBufferBytes;
     private IReadOnlyList<string>? lines;
     private int position;
     private bool linesWereSkipped;
@@ -30,11 +31,16 @@ public sealed class AgateCsvInput
     /// <summary>Creates the input.</summary>
     /// <param name="isStandardInput">Whether this is standard input, whose sniffing sample is a <c>peek</c> of its buffer.</param>
     /// <param name="readLines">Reads every line, each with its line ending; called when the input is first read.</param>
-    public AgateCsvInput(bool isStandardInput, Func<IReadOnlyList<string>> readLines)
+    /// <param name="readBufferBytes">
+    /// Gets standard input's bytes before decoding, called after <paramref name="readLines"/>; <see langword="null"/>,
+    /// given or returned, when there are none, so the lines' UTF-8 bytes are what the buffer holds.
+    /// </param>
+    public AgateCsvInput(bool isStandardInput, Func<IReadOnlyList<string>> readLines, Func<byte[]?>? readBufferBytes = null)
     {
         ArgumentNullException.ThrowIfNull(readLines);
         IsStandardInput = isStandardInput;
         this.readLines = readLines;
+        this.readBufferBytes = readBufferBytes;
     }
 
     /// <summary>Gets a value indicating whether this is standard input (<c>f == sys.stdin</c>).</summary>
@@ -48,8 +54,10 @@ public sealed class AgateCsvInput
     /// <summary>An input over lines already read.</summary>
     /// <param name="lines">Every line, each with its line ending.</param>
     /// <param name="isStandardInput">Whether the lines are standard input's.</param>
+    /// <param name="bufferBytes">Standard input's bytes before decoding, or <see langword="null"/>.</param>
     /// <returns>The input.</returns>
-    public static AgateCsvInput FromLines(IReadOnlyList<string> lines, bool isStandardInput) => new(isStandardInput, () => lines);
+    public static AgateCsvInput FromLines(IReadOnlyList<string> lines, bool isStandardInput, byte[]? bufferBytes = null) =>
+        new(isStandardInput, () => lines, () => bufferBytes);
 
     /// <summary><c>from_csv</c>'s <c>skip_lines</c> loop (from_csv.py lines 56-61): reads and drops <paramref name="count"/> lines.</summary>
     /// <param name="count">The <c>-K</c> count; zero or less skips nothing.</param>
@@ -91,7 +99,8 @@ public sealed class AgateCsvInput
         }
 
         ThrowIfClosed(PeekOfClosedFileMessage);
-        byte[] bytes = Encoding.UTF8.GetBytes(string.Concat(Lines));
+        IReadOnlyList<string> read = Lines;
+        byte[] bytes = readBufferBytes?.Invoke() ?? Encoding.UTF8.GetBytes(string.Concat(read));
         int consumed = linesWereSkipped ? ConsumedBytes(Encoding.UTF8.GetByteCount(string.Concat(Lines.Take(position))), bytes.Length) : 0;
         return FirstCodePoints(Utf8IgnoringErrors.GetString(bytes, consumed, bytes.Length - consumed), count);
     }

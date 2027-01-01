@@ -4,8 +4,9 @@ using System.Text;
 namespace Snip.Conformance.Miller;
 
 /// <summary>
-/// Compares <c>snip data</c> with the pinned mlr 6.24.0 on gzip, zlib and bzip2 input, on damaged data and on <c>file://</c> names. Left out,
-/// as KnownDifferences.txt says: CSV that is cut short, where mlr never ends, and zstd and network input, which snip refuses.
+/// Compares <c>snip data</c> with the pinned mlr 6.24.0 on gzip, zlib, bzip2 and Zstandard input, on damaged data and on <c>file://</c> names.
+/// Left out, as KnownDifferences.txt says: CSV that is cut short or damaged, where mlr never ends, damage inside a zstd block, where mlr's
+/// messages differ, and network input, which snip refuses.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -18,6 +19,13 @@ public sealed class MillerCompressedInputDifferentialTests
 
     /// <summary>What bzip2 1.0.8 makes of nothing.</summary>
     private static readonly byte[] EmptyBzip2 = [.. "BZh9"u8, 0x17, 0x72, 0x45, 0x38, 0x50, 0x90, 0, 0, 0, 0];
+
+    /// <summary>What Node's zlib makes of <see cref="Text"/> with zstd, without and with a checksum.</summary>
+    private static readonly byte[] Zstd = Convert.FromBase64String("KLUv/SAIQQAAYT0xCmE9Mgo=");
+
+    private static readonly byte[] ZstdChecked = Convert.FromBase64String("KLUv/SQIQQAAYT0xCmE9MgpoYoS/");
+
+    private static readonly byte[] ZstdMagic = [0x28, 0xB5, 0x2F, 0xFD];
 
     private static readonly byte[] Rubbish = "rubbish that is long"u8.ToArray();
 
@@ -50,13 +58,30 @@ public sealed class MillerCompressedInputDifferentialTests
     [DataRow("cat", "manyempty.bz2")]
     [DataRow("head", "-n", "1", "rows.gz")]
     [DataRow("--icsv", "--ojson", "head", "-n", "1", "csv.gz")]
-    [DataRow("-n", "cat", "p.zst")]
+    [DataRow("cat", "p.zst")]
+    [DataRow("--zstdin", "cat", "zstd")]
+    [DataRow("--zstdin", "cat", "p")]
+    [DataRow("cat", "empty.zst")]
+    [DataRow("cat", "two.zst")]
+    [DataRow("cat", "rubbish.zst")]
+    [DataRow("cat", "half.zst")]
+    [DataRow("cat", "badsum.zst")]
+    [DataRow("cat", "nochecksum.zst")]
+    [DataRow("cat", "skippable.zst")]
+    [DataRow("cat", "dictionary.zst")]
+    [DataRow("cat", "rows.zst")]
+    [DataRow("--ijson", "--ojsonl", "cat", "empty.zst")]
+    [DataRow("join", "-j", "a", "-f", "p.zst", "p")]
+    [DataRow("join", "--zstdin", "-j", "a", "-f", "zstd", "p")]
     public Task Data_CompressedInput_MatchesMlr(params string[] arguments) => this.CompareAsync([], arguments);
 
     [TestMethod]
     [DataRow("p.gz", "--gzin")]
     [DataRow("p.z", "--zin")]
     [DataRow("p.bz2", "--bz2in")]
+    [DataRow("p.zst", "--zstdin")]
+    [DataRow("p", "--zstdin")]
+    [DataRow("empty.zst", "--zstdin")]
     [DataRow("p", "--gzin")]
     [DataRow("p", "--zin")]
     [DataRow("p", "--bz2in")]
@@ -108,6 +133,27 @@ public sealed class MillerCompressedInputDifferentialTests
         await this.CompareAsync([], "cat", fileName);
         await this.CompareAsync([], "--ixtab", "--ojsonl", "cat", fileName);
         await this.CompareAsync([], "--inidx", "--ifs", "comma", "--ojsonl", "cat", fileName);
+    }
+
+    [TestMethod]
+    [DataRow("rubbish.zst")]
+    [DataRow("short.zst")]
+    [DataRow("half.zst")]
+    [DataRow("badsum.zst")]
+    [DataRow("nochecksum.zst")]
+    [DataRow("skipcut.zst")]
+    [DataRow("dictionary.zst")]
+    [DataRow("reservedbit.zst")]
+    [DataRow("reservedblock.zst")]
+    [DataRow("window.zst")]
+    [DataRow("toolong.zst")]
+    [DataRow("tooshort.zst")]
+    public async Task Data_DamagedZstdData_MatchesMlr(string fileName)
+    {
+        await this.CompareAsync([], "cat", fileName);
+        await this.CompareAsync([], "--ixtab", "--ojsonl", "cat", fileName);
+        await this.CompareAsync([], "--ijson", "--ojsonl", "cat", fileName);
+        await this.CompareAsync([], "--iyaml", "--ojsonl", "cat", fileName);
     }
 
     [TestMethod]
@@ -168,7 +214,7 @@ public sealed class MillerCompressedInputDifferentialTests
 
     private static FixtureTreeBuilder CreateFiles()
     {
-        FixtureTreeBuilder files = new FixtureTreeBuilder().AddDirectory("folder").AddFile("localhost/p", "a=host\n").AddFile("%41", "a=percent\n").AddFile("p.zst", "a=3\n");
+        FixtureTreeBuilder files = new FixtureTreeBuilder().AddDirectory("folder").AddFile("localhost/p", "a=host\n").AddFile("%41", "a=percent\n");
         foreach (string name in new[] { "p", "p.gz", "p.z", "p.bz2", "empty.gz" })
         {
             files.AddFile(name, BytesOf(name));
@@ -182,7 +228,29 @@ public sealed class MillerCompressedInputDifferentialTests
         files.AddFile("csv.gz", Gzip("a,b\n1,2\n3,4\n"));
         AddDamaged(files);
         AddHeaders(files);
+        AddZstd(files);
         return files;
+    }
+
+    /// <summary>Zstandard frames, whole and damaged outside their blocks.</summary>
+    private static void AddZstd(FixtureTreeBuilder files)
+    {
+        byte[] skippable = [0x50, 0x2A, 0x4D, 0x18, 3, 0, 0, 0, 1, 2, 3];
+        byte[] wrongChecksum = [.. ZstdChecked];
+        wrongChecksum[^1] ^= 1;
+        files.AddFile("p.zst", Zstd).AddFile("zstd", Zstd).AddFile("empty.zst", string.Empty).AddFile("two.zst", [.. Zstd, .. Zstd]);
+        files.AddFile("rubbish.zst", [.. Zstd, .. Rubbish]).AddFile("short.zst", [.. Zstd, (byte)'x']).AddFile("half.zst", Zstd[..^4]);
+        files.AddFile("badsum.zst", wrongChecksum).AddFile("nochecksum.zst", ZstdChecked[..^2]);
+        files.AddFile("skippable.zst", [.. skippable, .. Zstd, .. skippable]).AddFile("skipcut.zst", [.. Zstd, .. skippable[..9]]);
+        byte[] block = [0x41, 0, 0, .. Encoding.ASCII.GetBytes(Text)];
+        files.AddFile("dictionary.zst", [.. ZstdMagic, 0x21, 7, 8, .. block]).AddFile("reservedbit.zst", [.. ZstdMagic, 0x28, 8, .. block]);
+        files.AddFile("reservedblock.zst", [.. ZstdMagic, 0x20, 8, 0x47, 0, 0]).AddFile("window.zst", [.. ZstdMagic, 0, 0x99, .. block]);
+        files.AddFile("toolong.zst", [.. ZstdMagic, 0x20, 7, .. block]).AddFile("tooshort.zst", [.. ZstdMagic, 0x20, 9, .. block]);
+
+        // Blocks that are not the last hold the rows, 1,000 bytes each.
+        byte[] rows = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(0, 3000).Select(number => $"a={number},b={number * 7919 % 1009}\n")));
+        byte[] blocks = [.. rows.Chunk(1000).SelectMany(chunk => (byte[])[(byte)(chunk.Length << 3), (byte)(chunk.Length >> 5), 0, .. chunk])];
+        files.AddFile("rows.zst", [.. ZstdMagic, 0, 0, .. blocks, 1, 0, 0]);
     }
 
     /// <summary>Each damaged file holds many rows, and a last one without its line feed.</summary>
@@ -244,6 +312,7 @@ public sealed class MillerCompressedInputDifferentialTests
         "p.gz" => Gzip(Text),
         "p.z" => Zlib(Text),
         "p.bz2" => Bzip2,
+        "p.zst" => Zstd,
         _ => [],
     };
 

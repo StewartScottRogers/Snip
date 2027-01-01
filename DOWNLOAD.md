@@ -2,7 +2,7 @@
 
 Snip is one .NET command line for files and data, `snip`, being ported to C# on .NET 10 from
 ten upstream tools: `snip find` (fd), `search` (ripgrep), `fuzzy` (fzf), `duplicates` (duff),
-`disk` (gdu), `list` (eza), `view` (bat), `csv` (csvkit), `json` (jq) and `data` (Miller).
+`disk` (gdu), `list` (eza), `view` (bat), `csv` (csvkit), `json` (jq) and `data` (Miller), and it has `diff` (GNU diff).
 It ships as one native executable per platform, named `snip` (`snip.exe` on Windows), with no
 .NET runtime to install, and as three NuGet packages. Every file is built by the
 [Release workflow](.github/workflows/release.yml) and attached to a

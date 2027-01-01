@@ -166,7 +166,7 @@ public sealed class AiHelpWriterTests
         StringAssert.StartsWith(output, "## Output" + NewLine);
         StringAssert.Contains(output, "`snip search --json TODO src`");
         StringAssert.Contains(output, "`snip data --icsv --ojson cat data.csv`");
-        StringAssert.Contains(output, "`snip list` and `snip view` write text only." + NewLine);
+        StringAssert.Contains(output, "`snip list`, `snip view` and `snip diff` write text only." + NewLine);
         Assert.IsFalse(output.Contains("--output", StringComparison.Ordinal), "No command takes --output text|json.");
         Assert.AreEqual(output.ReplaceLineEndings(NewLine), output);
     }

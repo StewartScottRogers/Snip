@@ -2,7 +2,7 @@ namespace Snip.Decompression.Lzma;
 
 /// <summary>Decodes LZMA data as liblzma 5.8.4 does, into the window its matches copy from.</summary>
 /// <param name="window">Receives the decompressed bytes.</param>
-internal sealed class LzmaDecoder(LzmaWindow window)
+internal sealed class LzmaDecoder(SlidingWindow window)
 {
     /// <summary>The size to give <see cref="Decode"/> for data that ends only at its end marker.</summary>
     internal const long UnknownSize = -1;

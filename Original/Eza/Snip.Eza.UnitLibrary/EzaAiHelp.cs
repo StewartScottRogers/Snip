@@ -8,8 +8,9 @@ internal static class EzaAiHelp
         ## snip list (eza 0.23.5)
 
         Usage: `snip list [options] [FILE]...` - eza's own options, output and exit codes. Lists each FILE (a
-        directory's contents, or a file itself). With no FILE it lists `.` when standard input is a terminal, and
-        otherwise reads the paths from standard input, one per line (`--stdin` forces this; `EZA_STDIN_SEPARATOR`
+        directory's contents, or a file itself). With no FILE it lists `.` when standard input is a terminal (or, through the
+        .NET API or MCP server, when no standard input is given), and otherwise reads the paths from standard input,
+        one per line (`--stdin` forces this; `EZA_STDIN_SEPARATOR`
         changes the separator) - so from a script or an agent, always name the paths.
 
         Options that work today:

@@ -1,5 +1,6 @@
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Tui.Actions;
+using Snip.Gdu.Tui.Actions.Filtering;
 using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Listing;
@@ -38,6 +39,7 @@ internal sealed class TuiSession
     private string followedDirectory = string.Empty;
     private readonly string? startDirectory;
     private bool hasMoved;
+    private readonly TuiMouse mouse;
 
     /// <summary>Initializes a new instance of the <see cref="TuiSession"/> class, with nothing to list yet.</summary>
     /// <param name="options">The UI's options.</param>
@@ -51,12 +53,28 @@ internal sealed class TuiSession
         this.tryGiveTerminalBackWhile = tryGiveTerminalBackWhile;
         Theme = new TuiTheme(options.UseColours, options.Colours);
         ListingColumns columns = new(options.ShowApparentSize, options.ShowRelativeSize, options.ShowItemCount, options.ShowModificationTime);
-        Browser = new DirectoryBrowser(new DiskItemOrder(options.DirectorySeparator), columns);
+        Browser = new DirectoryBrowser(new DiskItemOrder(options.DirectorySeparator), columns) { CollapsedNameSeparator = options.CollapsePaths ? options.DirectorySeparator : null };
         Browser.StartSortedBy(options.SortBy, options.SortOrder);
         NewScan = options.NewScan;
         Disks = options.Disks is null ? null : new DiskScreen(this, options.Disks);
         view = new ListingView(options, Theme, Browser, Disks);
+        mouse = new TuiMouse(this);
     }
+
+    /// <summary>Gets the size of the frame drawn last.</summary>
+    public (int Columns, int Rows) ScreenSize { get; private set; }
+
+    /// <summary>Gets the rows of the screen that hold the table.</summary>
+    public (int FirstRow, int Height) TableRows => view.TableRows(ScreenSize.Rows);
+
+    /// <summary>Gets or sets a value indicating whether the table takes its own keys, the moves and Enter: a click on a bar takes them away until a click on the table or a page.</summary>
+    public bool TableHasFocus { get; set; } = true;
+
+    /// <summary>Gets a value indicating whether a page is shown over the listing, the filters' lines, which lie beside it, not counted.</summary>
+    public bool IsCoveredByAPage => pages.Any(page => page is not FilterInputLines);
+
+    /// <summary>Gets the filters' input lines, or <see langword="null"/> before the first filter key.</summary>
+    public FilterInputLines? FilterLines => pages.OfType<FilterInputLines>().FirstOrDefault();
 
     /// <summary>Gets the UI's options.</summary>
     public GduTuiOptions Options { get; }
@@ -79,6 +97,9 @@ internal sealed class TuiSession
     /// <summary>Gets or sets a value indicating whether what is listed was scanned by an earlier run and may no longer be what is on the disk.</summary>
     public bool ListsEarlierRun { get; set; }
 
+    /// <summary>Gets the scan whose progress is shown, or <see langword="null"/>.</summary>
+    public ScanTreeLoad? RunningScan => progress?.Scan;
+
     /// <summary>Gets how the UI ended, or <see langword="null"/> while it runs.</summary>
     public GduTuiOutcome? Outcome { get; private set; }
 
@@ -98,7 +119,11 @@ internal sealed class TuiSession
 
     /// <summary>Shows a page over everything else. It gets the keys first until <see cref="ClosePage"/>.</summary>
     /// <param name="page">The page.</param>
-    public void OpenPage(IPage page) => pages.Add(page);
+    public void OpenPage(IPage page)
+    {
+        TableHasFocus = true;
+        pages.Add(page);
+    }
 
     /// <summary>Takes a page away; does nothing when it is not shown.</summary>
     /// <param name="page">The page.</param>
@@ -302,12 +327,19 @@ internal sealed class TuiSession
             return;
         }
 
+        if (key.Kind == KeyKind.Mouse)
+        {
+            mouse.Receive(key.Mouse);
+            FollowListedDirectory();
+            return;
+        }
+
         bool isOfAPage = pages.ToArray().Reverse().Any(page => page.Press(key));
         if (key.Kind == KeyKind.Interrupt)
         {
             Interrupt(isOfAPage);
         }
-        else if (!isOfAPage)
+        else if (!isOfAPage && !IsForTheTableWithoutFocus(key))
         {
             PressInListing(key);
         }
@@ -325,6 +357,7 @@ internal sealed class TuiSession
             message = null;
         }
 
+        ScreenSize = (columns, rows);
         ScreenBuffer screen = new(columns, rows);
         view.Draw(screen, message ?? ListingView.HeaderText);
         pages.ForEach(page => page.Draw(screen));
@@ -367,7 +400,7 @@ internal sealed class TuiSession
                 ShowHelp();
                 break;
             case { Kind: KeyKind.Left } or { Character: 'h' }:
-                Browser.OpenParent();
+                GoUp();
                 break;
             case { Kind: KeyKind.Right } or { Character: 'l' }:
                 OpenSelectedDirectory();
@@ -382,6 +415,22 @@ internal sealed class TuiSession
         }
     }
 
+    // A click on a bar leaves the table's own keys, the moves and Enter, reaching nothing; the others are the whole UI's.
+    private bool IsForTheTableWithoutFocus(KeyPress key) => !TableHasFocus && (key.Kind == KeyKind.Enter || MovementKeys.Of(key) != Movement.None);
+
+    // Above the top there is only what --browse-parent-dirs scans; the disk screen has taken the key before this.
+    private void GoUp()
+    {
+        if (Browser.IsAtTop && Options.BrowsesAboveRoot)
+        {
+            ParentDirectoryLoad.Start(this);
+        }
+        else
+        {
+            Browser.OpenParent();
+        }
+    }
+
     // Unlike Enter, the right arrow does not go up from the /.. row.
     private void OpenSelectedDirectory()
     {
@@ -391,17 +440,9 @@ internal sealed class TuiSession
         }
     }
 
-    private void RunAction(char key)
-    {
-        if (KeyActionCatalogue.Find(key) is IKeyAction action)
-        {
-            action.Run(this);
-        }
-        else if (HelpLines.All.FirstOrDefault(line => line.ActionKey == key && line.IsNotYetPorted) is HelpLine line)
-        {
-            ShowMessage($" {line.Description}: not yet ported from gdu ");
-        }
-    }
+    /// <summary>Does what a character key of the listing does beside moving, if it does anything.</summary>
+    /// <param name="key">The character.</param>
+    public void RunAction(char key) => KeyActionCatalogue.Find(key)?.Run(this);
 
     private void ShowHelp()
     {
@@ -434,7 +475,10 @@ internal sealed class TuiSession
         });
     }
 
-    private string ShownPath => Disks is { IsShown: true } ? Disks.LastPath : Browser.CurrentPath;
+    // While a scan runs, gdu's Q prints the directory its preview showed last.
+    private string ShownPath => RunningScan?.Preview is { } preview ? preview.ShownPath : ListedPath;
+
+    private string ListedPath => Disks is { IsShown: true } ? Disks.LastPath : Browser.CurrentPath;
 
     private string? QuitQuestion()
     {

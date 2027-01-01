@@ -3,9 +3,19 @@ namespace Snip.Ripgrep.Matcher.Pcre2;
 /// <summary>A part of a pattern in PCRE2's syntax. Two parts are equal only when they are the same one.</summary>
 internal abstract class Pcre2Node;
 
+/// <summary>A part matched in one step, whose length PCRE2 knows without looking further into the pattern.</summary>
+internal abstract class Pcre2Single : Pcre2Node
+{
+    /// <summary>Whether PCRE2 takes it to have no greatest length, as <c>\X</c> and some extended classes.</summary>
+    public bool HasNoLength { get; init; }
+
+    /// <summary>The least and the greatest length PCRE2 takes it to have.</summary>
+    public (long Least, long? Most) Length => (1, HasNoLength ? null : 1);
+}
+
 /// <summary>One character out of a class.</summary>
 /// <param name="characters">The class.</param>
-internal sealed class Pcre2Character(CharacterClass characters) : Pcre2Node
+internal sealed class Pcre2Character(CharacterClass characters) : Pcre2Single
 {
     /// <summary>The class.</summary>
     public CharacterClass Characters { get; } = characters;
@@ -16,6 +26,14 @@ internal sealed class Pcre2Character(CharacterClass characters) : Pcre2Node
 internal sealed class Pcre2LineBreak(bool isUnicode) : Pcre2Node
 {
     /// <summary>Whether those outside ASCII count.</summary>
+    public bool IsUnicode { get; } = isUnicode;
+}
+
+/// <summary>What <c>\X</c> matches: one grapheme cluster.</summary>
+/// <param name="isUnicode">Whether the pattern matches characters; else only a carriage return and line feed are a cluster of two.</param>
+internal sealed class Pcre2GraphemeCluster(bool isUnicode) : Pcre2Single
+{
+    /// <summary>Whether the pattern matches characters.</summary>
     public bool IsUnicode { get; } = isUnicode;
 }
 
@@ -45,6 +63,12 @@ internal sealed class Pcre2Sequence(IReadOnlyList<Pcre2Node> parts) : Pcre2Node
 /// <param name="branches">The alternatives.</param>
 internal sealed class Pcre2Group(Pcre2GroupKind kind, int number, IReadOnlyList<Pcre2Node> branches) : Pcre2Node
 {
+    /// <summary>Whether it is a look-around that can be gone back into, as <c>(?*...)</c> is.</summary>
+    public bool IsNonAtomic { get; init; }
+
+    /// <summary>Whether what it matches has to be a script run, as in <c>(*script_run:...)</c>.</summary>
+    public bool IsScriptRun { get; init; }
+
     /// <summary>What kind of parentheses.</summary>
     public Pcre2GroupKind Kind { get; } = kind;
 
@@ -94,6 +118,29 @@ internal sealed class Pcre2BackReference(Pcre2GroupReference group, bool ignores
 
     /// <summary>Whether case is ignored.</summary>
     public bool IgnoresCase { get; } = ignoresCase;
+
+    /// <summary>Whether a letter of ASCII and one outside it are then never the same, as after <c>(?r)</c>.</summary>
+    public bool IsCaselessRestricted { get; init; }
+}
+
+/// <summary>A call of a group's pattern, or of the whole pattern, as in <c>(?1)</c> or <c>(?R)</c>.</summary>
+/// <param name="group">The group; its number is 0 for the whole pattern.</param>
+internal sealed class Pcre2Call(Pcre2GroupReference group) : Pcre2Node
+{
+    /// <summary>The group.</summary>
+    public Pcre2GroupReference Group { get; } = group;
+}
+
+/// <summary>A verb such as <c>(*SKIP)</c> that says how to go on, or a mark it can name.</summary>
+/// <param name="kind">Which.</param>
+/// <param name="name">What follows its colon; empty when nothing does.</param>
+internal sealed class Pcre2Verb(Pcre2VerbKind kind, string name) : Pcre2Node
+{
+    /// <summary>Which.</summary>
+    public Pcre2VerbKind Kind { get; } = kind;
+
+    /// <summary>What follows its colon; empty when nothing does.</summary>
+    public string Name { get; } = name;
 }
 
 /// <summary>A choice between two parts by a condition.</summary>

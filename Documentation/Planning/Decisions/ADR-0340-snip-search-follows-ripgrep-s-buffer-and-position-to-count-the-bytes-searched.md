@@ -43,5 +43,6 @@ rg 16.0.0 (Windows x64), and explained by `line_buffer.rs`, `glue.rs` and `core.
   UTF-16 and in standard input; `-E` with an encoding other than UTF-8 on a file with a UTF-8 mark; context after `-m` with `-P`,
   which rg never prints as matches; and the separator before the binary file message of a mapped file.
 - From a pipe, what one read gives depends on the pipe and on the program that writes, and it moves the number, and the lines printed before a
-  NUL byte is found, when a NUL byte or `-v -m` ends the search. With `-z`, rg read gzip's output 32 KiB at a time and .NET's pipe gave 4 or
-  8 KiB, so these still differ (BL-755). On standard input from `cat`, one of the compared command lines differed; rg gave one number 12 times.
+  NUL byte is found, when a NUL byte or `-v -m` ends the search. With `-z`, rg reads gzip's output 32 KiB at a time, as gzip writes it,
+  because the program's standard output is a pipe of 64 KiB (measured with `GetNamedPipeInfo`). The pipe .NET's `Process` makes holds
+  4 KiB, so on Windows snip starts these programs with `WindowsSpawn` and asks for 64 KiB (BL-755). On standard input from `cat`, one of the compared command lines differed; rg gave one number 12 times.

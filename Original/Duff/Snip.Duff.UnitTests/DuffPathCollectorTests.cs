@@ -158,6 +158,16 @@ public sealed class DuffPathCollectorTests
         Assert.AreEqual("C:/a", elsewhere.Single().Path);
     }
 
+    [TestMethod]
+    public void Collect_Cancelled_Throws()
+    {
+        using StringWriter error = new();
+        DuffPathCollector collector = new(
+            new DuffOptions(), new FakeDuffFileSystem(), Messages(error), isWindows: false, writesBytes: false, new CancellationToken(canceled: true));
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => collector.Collect(["d"]));
+    }
+
     private static string Paths(FakeDuffFileSystem fileSystem, DuffSymlinkMode mode)
     {
         (IReadOnlyList<DuffFileEntry> entries, _) = Collect(fileSystem, new DuffOptions { SymlinkMode = mode, Recursive = true }, "d", "top", "dirlink");

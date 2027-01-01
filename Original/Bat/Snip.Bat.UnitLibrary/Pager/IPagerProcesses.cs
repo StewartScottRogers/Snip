@@ -14,9 +14,10 @@ internal interface IPagerProcesses
     bool IsTerminal(TextWriter output);
 
     /// <summary>Runs a program with <c>--version</c>.</summary>
+    /// <param name="programName">The program as given, its name on Linux and macOS.</param>
     /// <param name="programPath">The program's path.</param>
     /// <returns>What it answered, or <see langword="null"/> when it could not be started.</returns>
-    PagerVersionAnswer? AskVersion(string programPath);
+    PagerVersionAnswer? AskVersion(string programName, string programPath);
 
     /// <summary>Starts a pager.</summary>
     /// <param name="commandLine">The program and its arguments.</param>

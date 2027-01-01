@@ -1,7 +1,8 @@
 namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>
-/// Apple's <c>strptime</c> in the C locale, measured on macOS (ADR-0211):
+/// Apple's <c>strptime</c> in the C locale, but for the date of <c>%x</c>, which the library gives as its locale writes
+/// it; measured on macOS (ADR-0211):
 /// numbers take an optional width and no blanks before them but the day's, an empty or blank year, minute or second
 /// is skipped, <c>%Z</c> reads only GMT or the local zone's own names, and a time read with <c>%z</c>, <c>%s</c> or
 /// <c>%Z</c> as GMT is converted to local time.
@@ -22,7 +23,7 @@ internal sealed class JqAppleStrptime : JqStrptimeReader
         ['d'] = (parser, width) => parser.ReadDay(width),
         ['e'] = (parser, width) => parser.ReadBlankAndDay(width),
         ['D'] = (parser, _) => parser.MatchDate("%m/%d/%y"),
-        ['x'] = (parser, _) => parser.MatchDate("%m/%d/%y"),
+        ['x'] = (parser, _) => parser.MatchDate(parser.library.DateFormat),
         ['F'] = (parser, _) => parser.MatchDate("%Y-%m-%d"),
         ['H'] = (parser, width) => parser.ReadField(0, 23, width, 2, hour => parser.Time.Hour = hour),
         ['k'] = (parser, width) => parser.ReadField(0, 23, width, 2, hour => parser.Time.Hour = hour),

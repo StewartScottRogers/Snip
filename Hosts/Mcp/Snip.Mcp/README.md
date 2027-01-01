@@ -16,7 +16,7 @@ its input ends.
 ## Tools
 
 There is one tool per Snip command: `snip_find`, `snip_search`, `snip_fuzzy`, `snip_duplicates`, `snip_disk`,
-`snip_list`, `snip_view`, `snip_csv`, `snip_json` and `snip_data`. A command that is not ported yet says so in its
+`snip_list`, `snip_view`, `snip_csv`, `snip_json`, `snip_data` and `snip_diff`. A command that is not ported yet says so in its
 tool's description, and every call to it returns exit code 2.
 
 A call takes two properties, and either may be left out:
@@ -24,7 +24,13 @@ A call takes two properties, and either may be left out:
 | Property | Meaning |
 | --- | --- |
 | `arguments` | The command-line arguments, an array of strings in the upstream tool's own options. No shell reads them. |
-| `standardInput` | Text the command reads as standard input. |
+| `standardInput` | Text the command reads as standard input, as if piped to it. |
+
+`""` and a left-out `standardInput` differ. `""` is empty piped input: `snip_search` without a path searches it, finds nothing
+and returns exit code 1, `snip_list` without a file lists nothing and `snip_fuzzy` with `-f` matches nothing. Left out, there is no
+standard input: `snip_search` without a path searches the working folder, `snip_list` without a file lists it, `snip_fuzzy` with
+`-f` matches the files in it (`FZF_DEFAULT_COMMAND` is not read), and a `snip_csv` tool without a file answers as at a terminal where nothing is typed. The
+server's own standard input, which carries the protocol, is never given to a command.
 
 The result is a JSON object with `exitCode`, `standardOutput` and `standardError`. A nonzero exit code is not marked
 as a tool error, because it means what the upstream tool says it means.
@@ -39,7 +45,8 @@ three quarters of the memory that is free, and a call is refused when too little
 error that says so, with none of the output; the server and the other calls go on. Cancelling a call ends its process.
 
 A call whose command does nothing but wait for 30 seconds is stopped with a tool error, for example one that names a pipe that nothing
-writes to. A command that works may take as long as it needs. `snip` at the command line waits, as the upstream tools do.
+writes to. A call that has not been answered after 2 hours is stopped too, whatever its command is doing. `snip` at the command
+line has neither limit, as the upstream tools have none.
 
 ## A call reads its arguments, not the user's settings
 

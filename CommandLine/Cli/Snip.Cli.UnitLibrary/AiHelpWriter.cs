@@ -83,7 +83,8 @@ public static class AiHelpWriter
         output.WriteLine();
         foreach (ISnipCommand command in commands)
         {
-            output.WriteLine($"- `{command.Name}`: `snip {command.Name}`, {command.Summary} (from {command.Upstream.Name}, {PortedStatus(command)})");
+            string description = CommandLoading.DescribeOr(() => $"{command.Summary} (from {command.Upstream.Name}, {PortedStatus(command)})");
+            output.WriteLine($"- `{command.Name}`: `snip {command.Name}`, {description}");
         }
 
         output.WriteLine($"- `{ExitCodesCategory}`: the exit codes snip itself returns");
@@ -107,7 +108,23 @@ public static class AiHelpWriter
         WriteOutputForms(output);
     }
 
+    // The section is made whole before it is written, so a command that cannot be loaded leaves no half of one.
     private static void WriteCommand(ISnipCommand command, TextWriter output)
+    {
+        string newLine = output.NewLine;
+        output.Write(CommandLoading.DescribeOr(
+            () => ComposeSection(command, newLine),
+            $"## snip {command.Name}{newLine}{newLine}This command {CommandLoading.CannotBeLoaded}.{newLine}"));
+    }
+
+    private static string ComposeSection(ISnipCommand command, string newLine)
+    {
+        using StringWriter section = new() { NewLine = newLine };
+        WriteSection(command, section);
+        return section.ToString();
+    }
+
+    private static void WriteSection(ISnipCommand command, TextWriter output)
     {
         (string heading, string help) = SeparateHeading(command);
         output.WriteLine(heading);
@@ -168,7 +185,7 @@ public static class AiHelpWriter
               `snip search -l -0 TODO src`, `snip fuzzy -f TODO --print0`, `snip duplicates -0 -e` (which also reads its names so),
               `snip json --raw-output0 .name data.json`.
 
-            `snip list` and `snip view` write text only.
+            `snip list`, `snip view` and `snip diff` write text only.
             """.ReplaceLineEndings(output.NewLine));
     }
 

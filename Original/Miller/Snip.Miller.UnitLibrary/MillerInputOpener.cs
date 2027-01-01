@@ -6,8 +6,9 @@ namespace Snip.Miller;
 
 /// <summary>
 /// Opens what records are read from, for the main input and for <c>join</c>'s left file alike, as mlr 6.24.0's
-/// <c>OpenFileForRead</c> and <c>OpenStdin</c> do: a <c>file://</c> name is the path after it, taken as it is written, and gzip, zlib
-/// and bzip2 data is decompressed as it is read, by the <c>--gzin</c>, <c>--zin</c> or <c>--bz2in</c> flag or else by the end of the file's name.
+/// <c>OpenFileForRead</c> and <c>OpenStdin</c> do: a <c>file://</c> name is the path after it, taken as it is written, and gzip, zlib,
+/// bzip2 and Zstandard data is decompressed as it is read, by the <c>--gzin</c>, <c>--zin</c>, <c>--bz2in</c> or <c>--zstdin</c> flag or else
+/// by the end of the file's name.
 /// The command of <c>--prepipe</c> or <c>--prepipex</c> replaces all of that.
 /// </summary>
 /// <param name="files">The files.</param>
@@ -42,7 +43,7 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
     /// </summary>
     public bool StopsAtLostInput { get; init; }
 
-    /// <summary>Says why snip does not open an input that mlr would: it is on the network, or zstd data. A command reads any.</summary>
+    /// <summary>Says why snip does not open an input that mlr would: it is on the network. A command reads any.</summary>
     /// <param name="fileName">The input's name on the command line.</param>
     /// <param name="reader">The options it is read with.</param>
     /// <returns>The line for standard error, for exit code 2, or <see langword="null"/> when snip opens it.</returns>
@@ -53,12 +54,8 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
             return null;
         }
 
-        if (fileName.StartsWith("http://", StringComparison.Ordinal) || fileName.StartsWith("https://", StringComparison.Ordinal))
-        {
-            return $"snip data: reading {fileName} is not supported, by design: Snip never touches the network.\n";
-        }
-
-        return EncodingOf(fileName, reader) == MillerFileInputEncoding.Zstd ? "snip data: zstd input is not yet ported from Miller.\n" : null;
+        bool isOnTheNetwork = fileName.StartsWith("http://", StringComparison.Ordinal) || fileName.StartsWith("https://", StringComparison.Ordinal);
+        return isOnTheNetwork ? $"snip data: reading {fileName} is not supported, by design: Snip never touches the network.\n" : null;
     }
 
     /// <summary>Opens a file.</summary>

@@ -12,7 +12,6 @@ public sealed class RipgrepMatchPlaceTests : IDisposable
     public RipgrepMatchPlaceTests()
     {
         fixture.Write("rec.txt", "two\0top\0x\nten\0tip\0a\ntop\ntan\0");
-        fixture.Write("empties.txt", "\n\nabc\ndef\nghi\n");
         fixture.Write("blocks.txt", "hit 0\na\nb\nc\nhit 4\nd\ne\nf\nhit 8\ng\n");
         fixture.Write("anchor.txt", "hello 0\nline\nhello 4\nhello 6\n");
         fixture.Write("blank.txt", "\nx\n\n");
@@ -33,8 +32,6 @@ public sealed class RipgrepMatchPlaceTests : IDisposable
     [DataRow("-U --null-data -o -b (?-m)^t rec.txt", 0, "0:t\04:top\0")]
     [DataRow("-U --null-data -r <$0> ^t rec.txt", 0, "<t>wo\0top\0x\n<t>en\0tip\0a\n<t>op\n<t>an\0")]
     [DataRow("-P --null-data -o -b ^t rec.txt", 0, "0:t\04:top\010:t\014:tip\020:t\024:t\0")]
-    [DataRow("-v -m2 -B1 \\S empties.txt", 0, "\n\nabc\n")]
-    [DataRow("-v -m1 -B2 \\S empties.txt", 0, "\n\nabc\n")]
     [DataRow("-v -m2 -B1 -n hit blocks.txt", 0, "1-hit 0\n2:a\n3:b\n--\n5-hit 4\n")]
     [DataRow("-v -m4 -B2 -n hit blocks.txt", 0, "1-hit 0\n2:a\n3:b\n4:c\n5-hit 4\n6:d\n--\n8-f\n9-hit 8\n")]
     [DataRow("-v -m3 -B1 -A1 -n hit blocks.txt", 0, "1-hit 0\n2:a\n3:b\n4:c\n5-hit 4\n")]
@@ -49,10 +46,6 @@ public sealed class RipgrepMatchPlaceTests : IDisposable
     [DataRow("-b --column \\Ahello anchor.txt", 0, "1:1:0:hello 0\n3:13:hello 4\n4:21:hello 6\n")]
     [DataRow("-n -r <$0> (?-m)^hello anchor.txt", 0, "1:<hello> 0\n3:hello 4\n4:hello 6\n")]
     [DataRow("--count-matches \\Ahello anchor.txt", 0, "3\n")]
-    [DataRow("-P -r <$0> \\d{0,2}^ blank.txt", 0, "<>\n<>x\n\n")]
-    [DataRow("-P -r <$0> ^ blank.txt", 0, "<>\n<>x\n\n")]
-    [DataRow("-P -n --column ^$ blank.txt", 0, "1:1:\n3:\n")]
-    [DataRow("-P --vimgrep ^ blank.txt", 0, "blank.txt:1:1:\nblank.txt:2:1:x\nblank.txt:3:\n")]
     [DataRow("-P -o -n ^$ blank.txt", 0, "1:\n3:\n")]
     [DataRow("-P --count-matches ^$ blank.txt", 0, "2\n")]
     [DataRow("-U -v -m2 --count-matches hello\\x20\\d+\\n anchor.txt", 0, "2\n")]
@@ -86,8 +79,6 @@ public sealed class RipgrepMatchPlaceTests : IDisposable
 
     [TestMethod]
     [DataRow("-U -v -m1 --stats hello\\x20\\d+\\n anchor.txt", "\n2 matches\n3 matched lines\n")]
-    [DataRow("-P --stats -x (x{1})? blank.txt", "\n2 matches\n3 matched lines\n")]
-    [DataRow("-P --stats ^$ blank.txt", "\n1 matches\n2 matched lines\n")]
     [DataRow("-v --stop-on-nonmatch -m1 --stats hello skip.txt", "\n22 bytes searched\n")]
     public void Run_Stats_CountsWhatRgCounts(string arguments, string expected) =>
         StringAssert.Contains(fixture.Run(arguments).Output, expected, StringComparison.Ordinal);

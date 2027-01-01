@@ -7,7 +7,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Rules
 
 - The pinned gdu 6.0.0 decides every text, colour and position: measure it in a pseudo-terminal before pinning one.
-- `GduScreenDifferentialTests` (`Conformance/Gdu`) sends the same keys to both UIs on Windows and compares the screens (ADR-0310). A
+- `GduScreenDifferentialTests` (`Conformance/Gdu`) sends the same keys to both UIs on Windows and Linux and compares the screens (ADR-0310, ADR-0561). A
   key that only looks gets a case there, and its name in `GduScreens.HarmlessKeys`; one that changes something never does.
 - `GduTui` is the entry: `Scan`, `Browse` and `ShowDisks` run until the user quits and give a `GduTuiOutcome`. What is printed after
   that is `Snip.Gdu`'s (`GduTuiRun`).
@@ -28,6 +28,13 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   terminal any other way.
 - What lies in a browsed archive is not on the disk, whatever is at its path (ADR-0346). A key that changes, opens or starts something
   asks `Browser.ListsArchive` first, as gdu does, and whatever acts on an item asks `DiskItem.LiesInArchive`.
+- A collapsed row (`--collapse-path`, `Listing/CollapsedPath`) has two items: `ListingRow.Item` is the last directory of the chain,
+  which keys mark, open and delete; `Collapsed.First` is what is sorted, filtered and totalled. The `/..` row leads to
+  `DirectoryBrowser.ParentRowItem`, not always the parent. Both read the tree alone, never the disk.
+- `browse-parent-dirs` (`Loading/ParentDirectoryLoad`) makes the directory above the scanned root, so the old root can then be
+  deleted; as in gdu the marks stay, standing for nothing listed.
+- The mouse (ADR-0559) acts on the listing alone: a page shown over it never takes a click, so none answers a question. The
+  filters' lines are the one page beside it.
 - On the disk screen of `--show-disks` (ADR-0356) `Browser.Current` is null and nothing is selected or marked. Every action has to do nothing
   then; a disk is no `DiskItem`, so none can be given one.
 
@@ -35,18 +42,20 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 | Folder | Holds |
 | --- | --- |
-| root | `GduTui` (the loop), `GduTuiOptions` with `GduTuiColours`, `TuiSession` (what each key does, the pages, messages, quitting) |
+| root | `GduTui` (the loop), `GduTuiOptions` with `GduTuiColours`, `TuiSession` (what each key does, the pages, messages, quitting), `TuiMouse` |
 | `Actions/` | One class per kind of key action, `KeyActionCatalogue`, the help's lines |
 | `Actions/Deletion/` | Deleting and emptying the marked items or the selected one: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204, ADR-0316), and with `--db` the database (`StartedDeletion`) and what changed since it was stored (`StoredItemCheck`, ADR-0328) |
+| `Actions/Export/` | The export key (E): its dialog and writing the file (`IExportFiles`, ADR-0548) |
+| `Actions/Trash/` | `D` (ADR-0545): `--trash-command`, the FreeDesktop trash (`ITrashFiles`), macOS's program; on Windows gdu has none. The question and state are `Deletion/`'s |
 | `Actions/Launching/` | The shell, opening an item, and Ctrl+Z (ADR-0312) |
 | `Actions/Marking/` | Marking items (space) and printing their paths after quitting (p) |
 | `Actions/ItemInfo/` | The box about the selected item (i) and the keys the listing keeps while it is shown |
 | `Actions/Filtering/` | The input lines of the name and type filters (ADR-0318); which items are left is `Listing/ListingFilters` |
 | `Actions/Viewing/` | The file viewer (ADR-0313): the page, the lines held, the disk (`IViewedFiles`), `Compressed/` and `Wrapping/` |
 | `Devices/` | The disk screen: its keys (`DiskScreen`), order and selection (`DiskBrowser`), table (`DiskTableView`) and the progress of a disk's scan |
-| `Input/` | Bytes to keys (`KeyDecoder`), movement keys |
+| `Input/` | Bytes to keys and mouse reports (`KeyDecoder`), clicks of the reports (`MouseTracker`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |
-| `Loading/` | The scan running beside the UI: its progress, and stopping it |
+| `Loading/` | The scan running beside the UI: its progress, stopping it, its preview (ADR-0560), and the box of `-f` |
 | `Processes/` | Child processes (`IChildProcesses`); `Snip.ProgramStart` finds the program as Go does (ADR-0380) |
 | `Screen/` | Cells, frames, colours and the escape sequences that draw them |
 | `Terminal/` | The terminal taken and given back (`TerminalScreen`) |
@@ -56,7 +65,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 1. Measure what gdu does.
 2. Write an `IKeyAction` in `Actions/` and add its line to `KeyActionCatalogue` (`merge=union`: one order-free line per key).
-3. The help's ` (not ported)` mark, its ` (disabled)` marks and the keys in `snip --ai-help` go by themselves (`HelpLines`).
+3. The help's ` (disabled)` marks and the keys in `snip --ai-help` come from `HelpLines`.
 
 What an action does goes through `TuiSession` (ADR-0200):
 
@@ -75,6 +84,8 @@ What an action does goes through `TuiSession` (ADR-0200):
 - Pages get the keys from the top down until one takes the key, then the listing does. A page that takes Ctrl+C makes it end
   the UI at once. Ctrl+Z never goes to a page.
 - Tab during a scan is the catalogue's `'\t'`, and Ctrl+Z its `'\u001a'`.
+- The preview (`Loading/ScanPreview`) has its own `DirectoryBrowser` over a copy of the tree and takes every key but q, Q and
+  Ctrl+C. A key it is to act on is added there, and only if it changes nothing.
 - A page such as the name filter, which stays open while the listing has the keys, returns false for the keys it leaves.
 
 ## Licences (ADR-0003)

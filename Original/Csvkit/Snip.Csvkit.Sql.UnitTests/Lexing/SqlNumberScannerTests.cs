@@ -2,7 +2,10 @@ using Snip.Csvkit.Sql.Lexing;
 
 namespace Snip.Csvkit.Sql.UnitTests.Lexing;
 
-/// <summary>Numeric literals (sqlite.org <c>lang_expr.html</c> section 3, "Literal Values", the numeric-literal diagram), SQLite 3.50.4.</summary>
+/// <summary>
+/// Numeric literals (sqlite.org <c>lang_expr.html</c> section 3, "Literal Values", the numeric-literal diagram), SQLite 3.50.4.
+/// Rows marked "observed" were run through the sqlite3 3.50.4 shell.
+/// </summary>
 [TestClass]
 public sealed class SqlNumberScannerTests
 {

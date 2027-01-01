@@ -25,7 +25,7 @@ namespace Snip.Miller.Formats.FormatCatalogue;
 /// <remarks>Each table holds at most four lambdas: every non-capturing lambda adds a cached-delegate branch to the method that makes it.</remarks>
 public static class RecordReaderCatalogue
 {
-    /// <summary>The formats whose own folder says how to make the reader, or that it is not ported.</summary>
+    /// <summary>The formats whose own folder says how to make the reader.</summary>
     private static readonly RecordReaderRegistration[] Registrations =
     [
         DcfReaderRegistration.Registration,
@@ -35,24 +35,17 @@ public static class RecordReaderCatalogue
         YamlReaderRegistration.Registration,
     ];
 
-    private static readonly HashSet<string> UnportedNames =
-        Registrations.Where(format => format.MakeReader is null).Select(format => format.FormatName).ToHashSet(StringComparer.Ordinal);
-
     private static readonly Dictionary<string, Func<InputFormatSettings, IRecordReader>> Readers =
         new[] { DelimitedReaders(), KeyedReaders(), TableReaders(), RegisteredReaders() }.SelectMany(table => table).ToDictionary(StringComparer.Ordinal);
 
-    /// <summary>Gets the input format names that have a reader.</summary>
+    /// <summary>Gets the input format names mlr 6.24.0 accepts, each of which has a reader.</summary>
     public static IReadOnlyCollection<string> PortedFormatNames => Readers.Keys;
-
-    /// <summary>Gets the input format names mlr 6.24.0 accepts whose reader is not ported yet.</summary>
-    public static IReadOnlyCollection<string> NotYetPortedFormatNames => UnportedNames;
 
     /// <summary>Makes the reader for <paramref name="formatName"/>.</summary>
     /// <param name="formatName">The input format name, such as <c>csv</c>, <c>json</c> or <c>pprint</c>.</param>
     /// <param name="settings">The input options.</param>
     /// <returns>The reader.</returns>
     /// <exception cref="MillerFormatException">mlr 6.24.0 does not know the name (<c>mlr: unrecognized input format "x"</c>), or the reader refuses the options.</exception>
-    /// <exception cref="FormatNotYetPortedException">mlr 6.24.0 knows the name, but its reader is not ported yet.</exception>
     public static IRecordReader Create(string formatName, InputFormatSettings settings)
     {
         ArgumentNullException.ThrowIfNull(formatName);
@@ -62,13 +55,11 @@ public static class RecordReaderCatalogue
             return makeReader(settings);
         }
 
-        throw UnportedNames.Contains(formatName)
-            ? new FormatNotYetPortedException(formatName)
-            : new MillerFormatException($"mlr: unrecognized input format \"{formatName}\"");
+        throw new MillerFormatException($"mlr: unrecognized input format \"{formatName}\"");
     }
 
     private static Dictionary<string, Func<InputFormatSettings, IRecordReader>> RegisteredReaders() =>
-        Registrations.Select(format => KeyValuePair.Create(format.FormatName, format.MakeReader)).Where(pair => pair.Value is not null).ToDictionary(StringComparer.Ordinal)!;
+        Registrations.ToDictionary(format => format.FormatName, format => format.MakeReader, StringComparer.Ordinal);
 
     private static Dictionary<string, Func<InputFormatSettings, IRecordReader>> DelimitedReaders() => new(StringComparer.Ordinal)
     {

@@ -5,6 +5,11 @@ namespace Snip.Eza.Code.Counting;
 public sealed class CodeLineCounterTests
 {
     [TestMethod]
+    public void Count_Cancelled_Throws() =>
+        Assert.ThrowsExactly<OperationCanceledException>(
+            () => CodeLineCounter.Count("fn main() {}\n", CodeLanguages.Of("a.rs")!.Comments, new CancellationToken(canceled: true)));
+
+    [TestMethod]
     [DataRow("a.c", "", 0, 0, 0)]
     [DataRow("a.c", "\n", 0, 0, 1)]
     [DataRow("a.c", "a\nb", 2, 0, 0)]

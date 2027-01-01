@@ -58,6 +58,7 @@ difference:
 - **Find it:** `snip find` (fd), `snip search` (ripgrep), `snip fuzzy` (fzf)
 - **See it:** `snip list` (eza), `snip view` (bat), `snip disk` (gdu), `snip duplicates` (duff)
 - **Reshape it:** `snip csv` (csvkit), `snip json` (jq), `snip data` (Miller)
+- **Compare it:** `snip diff` (GNU diff): two files or two folders, in the normal, context or unified format, side by side, or as an editor script
 
 The same snips are there for people at a terminal, for .NET code through `Snip.Api`, and for AI
 agents through the `snip-mcp` server.
@@ -67,7 +68,7 @@ candidate, so long as the cut is local and the source is left as it was:
 
 - **More formats:** YAML, TOML, XML and HTML, cut by query the way `snip json` cuts JSON
 - **Archives:** the files inside a zip or tar, listed and read without unpacking them all
-- **Changes:** the lines that differ between two files or two versions
+- **More of diff:** GNU diff's remaining option, `--speed-large-files`
 - **Code:** the functions, symbols or line counts inside a source tree
 - **Bytes:** the exact range of a binary file, shown as hex
 
@@ -92,6 +93,7 @@ Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) tea
 | `snip csv` | csvkit | [wireservice/csvkit](https://github.com/wireservice/csvkit) | `Snippy.Csvkit` |
 | `snip json` | jq | [jqlang/jq](https://github.com/jqlang/jq) | `Snippy.Jq` |
 | `snip data` | Miller | [johnkerl/miller](https://github.com/johnkerl/miller) | `Snippy.Miller` |
+| `snip diff` | GNU diff | [GNU diffutils](https://www.gnu.org/software/diffutils/), independently implemented: its source is not used | `Snippy.Diff` |
 
 The versions each port is measured against are pinned in [`UpstreamVersions.json`](UpstreamVersions.json).
 

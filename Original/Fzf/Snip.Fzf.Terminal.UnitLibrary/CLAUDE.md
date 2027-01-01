@@ -31,7 +31,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `ScreenCell.Continuation` (empty grapheme, width 0); `Put` writes both.
 - `CellStyle` is foreground and background `TerminalColour` (default, ANSI 0-255, RGB) and
   `CellAttributes` (bold, dim, italic, underline, blink, reverse, strikethrough).
-- `ScriptedTerminal` queues events (`Enqueue`), records each write with the size at the time
+- `ScriptedTerminal` queues events (`Enqueue`), records each write and its size
   (`Writes`, `WrittenBytes`), raises resizes (`RaiseResize`) and refuses to enter raw mode twice.
 
 ## Screen
@@ -64,8 +64,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   leaving resets the style first.
 - `SgrSequence` always starts with a reset (`0`), then attributes, then colours: ANSI 0-7 as 30-37 (40-47), 8-15 as
   90-97 (100-107), 16-255 as `38;5;n`, RGB as `38;2;r;g;b`. With `TerminalColourDepth.None` (`--no-color`) only
-  attributes are drawn; at other depths the frame's colour is written as given (the theme chooses colours).
-- Contract: replaying the writer's bytes through `AnsiScreen` gives the frame back.
+  attributes are drawn; at other depths the frame's colour is written as given (theme's choice).
+- Replaying the bytes through `AnsiScreen` gives the cells back. `PassThroughs` are written on change (ADR-0537).
 
 ## Input
 
@@ -89,8 +89,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Inline
 
-- `FzfStartupQuery` sends the startup queries (`ESC[6n ESC[?2004$p ESC[6n`), full screen too, and waits up to
-  `FzfInlineScope.QueryTimeout` (500 ms) on the injected `TimeProvider`.
+- `FzfStartupQuery` sends `ESC[6n ESC[?2004$p ESC[6n` (one `ESC[6n` with `TERM_PROGRAM=Apple_Terminal`), full
+  screen too, and waits up to `FzfInlineScope.QueryTimeout` (500 ms) on `TimeProvider`.
 - `FzfInlineScope` is fzf's `--height` `Init` and `Close`: the startup queries; a line feed per line after the first (the
   terminal scrolls when there is no room), `ESC[J`, mouse and paste modes on, back up to the first line, and with the
   mouse on one more `ESC[6n` for `AreaTopRow`. `FzfInlineOptions.Lines` is already resolved (`FzfSizes`). No answer

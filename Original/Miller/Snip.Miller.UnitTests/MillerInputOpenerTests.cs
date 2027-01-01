@@ -18,6 +18,9 @@ public sealed class MillerInputOpenerTests
     /// <summary>What bzip2 1.0.8 makes of nothing.</summary>
     private static readonly byte[] EmptyBzip2 = [.. "BZh9"u8, 0x17, 0x72, 0x45, 0x38, 0x50, 0x90, 0, 0, 0, 0];
 
+    /// <summary>What Node's zlib makes of <see cref="Text"/> with zstd.</summary>
+    private static readonly byte[] Zstd = Convert.FromBase64String("KLUv/SAIQQAAYT0xCmE9Mgo=");
+
     private static byte[] Gzip(string text)
     {
         using MemoryStream compressed = new();
@@ -49,7 +52,7 @@ public sealed class MillerInputOpenerTests
         foreach ((string name, byte[] bytes) in new (string, byte[])[]
         {
             ("p.gz", Gzip(Text)), ("p.z", Zlib(Text)), ("p.bz2", Bzip2), ("gzip", Gzip(Text)), ("zlib", Zlib(Text)), ("bzip2", Bzip2),
-            ("empty.gz", []), ("empty.z", []), ("empty.bz2", []),
+            ("p.zst", Zstd), ("zstd", Zstd), ("empty.gz", []), ("empty.z", []), ("empty.bz2", []), ("empty.zst", []),
         })
         {
             system.Files.InputStreams[name] = new MemoryStream(bytes);
@@ -72,6 +75,10 @@ public sealed class MillerInputOpenerTests
     [DataRow("--gzin", "cat", "gzip")]
     [DataRow("--zin", "cat", "zlib")]
     [DataRow("--bz2in", "cat", "bzip2")]
+    [DataRow("cat", "p.zst")]
+    [DataRow("--zstdin", "cat", "zstd")]
+    [DataRow("join", "-j", "a", "-f", "p.zst", "p")]
+    [DataRow("join", "--zstdin", "-j", "a", "-f", "zstd", "p")]
     [DataRow("--gzin", "--zin", "cat", "zlib", DisplayName = "the last flag wins")]
     [DataRow("join", "-j", "a", "-f", "p.gz", "p")]
     [DataRow("join", "-j", "a", "-f", "p.bz2", "p")]
@@ -227,8 +234,7 @@ public sealed class MillerInputOpenerTests
     [TestMethod]
     [DataRow("cat", "p", "http://example.com/p")]
     [DataRow("cat", "https://example.com/p.gz")]
-    [DataRow("--zstdin", "join", "-f", "http://example.com/p", "-j", "a", "p")]
-    public void Open_NetworkOrZstdInput_IsRefusedBeforeAnythingIsOpened(params string[] arguments)
+    public void Open_NetworkInput_IsRefusedBeforeAnythingIsOpened(params string[] arguments)
     {
         FakeMillerSystem system = System();
 
@@ -252,11 +258,48 @@ public sealed class MillerInputOpenerTests
     }
 
     [TestMethod]
-    [DataRow("cat", "p", "p.zst")]
-    [DataRow("join", "-j", "a", "-f", "p.zst", "p")]
-    [DataRow("join", "--zstdin", "-j", "a", "-f", "p", "p")]
-    public void Open_ZstdInput_IsNotYetPorted(params string[] arguments) =>
-        Assert.AreEqual((2, string.Empty, "snip data: zstd input is not yet ported from Miller.\n"), FakeMillerSystem.RunWith(System(), string.Empty, arguments));
+    public void Open_ZstdFrames_ReadsEveryOne() => Assert.AreEqual((0, Text + Text, string.Empty), Run([.. Zstd, .. Zstd], "x.zst", "cat"));
+
+    /// <summary>Unlike gzip and zlib data, no zstd data at all is no error, for JSON too.</summary>
+    [TestMethod]
+    public void Open_EmptyZstdInputForJson_IsNoRecords() =>
+        Assert.AreEqual((0, string.Empty, string.Empty), FakeMillerSystem.RunWith(System(), string.Empty, "--ijson", "--ojsonl", "cat", "empty.zst"));
+
+    /// <summary>The frames are given as the bytes after the magic number, but for the first.</summary>
+    [TestMethod]
+    [DataRow(null, "invalid input: magic number mismatch")]
+    [DataRow(new byte[] { 0x20, 8, 0x41, 0, 0, (byte)'a' }, "unexpected EOF")]
+    [DataRow(new byte[] { 0x28 }, "reserved bit set on frame header")]
+    [DataRow(new byte[] { 0x21, 7, 8 }, "unknown dictionary")]
+    [DataRow(new byte[] { 0x00, 0x99 }, "window size exceeded")]
+    [DataRow(new byte[] { 0x20, 8, 0x07, 0, 0 }, "invalid input: reserved block type encountered")]
+    [DataRow(new byte[] { 0x24, 0, 0x01, 0, 0, 1, 2, 3, 4 }, "CRC check failed")]
+    [DataRow(new byte[] { 0x20, 0, 0x09, 0, 0, (byte)'1' }, "frame size exceeded")]
+    [DataRow(new byte[] { 0x20, 1, 0x01, 0, 0 }, "frame size does not match size on stream")]
+    [DataRow(new byte[] { 0x20, 8, 0x05, 0, 0 }, "corrupted input")]
+    public void Open_DamagedZstdDataForJson_IsKlauspostsError(byte[]? afterMagic, string error)
+    {
+        byte[] data = afterMagic is null ? "a=1\n"u8.ToArray() : [0x28, 0xB5, 0x2F, 0xFD, .. afterMagic];
+
+        (int exitCode, string output, string actual) = Run(data, "x.zst", "--ijson", "--ojsonl", "cat");
+
+        Assert.AreEqual((1, string.Empty, $"mlr: {error}\n"), (exitCode, output, actual));
+    }
+
+    [TestMethod]
+    public void Open_RubbishAfterAZstdFrame_EndsALineFormatWithoutAnError() =>
+        Assert.AreEqual((0, Text, string.Empty), Run([.. Zstd, .. "rubbish that is long"u8], "x.zst", "cat"));
+
+    [TestMethod]
+    public void OpenStandardInput_ZstdFlag_DecompressesItsBytes()
+    {
+        using StreamReader standardInput = new(new MemoryStream(Zstd));
+        MillerInputOpener opener = new(new FakeMillerFiles(), TextWriter.Null, NoPrepipe);
+
+        using TextReader text = opener.OpenStandardInput(standardInput, new MillerReaderOptions { FileInputEncoding = MillerFileInputEncoding.Zstd });
+
+        Assert.AreEqual(Text, text.ReadToEnd());
+    }
 
     [TestMethod]
     [DataRow("-n", "put", "end{print 1}", "p.zst")]

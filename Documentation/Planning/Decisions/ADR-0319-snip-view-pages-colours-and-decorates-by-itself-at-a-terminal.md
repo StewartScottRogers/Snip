@@ -33,7 +33,7 @@ pseudo-console on Windows; Bat.md holds the results.
 
 These differ from bat at a terminal:
 
-- `--pager=builtin` (also from `BAT_PAGER`) is not ported, so it now ends with exit 2 without `--paging=always` too (BL-554).
+- `--pager=builtin` (also from `BAT_PAGER`) is not ported, so it now ends with exit 2 without `--paging=always` too (BL-554). Ported since: ADR-0535.
 - The help and `cache` help are not laid out again for a terminal narrower than 100 columns, and an error in the command line is
   not coloured (BL-775).
 - On Windows, characters outside the console's code page show as `?` (ADR-0141, BL-774). Paged and redirected output is not affected.

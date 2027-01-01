@@ -64,7 +64,7 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         {
             hasMouse = settings.HasMouse;
             await terminal.WriteAsync(writer.EnterAlternateScreen(), cancellationToken);
-            FzfStartupAnswers startup = await FzfStartupQuery.AskAsync(terminal, timeProvider, cancellationToken);
+            FzfStartupAnswers startup = await FzfStartupQuery.AskAsync(terminal, settings.TerminalProgram, timeProvider, cancellationToken);
             wasPasteModeOn = startup.WasPasteModeOn;
             areModesOn = true;
             await WriteAsync(ModesOn, cancellationToken);
@@ -72,7 +72,7 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         }
 
         writer.Invalidate();
-        inline = await FzfInlineScope.StartAsync(terminal, new FzfInlineOptions(lines, settings.ClearsOnExit, settings.HasMouse), timeProvider, cancellationToken);
+        inline = await FzfInlineScope.StartAsync(terminal, new FzfInlineOptions(lines, settings.ClearsOnExit, settings.HasMouse, settings.TerminalProgram), timeProvider, cancellationToken);
         hasMouse = inline.IsMouseEnabled;
         wasPasteModeOn = inline.WasPasteModeOn;
         topRow = inline.AreaTopRow;

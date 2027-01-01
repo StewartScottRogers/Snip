@@ -38,10 +38,11 @@ public sealed class MillerSeqgenDifferentialTests
         Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
 
     /// <summary>
-    /// How far the counting goes once <c>head</c> is done, where mlr gives the same count in every run (ADR-0511): right before what follows
-    /// <c>head</c>, and with a stop too near for the news to matter before it.
+    /// How far the counting goes once <c>head</c> is done, where mlr on one processor gives the same count in every run (ADR-0511, ADR-0576):
+    /// right before what follows <c>head</c>, and with a stop too near for the news to matter before it.
     /// </summary>
     [TestMethod]
+    [DoNotParallelize]
     [Timeout(120_000)]
     [DataRow("seqgen", "--stop", "9000000000000000000", "then", "head", "-n", "2")]
     [DataRow("seqgen", "--stop", "1000000000", "then", "head", "-n", "2", "then", "put", "end{print NR.\":\".FNR.\":\".FILENAME}")]
@@ -50,7 +51,7 @@ public sealed class MillerSeqgenDifferentialTests
     [DataRow("seqgen", "--stop", "1000", "then", "put", "-q", "tee > \"out\", $*;emit $*", "then", "head", "-n", "2", "then", "put", "end{print NR}")]
     [DataRow("seqgen", "--stop", "100000", "then", "tee", "out", "then", "head", "-n", "2")]
     public async Task Run_SeqgenAroundHead_MatchesMlr(params string[] arguments) =>
-        Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithWrittenFilesAsync(TestContext, new FixtureTreeBuilder().AddFile("unused", ""), new ChildProcessRunner(), arguments)).ExitCode);
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesMlrOnOneProcessorAsync(TestContext, new FixtureTreeBuilder().AddFile("unused", ""), arguments)).ExitCode);
 
     [TestMethod]
     [DataRow("seqgen", "--step", "0", "--stop", "5")]

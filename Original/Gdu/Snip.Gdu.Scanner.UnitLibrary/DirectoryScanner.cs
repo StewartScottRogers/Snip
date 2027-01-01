@@ -61,10 +61,11 @@ public sealed class DirectoryScanner
     {
         HashSet<string> skippedMounts = [.. _options.LeftOutMountPoints, .. _options.NoCross ? ScanRoots.MountPointsBelow([.. roots.Select(root => root.FullPath)], _fileSystem) : []];
         using SemaphoreSlim gate = new(_options.EffectiveCores(Environment.ProcessorCount));
-        DirectoryScan scan = new(_fileSystem, _filter, _options.Sequential, _options.FollowSymlinks, _options.ShowAnnexedSize, skippedMounts, _options.NoCross || _options.LeaveOutOtherDevices, _options.Log, _options.Tally, gate, cancellationToken);
+        DirectoryScan scan = new(_fileSystem, _filter, _options.Sequential, _options.FollowSymlinks, _options.ShowAnnexedSize, skippedMounts, _options.NoCross || _options.LeaveOutOtherDevices, _options.Log, _options.Tally, _options.Findings, gate, cancellationToken);
         DiskItem root = roots.Count == 1
             ? await scan.ScanRootAsync(roots[0]).ConfigureAwait(false)
             : await ScanUnderVirtualTopAsync(scan, roots).ConfigureAwait(false);
+        _options.Findings?.End();
         await MeasureFilesAsync(root, cancellationToken).ConfigureAwait(false);
         _options.Tally?.StartTotals();
         DiskUsageTotals.Compute(root, _filter.FiltersFiles);
@@ -95,7 +96,7 @@ public sealed class DirectoryScanner
         {
             ScanEntry asDirectory = root.Kind == ScanEntryKind.Directory ? root : root with { ApparentSize = 0, DiskUsage = _fileSystem.IsWindows ? 0 : root.DiskUsage };
             _options.Tally?.StartRoot();
-            top.Add(await scan.ScanDirectoryAsync(root.Name, asDirectory).ConfigureAwait(false));
+            top.Add(await scan.ScanRootDirectoryAsync(root.Name, asDirectory).ConfigureAwait(false));
         }
 
         return top;

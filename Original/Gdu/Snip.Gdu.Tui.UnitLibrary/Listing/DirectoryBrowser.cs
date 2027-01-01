@@ -9,12 +9,26 @@ namespace Snip.Gdu.Tui.Listing;
 /// <param name="columns">What the listing shows at the start.</param>
 internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns columns)
 {
-    private readonly Stack<DiskItem> parents = new();
     private readonly HashSet<int> ignoredRows = [];
+    private DiskItem? listedTop;
     private List<ListingRow> rows = [];
     private int visibleRows;
 
-    private int FirstItemRow => parents.Count > 0 ? 1 : 0;
+    private int FirstItemRow => ListsParentRow ? 1 : 0;
+
+    private bool ListsParentRow => !IsAtTop || ListsParentRowAtTop;
+
+    /// <summary>
+    /// Gets a value indicating whether the top of the tree has a <c>/..</c> row too, which leads nowhere: gdu's preview of a
+    /// scan has one while the tree it previews is not the one listed before.
+    /// </summary>
+    public bool ListsParentRowAtTop { get; init; }
+
+    /// <summary>Gets what joins the names of a chain of single directories that is one row (<c>--collapse-path</c>), or <see langword="null"/> when none is.</summary>
+    public char? CollapsedNameSeparator { get; init; }
+
+    /// <summary>Gets where the <c>/..</c> row leads, or <see langword="null"/> where there is none to show.</summary>
+    public DiskItem? ParentRowItem => Current is null || IsAtTop ? null : CollapsedNameSeparator is not null ? CollapsedPath.ParentOf(Current) : Current.Parent;
 
     /// <summary>Gets what is listed: a directory, or a file scanned as the only root, which lists nothing; null before there is a tree.</summary>
     public DiskItem? Current { get; private set; }
@@ -23,7 +37,7 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     public bool ListsArchive => Current is DiskDirectory { IsOfArchive: true };
 
     /// <summary>Gets a value indicating whether the top of the tree is listed.</summary>
-    public bool IsAtTop => parents.Count == 0;
+    public bool IsAtTop => Current == listedTop;
 
     /// <summary>Gets the listed directory's path, empty before there is a tree.</summary>
     public string CurrentPath => Current is null ? string.Empty : DiskItemOrder.IsVirtualTop(Current) ? DiskItemOrder.VirtualTopName : Current.FullPath;
@@ -65,7 +79,7 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <param name="root">The tree.</param>
     public void Show(DiskItem root)
     {
-        parents.Clear();
+        listedTop = root;
         List(root);
     }
 
@@ -80,10 +94,9 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <summary>Drops the tree with its marks and ignored rows, so that no key reaches it any more.</summary>
     public void Leave()
     {
-        parents.Clear();
         ignoredRows.Clear();
         MarkedItems.Clear();
-        Current = null;
+        Current = listedTop = null;
         Refresh();
         Select(0);
     }
@@ -99,7 +112,17 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <param name="rescanned">The new scan, already in the tree where the old one was.</param>
     public void ReplaceCurrent(DiskItem rescanned)
     {
-        Current = rescanned;
+        if (IsAtTop)
+        {
+            listedTop = rescanned;
+        }
+
+        ListFromTheFirstRow(rescanned);
+    }
+
+    private void ListFromTheFirstRow(DiskItem item)
+    {
+        Current = item;
         Refresh();
         FirstVisibleRow = 0;
         SelectedRow = 0;
@@ -124,8 +147,8 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <param name="root">The top of the new scan.</param>
     public void ReplaceTree(DiskItem root)
     {
-        parents.Clear();
-        ReplaceCurrent(root);
+        listedTop = root;
+        ListFromTheFirstRow(root);
     }
 
     /// <summary>Lists the selected directory, or the parent when the <c>/..</c> row is selected; a file stays closed.</summary>
@@ -142,7 +165,6 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
                 OpenParent();
                 break;
             case DiskDirectory directory:
-                parents.Push(Current!);
                 List(directory);
                 break;
             default:
@@ -153,14 +175,30 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <summary>Lists the parent directory with the one left selected; does nothing at the top.</summary>
     public void OpenParent()
     {
-        if (!parents.TryPop(out DiskItem? parent))
+        if (ParentRowItem is not DiskItem parent)
         {
             return;
         }
 
-        string left = order.BaseName(Current!);
+        DiskItem left = Current!;
         List(parent);
-        Select(rows.FindIndex(row => row.Item is not null && order.BaseName(row.Item) == left));
+        Select(RowLeadingTo(left, parent));
+    }
+
+    // gdu's fileItemSelected: it looks by name for the directory of the parent's that the one left is in, or is.
+    private int RowLeadingTo(DiskItem left, DiskItem parent)
+    {
+        string name = order.BaseName(parent);
+        DiskItem below = left;
+
+        // The parent listed is above the directory left, so its name is met.
+        while (order.BaseName(below.Parent!) != name)
+        {
+            below = below.Parent!;
+        }
+
+        string sought = order.BaseName(below);
+        return rows.FindIndex(row => row.Item is not null && order.BaseName(row.Collapsed?.First ?? row.Item) == sought);
     }
 
     /// <summary>Sets the order a scan starts with.</summary>
@@ -234,6 +272,10 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
         ListFiltered();
     }
 
+    /// <summary>Selects a row clicked. As in gdu, a click below the rows selects the first.</summary>
+    /// <param name="row">The row, or a number past the last.</param>
+    public void SelectRow(int row) => Select(row < rows.Count ? row : 0);
+
     /// <summary>Moves the selection.</summary>
     /// <param name="movement">Where to.</param>
     public void Move(Movement movement) => Select(movement switch
@@ -262,7 +304,7 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
         ignoredRows.Clear();
         Filters.CloseAll();
         MarkedItems.Clear();
-        ReplaceCurrent(item);
+        ListFromTheFirstRow(item);
     }
 
     private void ListFiltered()
@@ -278,8 +320,8 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     private void Refresh()
     {
         IReadOnlyList<DiskItem> items = order.Sort(Current is DiskDirectory directory ? directory.Children : [], KeyInColumns(), SortOrder);
-        ListRows(items);
-        (long diskUsage, long apparentSize, long itemCount) = TotalsOf([.. rows.Where(row => row.Item is not null && !row.IsIgnored).Select(row => row.Item!)], item => item.ItemCount);
+        List<DiskItem> counted = ListRows(items);
+        (long diskUsage, long apparentSize, long itemCount) = TotalsOf(counted, item => item.ItemCount);
         Totals = new ListingTotals(diskUsage, apparentSize, itemCount);
         BarMaxima = BarMaximaOf(items);
     }
@@ -295,13 +337,31 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     private static (long DiskUsage, long ApparentSize, long ItemCount) TotalsOf(List<DiskItem> items, Func<DiskItem, long> countItems) =>
         (WrappingSum.Of(items, item => item.DiskUsage), WrappingSum.Of(items, item => item.ApparentSize), WrappingSum.Of(items, countItems));
 
-    private void ListRows(IReadOnlyList<DiskItem> items)
+    // Gives the items the totals count: those listed that are not ignored. A collapsed row counts as the start of its chain.
+    private List<DiskItem> ListRows(IReadOnlyList<DiskItem> items)
     {
-        rows = parents.Count > 0 ? [new ListingRow(null, IsIgnored: false)] : [];
+        rows = ListsParentRow ? [new ListingRow(null, IsIgnored: false)] : [];
+        List<DiskItem> counted = [];
         if (Current is not null)
         {
-            rows.AddRange(items.Where(Filters.LeftIn(Current)).Select((item, index) => new ListingRow(item, ignoredRows.Contains(FirstItemRow + index))));
+            foreach (DiskItem item in items.Where(Filters.LeftIn(Current)))
+            {
+                bool isIgnored = ignoredRows.Contains(rows.Count);
+                rows.Add(RowOf(item, isIgnored));
+                if (!isIgnored)
+                {
+                    counted.Add(item);
+                }
+            }
         }
+
+        return counted;
+    }
+
+    private ListingRow RowOf(DiskItem item, bool isIgnored)
+    {
+        CollapsedPath? collapsed = CollapsedNameSeparator is char separator ? CollapsedPath.Of(item, separator) : null;
+        return new ListingRow(collapsed?.Deepest ?? item, isIgnored) { Collapsed = collapsed };
     }
 
     // The names are gdu's, in the config file and the footer.

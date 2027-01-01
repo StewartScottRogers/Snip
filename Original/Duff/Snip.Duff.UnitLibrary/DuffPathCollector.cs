@@ -14,7 +14,8 @@ namespace Snip.Duff;
 /// <param name="messages">Receives the warnings.</param>
 /// <param name="isWindows">Whether <c>C:/</c> and <c>C:</c> mean what they do on Windows: a drive's root, and its current directory.</param>
 /// <param name="writesBytes">Whether standard output takes the bytes of a name that is not UTF-8; without that such a file is left out.</param>
-internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fileSystem, DuffMessageWriter messages, bool isWindows, bool writesBytes)
+/// <param name="cancellation">Stops the collecting before the next path.</param>
+internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fileSystem, DuffMessageWriter messages, bool isWindows, bool writesBytes, CancellationToken cancellation = default)
 {
     private static readonly Dictionary<DuffPathKind, string> SkippedKinds = new()
     {
@@ -31,6 +32,7 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
 
     /// <summary>Collects the regular files under <paramref name="paths"/>, in the order duff meets them.</summary>
     /// <exception cref="DuffFatalException">A path has a file type duff does not know.</exception>
+    /// <exception cref="OperationCanceledException">The run was cancelled.</exception>
     public IReadOnlyList<DuffFileEntry> Collect(IEnumerable<string> paths)
     {
         foreach (string path in paths)
@@ -57,6 +59,7 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
 
     private void ProcessPath(string path, int depth)
     {
+        cancellation.ThrowIfCancellationRequested();
         DuffPathStatus? status = StatPath(path, depth);
         if (status is null)
         {

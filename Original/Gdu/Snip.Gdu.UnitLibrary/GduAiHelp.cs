@@ -60,8 +60,8 @@ internal static class GduAiHelp
           (`--output-attrs <list>` picks its attributes); `-f`, `--input-file <file|->`: list an export.
           `-s` exports the directory alone with its totals, else `-t <n>` the n largest files by apparent size
           under their directories, which then total only those files, else `--depth <n>` the tree to depth n.
-        - `-D`, `--db <file>`: also store the scan in an SQLite database, replacing the one there; a file gdu did not
-          make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
+        - `-D`, `--db <path>`: also store the scan in a database, replacing the one there: a BadgerDB directory for a
+          name ending in `.badger`, else an SQLite file; gdu reads either. What gdu did not make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
           scanning; it works with every listing option and with `-o`. In the terminal UI, deleting, emptying and
           `r` update the database; a listing from `-r` deletes only what is still as it was stored, until `r`.
         - `-d`, `--show-disks`: instead of a listing, the mounted disks of Linux and macOS as a table (Device, Size,
@@ -84,22 +84,29 @@ internal static class GduAiHelp
         Terminal UI (standard output is a terminal and none of `-n`, `-p`, `-s`, `-t`, `-o` or `--no-prefix` is
         given, or `--interactive`):
         - Keys, as its `?` help lists them:
-        {KeyList(GduTuiKeys.Ported)}
-        - Keys not yet ported, which only say so:
-        {KeyList(GduTuiKeys.NotYetPorted)}
+        {KeyList(GduTuiKeys.All)}
+        - `D` moves to the trash as gdu does: with `--trash-command <command>` (off Windows), `/bin/sh` runs it with the
+          item's path as `$1` and `GDU_TRASH_PATH`, the path appended unless the command names it; else into the FreeDesktop
+          trash (`$XDG_DATA_HOME/Trash`, else `~/.local/share/Trash`), on macOS through `/usr/bin/trash`. On Windows it only
+          says that moving to the trash is not supported. `--no-delete` turns it off.
+        - `--mouse` (config `mouse`): a click selects a row, a double click opens the selected item and the wheel moves
+          the selection. The mouse does nothing over a dialog or another page, so no click deletes or confirms anything.
+        - Tab during a scan lists what was found when it was pressed (the files of the directory scanned and its
+          finished directories): the keys move, sort, toggle columns and show the help there, none deletes, writes or starts
+          anything, and Tab, Esc or left at its top go back to the progress. It does nothing once only the totals, the
+          archives or the shared usage are left to work out. `-f` shows `Reading...` while the export is read.
         - Ctrl+Z suspends it, except on Windows. The shell is `--shell`, else `SHELL` (`COMSPEC` on Windows): a name in
           `PATH` or an absolute path. On Windows `o` runs a program or script, as opening it in Explorer does.
         - Options: `-a`, `-B`, `-C`, `-M` start with those columns; `-c` no colours; `-u` ASCII bars; `--si`;
           `--show-symlink-target`; `--no-confirm-quit`; `--ctrl-c-quits`; `--shell <program>`;
           `--no-spawn-shell` turns `b` and `o` off; `-f` browses an export; the config file's `change-cwd` moves the
           process to each directory listed, and it is moved back when the UI ends.
+        - `--collapse-path` lists a chain of directories that each hold only the next one as one row (`/a/b/c`), which
+          opens, marks and deletes its last directory. The config file's `browse-parent-dirs` lets `h` or left at the
+          top scan the directory above and list it.
         - The config file's `style:` (colours, `header`'s `hidden`, `use-old-size-bar`, `show-bar-percentage`,
           `show-item-count-bar`) and `sorting:` (`by`: `size`, `name`, `itemCount`, `mtime`; `order`: `asc`, `desc`)
           change it. A colour is a W3C name in lower case or `#rrggbb`.
-
-        Not yet ported (exit 2, "not yet ported from gdu"): `--interactive --mouse` and
-        `--interactive --collapse-path` (at a terminal these two also without the first), the config file's
-        `browse-parent-dirs` in the terminal UI, and a database directory such as `--db scan.badger`.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.
@@ -110,7 +117,7 @@ internal static class GduAiHelp
         - 1: an error, printed as one `Error: ...` line on standard error: an unknown or malformed
           option, a root that does not exist or is nested in another, contradicting options, a bad
           pattern, time value, export file, JSON input or `--db` database.
-        - 2: an option not yet ported, or refused for good.
+        - 2: an option refused for good.
 
         Example: `snip disk -np .` lists the working directory's entries by size.
 

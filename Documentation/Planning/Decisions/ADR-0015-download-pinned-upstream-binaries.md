@@ -33,7 +33,7 @@ longer runs on 2026-12-23, BL-804, and on macOS gdu, BL-869, and jq, BL-814, on 
 
 | Job | Compared with the pinned release | Inconclusive |
 |---|---|---|
-| Linux | fd, ripgrep, fzf, gdu, eza, bat, jq, Miller | duff, csvkit |
+| Linux | fd, ripgrep, fzf, gdu, eza (musl and, for the created time, gnu; ADR-0572), bat, jq, Miller | duff, csvkit |
 | macOS | gdu, jq | the other eight |
 | Windows | none | all ten |
 

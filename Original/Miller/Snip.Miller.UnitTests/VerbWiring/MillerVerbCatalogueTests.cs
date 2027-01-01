@@ -11,11 +11,14 @@ public sealed class MillerVerbCatalogueTests
     }
 
     [TestMethod]
-    public void Ported_EachVerbIsOneOfMillersAndKnowsItsName()
+    public void Ported_AreExactlyMillersVerbs() =>
+        CollectionAssert.AreEquivalent(MillerVerbCatalogue.MillerVerbNames.ToArray(), MillerVerbCatalogue.Ported.Keys.ToArray());
+
+    [TestMethod]
+    public void Ported_EachVerbKnowsItsName()
     {
         foreach ((string name, IMillerVerb verb) in MillerVerbCatalogue.Ported)
         {
-            Assert.Contains(name, MillerVerbCatalogue.MillerVerbNames);
             Assert.AreEqual(name, verb.Name);
         }
     }

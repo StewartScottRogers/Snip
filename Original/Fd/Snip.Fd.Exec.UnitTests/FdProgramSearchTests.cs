@@ -46,8 +46,8 @@ public sealed class FdProgramSearchTests
     [DataRow("tool", "/a", null)]
     [DataRow("tool", "/a:/b", "/b/tool")]
     [DataRow("tool", "/text:/b", "/b/tool")]
-    [DataRow("tool", "/a:", "./tool")]
-    [DataRow("tool", "", "./tool")]
+    [DataRow("tool", "/a:", "tool")]
+    [DataRow("tool", "", "tool")]
     [DataRow("tool", null, "/usr/bin/tool")]
     [DataRow("beside", "/a", null)]
     [DataRow("./tool", "/b", "./tool")]
@@ -55,7 +55,7 @@ public sealed class FdProgramSearchTests
     [DataRow("", "/b", null)]
     public void Find_Elsewhere_SearchesPathAsTheCLibraryDoes(string program, string? searchPath, string? expected)
     {
-        FdProgramSearch search = new(ProgramFiles.OnUnix(searchPath, "/here/tool", "./tool", "/text/tool", "/b/tool", "/b/sub/tool", "/app/beside", "/usr/bin/tool"));
+        FdProgramSearch search = new(ProgramFiles.OnUnix(searchPath, "/here/tool", "tool", "./tool", "/text/tool", "/b/tool", "/b/sub/tool", "/app/beside", "/usr/bin/tool"));
 
         FdProgramLookup lookup = search.Find(program);
 

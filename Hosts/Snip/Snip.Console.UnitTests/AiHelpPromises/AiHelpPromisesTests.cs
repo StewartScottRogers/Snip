@@ -82,6 +82,16 @@ public sealed class AiHelpPromisesTests
         StringAssert.Contains(found ?? "kept", breach ?? "kept");
     }
 
+    // snip diff words its refusals as GNU diff does on each system, so both must be known on either.
+    [TestMethod]
+    [DataRow("diff: unknown option -- snip-no-such-option")]
+    [DataRow("diff: unrecognized option '--snip-no-such-option'")]
+    [DataRow("diff: invalid option -- 'Q'")]
+    public void Find_RefusalInGnuDiffsWords_IsFound(string error)
+    {
+        Assert.IsNotNull(AiHelpRefusal.Find(["diff", NoSuchOption], error));
+    }
+
     private static void AssertKept(IReadOnlyList<AiHelpPromise> promises)
     {
         string[] broken = [.. promises.Select(FindBreach).OfType<string>().Distinct()];

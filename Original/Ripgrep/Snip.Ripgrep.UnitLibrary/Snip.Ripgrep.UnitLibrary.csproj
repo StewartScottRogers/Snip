@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\UnixPaths\Snip.UnixPaths.UnitLibrary\Snip.UnixPaths.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Cancellation\Snip.Cancellation.UnitLibrary\Snip.Cancellation.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\Globset\Snip.Globset.UnitLibrary\Snip.Globset.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\Ignore\Snip.Ignore.UnitLibrary\Snip.Ignore.UnitLibrary.csproj" />
@@ -19,6 +20,7 @@
     <ProjectReference Include="..\Snip.Ripgrep.Matcher.UnitLibrary\Snip.Ripgrep.Matcher.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Ripgrep.Searcher.UnitLibrary\Snip.Ripgrep.Searcher.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Ripgrep.Printer.UnitLibrary\Snip.Ripgrep.Printer.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\UserSettings\Snip.UserSettings.UnitLibrary\Snip.UserSettings.UnitLibrary.csproj" />
   </ItemGroup>
 

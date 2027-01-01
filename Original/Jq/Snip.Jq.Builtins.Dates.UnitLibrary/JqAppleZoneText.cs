@@ -33,7 +33,7 @@ internal static class JqAppleZoneText
             return null;
         }
 
-        return new JqPosixZone(standard, (name, offset), rules.Start, rules.End, isStandardBefore1970: true);
+        return new JqPosixZone(standard, (name, offset), rules.Start, rules.End, isStandardBeforeFirstChangeOf1970: true);
     }
     private static string? ReadName(JqZoneTextScanner scanner)
     {

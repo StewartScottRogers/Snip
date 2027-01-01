@@ -1,14 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.Filters;
+using Snip.Gdu.Storage.Badger;
 using Snip.Gdu.Storage.Sqlite;
 using Snip.SideEffects;
 
 namespace Snip.Gdu.Storage;
 
 /// <summary>
-/// gdu's <c>--db</c> as an SQLite file on disk: a scan is stored in it, replacing what it held, and
-/// <c>--read-from-storage</c> loads it back. Every error is gdu's text after <c>Error: </c>.
+/// gdu's <c>--db</c>: a scan is stored in it, replacing what it held, and <c>--read-from-storage</c> loads it back. A path
+/// ending in <c>.badger</c> is a BadgerDB directory, any other an SQLite file. Every error is gdu's text after <c>Error: </c>.
 /// </summary>
 /// <param name="path">The database's path as given.</param>
 /// <param name="windows">Whether error texts are worded as on Windows.</param>
@@ -22,6 +23,9 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
 
     private readonly DatabaseFileWriter _writer = new(path, windows, files);
 
+    // Set for a BadgerDB directory, which then does everything the SQLite file does below.
+    private readonly BadgerScanStore? _badger = IsBadger(path) ? new BadgerScanStore(path, windows, separator, files) : null;
+
     // The tree this run read from the database or stored in it last.
     private (AnalysisRecord Analysis, DiskDirectory Root)? _held;
 
@@ -34,7 +38,7 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
     {
     }
 
-    /// <summary>Whether <c>--db</c> names a BadgerDB database, which this class does not read or write.</summary>
+    /// <summary>Whether <c>--db</c> names a BadgerDB database.</summary>
     /// <param name="path">The path as given.</param>
     public static bool IsBadger(string path)
     {
@@ -68,12 +72,20 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
     }
 
     /// <summary>
-    /// Checks that nothing but a database of gdu's is at the path, then creates an empty one there when the run
-    /// replaces it, when nothing is there or when an empty file is.
+    /// Checks that nothing but a database of gdu's is at the path, then replaces it with an empty one when the run
+    /// scans into it. An SQLite database is also created when nothing is there or when an empty file is.
     /// </summary>
     /// <param name="replace">Whether this run scans into the database.</param>
     /// <returns>The error that stops the run, or <see langword="null"/>.</returns>
-    public string? Prepare(bool replace) => UnusablePath.ReasonFor(path, windows) is null ? PrepareFile(replace) : CannotOpen;
+    public string? Prepare(bool replace)
+    {
+        if (UnusablePath.ReasonFor(path, windows) is not null)
+        {
+            return CannotOpen;
+        }
+
+        return _badger is null ? PrepareFile(replace) : _badger.Prepare(replace);
+    }
 
     private string? PrepareFile(bool replace)
     {
@@ -124,6 +136,11 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(isStopped);
+        return _badger is null ? StoreScanInFile(rootPath, scan, isStopped) : _badger.StoreScan(rootPath, scan, isStopped);
+    }
+
+    private ScanOutcome StoreScanInFile(string rootPath, Func<ScanOutcome> scan, Func<bool> isStopped)
+    {
         _writer.Write(new AnalysisRecord(rootPath, AnalysisRecord.Unfinished), []);
         ScanOutcome outcome = scan();
         if (outcome.Root is not DiskDirectory directory)
@@ -143,17 +160,25 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
     /// </summary>
     /// <param name="root">The tree. Another than the one the database holds, as an imported export, is not stored.</param>
     /// <returns>Why the database was left as it was, or <see langword="null"/>.</returns>
-    public string? StoreChanges(DiskItem root) => _held is { } held && held.Root == root
+    public string? StoreChanges(DiskItem root) => _badger is null ? StoreChangesInFile(root) : _badger.StoreChanges(root);
+
+    private string? StoreChangesInFile(DiskItem root) => _held is { } held && held.Root == root
         ? _writer.WriteUnlessChanged(held.Analysis, StoredItemList.Of(held.Root, separator, isStored: true))
         : null;
 
     /// <summary>Waits until a write that has begun is over, and keeps a scan that still runs from being stored: it stays unfinished.</summary>
-    public void Close() => _writer.Close();
+    public void Close()
+    {
+        _writer.Close();
+        _badger?.Close();
+    }
 
     /// <summary>Loads the analysis of a path.</summary>
     /// <param name="rootPath">The absolute path that was scanned; it need not exist any more.</param>
     /// <returns>The tree, or the error telling why the database gives none.</returns>
-    public ScanOutcome Load(string rootPath)
+    public ScanOutcome Load(string rootPath) => _badger is null ? LoadFromFile(rootPath) : _badger.Load(rootPath);
+
+    private ScanOutcome LoadFromFile(string rootPath)
     {
         try
         {
@@ -271,7 +296,8 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
         return isOlder ? OtherVersion : $"{LoadFailure}the database holds no analysis of {rootPath}";
     }
 
-    private static string? CheckRecord(AnalysisRecord analysis, string rootPath)
+    /// <summary>gdu's <c>checkAnalysis</c> for a record both databases keep: whether it is of this path, and finished.</summary>
+    internal static string? CheckRecord(AnalysisRecord analysis, string rootPath)
     {
         if (analysis.Root != rootPath)
         {

@@ -23,7 +23,7 @@ public sealed class GduCommandTests
         Assert.IsTrue(command.IsPorted);
         StringAssert.StartsWith(command.AiHelp, "## snip disk (gdu 6.0.0)");
         StringAssert.Contains(command.AiHelp, "Exit codes:");
-        StringAssert.Contains(command.AiHelp, "Keys not yet ported, which only say so:\n  - `");
+        StringAssert.Contains(command.AiHelp, "Keys, as its `?` help lists them:\n  - `");
     }
 
     [TestMethod]
@@ -118,17 +118,6 @@ public sealed class GduCommandTests
         Assert.AreEqual(1, exitCode);
         Assert.AreEqual(string.Empty, output);
         Assert.AreEqual($"Error: {message}\n", error);
-    }
-
-    [TestMethod]
-    [DataRow("-D", "gdu.badger", "t")]
-    public void Run_OptionNotYetPorted_ReportsNotYetPorted(params string[] arguments)
-    {
-        (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
-
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("snip disk: not yet ported from gdu.\n", error.ReplaceLineEndings("\n"));
     }
 
     [TestMethod]

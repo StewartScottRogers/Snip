@@ -12,11 +12,12 @@ ohreallymedia  (publisher)
 ├── Snippy     (book)
 │   └── Snip   (program)
 └── ScOWLy     (book)
+    ├── ScOWL         (program)
     ├── ScOWL-Nest    (test databases)
     └── ScOWL-Wisdom  (ontologies)
 ```
 
-A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. [Links.md](Links.md) holds this repository's links. The program ScOWL has no messages yet. Anything further away goes through the parent, except a [broadcast](#broadcasts).
+A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. [Links.md](Links.md) holds this repository's links. Anything further away goes through the parent, except a [broadcast](#broadcasts).
 
 ## Using it
 
@@ -63,7 +64,7 @@ A reply has a status: `accepted` (it is on our board now; a second reply follows
 
 ## Broadcasts
 
-A broadcast goes to every repository below the sender in the tree: its children, and their children. One from ohreallymedia reaches all the others, one from Surly reaches Surl and Curl, one from Snippy reaches Snip, and one from ScOWLy reaches ScOWL-Nest and ScOWL-Wisdom. Nothing is sent upwards or sideways, and a program has nobody to broadcast to.
+A broadcast goes to every repository below the sender in the tree: its children, and their children. One from ohreallymedia reaches all the others, one from Surly reaches Surl and Curl, one from Snippy reaches Snip, and one from ScOWLy reaches ScOWL, ScOWL-Nest and ScOWL-Wisdom. Nothing is sent upwards or sideways, and a program has nobody to broadcast to.
 
 It is one message, kept once, on the sender's `messages` branch. Each repository reads it there itself, so nobody passes it on. Each claims, answers and handles it for itself.
 
@@ -98,7 +99,7 @@ The start scripts run `pull` before anything else, then start themselves again, 
 1. Copy `Messages/` and `.claude/skills/message/` into it, and write its `Links.md`: a `self` row and a `parent` row.
 2. Add a `child` row for it to its parent's `Links.md`.
 3. For broadcasts, add an `ancestor` row to its `Links.md` for each repository above its parent, and a `descendant` row for it to each of theirs.
-4. Add it to the tree above, in every repository.
+4. Add it to the tree above, in every repository, and to `site/messages/repositories.json` in ohreallymedia, which the message board reads.
 
 Its `messages` branch is made by its first message.
 
@@ -107,7 +108,8 @@ Its `messages` branch is made by its first message.
 On the `messages` branch:
 
 - `Outbox/<id>.md`: a message this repository sent.
-- `Index`: a list of the rest, one line for each file, which the message board reads. The script writes it with every change.
+- `Index`: a list of what is open or recent, one line for each file, which the message board reads. The script writes it with every change.
+- `Archive/YYYY-MM`: the same lines for what is finished and more than 14 days old, by the month of the message. The board reads a month only when asked. A message is finished when everyone it went to has handled it. No file is removed or changed by this.
 - `Claims/<id>` and `Handled/<id>`: which received messages were claimed and dealt with, by which checkout (a random name) and when.
 
 The script keeps its copies in `.git/messages`, and never touches the files being worked on, except to update them as described above. A message starts with these lines, which the script writes:

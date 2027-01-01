@@ -106,7 +106,7 @@ public static class CsvjoinTool
     /// </summary>
     private static List<AgateCsvInput> OpenInputs(IReadOnlyList<string> paths, string encoding, TextReader standardInput, Func<string, Stream> openFile)
     {
-        AgateCsvInput sharedStandardInput = CsvjoinInput.StandardInput(standardInput);
+        AgateCsvInput sharedStandardInput = CsvjoinInput.StandardInput(standardInput, encoding);
         List<AgateCsvInput> inputs = [];
         foreach (string path in paths)
         {

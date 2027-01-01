@@ -54,6 +54,24 @@ public sealed class DatabaseConnectionUseTests
     }
 
     [TestMethod]
+    public void UseThenClose_UseIsCancelled_SavesNothing()
+    {
+        MemorySqliteFileStore files = new();
+        DatabaseConnection connection = Open(files);
+        using StringWriter standardError = new();
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => connection.UseThenClose(
+            () =>
+            {
+                connection.Execute("CREATE TABLE t(a)");
+                throw new OperationCanceledException();
+            },
+            standardError));
+
+        Assert.ThrowsExactly<PythonException>(() => Open(files).Execute("SELECT * FROM t"));
+    }
+
+    [TestMethod]
     public void UseThenClose_CannotSave_Throws()
     {
         MemorySqliteFileStore files = new();

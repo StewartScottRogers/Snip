@@ -33,6 +33,14 @@ internal sealed class RipgrepMessages(RipgrepErrorWriter error, bool showsErrors
         Write(lines, showsErrors);
     }
 
+    /// <summary>Reports an error that makes the exit code 2 and is written even under <c>--no-messages</c>, as one that ends the run is.</summary>
+    /// <param name="line">The text after <c>rg: </c>.</param>
+    public void ReportUnsilenceableError(string line)
+    {
+        hasFailed = true;
+        Write(line, isShown: true);
+    }
+
     /// <summary>Reports problems in ignore files, each on a line, that leave the exit code as it is.</summary>
     /// <param name="lines">The text after <c>rg: </c>, with <see cref="Quotable"/> applied to each line.</param>
     public void ReportIgnoreFileProblems(string lines) => Write(lines, showsErrors && showsIgnoreErrors);

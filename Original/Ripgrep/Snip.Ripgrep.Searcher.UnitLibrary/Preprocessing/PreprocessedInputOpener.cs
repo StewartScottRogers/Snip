@@ -50,7 +50,7 @@ public sealed class PreprocessedInputOpener
             preprocessor = resolution.Program ?? throw new ExecutableResolutionException(resolution.Error!);
         }
 
-        preprocessorGlobs = new PreprocessorGlobs(options.PreprocessorGlobs, options.WorkingDirectory);
+        preprocessorGlobs = new PreprocessorGlobs(options.PreprocessorGlobs, options.WorkingDirectory, options.IsWindows);
         decompression = options.SearchZip ? new DecompressionCommands(resolver, this.reportDebugMessage) : null;
     }
 

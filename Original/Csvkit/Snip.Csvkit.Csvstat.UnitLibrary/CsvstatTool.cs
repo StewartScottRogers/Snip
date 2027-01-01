@@ -151,7 +151,7 @@ public static class CsvstatTool
             SniffLimit = CsvstatArguments.SniffLimit(values),
         };
         AgateWarnings warnings = new(standardError, readerArguments.Header == false);
-        return AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. inputFile.Lines], inputFile.IsStandardInput), options, tester, warnings);
+        return AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. inputFile.Lines], inputFile.IsStandardInput, inputFile.BufferBytes), options, tester, warnings);
     }
 
     /// <summary>csvstat.py lines 199-222: one statistic per column, or all of them as text, CSV or JSON.</summary>

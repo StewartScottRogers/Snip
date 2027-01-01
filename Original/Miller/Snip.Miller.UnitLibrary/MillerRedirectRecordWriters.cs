@@ -52,12 +52,6 @@ internal sealed class MillerRedirectRecordWriters(MillerOptions options, Func<st
         {
             throw new FormatException(exception.Message, exception);
         }
-        catch (FormatNotYetPortedException exception)
-        {
-            StringWriter answer = new();
-            int exitCode = MillerHelp.NotYetPorted($"the {exception.Message} format", answer);
-            throw new MillerDslException(answer.ToString(), exception) { ExitCode = exitCode };
-        }
     }
 
     /// <summary>One redirect's writer.</summary>

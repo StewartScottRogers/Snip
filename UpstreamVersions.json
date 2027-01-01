@@ -1,5 +1,5 @@
 {
-  "$comment": "The pinned upstream release each port is measured against (the differential oracle). Versions are the latest GitHub release or tag on 2026-12-16. githubLicense is GitHub's detection only: every licence is confirmed at intake before any upstream source is read (ADR-0003).",
+  "$comment": "The pinned upstream release each port is measured against (the differential oracle). Versions are the latest GitHub release or tag on 2026-12-16. githubLicense is GitHub's detection only: every licence is confirmed at intake before any upstream source is read (ADR-0003). oracles holds a pinned upstream that publishes no release on GitHub: each of its binaries has its own address and SHA-256 (ADR-0590); the audit and gap offices read upstreams only.",
   "upstreams": {
     "fd": {
       "repository": "https://github.com/sharkdp/fd",
@@ -70,6 +70,37 @@
       "githubLicense": "NOASSERTION",
       "command": "data",
       "package": "Snippy.Miller"
+    }
+  },
+  "oracles": {
+    "diffutils": {
+      "repository": "https://www.gnu.org/software/diffutils/",
+      "version": "3.12",
+      "license": "GPL-3.0-or-later",
+      "command": "diff",
+      "package": "Snippy.Diff",
+      "binaries": {
+        "windows-x64": {
+          "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/MinGit-2.56.1.2-64-bit.zip",
+          "sha256": "e9a9cad9be796c049d2bf709aadb728d85615011675b8e0c67548bda66f30d28",
+          "files": ["usr/bin/diff.exe", "usr/bin/msys-2.0.dll", "usr/bin/msys-iconv-2.dll", "usr/bin/msys-intl-8.dll"]
+        },
+        "windows-arm64": {
+          "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/MinGit-2.56.1.2-arm64.zip",
+          "sha256": "84ae1d8b39131a6ad363004a3681cc9fa7490ce8eb82bc4f956fa047a2701caf",
+          "files": ["usr/bin/diff.exe", "usr/bin/msys-2.0.dll", "usr/bin/msys-iconv-2.dll", "usr/bin/msys-intl-8.dll"]
+        },
+        "linux-x64": {
+          "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/d/diffutils/diffutils_3.12-1_amd64.deb",
+          "sha256": "681796e743a07d6eac76eb05f0862dc2f7bc5061c7cd46c1e2cb595c8d9cf6c2",
+          "files": ["usr/bin/diff"]
+        },
+        "linux-arm64": {
+          "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/d/diffutils/diffutils_3.12-1%2Bb1_arm64.deb",
+          "sha256": "fdb09c89f7a618de193404389058cb4aa2f96ff2483bca87f4aa7b9cdb0c1bc3",
+          "files": ["usr/bin/diff"]
+        }
+      }
     }
   }
 }

@@ -1,15 +1,21 @@
 using System.Buffers;
+using System.Globalization;
 using System.Text;
 
 namespace Snip.Gdu.Tui.Input;
 
 /// <summary>
-/// Turns the bytes a terminal sends into keys. A sequence split across reads is joined; one still unfinished when
+/// Turns the bytes a terminal sends into keys and mouse reports. A sequence split across reads is joined; one still unfinished when
 /// <see cref="Expire"/> is called is dropped, or is the Escape key when it is an escape alone. Keys the UI does not
-/// know, Alt with a character included, are dropped.
+/// know, Alt with a character included, are dropped, and so are a mouse report that says too little and one in the older
+/// form <c>ESC[M</c> with three bytes, so that its bytes are not taken for keys. A sequence longer than
+/// <see cref="LongestSequence"/> is skipped to its end, so that no input makes the decoder hold more than that.
 /// </summary>
 internal sealed class KeyDecoder
 {
+    /// <summary>The most bytes held of a control sequence that has not ended.</summary>
+    internal const int LongestSequence = 64;
+
     private const byte Escape = 0x1B;
 
     // What ends ESC[ or ESC O, and the number of ESC[n~.
@@ -55,12 +61,15 @@ internal sealed class KeyDecoder
 
     private readonly List<byte> pending = [];
 
+    // Set while the rest of a sequence too long to hold is passed over.
+    private bool isSkipping;
+
     /// <summary>Decodes bytes just read.</summary>
     /// <param name="bytes">The bytes.</param>
     /// <returns>The keys now complete.</returns>
     public IReadOnlyList<KeyPress> Decode(ReadOnlySpan<byte> bytes)
     {
-        pending.AddRange(bytes);
+        pending.AddRange(isSkipping ? Skip(bytes) : bytes);
         return TakeKeys();
     }
 
@@ -70,7 +79,21 @@ internal sealed class KeyDecoder
     {
         bool isEscape = pending is [Escape];
         pending.Clear();
+        isSkipping = false;
         return isEscape ? [new KeyPress(KeyKind.Escape)] : [];
+    }
+
+    // Passes over parameters and, when it is there, the byte that ends the sequence.
+    private ReadOnlySpan<byte> Skip(ReadOnlySpan<byte> bytes)
+    {
+        int end = bytes.IndexOfAnyExceptInRange((byte)0x20, (byte)0x3F);
+        if (end < 0)
+        {
+            return [];
+        }
+
+        isSkipping = false;
+        return bytes[(bytes[end] == Escape ? end : end + 1)..];
     }
 
     private List<KeyPress> TakeKeys()
@@ -88,7 +111,18 @@ internal sealed class KeyDecoder
         }
 
         pending.RemoveRange(0, start);
+        SkipWhatIsTooLong();
         return keys;
+    }
+
+    // Only an unfinished control sequence grows this long.
+    private void SkipWhatIsTooLong()
+    {
+        if (pending.Count > LongestSequence)
+        {
+            pending.Clear();
+            isSkipping = true;
+        }
     }
 
     // The first key and the bytes it takes; no bytes when more must come.
@@ -128,18 +162,70 @@ internal sealed class KeyDecoder
         };
     }
 
+    // ESC before ESC is the Escape key, so this reads one character or control byte and calls itself no further.
     private static (int Length, KeyPress? Key) ReadAltKey(ReadOnlySpan<byte> bytes)
     {
         (int length, _) = Read(bytes[1..]);
         return (length == 0 ? 0 : length + 1, null);
     }
 
+    // As tcell does: parameters, then a final byte; an escape starts anew, and any other byte ends the sequence unread.
     private static (int Length, KeyPress? Key) ReadControlSequence(ReadOnlySpan<byte> bytes)
     {
-        int final = bytes[2..].IndexOfAnyInRange((byte)0x40, (byte)0x7E);
-        return final < 0
-            ? (0, null)
-            : (final + 3, Final((char)bytes[final + 2], Encoding.ASCII.GetString(bytes.Slice(2, final))));
+        int end = bytes[2..].IndexOfAnyExceptInRange((byte)0x20, (byte)0x3F);
+        if (end < 0)
+        {
+            return (0, null);
+        }
+
+        byte final = bytes[end + 2];
+        if (final is < 0x40 or > 0x7E)
+        {
+            return (final == Escape ? end + 2 : end + 3, null);
+        }
+
+        return ReadEnded(bytes, end, (char)final);
+    }
+
+    // A sequence with its final byte, after the given number of parameter bytes.
+    private static (int Length, KeyPress? Key) ReadEnded(ReadOnlySpan<byte> bytes, int end, char final)
+    {
+        string parameters = Encoding.ASCII.GetString(bytes.Slice(2, end));
+        if (final == 'M' && end == 0)
+        {
+            // The older mouse report: three more bytes.
+            return bytes.Length < end + 6 ? (0, null) : (end + 6, null);
+        }
+
+        return (end + 3, parameters.StartsWith('<') ? Mouse(final, parameters[1..]) : Final(final, parameters));
+    }
+
+    private static KeyPress? Mouse(char final, string parameters)
+    {
+        if (final is not ('M' or 'm'))
+        {
+            return null;
+        }
+
+        List<int> numbers = NumbersOf(parameters);
+        return numbers.Count < 3
+            ? null
+            : new KeyPress(KeyKind.Mouse, Mouse: new MouseReport(numbers[0], final == 'm', numbers[1] - 1, numbers[2] - 1));
+    }
+
+    // As tcell does: a part that is no number is left out, so that those after it move up.
+    private static List<int> NumbersOf(string parameters)
+    {
+        List<int> numbers = [];
+        foreach (string part in parameters.Split(';'))
+        {
+            if (int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out int number))
+            {
+                numbers.Add(number);
+            }
+        }
+
+        return numbers;
     }
 
     // Modifiers, as in ESC[1;5A, are ignored: gdu looks only at the key.

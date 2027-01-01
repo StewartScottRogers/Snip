@@ -56,6 +56,10 @@ internal sealed class DiskBrowser
     /// <summary>Shows the rows from the top again.</summary>
     public void ScrollToTop() => FirstVisibleRow = 0;
 
+    /// <summary>Selects a row clicked. As in gdu, a click on the heading or below the disks selects the first disk.</summary>
+    /// <param name="row">The row, the heading being 0, or a number past the last.</param>
+    public void SelectRow(int row) => SelectedRow = row >= FirstDiskRow && row <= Disks.Count ? row : FirstDiskRow;
+
     /// <summary>Moves the selection.</summary>
     /// <param name="movement">Where to.</param>
     public void Move(Movement movement)

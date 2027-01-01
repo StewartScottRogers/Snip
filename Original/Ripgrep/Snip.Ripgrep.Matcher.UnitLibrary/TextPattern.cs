@@ -6,7 +6,7 @@ namespace Snip.Ripgrep.Matcher;
 /// <summary>What a matcher searches texts of one kind with.</summary>
 /// <param name="pattern">The compiled expression.</param>
 /// <param name="standIns">What the expression has for characters past U+FFFF; null when the text is searched as it is.</param>
-internal sealed class TextPattern(CompiledPattern pattern, SupplementaryStandIns? standIns = null) : ITextSearch
+internal sealed class TextPattern(ICompiledPattern pattern, SupplementaryStandIns? standIns = null) : ITextSearch
 {
     // A whole file is searched again after each match, and not written anew for it.
     private readonly ConditionalWeakTable<string, TextWithStandIns> wholeTexts = [];

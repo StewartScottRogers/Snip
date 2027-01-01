@@ -6,14 +6,15 @@ namespace Snip.Mcp;
 
 /// <summary>
 /// Runs each tool call in a worker process of its own, so that a call that runs out of memory or of stack ends its worker and
-/// nothing else, and no call sees what another left behind (ADR-0353). A call that only waits is ended too (ADR-0459).
+/// nothing else, and no call sees what another left behind (ADR-0353). A call that only waits is ended too (ADR-0459), as is
+/// one that has not ended after <see cref="CallWait.LongestCallInHours"/> hours (ADR-0580).
 /// </summary>
 /// <param name="budget">Shares out the memory of the calls in progress.</param>
 /// <param name="workers">Gives each call its worker process.</param>
 /// <param name="clock">Tells how long a call has waited.</param>
 public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers workers, TimeProvider clock)
 {
-    /// <summary>Runs a call to its end, or ends it when it is cancelled or its command has waited too long for something outside its process.</summary>
+    /// <summary>Runs a call to its end, or ends it when it is cancelled, when its command has waited too long for something outside its process, or when it has run too long.</summary>
     /// <param name="toolName">A tool of the catalogue the worker serves.</param>
     /// <param name="arguments">The call's arguments object.</param>
     /// <param name="cancellationToken">Ends the worker, whatever its command is doing.</param>
@@ -30,7 +31,7 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
         ICallWorker worker;
         try
         {
-            worker = await workers.TakeAsync();
+            worker = await workers.TakeAsync(share.Bytes);
         }
         catch (Exception exception) when (exception is Win32Exception or IOException)
         {
@@ -69,6 +70,11 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
                 {
                     return Fail(request.ToolName, $"stopped, because the command did nothing but wait for {CallWait.LimitInSeconds} seconds. Most likely a file it was to read is a pipe that nothing writes to, a terminal or another device, or is on a network drive that does not answer. None of its output is returned. Name a regular file, pass the text as standardInput, or run snip at the command line, which waits.");
                 }
+
+                if (wait.HasRunTooLong)
+                {
+                    return Fail(request.ToolName, $"stopped, because the command had not ended after {CallWait.LongestCallInHours} hours. None of its output is returned. Ask for less, or run snip at the command line, which has no such limit.");
+                }
             }
         }
     }
@@ -91,7 +97,7 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
     private static string DescribeEnd(int exitCode, long memoryLimit)
     {
         long megabytes = memoryLimit / (1024 * 1024);
-        string reason = exitCode == CallWorkerProgram.OutOfMemoryExitCode
+        string reason = exitCode is CallWorkerProgram.OutOfMemoryExitCode or CallWorkerProgram.OutOfMemorySignalExitCode or CallWorkerProgram.OutOfMemoryBreakpointStatus
             ? string.Create(CultureInfo.InvariantCulture, $"stopped, because the command needed more memory than the {megabytes:N0} MB this call was allowed, or than the computer had free.")
             : string.Create(CultureInfo.InvariantCulture, $"stopped, because the process that ran the command ended with code {exitCode} (0x{exitCode:X}) before it answered. Most likely its input or its program is nested too deeply, or it needed more memory than the {megabytes:N0} MB this call was allowed.");
         return $"{reason} None of its output is returned. Ask for less, such as a smaller file, fewer records or a program that does not hold them all at once, make fewer calls at the same time, or run snip at the command line.";

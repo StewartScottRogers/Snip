@@ -52,6 +52,22 @@ public sealed class AgateCsvInputTests
     }
 
     [TestMethod]
+    public void Sample_StandardInputMadeWithoutBytes_PeeksTheLines()
+    {
+        AgateCsvInput input = new(true, () => ["a,b\n"]);
+
+        Assert.AreEqual("a,", input.Sample(2));
+    }
+
+    [TestMethod]
+    public void Sample_StandardInputWithItsBytes_PeeksThemAsUtf8IgnoringErrors()
+    {
+        AgateCsvInput input = AgateCsvInput.FromLines(["\u00E9;b\n"], isStandardInput: true, bufferBytes: [0xE9, (byte)';', (byte)'b', (byte)'\n']);
+
+        Assert.AreEqual(";b\n", input.Sample(10));
+    }
+
+    [TestMethod]
     public void Sample_PastACSsizeT_RaisesOverflowError()
     {
         AgateCsvInput input = AgateCsvInput.FromLines(["a\n"], isStandardInput: false);

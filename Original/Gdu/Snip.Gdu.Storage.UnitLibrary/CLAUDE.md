@@ -1,6 +1,6 @@
 # Snip.Gdu.Storage.UnitLibrary
 
-gdu's `--db` and `--read-from-storage` as an SQLite file: stores a scanned tree and loads it back. Part of the gdu port behind `snip disk`.
+gdu's `--db` and `--read-from-storage`, as an SQLite file or a BadgerDB directory: stores a scanned tree and loads it back. Part of the gdu port behind `snip disk`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -21,7 +21,15 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - In the terminal UI (ADR-0328), `StoreScan` with `isStopped` stores a scan its user can stop, `StoreChanges` writes a tree back after items of it were
   deleted, and `Close` ends the writing. `DatabaseFileWriter` is the only writer: after a deletion it leaves a file alone that another program changed.
 
-BadgerDB (`--db x.badger`) is not ported; `GduUnportedOptions` answers it.
+## BadgerDB (`--db x.badger`, ADR-0565)
+
+- `ScanDatabase` hands a path ending in `.badger` to `Badger/BadgerScanStore`. `GduRecord` is gdu's record of a directory; the other
+  classes in `Badger/` are badger 4.9.6's files (Apache-2.0, notice in `THIRD-PARTY-NOTICES.txt`).
+- Writing only adds `.mem` and `.vlog` files, and a manifest that lists no table: badger makes the tables. The analysis record goes last.
+- Value pointers and a table entry's header are little-endian; the other numbers are big-endian.
+- The files are untrusted: check every length, and charge what is decoded to `BadgerBudget`. Keep `Load_AnyByteChanged_LoadsOrFails`
+  and `Read_TableWithAnyByteChanged_ReadsOrIsCorrupt` green.
+- After a change, run `GduBadgerDifferentialTests`: only the pinned gdu proves it reads what Snip wrote.
 
 ## Side effects
 

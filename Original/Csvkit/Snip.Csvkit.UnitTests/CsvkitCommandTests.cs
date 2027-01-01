@@ -200,6 +200,21 @@ public sealed class CsvkitCommandTests
         Assert.AreEqual("a,b,c\n1,2,3\n4,5,6\n", output);
     }
 
+    // Measured with csvkit 2.2.0 (cli.py line 276): -e decodes piped standard input, and bytes not in it end the run (ADR-0533).
+    [TestMethod]
+    [DataRow("latin-1", 0, "b\n\u00E9\n", "")]
+    [DataRow("utf-8", 1, "", "Your file is not \"utf-8\" encoded. Please specify the correct encoding with the --encoding flag. Use the -v flag to see the complete error.\n")]
+    public void Run_EncodingWithRedirectedStandardInput_DecodesItsBytes(string encoding, int expectedExitCode, string expectedOutput, string expectedError)
+    {
+        using StreamReader input = new(new MemoryStream([.. "a,b\n1,"u8, 0xE9, (byte)'\n']), new System.Text.UTF8Encoding(false), detectEncodingFromByteOrderMarks: false);
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = new CsvkitCommand().Run(new SnipInvocation(["csvcut", "-e", encoding, "-c", "b"], input, output, error, CancellationToken.None));
+
+        Assert.AreEqual((expectedExitCode, expectedOutput, expectedError), (exitCode, output.ToString(), error.ToString()));
+    }
+
     // tests/utils.py:71-84 (assertError): an argument error exits 2 and its last stderr line is
     // "<tool>: error: <message>"; "unrecognized arguments: --bogus" is the message argparse's parse_args gives.
     [TestMethod]
@@ -289,7 +304,8 @@ public sealed class CsvkitCommandTests
             string csv = Path.Join(directory.FullName, "t.csv");
             File.WriteAllText(csv, "a,b\nx,z\n");
             CsvkitCommand readOnly = CsvkitCommand.WithReadOnlyDatabaseFiles();
-            string[] insert = ["csvsql", "--db", $"sqlite:///{path}", "--insert", csv];
+            // These runs read the real environment: -e keeps a PYTHONIOENCODING of the test run's shell out (ADR-0527).
+            string[] insert = ["csvsql", "-e", "utf-8", "--db", $"sqlite:///{path}", "--insert", csv];
 
             AssertRefused(RunCommand(readOnly, insert));
             Assert.IsFalse(File.Exists(path));
@@ -303,7 +319,7 @@ public sealed class CsvkitCommandTests
             AssertRefused(RunCommand(readOnly, ["sql2csv", "--db", $"sqlite:///{path}", "--query", "drop table t"]));
             CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
             Assert.HasCount(2, directory.GetFiles());
-            Assert.AreEqual((0, "b\nz\n", string.Empty), RunCommand(readOnly, ["csvsql", "--query", "select b from t", csv]));
+            Assert.AreEqual((0, "b\nz\n", string.Empty), RunCommand(readOnly, ["csvsql", "-e", "utf-8", "--query", "select b from t", csv]));
         }
         finally
         {
@@ -363,6 +379,7 @@ public sealed class CsvkitCommandTests
     public void Run_IoEncodingNamingACodec_DecodesWithIt(string value)
     {
         Assert.AreEqual((0, "a\n1\n", string.Empty), Run(["csvcut", "-c", "1", "dummy.csv"], ioEncoding: value));
+        Assert.AreEqual((0, "a\n1\n", string.Empty), Run(["csvcut", "-c", "1"], "a\n1\n", ioEncoding: value));
     }
 
     // As above: CPython cannot start with an encoding it does not know, whatever the tool or its arguments are.

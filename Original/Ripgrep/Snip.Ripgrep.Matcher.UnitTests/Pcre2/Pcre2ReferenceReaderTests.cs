@@ -86,20 +86,20 @@ public sealed class Pcre2ReferenceReaderTests
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 
     [TestMethod]
-    [DataRow("", "(a)(?1)", "aa", "!8: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(a)(?-1)", "aa", "!8: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(?+1)(a)", "aa", "!5: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(?R)a", "aa", "!5: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(?0)a", "aa", "!5: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(a)\\g<1>", "aa", "!8: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(a)\\g'1'", "aa", "!8: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(a)\\g<-1>", "aa", "!8: snip search does not support recursion or a call of a group")]
-    [DataRow("", "\\g<+1>(a)", "aa", "!5: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(?<n>a)(?&n)", "aa", "!13: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(?<n>a)(?P>n)", "aa", "!14: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(?<n>a)\\g<n>", "aa", "!13: snip search does not support recursion or a call of a group")]
-    [DataRow("", "(?<n>a)\\g'n'", "aa", "!13: snip search does not support recursion or a call of a group")]
-    public void Read_Call_IsRefused(string options, string pattern, string text, string expected) =>
+    [DataRow("", "(a)(?1)", "aa", "<aa>")]
+    [DataRow("", "(a)(?-1)", "aa", "<aa>")]
+    [DataRow("", "(?+1)(a)", "aa", "<aa>")]
+    [DataRow("", "(?R)a", "aa", "?PCRE2: error matching: JIT stack limit reached")]
+    [DataRow("", "(?0)a", "aa", "?PCRE2: error matching: JIT stack limit reached")]
+    [DataRow("", "(a)\\g<1>", "aa", "<aa>")]
+    [DataRow("", "(a)\\g'1'", "aa", "<aa>")]
+    [DataRow("", "(a)\\g<-1>", "aa", "<aa>")]
+    [DataRow("", "\\g<+1>(a)", "aa", "<aa>")]
+    [DataRow("", "(?<n>a)(?&n)", "aa", "<aa>")]
+    [DataRow("", "(?<n>a)(?P>n)", "aa", "<aa>")]
+    [DataRow("", "(?<n>a)\\g<n>", "aa", "<aa>")]
+    [DataRow("", "(?<n>a)\\g'n'", "aa", "<aa>")]
+    public void Read_Call_MatchesWhatRgMatches(string options, string pattern, string text, string expected) =>
         Assert.AreEqual(expected, Pcre2Run.Of(options, pattern, text));
 
     [TestMethod]

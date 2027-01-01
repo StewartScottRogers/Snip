@@ -16,7 +16,9 @@ internal static class FzfAiHelp
         Without a terminal (the .NET API and the MCP server never have one) it prints fzf's error and exits 2, unless
         `-1`/`--select-1` or `-0`/`--exit-0` settles the outcome first. Options are read from
         `FZF_DEFAULT_OPTS_FILE` and `FZF_DEFAULT_OPTS` before the command line.
-        With `-f` candidates come from the same places. `--bind 'start:reload:COMMAND'` reads the output of a shell command in
+        With `-f` candidates come from the same places. The .NET API and the MCP server take a left-out standard input as a
+        terminal, so there `-f` matches the files of the working folder; an empty text is empty piped input and matches nothing.
+        `--bind 'start:reload:COMMAND'` reads the output of a shell command in
         place of all of them; under `-f` placeholders such as `{q}` in it are not replaced.
 
         Query syntax (extended search): space-separated terms must all match; `|` between terms means OR;
@@ -48,7 +50,10 @@ internal static class FzfAiHelp
         Interactive options (`--height`, `--layout`, `--bind`, `--preview`, `-m`/`--multi`, `-q`/`--query`, `--history`,
         `--expect`, `--color` and the rest) work as in fzf; under `-f` they are checked and ignored, except `start:reload`, `--with-shell`, `--walker`, `--walker-root` and `--walker-skip`.
         Not supported: `--listen` and `--listen-unsafe` exit 2 in the interactive finder, because snip never opens a network port.
-        Not yet as in fzf: `--tmux`/`--popup` inside tmux or Zellij draw in the current terminal, and a preview shows no images.
+        On Linux and macOS, inside tmux or Zellij (`TMUX` or `ZELLIJ` set), `--tmux`/`--popup` given after any `--height` open the
+        finder in a popup: `snip` runs `tmux` or `zellij` and itself again inside it. A tmux popup is used where fzf opens a
+        floating pane (tmux 3.7 or above), and in a popup `change-border-label` and `toggle-zoom` leave the native border as it is.
+        On Windows the finder draws in the current terminal.
 
         Exit codes: 0 at least one match, 1 no match, 2 an error (the message on stderr, no prefix),
         130 the finder was aborted; `become` gives its command's exit code.

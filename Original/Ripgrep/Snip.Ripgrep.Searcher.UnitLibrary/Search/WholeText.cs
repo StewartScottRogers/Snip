@@ -113,7 +113,7 @@ internal sealed class WholeText
     /// <summary>A line's text without its terminator.</summary>
     /// <param name="line">The line.</param>
     public SearchedText TextOf(TextSpan line) =>
-        Searched with { Characters = Characters[line.Start..(Characters[line.End - 1] == terminator ? line.End - 1 : line.End)] };
+        Searched.Slice(line.Start, Characters[line.End - 1] == terminator ? line.End - 1 : line.End);
 
     /// <summary>How many lines end between two positions.</summary>
     /// <param name="start">The first position.</param>

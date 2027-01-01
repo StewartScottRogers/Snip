@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 
 namespace Snip.Conformance.Ripgrep;
@@ -25,12 +26,20 @@ public sealed class RipgrepProgramStartDifferentialTests
         .AddFile("names/f^g.txt", "body\n")
         .AddFile("names/(h)!OS!,;='.txt", "body\n")
         .AddFile("names/-dash.txt", "body\n")
-        .AddFile("one/a.gz", [0x1F, 0x8B, 0x08, 0x00]);
+        .AddFile("one/a.gz", [0x1F, 0x8B, 0x08, 0x00])
+        .AddFile("nul.rc", "--pre=C:\\snip-none\\pre\0x.exe\n")
+        .AddFile("quote.rc", "--pre=C:\\snip-none\\pre.exe\" x\n")
+        .AddFile("late/nul.gz", Compressed(Filler(20_000) + "hello\0nul\n" + Filler(100_000)));
 
     private static readonly string SnipExecutablePath =
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
 
     public TestContext TestContext { get; set; } = null!;
+
+    // gzip writes 32 KiB at a time, and rg reads each of its writes whole. Without gzip both search the compressed bytes.
+    [TestMethod]
+    public async Task NulByteBehindTheFirstReads_PrintsNoMoreLinesThanRg() =>
+        await AssertMatchesRgAsync(Environment.GetEnvironmentVariable("PATH")!, 0, "-z", "hello", "late/nul.gz");
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
@@ -95,7 +104,31 @@ public sealed class RipgrepProgramStartDifferentialTests
     public async Task DecompressionProgramOfTheCurrentDirectory_RunsOnlyWhereRgRunsIt(string searchPath, int exitCode) =>
         await AssertMatchesRgAsync(searchPath, exitCode, "-z", "planted", "one/a.gz");
 
-    private async Task<ProcessResult> AssertMatchesRgAsync(string searchPath, int exitCode, params string[] arguments)
+    private static string Filler(int bytes) => string.Concat(Enumerable.Repeat("hello world filler filler filler\n", (bytes / 33) + 1));
+
+    private static byte[] Compressed(string text)
+    {
+        using MemoryStream compressed = new();
+        using (GZipStream gzip = new(compressed, CompressionMode.Compress))
+        {
+            gzip.Write(Encoding.ASCII.GetBytes(text));
+        }
+
+        return compressed.ToArray();
+    }
+
+    // Only a configuration file can put a NUL, or a quote at the end of a name, into the program's path (ADR-0569).
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("nul.rc")]
+    [DataRow("quote.rc")]
+    public async Task ProgramPathNoFileCanHave_StartsNothing_MatchesRg(string configuration) =>
+        await AssertMatchesRgAsync(configuration, ".", 2, "body", @"names\plain.txt");
+
+    private Task<ProcessResult> AssertMatchesRgAsync(string searchPath, int exitCode, params string[] arguments) =>
+        AssertMatchesRgAsync(null, searchPath, exitCode, arguments);
+
+    private async Task<ProcessResult> AssertMatchesRgAsync(string? configuration, string searchPath, int exitCode, params string[] arguments)
     {
         string? rg = UpstreamEnvironment.Find("ripgrep", Environment.GetEnvironmentVariable);
         if (rg is null)
@@ -108,7 +141,7 @@ public sealed class RipgrepProgramStartDifferentialTests
         {
             ["PATH"] = searchPath,
             ["NoDefaultCurrentDirectoryInExePath"] = null,
-            ["RIPGREP_CONFIG_PATH"] = null,
+            ["RIPGREP_CONFIG_PATH"] = configuration,
         };
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-ripgrep-program-");
         try

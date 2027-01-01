@@ -28,17 +28,38 @@ public sealed class MillerLongOutputDifferentialTests
         Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, ["--icsv", .. arguments, "in.csv"])).ExitCode);
 
     [TestMethod]
-    [DataRow(false, "repeat", "-n", "9000", "then", "put", "if (NR==2) {$c=asserting_int(\"q\")}", DisplayName = "assertion loses the batch")]
-    [DataRow(false, "repeat", "-n", "9000", "then", "tac", "then", "put", "if ($a==1) {$c=asserting_int(\"q\")}", DisplayName = "assertion at the end of the stream loses the batch")]
-    [DataRow(false, "repeat", "-n", "9000", "then", "put", "print $a; end{x=asserting_int(\"q\")}", DisplayName = "assertion in an end block loses the batch")]
-    [DataRow(true, "repeat", "-n", "9000", "then", "put", "print $a; if (NR==2) {int x=\"a\"}", DisplayName = "type error keeps what came before")]
-    [DataRow(true, "repeat", "-n", "9000", "then", "put", "end{for(i=0;i<9000;i+=1){print i} int x=\"a\"}", DisplayName = "type error in an end block keeps what came before")]
-    public async Task Run_ErrorAfterLongOutput_KeepsWhatMlrKeeps(bool keeps, params string[] verbs)
+    [DataRow("repeat", "-n", "9000", "then", "put", "print $a; if (NR==2) {int x=\"a\"}", DisplayName = "type error keeps what came before")]
+    [DataRow("repeat", "-n", "9000", "then", "put", "end{for(i=0;i<9000;i+=1){print i} int x=\"a\"}", DisplayName = "type error in an end block keeps what came before")]
+    public async Task Run_TypeErrorAfterLongOutput_KeepsWhatMlrKeeps(params string[] verbs)
     {
         ProcessResult result = await MillerComparer.AssertMatchesAsync(TestContext, ["--icsv", "--ojson", .. verbs, "in.csv"]);
 
         Assert.AreEqual(1, result.ExitCode);
-        Assert.AreEqual(keeps, !result.StandardOutput.IsEmpty);
+        Assert.IsFalse(result.StandardOutput.IsEmpty);
+    }
+
+    /// <summary>
+    /// mlr nearly always writes nothing but the message about record <paramref name="record" />. Now and then it ends without a message, names the other
+    /// record, or has written some blocks of the output already: such a run is repeated (ADR-0586).
+    /// </summary>
+    [TestMethod]
+    [DataRow(2, "repeat", "-n", "9000", "then", "put", "if (NR==2) {$c=asserting_int(\"q\")}", DisplayName = "assertion loses the batch")]
+    [DataRow(1, "repeat", "-n", "9000", "then", "tac", "then", "put", "if ($a==1) {$c=asserting_int(\"q\")}", DisplayName = "assertion at the end of the stream loses the batch")]
+    [DataRow(2, "repeat", "-n", "9000", "then", "put", "print $a; end{x=asserting_int(\"q\")}", DisplayName = "assertion in an end block loses the batch")]
+    public async Task Run_AssertionAfterLongOutput_LosesItAsMlrNearlyAlwaysDoes(int record, params string[] verbs)
+    {
+        string usualError = AssertionError(record);
+
+        ProcessResult result = await MillerComparer.AssertMatchesRepeatingOtherMlrAnswersAsync(
+            TestContext,
+            new FixtureTreeBuilder().AddFile("in.csv", "a,b\n1,2\n3,4\n"),
+            string.Empty,
+            mlr => MillerComparer.IsOtherLostAssertionAnswer(mlr, usualError, AssertionError(3 - record)),
+            ["--icsv", "--ojson", .. verbs, "in.csv"]);
+
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.IsTrue(result.StandardOutput.IsEmpty);
+        Assert.AreEqual(usualError, Encoding.UTF8.GetString(result.StandardError.Span));
     }
 
     /// <summary>Records of different lengths, each repeated for several pieces, so that pieces end in many places in a character or beside a byte that is not UTF-8.</summary>
@@ -56,4 +77,20 @@ public sealed class MillerLongOutputDifferentialTests
 
         Assert.AreEqual(0, result.ExitCode, Encoding.UTF8.GetString(result.StandardError.Span));
     }
+
+    [TestMethod]
+    [DataRow(1, 0, "", true, DisplayName = "no message")]
+    [DataRow(1, 0, "other\n", true, DisplayName = "the other record")]
+    [DataRow(1, 4096, "usual\n", true, DisplayName = "a block of output")]
+    [DataRow(1, 8192, "", true, DisplayName = "two blocks and no message")]
+    [DataRow(1, 0, "usual\n", false, DisplayName = "the usual answer")]
+    [DataRow(1, 4095, "usual\n", false, DisplayName = "part of a block")]
+    [DataRow(1, 0, "mlr: something else\n", false, DisplayName = "an unknown message")]
+    [DataRow(2, 0, "", false, DisplayName = "another exit code")]
+    public void IsOtherLostAssertionAnswer_OnlyAKnownOtherAnswer_IsTrue(int exitCode, int outputBytes, string error, bool expected) =>
+        Assert.AreEqual(
+            expected,
+            MillerComparer.IsOtherLostAssertionAnswer(new ProcessResult(exitCode, new byte[outputBytes], Encoding.UTF8.GetBytes(error)), "usual\n", "other\n"));
+
+    private static string AssertionError(int record) => $"mlr: is_int type-assertion failed at NR={record} FNR={record} FILENAME=in.csv\n";
 }

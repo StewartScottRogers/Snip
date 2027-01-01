@@ -10,7 +10,8 @@ internal static class CsvkitAiHelp
         Usage: `snip csv <tool> [arguments]` - the first operand is the csvkit executable's own name
         (`csvcut`, not `cut`) and the rest are that tool's own arguments, output and exit codes:
         `snip csv csvcut -c 1,3 data.csv` behaves as `csvcut -c 1,3 data.csv`. Messages name the tool
-        (`csvcut: error: ...`). With no `FILE`, or `-`, a tool reads standard input. No tool, or a name
+        (`csvcut: error: ...`). With no `FILE`, or `-`, a tool reads standard input; through the .NET API and the MCP server, a
+        left-out standard input counts as a terminal, so a tool with no `FILE` answers as at a terminal where nothing is typed. No tool, or a name
         that is not a csvkit tool: a usage line naming the tools on standard error, exit 2.
 
         Tools:
@@ -65,7 +66,8 @@ internal static class CsvkitAiHelp
         Common options (a tool may drop some): `-d`/`--delimiter`, `-t`/`--tabs`, `-q`/`--quotechar`,
         `-u`/`--quoting`, `-b`/`--no-doublequote`, `-p`/`--escapechar`, `-z`/`--maxfieldsize`,
         `-e`/`--encoding` (default the whole of `PYTHONIOENCODING`, so
-        `utf-8:replace` or an empty value is an unknown encoding, else `utf-8-sig`),`-L`/`--locale`, `-S`/`--skipinitialspace`,
+        `utf-8:replace` or an empty value is an unknown encoding, else `utf-8-sig`; it decodes files and piped standard input, while input given as text, as
+        through the MCP server, is taken as it is), `-L`/`--locale`, `-S`/`--skipinitialspace`,
         `--blanks`, `--null-value`, `--date-format`, `--datetime-format`, `--no-leading-zeroes`,
         `-H`/`--no-header-row`, `-K`/`--skip-lines`, `-v`/`--verbose`, `-l`/`--linenumbers`, `--add-bom`, `--zero`,
         `-V`/`--version` (`<tool> 2.2.0`), `-h`/`--help`. The tools that infer types (csvjoin, csvjson, csvlook,

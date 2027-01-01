@@ -31,6 +31,16 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
         return Run(session => session.List(loaded), cancellationToken);
     }
 
+    /// <summary>Reads a tree while showing that it does, then lists it, or shows why there is none, until the user quits.</summary>
+    /// <param name="read">Reads the tree, on another thread.</param>
+    /// <param name="cancellationToken">Ends the UI.</param>
+    /// <returns>How the UI ended. A read still running then is not waited for.</returns>
+    public GduTuiOutcome Read(Func<TreeLoadResult> read, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        return Run(session => ReadingBox.Open(session, read), cancellationToken);
+    }
+
     /// <summary>Lists disks, of which the user chooses one to scan, until the user quits.</summary>
     /// <param name="disks">The disks. The UI reads them again itself (<see cref="GduTuiOptions.Disks"/>, which has to be set).</param>
     /// <param name="cancellationToken">Ends the UI.</param>
@@ -46,7 +56,7 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
         TerminalScreen screen;
         try
         {
-            screen = new TerminalScreen(machine.OpenTerminal(), machine);
+            screen = new TerminalScreen(machine.OpenTerminal(), machine, options.UseMouse);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {

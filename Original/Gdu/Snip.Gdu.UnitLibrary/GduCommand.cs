@@ -42,7 +42,7 @@ public sealed class GduCommand : ISnipCommand
         GduCommandTarget target = GduCommandFinder.Find(invocation.Arguments);
         return target.Kind switch
         {
-            GduCommandKind.Root => new GduDiskRun(this, environment, invocation).Run(target.Arguments),
+            GduCommandKind.Root => new GduDiskRun(environment, invocation).Run(target.Arguments),
             GduCommandKind.DynamicCompletion or GduCommandKind.DynamicCompletionWithoutDescriptions =>
                 GduDynamicCompletion.Run(target, invocation, environment),
             _ => GduSubcommandRun.Run(target, invocation, environment),

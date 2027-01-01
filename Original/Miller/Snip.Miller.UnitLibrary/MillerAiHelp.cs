@@ -19,12 +19,12 @@ internal static class MillerAiHelp
         platform, as mlr's do.
 
         Main flags:
-        - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd --ibox` (input),
-          `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd --obox` (output), `--csv`,
-          `--tsv`, `--json`, `--box`, `--dkvpx`, `-i <format>`, `-o <format>`, `--io <format>`, and savers of two letters (`--c2j`, `--c2p`,
+        - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd --ibox --idcf --irecutils` (input),
+          `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd --obox --odcf --orecutils` (output), `--csv`,
+          `--tsv`, `--json`, `--box`, `--dkvpx`, `--dcf`, `--recutils`, `-i <format>`, `-o <format>`, `--io <format>`, and savers of two letters (`--c2j`, `--c2p`,
           `--t2j`, `--j2c`, ...; `u` is box: `--c2u`, `--u2j`). Default DKVP in and out.
         - Format names for `-i`: {Names(RecordReaderCatalogue.PortedFormatNames)}; for `-o`: {Names(RecordWriterCatalogue.PortedFormatNames)}.
-          Not yet ported (exit 2): {Names(RecordReaderCatalogue.NotYetPortedFormatNames, "-i ")}; {Names(RecordWriterCatalogue.NotYetPortedFormatNames, "-o ")}.
+        - Recutils input: a name repeated in a record becomes `name_2`, or with `--recutils-arrays` one array.
         - USV and ASV: `--iusv`, `--iasv` (input), `--ousv`, `--oasv` (output), `--usv`, `--asv` (both). Flags only: `-i`, `-o` and
           `--io` take neither name. `--iusvlite`, `--asvlite` and the rest with `lite` at the end mean the same.
         - Separators: `--fs --ifs --ofs --ps --ips --ops --rs --irs --ors` (names such as `comma`,
@@ -37,8 +37,9 @@ internal static class MillerAiHelp
         - Fixed-width PPRINT input, whose names and values may hold spaces: `--fw`, or `--fixed spec` (`widths:4,5`,
           `left-align`, `left-align-multi-word` (what `--fw` means), `right-align`, `right-align-multi-word`).
         - Flatten: `--flatsep`, `--no-auto-flatten`, `--no-auto-unflatten`.
-        - Compressed input: `--gzin`, `--zin` and `--bz2in`, for every file, standard input and `join`'s left file; without a flag a
-          file whose name ends in `.gz`, `.z` or `.bz2` is decompressed. Not yet ported (exit 2): `--zstdin` and `.zst`.
+        - Compressed input: `--gzin`, `--zin`, `--bz2in` and `--zstdin`, for every file, standard input and `join`'s left file; without a flag a
+          file whose name ends in `.gz`, `.z`, `.bz2` or `.zst` is decompressed. A zstd frame with a window over 512 MiB or one that
+          needs a dictionary is refused.
           `file://path` reads `path`; `http://` and `https://` are refused, exit 2, since Snip never touches the network.
         - Input through a command: `--prepipe cmd` gives each file (or standard input, or `join`'s left file) to `cmd` as its standard
           input and reads what it writes; `--prepipex cmd` puts the file's name after `cmd`, quoted. Also `--prepipe-gunzip`,
@@ -71,12 +72,12 @@ internal static class MillerAiHelp
           exit 2 at the first flag not yet ported.
         - `snip data help <topic>`: `topics` (Miller's whole list), `verb <name>...`, `function <name>...`,
           `keyword <name>...`, `flag <name>...` (with its dashes), `list-function-classes`, `list-functions-in-class <class>...`,
-          `usage-functions-by-class`, `basic-examples`, `file-formats` (stops at the first format not yet ported), `mlrrc`, `type-arithmetic-info`,
+          `usage-functions-by-class`, `basic-examples`, `file-formats`, `mlrrc`, `type-arithmetic-info`,
           `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
           sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
         - `snip data help <name>...` prints the help of every main flag (with its dashes), verb, function and keyword of exactly that name;
           `snip data help find <text>...` of each with the text in its name, not in its description. Both mind upper and lower case, and stop
-          with exit 2 at a part not yet ported. A name not found is a message on standard output, exit 0. After flags alone, `find` also says
+          with exit 2 at a main flag not yet ported. A name not found is a message on standard output, exit 0. After flags alone, `find` also says
           "No help found", as mlr does.
         - Wildcards on Windows: outside MSYS2 and Git Bash (`MSYSTEM` unset) snip itself, as mlr.exe, turns every argument that is a pattern of `*`, `?` or
           `[a-z]` into the names it matches, quoted or not, and an expression or separator too. Letter case counts, hidden files match, and a pattern without a match stays.
@@ -92,8 +93,11 @@ internal static class MillerAiHelp
           `error`, `kind` (`unknown-verb`, `unknown-flag`, `verb-option-error`, `dsl-parse-error` or `generic`), and where they apply
           `token`, `verb`, `hint` and `did_you_mean`. A verb's usage and `cannot parse DSL expression.` still come first as text.
           Errors while records are read stay text.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `snip data help auxents`,
-          `snip data help terminals` and `snip data help --as-json`.
+        - `snip data help ... --as-json`, or `MLR_HELP_JSON` set to `1`, `true` or `yes`, prints JSON, as mlr does: with no topic
+          the whole catalogue of verbs, functions, flags and keywords (about 300 KB); `verb`, `function`, `flag` or `keyword`
+          with names gives those entries (`[]` for unknown ones); `snip data help --as-json --index` gives name and summary
+          of everything; another topic exits 1. The catalogue is mlr's, so it also lists what is not yet ported.
+        - Not yet ported (exit 2, "not yet ported from Miller"): `snip data help auxents` and `snip data help terminals`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
 
@@ -116,6 +120,6 @@ internal static class MillerAiHelp
         - 141: on Linux and macOS, the program reading the output went before the end.
         """;
 
-    private static string Names(IEnumerable<string> formatNames, string option = "") =>
-        string.Join(", ", formatNames.Order(StringComparer.Ordinal).Select(name => $"`{option}{name}`"));
+    private static string Names(IEnumerable<string> formatNames) =>
+        string.Join(", ", formatNames.Order(StringComparer.Ordinal).Select(name => $"`{name}`"));
 }

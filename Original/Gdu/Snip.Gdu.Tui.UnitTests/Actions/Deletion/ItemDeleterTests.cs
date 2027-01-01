@@ -1,5 +1,6 @@
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Tui.Actions.Trash;
 
 namespace Snip.Gdu.Tui.Actions.Deletion;
 
@@ -252,6 +253,32 @@ public sealed class ItemDeleterTests
         new ItemDeleter(files, inParallel: false).Prepare(file, DeletionMode.Delete)();
 
         Assert.AreSequenceEqual(["delete /f"], files.Changes);
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("changed since the scan")]
+    public void Trash_MovesTheItemOnlyWhenNothingIsFoundChanged(string? change)
+    {
+        RecordingTrash trash = new();
+        DiskItem item = Find("a");
+
+        DeletionOutcome outcome = new ItemDeleter(new FakeDeletionFiles(), inParallel: false, _ => change, trash).Prepare(item, DeletionMode.Trash)();
+
+        Assert.AreEqual(change, outcome.Failure);
+        Assert.HasCount(change is null ? 1 : 0, trash.Moved);
+        Assert.HasCount(change is null ? 1 : 0, outcome.Changed);
+    }
+
+    private sealed class RecordingTrash : ITrash
+    {
+        public List<string> Moved { get; } = [];
+
+        public TrashResult Move(string path, string name)
+        {
+            Moved.Add(name);
+            return new TrashResult(true, null);
+        }
     }
 
     private static DeletionOutcome Do(FakeDeletionFiles files, string path, DeletionMode mode, bool inParallel = false) =>

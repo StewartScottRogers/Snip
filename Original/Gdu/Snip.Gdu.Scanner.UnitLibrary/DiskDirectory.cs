@@ -22,6 +22,16 @@ public sealed class DiskDirectory : DiskItem
         Device = entry.Device ?? 0;
     }
 
+    private DiskDirectory(DiskDirectory source)
+        : base(source)
+    {
+        OwnApparentSize = source.OwnApparentSize;
+        OwnDiskUsage = source.OwnDiskUsage;
+        Device = source.Device;
+        ReadError = source.ReadError;
+        KeepsTotals = source.KeepsTotals;
+    }
+
     /// <summary>Gets its counted children: files first, then directories, each in name order.</summary>
     public IReadOnlyList<DiskItem> Children => _children;
 
@@ -115,6 +125,8 @@ public sealed class DiskDirectory : DiskItem
         ReplaceAt(index, scanned);
         DiskUsageTotals.Compute(TreeTop, filteringFiles);
     }
+
+    internal override DiskItem CopyWithoutChildren() => new DiskDirectory(this);
 
     internal void Add(DiskItem child)
     {

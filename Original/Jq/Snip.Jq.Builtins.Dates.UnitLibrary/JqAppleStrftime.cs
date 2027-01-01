@@ -4,7 +4,8 @@ using System.Text;
 namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>
-/// Apple's <c>strftime</c> in the C locale, measured on macOS (ADR-0211): one
+/// Apple's <c>strftime</c> in the C locale, but for the date of <c>%x</c>, which the caller gives as its locale writes
+/// it; measured on macOS (ADR-0211): one
 /// padding flag <c>-</c>, <c>_</c> or <c>0</c>, one <c>E</c> or <c>O</c> that changes nothing, no width; an unknown
 /// conversion writes its character without the <c>%</c>, and the only failure is a result jq's buffer (the format's
 /// bytes plus 100) cannot hold.
@@ -21,7 +22,7 @@ internal sealed class JqAppleStrftime
         ['c'] = (writer, _) => writer.Expand("%a %b %e %H:%M:%S %Y"),
         ['+'] = (writer, _) => writer.Expand("%a %b %e %H:%M:%S %Z %Y"),
         ['D'] = (writer, _) => writer.Expand("%m/%d/%y"),
-        ['x'] = (writer, _) => writer.Expand("%m/%d/%y"),
+        ['x'] = (writer, _) => writer.Expand(writer.dateFormat),
         ['F'] = (writer, _) => writer.Expand("%Y-%m-%d"),
         ['r'] = (writer, _) => writer.Expand("%I:%M:%S %p"),
         ['R'] = (writer, _) => writer.Expand("%H:%M"),
@@ -60,8 +61,11 @@ internal sealed class JqAppleStrftime
     private readonly TimeSpan standardOffset;
     private readonly Func<long> secondsSinceEpoch;
 
-    private JqAppleStrftime(JqBrokenDownTime time, TimeSpan standardOffset, Func<long> secondsSinceEpoch)
+    private readonly string dateFormat;
+
+    private JqAppleStrftime(JqBrokenDownTime time, TimeSpan standardOffset, Func<long> secondsSinceEpoch, string dateFormat)
     {
+        this.dateFormat = dateFormat;
         this.time = time;
         this.standardOffset = standardOffset;
         this.secondsSinceEpoch = secondsSinceEpoch;
@@ -72,11 +76,12 @@ internal sealed class JqAppleStrftime
     /// <param name="format">The format.</param>
     /// <param name="standardOffset">The zone's standard offset, which <c>%z</c> writes outside daylight saving time.</param>
     /// <param name="secondsSinceEpoch">Gets what <c>%s</c> writes.</param>
+    /// <param name="dateFormat">What <c>%x</c> writes (<see cref="JqAppleCLibrary.DateFormat"/>).</param>
     /// <returns>The text, or <see langword="null"/> where jq reports "unknown system failure".</returns>
-    public static string? Format(JqBrokenDownTime time, string format, TimeSpan standardOffset, Func<long> secondsSinceEpoch)
+    public static string? Format(JqBrokenDownTime time, string format, TimeSpan standardOffset, Func<long> secondsSinceEpoch, string dateFormat)
     {
         ArgumentNullException.ThrowIfNull(format);
-        string text = new JqAppleStrftime(time, standardOffset, secondsSinceEpoch).Expand(format);
+        string text = new JqAppleStrftime(time, standardOffset, secondsSinceEpoch, dateFormat).Expand(format);
         bool failed = (text.Length == 0 && format.Length > 0) || Encoding.UTF8.GetByteCount(text) >= Encoding.UTF8.GetByteCount(format) + 100;
         return failed ? null : text;
     }

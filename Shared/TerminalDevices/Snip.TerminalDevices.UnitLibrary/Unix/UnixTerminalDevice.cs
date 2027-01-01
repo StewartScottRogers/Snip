@@ -29,7 +29,8 @@ internal sealed class UnixTerminalDevice : ITerminalDevice
     public void RestoreMode() => stty.Run(savedSettings);
 
     /// <inheritdoc/>
-    public TerminalDeviceSize? ReadSize() => SttyArguments.ParseSize(stty.Run(SttyArguments.Size).Output);
+    public TerminalDeviceSize? ReadSize() =>
+        SttyArguments.ParseSize(stty.Run(SttyArguments.Size).Output) is TerminalDeviceSize size ? size with { PixelHeight = tty.ReadPixelHeight() } : null;
 
     /// <inheritdoc/>
     public byte[] Read(TimeSpan timeout)

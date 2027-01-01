@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Csvkit.Arguments.Common.WindowsArgumentExpansion;
 using Snip.Csvkit.Arguments.Input;
@@ -92,6 +93,14 @@ public sealed class CsvkitCommand : ISnipCommand
 
         WindowsArgumentExpander expander = new(environment.ReadEnvironmentVariable, argumentFileSystem);
         IReadOnlyList<string> toolArguments = expander.Expand([.. invocation.Arguments.Skip(1)], isWindows);
-        return run(toolArguments, invocation.Input, invocation.Output, invocation.Error, environment, databaseFiles);
+        // A cancelled run stops at its next read of standard input or of a file (ADR-0587, ADR-0589).
+        using CancellableCalls calls = new(invocation.Cancellation);
+        return run(toolArguments, calls.Watch(invocation.Input), invocation.Output, invocation.Error, ReadingUnder(calls, environment), databaseFiles);
+    }
+
+    private static CsvkitToolEnvironment ReadingUnder(CancellableCalls calls, CsvkitToolEnvironment environment)
+    {
+        Func<string, Stream> openFile = environment.OpenFile;
+        return environment with { OpenFile = path => calls.Own(calls.Call(() => openFile(path))) };
     }
 }

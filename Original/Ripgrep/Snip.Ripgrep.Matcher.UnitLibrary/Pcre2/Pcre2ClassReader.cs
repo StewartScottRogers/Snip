@@ -48,6 +48,21 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
         return isNegated ? read.Negate() : read;
     }
 
+    /// <summary>Reads an escape that is a whole class by itself, as in <c>(?[...])</c>, where no hyphen after it makes a range.</summary>
+    /// <param name="flags">The settings.</param>
+    public CharacterClass ReadEscapeAlone(Pcre2Flags flags)
+    {
+        Pcre2Escape escape = escapes.ReadInClass(flags);
+        if (escape.Characters is CharacterClass characters)
+        {
+            return characters;
+        }
+
+        Members members = new(flags);
+        AddCharacter(members, escape.CodePoint!.Value, flags);
+        return members.ToClass();
+    }
+
     private void ReadMember(Members members, Pcre2Flags flags)
     {
         if (cursor.Take("\\Q"))
@@ -177,7 +192,7 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
     }
 
     /// <summary>Whether <c>[:</c>, <c>[.</c> or <c>[=</c> is next with its end in sight.</summary>
-    private bool IsAtPosix()
+    public bool IsAtPosix()
     {
         char mark = cursor.Peek(1);
         return PosixMarks.Contains(mark) && HasPosixEnd(mark);
@@ -205,7 +220,16 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
         return false;
     }
 
-    private CharacterClass ReadPosix(Pcre2Flags flags)
+    /// <summary>Passes over the POSIX class that is next, whatever its name.</summary>
+    public void SkipPosix()
+    {
+        string mark = cursor.Peek(1) + "]";
+        cursor.Index = cursor.Pattern.IndexOf(mark, cursor.Index + 2, StringComparison.Ordinal) + mark.Length;
+    }
+
+    /// <summary>Reads the POSIX class that is next, as <see cref="IsAtPosix"/> says it is.</summary>
+    /// <param name="flags">The settings.</param>
+    public CharacterClass ReadPosix(Pcre2Flags flags)
     {
         string mark = cursor.Peek(1) + "]";
         int start = cursor.Index + 2;
@@ -226,10 +250,16 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
             return null;
         }
 
-        // With --no-unicode PCRE2 lets upper and lower match either case; in Unicode text it does not.
-        bool isEitherCase = flags is { IgnoresCase: true, IsUnicode: false } && Cased.Contains(name);
-        return Pcre2Characters.Named(isEitherCase ? "alpha" : name, flags.IsUnicode);
+        bool isUnicode = flags.IsUnicodeClass(HeldBy(name));
+
+        // With --no-unicode, or held to ASCII, PCRE2 lets upper and lower match either case; in Unicode text it does not.
+        bool isEitherCase = flags.IgnoresCase && !isUnicode && Cased.Contains(name);
+        return Pcre2Characters.Named(isEitherCase ? "alpha" : name, isUnicode);
     }
+
+    /// <summary>Which of the settings of <c>(?a)</c> hold a POSIX class to ASCII.</summary>
+    private static Pcre2AsciiClasses HeldBy(string name) =>
+        name is "digit" or "xdigit" ? Pcre2AsciiClasses.Posix | Pcre2AsciiClasses.PosixDigits : Pcre2AsciiClasses.Posix;
 
     /// <summary>What has been read of a class.</summary>
     /// <param name="flags">The settings.</param>
@@ -273,7 +303,7 @@ internal sealed class Pcre2ClassReader(Pcre2Cursor cursor, Pcre2EscapeReader esc
         public CharacterClass ToClass()
         {
             CharacterSet written = CharacterSet.Of(ranges.SelectMany(LeaveOutSurrogates));
-            CharacterSet folded = flags.IgnoresCase ? Pcre2Characters.Fold(written, flags.IsUnicode) : written;
+            CharacterSet folded = flags.IgnoresCase ? Pcre2Characters.Fold(written, flags.IsUnicode, flags.IsCaselessRestricted) : written;
             return classes.Count == 0 ? CharacterClass.Of(folded) : CharacterClass.Union([.. classes, CharacterClass.Of(folded)]);
         }
 

@@ -23,6 +23,15 @@ internal sealed class CallWorkerProcess : ICallWorker
     // Half of the smallest share, in the hexadecimal the runtime reads.
     private static readonly string s_youngestGenerationSize = (CallMemoryBudget.MinimumShare / 2).ToString("X", CultureInfo.InvariantCulture);
 
+    // Has the collector break at the first allocation it cannot make (ADR-0577).
+    private const string BreakOnOutOfMemoryVariable = "DOTNET_GCBreakOnOOM";
+
+    // The heap limit of a process that cannot be given one once it runs (ADR-0580).
+    private const string HeapLimitVariable = "DOTNET_GCHeapHardLimit";
+
+    // Every variable Start and StartWithLimit set for the worker alone.
+    private static readonly string[] s_workerVariables = [.. s_youngestGenerationVariables, BreakOnOutOfMemoryVariable, HeapLimitVariable];
+
     private readonly Process _process;
 
     private CallWorkerProcess(Process process)
@@ -64,14 +73,22 @@ internal sealed class CallWorkerProcess : ICallWorker
     /// <summary>Starts a worker, which waits for its call.</summary>
     /// <returns>The worker.</returns>
     /// <exception cref="System.ComponentModel.Win32Exception">The operating system refused.</exception>
-    public static ICallWorker Start()
+    public static ICallWorker Start() => Start(heapLimit: null);
+
+    /// <summary>Starts a worker whose managed heap is limited from its start, which the runtime of macOS needs.</summary>
+    /// <param name="memoryLimit">The most bytes the heap may take.</param>
+    /// <returns>The worker.</returns>
+    /// <exception cref="System.ComponentModel.Win32Exception">The operating system refused.</exception>
+    public static ICallWorker StartWithLimit(long memoryLimit) => Start(memoryLimit.ToString("X", CultureInfo.InvariantCulture));
+
+    private static CallWorkerProcess Start(string? heapLimit)
     {
         string program = Environment.ProcessPath!;
 
         // Built to run on an installed runtime and started as "dotnet Snip.Mcp.dll", the process is dotnet's.
         bool isRunByDotnet = Path.GetFileNameWithoutExtension(program).Equals("dotnet", StringComparison.OrdinalIgnoreCase);
         List<string> arguments = isRunByDotnet ? [Environment.GetCommandLineArgs()[0], WorkerArgument] : [WorkerArgument];
-        foreach (string variable in s_youngestGenerationVariables)
+        foreach (string variable in s_workerVariables)
         {
             if (Environment.GetEnvironmentVariable(variable) is { } usersValue)
             {
@@ -91,14 +108,20 @@ internal sealed class CallWorkerProcess : ICallWorker
             start.Environment[variable] = s_youngestGenerationSize;
         }
 
+        start.Environment[BreakOnOutOfMemoryVariable] = "1";
+        if (heapLimit is not null)
+        {
+            start.Environment[HeapLimitVariable] = heapLimit;
+        }
+
         return new CallWorkerProcess(Process.Start(start)!);
     }
 
     /// <summary>Gives this worker the environment the server has, so that a command that prints it does not show the worker's settings.</summary>
-    /// <param name="workerArguments">The arguments <see cref="Start"/> gave this process.</param>
+    /// <param name="workerArguments">The arguments the server gave this process.</param>
     public static void RestoreEnvironment(string[] workerArguments)
     {
-        foreach (string variable in s_youngestGenerationVariables)
+        foreach (string variable in s_workerVariables)
         {
             string prefix = $"{variable}=";
             string? setting = Array.Find(workerArguments, argument => argument.StartsWith(prefix, StringComparison.Ordinal));

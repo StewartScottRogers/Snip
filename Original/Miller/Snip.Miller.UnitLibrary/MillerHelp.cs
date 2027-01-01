@@ -1,4 +1,3 @@
-using Snip.Miller.Formats.FormatCatalogue;
 using Snip.Miller.Help;
 using Snip.Miller.Options;
 using Snip.Miller.VerbWiring;
@@ -8,7 +7,7 @@ namespace Snip.Miller;
 /// <summary>
 /// What mlr 6.24.0 prints for its information flags (<c>--version</c>, <c>-h</c>, <c>-l</c>, <c>-f</c>,
 /// <c>--list-color-names</c> ...) and its <c>help</c> and <c>version</c> terminals, measured from the pinned binary.
-/// <c>help --as-json</c> answers not yet ported, exit 2 (ADR-0168, ADR-0269).
+/// With <c>--as-json</c> or <c>MLR_HELP_JSON</c>, <c>help</c> prints JSON instead (<see cref="MillerJsonHelp"/>, ADR-0551).
 /// </summary>
 internal static class MillerHelp
 {
@@ -42,7 +41,7 @@ internal static class MillerHelp
 
     /// <summary>Answers an information flag.</summary>
     /// <param name="request">The flag.</param>
-    /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
+    /// <param name="portedVerbs">The verbs, by name.</param>
     /// <param name="heading">Gives the name that heads a part of the text as it is written, with its colour if it has one.</param>
     /// <param name="output">Standard output.</param>
     /// <param name="error">Standard error.</param>
@@ -59,19 +58,21 @@ internal static class MillerHelp
 
     /// <summary>Runs a terminal: <c>version</c>, or <c>help</c>.</summary>
     /// <param name="arguments">The terminal's name and its arguments.</param>
-    /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
+    /// <param name="portedVerbs">The verbs, by name.</param>
     /// <param name="heading">Gives the name that heads a part of the text as it is written, with its colour if it has one.</param>
     /// <param name="platform">Go's name of the platform, such as <c>windows/amd64</c>.</param>
+    /// <param name="helpJsonSetting">The value of <c>MLR_HELP_JSON</c>, or <see langword="null"/> when it is not set.</param>
     /// <param name="output">Standard output.</param>
     /// <param name="error">Standard error.</param>
     /// <returns>The exit code.</returns>
-    public static int Terminal(IReadOnlyList<string> arguments, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, string platform, TextWriter output, TextWriter error) => arguments[0] switch
+    public static int Terminal(IReadOnlyList<string> arguments, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, string platform, string? helpJsonSetting, TextWriter output, TextWriter error) => arguments[0] switch
     {
         "version" => Write($"mlr version {Version} for {platform}/{GoVersion}\n", output),
-        "help" when arguments.Count == 1 => Write(MillerCommandLine.MainUsage + "\n", output),
 
         // Miller takes --as-json anywhere after help.
-        "help" when !arguments.Contains("--as-json") => Topics(portedVerbs, heading, output, error).Answer(arguments[1], [.. arguments.Skip(2)]),
+        "help" when arguments.Contains("--as-json") || MillerJsonHelp.IsAskedForBy(helpJsonSetting) => Json(arguments, output),
+        "help" when arguments.Count == 1 => Write(MillerCommandLine.MainUsage + "\n", output),
+        "help" => Topics(portedVerbs, heading, output, error).Answer(arguments[1], [.. arguments.Skip(2)]),
         _ => NotYetPorted("mlr " + string.Join(' ', arguments), error),
     };
 
@@ -85,11 +86,15 @@ internal static class MillerHelp
         return 2;
     }
 
-    private static MillerHelpTopics Topics(IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, TextWriter output, TextWriter error) =>
-        new(portedVerbs, RecordReaderCatalogue.NotYetPortedFormatNames, IsUnportedFlag, heading, output, error);
+    private static int Json(IReadOnlyList<string> arguments, TextWriter output)
+    {
+        (string text, int exitCode) = MillerJsonHelp.Answer([.. arguments.Skip(1).Where(argument => argument != "--as-json")]);
+        output.Write(text);
+        return exitCode;
+    }
 
-    private static bool IsUnportedFlag(string flag) =>
-        MillerUnportedOptions.IsUnportedFlag(flag, RecordReaderCatalogue.NotYetPortedFormatNames, RecordWriterCatalogue.NotYetPortedFormatNames);
+    private static MillerHelpTopics Topics(IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, TextWriter output, TextWriter error) =>
+        new(portedVerbs, heading, output, error);
 
     private static int Write(string text, TextWriter output)
     {

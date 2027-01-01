@@ -24,7 +24,10 @@ public static class Program
         }
 
         CallMemoryBudget budget = new(FreeMemory.Measure, McpServer.MaximumCallsInProgress);
-        ReadyCallWorkers workers = new(CallWorkerProcess.Start);
+        // The runtime of macOS reads a heap limit only when its process starts (ADR-0580).
+        ReadyCallWorkers workers = OperatingSystem.IsMacOS()
+            ? new(CallWorkerProcess.StartWithLimit)
+            : new(CallWorkerProcess.Start);
         workers.Prepare();
         return SnipMcpHost.RunAsync(input, output, System.Console.Error, new CallWorkerRunner(budget, workers, TimeProvider.System), CancellationToken.None);
     }

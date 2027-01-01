@@ -24,6 +24,7 @@ internal sealed class FzfPreviewPane(FzfFinderSession session) : IFzfPreviewScre
     private ArraySegment<string> lines = ArraySegment<string>.Empty;
     private string spinner = string.Empty;
     private long version;
+    private long prints;
     private bool isPending;
 
     /// <summary>Gets or sets the window whose layout and scroll position this draws.</summary>
@@ -74,7 +75,7 @@ internal sealed class FzfPreviewPane(FzfFinderSession session) : IFzfPreviewScre
 
         if (Window.IsPreviewShown && (Window.Text.LineCount == 0 || printed.Version != version))
         {
-            view = new FzfPreviewView(ShownLines, Window.Text.Offset) { IsLoading = true };
+            view = new FzfPreviewView(ShownLines, Window.Text.Offset) { IsLoading = true, Print = prints };
             display.IsDrawPending = true;
         }
     }
@@ -129,7 +130,8 @@ internal sealed class FzfPreviewPane(FzfFinderSession session) : IFzfPreviewScre
             return;
         }
 
-        bool isScrollable = new FzfPreviewPainter(Settings, display.Look.Styles).Paint(frame, section, Window.ActiveLayout, view);
+        FzfPreviewSettings onThisTerminal = Settings with { TerminalSize = session.Request.Terminal.Size };
+        bool isScrollable = new FzfPreviewPainter(onThisTerminal, display.Look.Styles).Paint(frame, section, Window.ActiveLayout, view);
         if (view != Blank)
         {
             Window.Text.IsScrollable = isScrollable;
@@ -168,7 +170,9 @@ internal sealed class FzfPreviewPane(FzfFinderSession session) : IFzfPreviewScre
         }
 
         PrintedText now = new(version, ShownLines.Count, Window.Text.Offset);
-        view = new FzfPreviewView(ShownLines, Window.Text.Offset) { Spinner = spinner, IsUnchanged = now == printed };
+        bool isUnchanged = now == printed;
+        prints += isUnchanged ? 0 : 1;
+        view = new FzfPreviewView(ShownLines, Window.Text.Offset) { Spinner = spinner, IsUnchanged = isUnchanged, Print = prints };
         printed = now;
         display.IsDrawPending = true;
     }

@@ -3,8 +3,8 @@
 jq-1.8.2's date builtins: `now`, `mktime`, `gmtime`, `localtime`, `strftime/1`, `strflocaltime/1`,
 `strptime/1`, and builtin.jq's `todate`, `fromdate`, `todateiso8601`, `fromdateiso8601`. Part of the jq
 port behind `snip json`. `JqDateBuiltins.Register(catalogue, timeProvider, platform, zoneVariable)` adds them; the host
-passes the clock, its `LocalTimeZone`, the `JqDatePlatform` whose jq build to answer as, `TZ` and where zone files are, the only
-ambient state the builtins read.
+passes the clock, its `LocalTimeZone`, the `JqDatePlatform` whose jq build to answer as, `TZ`, where zone files are and the
+`LC_TIME` locale (`JqTimeLocale`, which changes only macOS's `%x`), the only ambient state the builtins read.
 
 - One builtin per file (`Jq<Name>Builtin`). The builtin.jq wrappers take no closure, so they are C#
   builtins calling the same code, and the Evaluator's prelude holds no date line. jq-1.8.2 removed

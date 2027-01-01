@@ -129,6 +129,34 @@ public sealed class TerminalScreenTests
         Assert.IsTrue(screen.IsLost);
     }
 
+    /// <summary>The mouse is on while the UI has the terminal, and off however the terminal is given back.</summary>
+    [TestMethod]
+    public void Mouse_IsOnWhileTheUiHasTheTerminal_AndOffWhenItIsGivenBackOrTheProcessEnds()
+    {
+        const string On = "\e[?1000l\e[?1002l\e[?1003l\e[?1006l\e[?1000h\e[?1002h\e[?1003h\e[?1006h";
+        const string Off = "\e[?1000l\e[?1002l\e[?1003l\e[?1006l";
+        using TerminalScreen screen = new(fake.Device, fake.Machine, usesMouse: true);
+        string taken = fake.Device.Written.ToString();
+        fake.Device.Written.Clear();
+
+        screen.TryGiveBackWhile(() => fake.Device.Written.Append("child"));
+        string lent = fake.Device.Written.ToString();
+        fake.Device.Written.Clear();
+        fake.BeforeExit();
+
+        Assert.AreEqual(ScreenWriter.Enter + On, taken);
+        Assert.AreEqual(Off + ScreenWriter.Leave + "child" + ScreenWriter.Enter + On, lent);
+        Assert.AreEqual(Off + ScreenWriter.Leave, fake.Device.Written.ToString());
+    }
+
+    [TestMethod]
+    public void Mouse_NotAskedFor_IsNeverTouched()
+    {
+        Open().Dispose();
+
+        Assert.AreEqual(ScreenWriter.Enter + ScreenWriter.Leave, fake.Device.Written.ToString());
+    }
+
     private TerminalScreen Open() => new(fake.Device, fake.Machine);
 
     [TestMethod]

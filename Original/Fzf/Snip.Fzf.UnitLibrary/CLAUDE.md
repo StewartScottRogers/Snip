@@ -36,10 +36,17 @@ Besides `Options`, `Query`, `Algorithm` and `Filter`, the finder is seven part l
 - `-f`/`--filter` (`FzfFilterMode`): candidates from `FzfFilterCandidates`, ranked matches to standard output, exit 0 (a match), 1 (no match) or 2 (an error).
 - Without it (`FzfFinderMode`): the interactive finder of `Snip.Fzf.Finder`, exit 0, 1, 2 or 130, or the code of a `become` command.
 
+## The tmux and Zellij popup (ADR-0538)
+
+- `FzfPopupPlan` (the `tmux`/`zellij` arguments and the script), `FzfPopupRun` (runs it), `FzfPopupFiles` (the private directory), `FzfPopupBecome` (hands `become`
+  back), `FzfPopupMachine` (its seams; null on Windows). Only a run on this process's own standard input opens one.
+- Every word of the script that is not fzf's own goes through `FzfPopupPlan.Quote`. The script holds the whole environment,
+  so it stays in the run's private directory, and everything made there is removed however the run ends.
+
 ## Where -f reads its candidates (measured on Linux, 2026-12-23)
 
 - `FzfFilterCandidates`, first that applies: the last `reload` or `reload-sync` bound to `start`, unless its command is empty; standard
-  input when it is not a terminal; `FZF_DEFAULT_COMMAND` when not empty; the walker. Standard input is read only when it is the source.
+  input when it is not a terminal and not a host's `NoStandardInputReader` (ADR-0584); `FZF_DEFAULT_COMMAND` when not empty; the walker. Standard input is read only when it is the source.
 - The command goes to the shell as written: no placeholder is replaced, so no query or candidate text can reach the shell, and no
   `FZF_*` variable is set. Its standard error and exit code are dropped, also when the shell cannot start; what it printed is filtered.
 - The filter reads every source while it arrives (ADR-0425). When it fails, as it does once the reader of the output has gone, the
@@ -49,7 +56,7 @@ Besides `Options`, `Query`, `Algorithm` and `Filter`, the finder is seven part l
 ## The finder's wiring
 
 - `FzfFinderSystem` holds every seam of the machine. `-f` uses its input, environment, processes and walker too. Tests use `ScriptedFinderSystem`; no test may open a real terminal, so never run `new FzfCommand()` without `-f` in one.
-- `FzfFirstCandidates` chooses the source: standard input unless it is a terminal, then `FZF_DEFAULT_COMMAND`, then the walker. `start:reload` wins over all three, inside the finder.
+- `FzfFirstCandidates` chooses the source: standard input unless nothing is piped (`FzfFinderSystem.NothingIsPiped`), then `FZF_DEFAULT_COMMAND`, then the walker. `start:reload` wins over all three, inside the finder.
 - `FzfOnDemandTerminal` opens the terminal only when the finder shows itself, so `-1` and `-0` work without one and Ctrl-C ends a run still waiting for candidates.
 - Only the `snip` executable reads this process's own standard input (`FzfTerminalInput.IsOfThisProcess`). The .NET API and the MCP server give a text and never get a terminal.
 - No terminal: exit 2 and `inappropriate ioctl for device`, on Windows `The handle is invalid.` (measured, 2026-12-22). `--listen` and `--listen-unsafe`: exit 2 and `FzfFinderMode.ListenRefusal` (ADR-0161).

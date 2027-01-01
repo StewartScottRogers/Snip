@@ -1,9 +1,8 @@
-using System.Diagnostics;
 using Snip.ProgramStart;
 
 namespace Snip.Fd.Exec;
 
-/// <summary>Turns a command line into what <see cref="Process"/> is started with, so that the program fd would run is the one that runs. Starts nothing.</summary>
+/// <summary>Turns a command line into what a program is started with, so that the program fd would run is the one that runs. Starts nothing.</summary>
 internal static class FdProcessStart
 {
     /// <summary>Finds the program and prepares its start, with its output and errors redirected.</summary>
@@ -13,48 +12,65 @@ internal static class FdProcessStart
     /// The full path to start the program in, from which a relative path to it starts; <see langword="null"/> for the process's own.
     /// </param>
     /// <returns>What to start, or why fd starts nothing.</returns>
-    public static (ProcessStartInfo? Start, FdCommandOutcome? Failure) For(IReadOnlyList<string> commandLine, ProgramFileSystem files, string? workingDirectory = null)
+    public static (PreparedStart? Start, FdCommandOutcome? Failure) For(IReadOnlyList<string> commandLine, ProgramFileSystem files, string? workingDirectory = null)
     {
-        string program = commandLine[0];
         ProgramFileSystem searched = workingDirectory is null ? files : LookingFrom(workingDirectory, files);
-        FdProgramLookup lookup = new FdProgramSearch(searched).Find(program);
+        FdProgramLookup lookup = new FdProgramSearch(searched).Find(commandLine[0]);
         if (lookup.Path is not string found)
         {
             return (null, lookup.Failure);
         }
 
-        if (workingDirectory is not null)
-        {
-            (program, found) = InDirectory(workingDirectory, program, found, files);
-        }
-
-        (ProcessStartInfo? start, FdCommandOutcome? failure) = StartOf(program, found, commandLine.Skip(1), files);
-        if (start is not null)
-        {
-            start.WorkingDirectory = workingDirectory ?? string.Empty;
-        }
-
-        return (start, failure);
+        (PreparedStart? start, FdCommandOutcome? failure) = For(commandLine, found, files, workingDirectory);
+        return (start?.Redirecting(input: false, output: true, error: true), failure);
     }
 
-    private static (ProcessStartInfo? Start, FdCommandOutcome? Failure) StartOf(string program, string found, IEnumerable<string> arguments, ProgramFileSystem files)
+    private static (PreparedStart? Start, FdCommandOutcome? Failure) For(
+        IReadOnlyList<string> commandLine, string found, ProgramFileSystem files, string? workingDirectory)
     {
-        if (!files.IsWindows || !RustBatchFileCommandLine.IsBatchFile(found))
+        if (commandLine.Any(text => text.Contains('\0')))
         {
-            return (Redirected(Start(ProgramStartName.For(program, found, files), arguments, files.IsWindows)), null);
+            return (null, FdCommandOutcome.LaunchFailed("nul byte found in provided data"));
         }
 
-        return RustBatchFileCommandLine.ArgumentsFor(files.FullPath(found), arguments) is string line
-            ? (Redirected(new ProcessStartInfo(files.CommandInterpreter, line)), null)
-            : (null, FdCommandOutcome.LaunchFailed("batch file arguments are invalid"));
+        return files.IsWindows
+            ? OnWindows(commandLine, found, files, workingDirectory)
+            : (OffWindows(commandLine, found, workingDirectory), null);
     }
 
-    // .NET and Windows look for a relative path from the process's working directory, so both are given the full one.
-    private static (string Program, string Found) InDirectory(string directory, string program, string found, ProgramFileSystem files)
+    // Windows takes the file and the name apart, so the program is given the name as it came, as Rust does (measured on fd 10.5.2).
+    private static (PreparedStart? Start, FdCommandOutcome? Failure) OnWindows(
+        IReadOnlyList<string> commandLine, string found, ProgramFileSystem files, string? workingDirectory)
     {
-        string full = FullPathFrom(directory, found, files);
-        return (files.IsPath(program) ? full : program, full);
+        string path = workingDirectory is null ? files.FullPath(found) : FullPathFrom(workingDirectory, found, files);
+        IEnumerable<string> arguments = commandLine.Skip(1);
+        WindowsSpawnRequest request;
+        if (!RustBatchFileCommandLine.IsBatchFile(path))
+        {
+            request = new WindowsSpawnRequest(path, WindowsSpawnTexts.CommandLineOf(commandLine[0], arguments));
+        }
+        else if (RustBatchFileCommandLine.ArgumentsFor(path, arguments) is string line)
+        {
+            request = new WindowsSpawnRequest(files.CommandInterpreter, "cmd.exe " + line);
+        }
+        else
+        {
+            return (null, FdCommandOutcome.LaunchFailed("batch file arguments are invalid"));
+        }
+
+        return (new PreparedStart(null, request with { WorkingDirectory = workingDirectory }), null);
     }
+
+    // Elsewhere too the program is given the name as it came. The path goes as the search built it, which a script sees as its
+    // name; a relative one starts at the program's directory (measured on fd 10.5.2).
+    private static PreparedStart OffWindows(IReadOnlyList<string> commandLine, string found, string? workingDirectory) =>
+        new(
+            new UnixSpawnRequest(found, commandLine, UnixSpawnRequest.VariablesOfThisProcess())
+            {
+                WorkingDirectory = workingDirectory,
+                BlocksNoSignal = true,
+            },
+            null);
 
     private static ProgramFileSystem LookingFrom(string directory, ProgramFileSystem files) =>
         files with { Look = path => files.Look(FullPathFrom(directory, path, files)) };
@@ -68,19 +84,5 @@ internal static class FdProcessStart
         }
 
         return files.IsWindows && (path.StartsWith('\\') || path.StartsWith('/')) ? directory[..2] + path : files.Join(directory, path);
-    }
-
-    // Windows' names are text of their own, half a surrogate pair included, so only elsewhere does a text stand for bytes.
-    private static ProcessStartInfo Start(string name, IEnumerable<string> arguments, bool isWindows) =>
-        !isWindows && ByteKeepingCommandLine.IsNeededFor(arguments.Prepend(name))
-            ? new ProcessStartInfo(ByteKeepingCommandLine.Shell, ByteKeepingCommandLine.ShellArgumentsFor(arguments.Prepend(name)))
-            : new ProcessStartInfo(name, arguments);
-
-    private static ProcessStartInfo Redirected(ProcessStartInfo start)
-    {
-        start.UseShellExecute = false;
-        start.RedirectStandardOutput = true;
-        start.RedirectStandardError = true;
-        return start;
     }
 }

@@ -10,7 +10,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - A shared layer: `Snip.Console` and the fzf port use it, and a mistake here breaks every command. Make a change its own task.
 - When the program reading the pipe has gone, `OpenOutput` and `OpenError` drop what is written; every write to
   `OpenOutputReportingGoneReader` throws `OutputReaderGoneException` (ADR-0191). A descriptor always throws it, and
-  `DescriptorStream` drops it or passes it on.
+  `DescriptorStream` drops it or passes it on. Any other failed write is `OutputWriteFailedException` from that reporting stream, and
+  is dropped by the others (ADR-0598).
 - `MakeWindowsConsoleActOnEscapes` puts a `FirstEscapeWriter` over the console's writers, so that a Windows console acts on the first colour written.
   Only `Snip.Console` may call it. `WindowsConsoleMode` holds the only import of `SetConsoleMode` (ADR-0450).
 - `FindStreamOf` gives the stream of the process under a writer, for bytes that must arrive as they are (ADR-0474); never one for a

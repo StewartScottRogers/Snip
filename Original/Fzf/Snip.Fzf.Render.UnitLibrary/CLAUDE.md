@@ -91,7 +91,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfPreviewScrolling` gives the offsets. `FzfPreviewView.Lines` go in as the command wrote them.
 - Set `FzfPreviewView.IsUnchanged` on a redraw of the same output: fzf then takes several lines for scrollable even when they fit.
 - `FzfAnsiSgr` and `FzfAnsiEscapes` (`Snip.Fzf.Terminal/Ansi`) translate `src/ansi.go`, from which `SgrParser` differs.
-- Images (BL-443), links, and underline styles and colours (BL-442) are not drawn: every underline is plain.
+- Kitty, Sixel and iTerm2 graphics become `ScreenFrame.PassThroughs` (ADR-0537), sent again when `FzfPreviewView.Print` changes.
+  A Sixel image takes the rows its pixels need where `FzfPreviewSettings.TerminalSize` has a pixel height (ADR-0543).
+- Links, and underline styles and colours (BL-442), are not drawn: every underline is plain.
 
 ## Sections
 

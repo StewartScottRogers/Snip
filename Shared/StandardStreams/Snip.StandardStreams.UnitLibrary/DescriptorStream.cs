@@ -4,8 +4,8 @@ namespace Snip.StandardStreams;
 /// <param name="descriptor">The descriptor.</param>
 /// <param name="access">The one direction it is used in: <see cref="FileAccess.Read"/> or <see cref="FileAccess.Write"/>.</param>
 /// <param name="reportsGoneReader">
-/// Whether a write throws <see cref="OutputReaderGoneException"/> once the program reading the pipe has gone; otherwise what it
-/// would have read is dropped, as .NET's console streams do.
+/// Whether a write that fails throws: <see cref="OutputReaderGoneException"/> once the program reading the pipe has gone, and
+/// <see cref="OutputWriteFailedException"/> for any other reason, such as a full disk. Otherwise what was not written is dropped.
 /// </param>
 internal sealed class DescriptorStream(IStandardDescriptor descriptor, FileAccess access, bool reportsGoneReader = false) : Stream
 {
@@ -65,9 +65,13 @@ internal sealed class DescriptorStream(IStandardDescriptor descriptor, FileAcces
                 buffer = buffer[descriptor.Write(buffer)..];
             }
         }
-        catch (OutputReaderGoneException) when (!reportsGoneReader)
+        catch (IOException) when (!reportsGoneReader)
         {
-            // Nobody is left to read the rest.
+            // Nobody is left to read the rest, or standard error cannot take it: there is nowhere to say so (ADR-0598).
+        }
+        catch (IOException failure) when (failure is not OutputReaderGoneException)
+        {
+            throw new OutputWriteFailedException(failure.Message, failure.HResult);
         }
     }
 

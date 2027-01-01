@@ -23,12 +23,15 @@ public static class JqDateBuiltins
     /// the clock's zone as the C runtime reads it (ADR-0230).</param>
     /// <param name="zoneSource">Where jq's Linux and macOS builds find the zone <c>TZ</c> names (ADR-0525), or <see langword="null"/>
     /// to use the clock's zone there. Windows reads no zone file.</param>
+    /// <param name="timeLocale">The locale <c>LC_TIME</c> is in (<see cref="JqTimeLocale"/>), or <see langword="null"/> for the
+    /// C locale. Only the macOS builds answer differently for it.</param>
     public static void Register(
-        JqBuiltinCatalogue catalogue, TimeProvider clock, JqDatePlatform platform, string? zoneVariable = null, JqZoneSource? zoneSource = null)
+        JqBuiltinCatalogue catalogue, TimeProvider clock, JqDatePlatform platform, string? zoneVariable = null, JqZoneSource? zoneSource = null,
+        string? timeLocale = null)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(clock);
-        JqCLibrary library = JqCLibrary.For(platform, clock.LocalTimeZone, zoneVariable, zoneSource);
+        JqCLibrary library = JqCLibrary.For(platform, clock.LocalTimeZone, zoneVariable, zoneSource, timeLocale);
         IJqBuiltin[] builtins =
         [
             new JqNowBuiltin(clock), new JqMktimeBuiltin(library), new JqGmtimeBuiltin(library), new JqLocaltimeBuiltin(library),

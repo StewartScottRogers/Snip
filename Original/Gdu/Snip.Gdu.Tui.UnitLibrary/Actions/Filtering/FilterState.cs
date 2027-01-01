@@ -11,7 +11,7 @@ internal sealed class FilterState
     {
         if (lines is null)
         {
-            lines = new FilterInputLines(session.Browser, session.Options.UseColours);
+            lines = new FilterInputLines(session.Browser, session.Options.UseColours, () => session.TableHasFocus);
             session.OpenPage(lines);
         }
 

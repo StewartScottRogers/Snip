@@ -11,10 +11,14 @@ namespace Snip.Csvkit.Csvjoin;
 internal static class CsvjoinInput
 {
     /// <summary>Standard input, read once and shared by every open of it.</summary>
-    /// <param name="standardInput">Standard input, already decoded text.</param>
+    /// <param name="standardInput">Standard input.</param>
+    /// <param name="encoding">The <c>-e</c>/<c>--encoding</c> codec name.</param>
     /// <returns>The input.</returns>
-    public static AgateCsvInput StandardInput(TextReader standardInput) =>
-        new(true, () => CsvkitInputFile.SplitAfterNewlines(standardInput.ReadToEnd()));
+    public static AgateCsvInput StandardInput(TextReader standardInput, string encoding)
+    {
+        CsvkitInputFile file = CsvkitInputFile.StandardInput(standardInput, encoding);
+        return new(true, () => [.. file.Lines], () => file.BufferBytes);
+    }
 
     /// <summary>The file at <paramref name="path"/>, opened when it is first read (<c>LazyFile</c>).</summary>
     /// <param name="path">The path.</param>

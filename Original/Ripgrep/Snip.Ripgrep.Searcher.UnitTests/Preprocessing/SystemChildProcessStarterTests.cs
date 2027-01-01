@@ -10,6 +10,8 @@ public sealed class SystemChildProcessStarterTests
     [DataRow("gzip")]
     [DataRow("pre.bat")]
     [DataRow("pre.cmd")]
+    [DataRow("C:\\t\\probe\0x.exe")]
+    [DataRow("C:\\t\\probe.exe\" x")]
     public void Start_WhereProgramsAreRefused_StartsNothing(string program)
     {
         using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();

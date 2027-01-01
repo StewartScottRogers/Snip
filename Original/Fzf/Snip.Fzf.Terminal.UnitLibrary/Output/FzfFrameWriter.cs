@@ -13,7 +13,9 @@ namespace Snip.Fzf.Terminal.Output;
 /// The cursor moves relative to the frame (<c>ESC[nA</c>, <c>ESC[nB</c>, <c>ESC[nG</c>, <c>CR</c>), so
 /// the frame may start on any terminal row. The first frame, a frame of another size (a resize) and the
 /// frame after <see cref="Invalidate"/> are drawn whole on a cleared screen (<c>ESC[J</c>). Replaying the
-/// bytes through <c>AnsiScreen</c> gives the frame back (ADR-0161).
+/// bytes through <c>AnsiScreen</c> gives the frame back (ADR-0161). The frame's pass-throughs are written after its cells,
+/// each at its cell between <c>ESC 7</c> and <c>ESC 8</c>, as fzf's <c>PassThrough</c> does, when they differ from those on
+/// screen; the cells of their areas are then all drawn again, which erases the image before (ADR-0537).
 /// </summary>
 /// <param name="colourDepth">The terminal's colour depth; <see cref="TerminalColourDepth.None"/> (<c>NO_COLOR</c>,
 /// <c>--no-color</c>) draws no colour, only attributes. Every other depth draws a colour as the frame gives it,
@@ -26,6 +28,8 @@ public sealed partial class FzfFrameWriter(TerminalColourDepth colourDepth)
     private const string MoveCursorHome = "\u001b[H";
     private const string EraseBelow = "\u001b[J";
     private const string EraseToEndOfLine = "\u001b[K";
+    private const string SaveCursor = "\u001b7";
+    private const string RestoreCursor = "\u001b8";
 
     private readonly StringBuilder output = new();
     private ScreenFrame? shown;
@@ -88,11 +92,7 @@ public sealed partial class FzfFrameWriter(TerminalColourDepth colourDepth)
 
         output.Clear().Append(BeginFrame);
         ScreenFrame before = shown is not null && shown.Size == frame.Size ? shown : ClearForWholeFrame(frame.Size);
-        for (int row = 0; row < frame.Size.Rows; row++)
-        {
-            DrawRowChanges(before, frame, row);
-        }
-
+        DrawChanges(before, frame);
         PlaceCursor(cursorAfter);
         output.Append(EndFrame);
         shown = Copy(frame);
@@ -131,7 +131,40 @@ public sealed partial class FzfFrameWriter(TerminalColourDepth colourDepth)
             }
         }
 
+        foreach (ScreenPassThrough passThrough in frame.PassThroughs)
+        {
+            copy.AddPassThrough(passThrough);
+        }
+
         return copy;
+    }
+
+    /// <summary>Draws the changed cells and, when the pass-throughs changed, their areas and then them.</summary>
+    private void DrawChanges(ScreenFrame before, ScreenFrame after)
+    {
+        bool passThroughsChanged = !before.PassThroughs.SequenceEqual(after.PassThroughs);
+        ScreenArea[] redrawn = passThroughsChanged ? [.. before.PassThroughs.Concat(after.PassThroughs).Select(passThrough => passThrough.Area).Distinct()] : [];
+        for (int row = 0; row < after.Size.Rows; row++)
+        {
+            DrawRowChanges(before, after, row, redrawn);
+        }
+
+        if (passThroughsChanged)
+        {
+            WritePassThroughs(after);
+        }
+    }
+
+    private void WritePassThroughs(ScreenFrame frame)
+    {
+        foreach (ScreenPassThrough passThrough in frame.PassThroughs)
+        {
+            MoveCursor(new FrameCursor(passThrough.Row, passThrough.Column));
+            output.Append(SaveCursor).Append(passThrough.Sequence).Append(RestoreCursor);
+
+            // The terminal's style is no longer known.
+            currentStyle = null;
+        }
     }
 
     private void ForgetTerminalState()

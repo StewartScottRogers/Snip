@@ -22,6 +22,7 @@ One per upstream, each naming the binary of the pinned release:
 | fd | `fd` | `snip find` | `SNIP_UPSTREAM_FD` | `fd` (Debian and Ubuntu: `fdfind`) |
 | ripgrep | `ripgrep` | `snip search` | `SNIP_UPSTREAM_RIPGREP` | `rg` |
 | fzf | `fzf` | `snip fuzzy` | `SNIP_UPSTREAM_FZF` | `fzf` |
+| GNU diff | `diffutils` (under `oracles`) | `snip diff` | `SNIP_UPSTREAM_DIFFUTILS` | `diff` |
 | duff | `duff` | `snip duplicates` | `SNIP_UPSTREAM_DUFF` | `duff` |
 | gdu | `gdu` | `snip disk` | `SNIP_UPSTREAM_GDU` | `gdu` (some distributions: `gdu-go`) |
 | eza | `eza` | `snip list` | `SNIP_UPSTREAM_EZA` | `eza` |

@@ -139,7 +139,7 @@ input) is common too.
 | `-b`, `--no-doublequote` | Quotes are not doubled in the input. |
 | `-p`, `--escapechar` | Input escape character. |
 | `-z`, `--maxfieldsize` | Integer: largest field the reader accepts. |
-| `-e`, `--encoding` | Input encoding; default the whole of `PYTHONIOENCODING`, any `:errors` part and an empty value included (ADR-0527), else `utf-8-sig`. |
+| `-e`, `--encoding` | Input encoding; default the whole of `PYTHONIOENCODING`, any `:errors` part and an empty value included (ADR-0527), else `utf-8-sig`. Decodes files and piped standard input; input a host gives as text is taken as it is (ADR-0533). |
 | `-L`, `--locale` | Locale of formatted numbers; default `en_US`. |
 | `-S`, `--skipinitialspace` | Ignore whitespace after the delimiter. |
 | `--blanks` | Do not convert `""`, `na`, `n/a`, `none`, `null`, `.` to NULL. |

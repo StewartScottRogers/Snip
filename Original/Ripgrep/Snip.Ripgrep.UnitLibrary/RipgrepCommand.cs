@@ -1,8 +1,10 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Ripgrep.Logging;
 using Snip.Ripgrep.Options.Flags;
 using Snip.Ripgrep.Searcher.Search;
 using Snip.Ripgrep.Searching;
+using Snip.StandardStreams;
 
 namespace Snip.Ripgrep;
 
@@ -101,7 +103,8 @@ public sealed class RipgrepCommand : ISnipCommand
         RipgrepLog? log = StartLog(settings, messages, environment);
         if (settings.RunMode is RipgrepRunMode.Search or RipgrepRunMode.Files)
         {
-            return new RipgrepRun(settings, encoding, messages, log, invocation, environment).Run();
+            using CancellableCalls calls = new(invocation.Cancellation);
+            return new RipgrepRun(settings, encoding, messages, log, invocation, environment, calls).Run();
         }
 
         return PrintText(settings, invocation, environment, log);
@@ -113,7 +116,15 @@ public sealed class RipgrepCommand : ISnipCommand
         RipgrepRun.LogHyperlinkFormat(log, settings, environment);
         string? types = settings.RunMode == RipgrepRunMode.TypeList ? FileTypes.Read(settings).FormatTypeList() : null;
         _ = SearchThreads.Count(settings, isOneFile: false, environment, log);
-        invocation.Output.Write(types ?? RipgrepTexts.For(settings.GenerateKind!.Value, environment.IsWindows));
+        try
+        {
+            invocation.Output.Write(types ?? RipgrepTexts.For(settings.GenerateKind!.Value, environment.IsWindows));
+        }
+        catch (OutputWriteFailedException) when (types is not null)
+        {
+            // rg says nothing of a list of types that it cannot write.
+        }
+
         return types is "" ? NothingListed : Success;
     }
 

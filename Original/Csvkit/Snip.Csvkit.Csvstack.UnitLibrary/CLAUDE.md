@@ -34,3 +34,7 @@ runs in a lane, so every pinned output is a unit test that cites the source line
   drive or UNC share end the directory too; elsewhere what follows the last `/`.
 - With `-H`, `-z 0` keeps CPython's default limit, because `AgateCsvReader` reads 0 as unset (csvkit sets
   the global limit to 0).
+- `PythonBufferedOutput`: standard output is held until more than 131,072 characters are waiting, as CPython holds a
+  redirected `sys.stdout`. Without it `csvstack b.csv out.csv > out.csv` stacked `b.csv`'s rows twice, where csvkit 2.2.0
+  reads `out.csv` still empty (measured, BL-993). Past the buffer csvkit reads its own rows and writes them again without
+  end; snip reads the file once, so it ends (`KnownDifferences.txt`). Keep the buffer, and do not flush between files.

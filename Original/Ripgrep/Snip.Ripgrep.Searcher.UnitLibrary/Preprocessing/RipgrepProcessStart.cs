@@ -1,12 +1,11 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using Snip.ProgramStart;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
 
 /// <summary>
-/// Turns a command into what <see cref="Process"/> is started with, so that the program rg 16.0.0 would run is the one that runs and
-/// <c>cmd.exe</c> runs nothing named in an argument (ADR-0398). Starts nothing.
+/// Turns a command into what is started for it, so that the program rg 16.0.0 would run is the one that runs, sees the name rg gives
+/// it, and <c>cmd.exe</c> runs nothing named in an argument (ADR-0398, ADR-0569). Starts nothing.
 /// </summary>
 internal static class RipgrepProcessStart
 {
@@ -17,43 +16,56 @@ internal static class RipgrepProcessStart
     // The C library's search path when PATH is not set.
     private const string DefaultUnixPath = "/bin:/usr/bin";
 
-    /// <summary>Finds the program and prepares its start.</summary>
-    /// <param name="command">The command; on Windows <see cref="ExecutableResolver"/> has already found its program.</param>
+    /// <summary>Finds the program and prepares its start on Linux and macOS, where it sees the name as given (measured on rg 16.0.0).</summary>
+    /// <param name="command">The command.</param>
     /// <param name="files">The system to start it on.</param>
     /// <returns>What to start.</returns>
     /// <exception cref="ChildProcessStartException">rg starts nothing for this command.</exception>
-    public static ProcessStartInfo For(ChildProcessCommand command, ProgramFileSystem files) =>
-        files.IsWindows
-            ? OnWindows(command, files)
-            : OnUnix(command, files);
+    public static UnixSpawnRequest ForUnix(ChildProcessCommand command, ProgramFileSystem files) =>
+        new(FindOnUnix(command.Program, files), [command.Program, .. command.Arguments], UnixSpawnRequest.VariablesOfThisProcess()) { BlocksNoSignal = true };
 
     /// <summary>The operating system's error as Rust writes it.</summary>
     /// <param name="error">The error number.</param>
     /// <returns>The exception to throw.</returns>
     public static ChildProcessStartException SystemError(int error) => new($"{new Win32Exception(error).Message} (os error {error})");
 
-    // .NET writes U+FFFD, the name of another file, for a byte that is not UTF-8, so the shell rebuilds such a command line (ADR-0473).
-    private static ProcessStartInfo OnUnix(ChildProcessCommand command, ProgramFileSystem files)
+    /// <summary>
+    /// Prepares the start on Windows: the file, and apart from it the command line, whose first word is the program as
+    /// <see cref="ExecutableResolver"/> gave it, or <c>cmd.exe</c> for a batch file.
+    /// </summary>
+    /// <param name="command">The command, whose program <see cref="ExecutableResolver"/> has already found.</param>
+    /// <param name="files">The system to start it on.</param>
+    /// <returns>What to start.</returns>
+    /// <exception cref="ChildProcessStartException">rg starts nothing for this command.</exception>
+    public static WindowsSpawnRequest ForWindows(ChildProcessCommand command, ProgramFileSystem files)
     {
-        string name = ProgramStartName.For(command.Program, FindOnUnix(command.Program, files), files);
-        IEnumerable<string> commandLine = command.Arguments.Prepend(name);
-        return ByteKeepingCommandLine.IsNeededFor(commandLine)
-            ? new ProcessStartInfo(ByteKeepingCommandLine.Shell, ByteKeepingCommandLine.ShellArgumentsFor(commandLine))
-            : new ProcessStartInfo(name, command.Arguments);
-    }
+        // A NUL would end the path or the command line early, and another program than the one named would run.
+        if (command.Program.Contains('\0'))
+        {
+            throw new ChildProcessStartException("strings passed to WinAPI cannot contain NULs");
+        }
 
-    private static ProcessStartInfo OnWindows(ChildProcessCommand command, ProgramFileSystem files)
-    {
         if (command.Program.EndsWith('\\') || command.Program.EndsWith('/'))
         {
             throw new ChildProcessStartException("program path has no file name");
         }
 
+        // The resolver gives every program a directory; the system would take a name without one from the current directory.
+        if (!command.Program.AsSpan().ContainsAny(@":\/"))
+        {
+            throw SystemError(FileNotFound);
+        }
+
         string path = FileRustStarts(command.Program, files);
         return RustBatchFileCommandLine.IsBatchFile(path)
-            ? new ProcessStartInfo(files.CommandInterpreter, BatchFileArguments(path, files, command.Arguments))
-            : new ProcessStartInfo(ProgramStartName.For(path, path, files), command.Arguments);
+            ? new WindowsSpawnRequest(files.CommandInterpreter, "cmd.exe " + BatchFileArguments(path, files, command.Arguments))
+            : ForExecutable(path, files, command);
     }
+
+    // No file's path has a quote, so the system starts nothing and says why, as to rg. It gets no command line, in which the quote
+    // would end the program's name early.
+    private static WindowsSpawnRequest ForExecutable(string path, ProgramFileSystem files, ChildProcessCommand command) =>
+        new(files.FullPath(path), command.Program.Contains('"') ? string.Empty : WindowsSpawnTexts.CommandLineOf(command.Program, command.Arguments));
 
     // For a path that does not end in .exe, the file with .exe behind it when there is one.
     private static string FileRustStarts(string path, ProgramFileSystem files) =>
@@ -75,7 +87,7 @@ internal static class RipgrepProcessStart
     {
         string[] candidates = files.IsPath(program)
             ? [program]
-            : [.. SearchPath.Split(files.ReadVariable("PATH") ?? DefaultUnixPath, isWindows: false).Select(directory => files.Join(directory, program))];
+            : [.. SearchPath.Split(files.ReadVariable("PATH") ?? DefaultUnixPath, isWindows: false).Select(directory => directory.Length == 0 ? program : files.Join(directory, program))];
         return Array.Find(candidates, path => files.Look(path) == ProgramFileKind.Executable)
             ?? throw SystemError(UnixErrorFor(candidates, files));
     }

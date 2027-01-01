@@ -16,9 +16,10 @@
 # On Linux it also mounts an XFS and a btrfs disk made in image files, for the tests of files that share
 # extents (ADR-0264); without them those end Inconclusive.
 #
-# On Linux it also downloads the pinned fd, ripgrep, fzf, gdu, eza, bat, jq and Miller, and on macOS
-# the pinned ripgrep, gdu and jq, so their differential tests compare Snip with them. duff and csvkit publish no
-# binary, and on Windows no upstream is installed: those differential tests end Inconclusive.
+# On Linux it also downloads the pinned fd, ripgrep, fzf, gdu, eza, bat, jq, Miller and GNU diff, on
+# macOS the pinned ripgrep, gdu and jq, and on Windows GNU diff, so their differential tests compare
+# Snip with them. duff and csvkit publish no binary; theirs, and those of an upstream a platform does
+# not get, end Inconclusive.
 #
 # It is a workflow of its own, not a job in ci.yml, because these tests take far longer than the
 # fast tests: inside CI they would hold every CI run, and the dark factory's merge to master that
@@ -144,13 +145,13 @@ jobs:
         continue-on-error: true
         run: dotnet build -c Release
 
-      # The pinned releases that .github/integration/Install-PinnedUpstreams.ps1 records a hash for: eight on
-      # Linux, ripgrep, gdu and jq on macOS. The differential tests then compare Snip with them. No downloaded
+      # The pinned programs that .github/integration/Install-PinnedUpstreams.ps1 records a hash for: eight
+      # upstreams and GNU diff on Linux, ripgrep, gdu and jq on macOS, GNU diff alone on Windows. The
+      # differential tests then compare Snip with them. No downloaded
       # program runs before its hash has matched. This step and the test steps are given no token, and the
       # checkout above leaves none in .git/config. When it fails, the job goes on and the tests of a
       # missing tool end Inconclusive; the report step at the end of the log says what was compared.
       - name: Install the pinned upstreams
-        if: runner.os != 'Windows'
         continue-on-error: true
         timeout-minutes: 15
         shell: pwsh

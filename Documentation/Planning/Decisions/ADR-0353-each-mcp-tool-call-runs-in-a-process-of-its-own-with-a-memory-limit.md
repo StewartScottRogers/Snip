@@ -1,6 +1,6 @@
 # ADR-0353 — Each MCP tool call runs in a process of its own, with a memory limit
 
-- **Status:** Accepted; amended by ADR-0459 (a call that only waits is ended)
+- **Status:** Accepted; amended by ADR-0459 (a call that only waits is ended) ADR-0577 (how a process ends at its first failed allocation) and ADR-0580 (how macOS is given the limit)
 - **Date:** 2026-12-24
 - **Decided by:** Claude under Stewart's delegation (BL-818)
 

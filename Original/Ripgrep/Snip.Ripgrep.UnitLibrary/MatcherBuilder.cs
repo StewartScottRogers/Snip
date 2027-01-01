@@ -51,6 +51,7 @@ internal static class MatcherBuilder
             PreprocessorGlobs = settings.PreprocessorGlobs,
             SearchZip = settings.SearchZip,
             WorkingDirectory = environment.WorkingDirectory,
+            IsWindows = environment.IsWindows,
         };
         if (options.Preprocessor is null && !options.SearchZip)
         {

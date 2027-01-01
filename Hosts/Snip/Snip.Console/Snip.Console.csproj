@@ -18,7 +18,7 @@
     <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx-arm64;osx-x64</RuntimeIdentifiers>
     <PackageId>Snippy.Snip</PackageId>
     <Title>Snippy Snip command-line tool</Title>
-    <Description>Snip: one .NET command line for files and data - find (fd), search (ripgrep), fuzzy (fzf), duplicates (duff), disk (gdu), list (eza), view (bat), csv (csvkit), json (jq) and data (Miller) - ported to C# on the .NET base class library. The tool the Snippy cookbook teaches.</Description>
+    <Description>Snip: one .NET command line for files and data - find (fd), search (ripgrep), fuzzy (fzf), duplicates (duff), disk (gdu), list (eza), view (bat), csv (csvkit), json (jq), data (Miller) and diff (GNU diff) - in C# on the .NET base class library. The tool the Snippy cookbook teaches.</Description>
     <PackageTags>cli; command-line; tool; fd; ripgrep; jq; csv; aot</PackageTags>
     <Version>0.1.0</Version>
     <Authors>Stewart Scott Rogers</Authors>

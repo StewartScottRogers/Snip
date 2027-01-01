@@ -25,7 +25,7 @@ person or script at a command line, who chose those settings. An MCP caller neit
 | `snip fuzzy` | `FZF_DEFAULT_OPTS`, `FZF_DEFAULT_OPTS_FILE` and its file, `FZF_DEFAULT_COMMAND` (a call always has a text as input, so this one was never reached) | |
 | `snip disk` | `/etc/gdu.yaml`, `~/.config/gdu/gdu.yaml`, `~/.gdu.yaml`, `BLOCK_SIZE`, `BLOCKSIZE`, `GDU_*`, `COBRA_COMPLETION_DESCRIPTIONS` | the file of `--config-file` |
 | `snip data` | `MLRRC`, `~/.mlrrc`, `miller/mlrrc`, `./.mlrrc`, `MLR_*` | the file of `-s` |
-| `snip json` | `~/.jq` as a file, which defines functions for every program and can replace `map`; `JQ_COLORS` | modules the program imports, also from the folder `~/.jq` |
+| `snip json` | `~/.jq` as a file, which defines functions for every program and can replace `map`; `JQ_COLORS`; `LC_ALL`, `LC_TIME`, `LANG` (the date of `%x` on macOS, ADR-0211) | modules the program imports, also from the folder `~/.jq` |
 | `snip find` | fd's own `fd/ignore` | git's excludes, `.ignore`, `.fdignore` |
 | `snip list` | `EZA_*`, `EXA_*` (Snip reads no theme file) | git's excludes |
 | `snip csv` | `PYTHONIOENCODING`, which sets the default of `-e` | |

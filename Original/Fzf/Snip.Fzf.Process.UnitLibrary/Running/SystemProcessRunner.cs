@@ -3,16 +3,16 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.Versioning;
+using Microsoft.Win32.SafeHandles;
 using Snip.ProgramStart;
 using Snip.SideEffects;
-using ChildProcess = System.Diagnostics.Process;
 
 namespace Snip.Fzf.Process.Running;
 
 /// <summary>
 /// Runs a child process for real. A request that asks for a process group of its own gets one. On Linux and macOS cancelling
 /// kills that group, as fzf's <c>KillCommand</c> does: also a background process whose shell has exited, and not one that moved to
-/// a group of its own (ADR-0302). Every other child there is started with <see cref="ChildProcess"/>, and cancelling kills it and the
+/// a group of its own (ADR-0302). Every child there is started with <c>posix_spawn</c>, and cancelling one without a group kills it and the
 /// descendants found through their parents, so one whose parent has exited goes on running. On Windows cancelling does as fzf does: it
 /// sends <c>CTRL_BREAK</c> to the child's group, and kills only the child when it has none or that fails (ADR-0514).
 /// </summary>
@@ -82,11 +82,14 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         }
 
         TerminalStreams terminal = TerminalStreams.Of(request);
-        ProcessStartInfo startInfo = StartInfoFor(request);
-        startInfo.FileName = ProgramStartName.For(request.CommandLine.Program, path, ProgramFileSystem.OfThisProcess);
         try
         {
-            return (OperatingSystem.IsWindows() ? StartOnWindows(request, startInfo, terminal) : StartOnUnix(request, path, startInfo, terminal), null);
+            return (OperatingSystem.IsWindows() ? StartOnWindows(request, path, terminal) : StartOnUnix(request, path, StartInfoFor(request), terminal), null);
+        }
+        catch (ArgumentException)
+        {
+            // A NUL in the command line or a variable, which Go refuses too.
+            return (null, $"fork/exec {path}: invalid argument");
         }
         catch (Win32Exception exception)
         {
@@ -94,45 +97,39 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         }
     }
 
+    // fzf names the program as it was given, and become by the path it found (measured on 0.76.0).
     [UnsupportedOSPlatform("windows")]
     private static FzfStartedChild StartOnUnix(FzfProcessRequest request, string path, ProcessStartInfo startInfo, TerminalStreams terminal)
     {
-        // /bin/sh finds the program by the text it gets, as .NET does.
-        bool isThroughShell = terminal.RedirectThroughShell(startInfo);
-        if (!request.CommandLine.NewProcessGroup)
+        SafeFileHandle?[] onTerminal = terminal.Open();
+        try
         {
-            return StartTree(startInfo, terminal, leadsOwnGroup: false);
+            UnixSpawnRequest spawn = new(
+                path,
+                [request.ReplacesFinder ? path : request.CommandLine.Program, .. startInfo.ArgumentList],
+                [.. startInfo.Environment.Where(variable => variable.Value is not null).Select(variable => $"{variable.Key}={variable.Value}")])
+            {
+                Streams = onTerminal,
+                RedirectsInput = startInfo.RedirectStandardInput,
+                RedirectsOutput = startInfo.RedirectStandardOutput,
+                RedirectsError = startInfo.RedirectStandardError,
+                BlocksNoSignal = true,
+            };
+            return request.CommandLine.NewProcessGroup
+                ? ProcessGroupChild.Start(spawn)
+                : new SpawnedTreeChild(SpawnedProgram.Start(new PreparedStart(spawn, null)));
         }
-
-        if (isThroughShell)
+        finally
         {
-            return ProcessGroupChild.Start(startInfo.FileName, startInfo);
+            Array.ForEach(onTerminal, handle => handle?.Dispose());
         }
-
-        startInfo.FileName = request.CommandLine.Program; // only what the program sees as its name
-        return ProcessGroupChild.Start(path, startInfo);
     }
 
     [SupportedOSPlatform("windows")]
-    private static ProcessTreeChild StartOnWindows(FzfProcessRequest request, ProcessStartInfo startInfo, TerminalStreams terminal)
+    private static SpawnedWindowsChild StartOnWindows(FzfProcessRequest request, string path, TerminalStreams terminal)
     {
-        startInfo.CreateNewProcessGroup = request.CommandLine.NewProcessGroup;
-        return StartTree(startInfo, terminal, request.CommandLine.NewProcessGroup);
-    }
-
-    private static ProcessTreeChild StartTree(ProcessStartInfo startInfo, TerminalStreams terminal, bool leadsOwnGroup)
-    {
-        ChildProcess child = new() { StartInfo = startInfo };
-        try
-        {
-            terminal.Start(child);
-            return new ProcessTreeChild(child, leadsOwnGroup);
-        }
-        catch
-        {
-            child.Dispose();
-            throw;
-        }
+        WindowsSpawnRequest spawn = FzfWindowsStart.For(request, path);
+        return new SpawnedWindowsChild(terminal.Start(() => WindowsSpawn.Start(spawn)), request.CommandLine.NewProcessGroup);
     }
 
     private static ProcessStartInfo StartInfoFor(FzfProcessRequest request)
@@ -144,11 +141,6 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
             RedirectStandardOutput = !IsPassedOn(request.StandardOutput),
             RedirectStandardError = !IsPassedOn(request.StandardError),
         };
-        if (request.CommandLine.RawArguments is not null)
-        {
-            startInfo.Arguments = request.CommandLine.RawArguments;
-        }
-
         foreach (string argument in request.CommandLine.Arguments)
         {
             startInfo.ArgumentList.Add(argument);

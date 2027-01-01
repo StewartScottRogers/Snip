@@ -1,22 +1,9 @@
-using Snip.Miller.Formats.FormatCatalogue;
-
 namespace Snip.Miller;
 
 [TestClass]
 public sealed class MillerRunTests
 {
     private const string BoxTable = "┌───┬───┐\n│ a │ b │\n├───┼───┤\n│ 1 │ 2 │\n├───┼───┤\n│ 3 │ 4 │\n└───┴───┘\n";
-
-    [TestMethod]
-    [DataRow(new[] { "--icsv", "--orecutils", "cat", "in.csv" }, DisplayName = "output")]
-    [DataRow(new[] { "--irecutils", "cat", "in.csv" }, DisplayName = "input")]
-    [DataRow(new[] { "--icsv", "--ojson", "join", "-i", "recutils", "-j", "a", "-f", "in.csv", "in.csv" }, DisplayName = "join's left file")]
-    public void Run_UnportedFormat_AnswersExitTwo(string[] arguments)
-    {
-        (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
-
-        Assert.AreEqual((2, string.Empty, "snip data: the recutils format is not yet ported from Miller.\n"), (exitCode, output, error));
-    }
 
     [TestMethod]
     [DataRow(new[] { "--icsv", "--ocsv", "--time", "put", "$c = 1", "in.csv" }, "--icsv --ocsv --time put '$c = 1' in.csv", DisplayName = "a space")]
@@ -110,24 +97,6 @@ public sealed class MillerRunTests
         }
     }
 
-    [TestMethod]
-    public void Run_EveryUnportedInputFormat_AnswersExitTwo()
-    {
-        foreach (string formatName in RecordReaderCatalogue.NotYetPortedFormatNames)
-        {
-            AssertAnswersNotYetPorted(formatName, "-i", formatName, "cat", "in.csv");
-        }
-    }
-
-    [TestMethod]
-    public void Run_EveryUnportedOutputFormat_AnswersExitTwo()
-    {
-        foreach (string formatName in RecordWriterCatalogue.NotYetPortedFormatNames)
-        {
-            AssertAnswersNotYetPorted(formatName, "--icsv", "-o", formatName, "cat", "in.csv");
-        }
-    }
-
     /// <summary>Measured: <c>unflatten</c> and the auto-unflatten after it both meet the name, and mlr warns once.</summary>
     [TestMethod]
     public void Run_UnflattenBeforeAutoUnflatten_WarnsOnceAboutAName()
@@ -209,10 +178,12 @@ public sealed class MillerRunTests
     [DataRow(new[] { "--box", "cat", "in.box" }, BoxTable, DisplayName = "--box")]
     [DataRow(new[] { "--ibox", "--ojson", "cat", "in.box" }, "[\n{\n  \"a\": 1,\n  \"b\": 2\n},\n{\n  \"a\": 3,\n  \"b\": 4\n}\n]\n", DisplayName = "--ibox")]
     [DataRow(new[] { "--icsv", "--ojsonl", "join", "-i", "box", "-j", "a", "-f", "in.box", "in.csv" }, "{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", DisplayName = "join's left file")]
-    public void Run_BoxFormat_GivesMillersOutput(string[] arguments, string expected)
+    [DataRow(new[] { "--icsv", "--ojsonl", "join", "-i", "recutils", "-j", "a", "-f", "in.rec", "in.csv" }, "{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", DisplayName = "recutils as join's left file")]
+    public void Run_BoxAndRecutilsFormats_GiveMillersOutput(string[] arguments, string expected)
     {
         FakeMillerSystem system = new();
         system.Files.Files["in.box"] = BoxTable;
+        system.Files.Files["in.rec"] = "a: 1\nb: 2\n\na: 3\nb: 4\n";
 
         (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, arguments);
 
@@ -228,12 +199,5 @@ public sealed class MillerRunTests
         (int exitCode, string output, string error) = FakeMillerSystem.Run(format, "--fw", "--barred-input", "--ojsonl", "cat", "in.csv");
 
         Assert.AreEqual((expectedExit, expectedOutput, expectedError), (exitCode, output, error));
-    }
-
-    private static void AssertAnswersNotYetPorted(string formatName, params string[] arguments)
-    {
-        (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
-
-        Assert.AreEqual((2, string.Empty, $"snip data: the {formatName} format is not yet ported from Miller.\n"), (exitCode, output, error));
     }
 }

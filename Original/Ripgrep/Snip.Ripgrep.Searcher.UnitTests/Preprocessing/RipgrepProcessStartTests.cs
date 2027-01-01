@@ -1,10 +1,9 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using Snip.ProgramStart;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
 
-/// <summary>Pins what is started for each command, measured with rg 16.0.0 on Windows and Linux (ADR-0398). Both systems' rules are tested on every system.</summary>
+/// <summary>Pins what is started for each command, measured with rg 16.0.0 on Windows and Linux (ADR-0398, ADR-0569). Both systems' rules are tested on every system.</summary>
 [TestClass]
 public sealed class RipgrepProcessStartTests
 {
@@ -24,11 +23,10 @@ public sealed class RipgrepProcessStartTests
     [DataRow(@"C:\t\pre.bat", "-dash.txt", @"""C:\t\pre.bat"" -dash.txt")]
     public void For_BatchFileOnWindows_GivesCmdNothingToRunInTheArgument(string program, string argument, string expected)
     {
-        ProcessStartInfo start = RipgrepProcessStart.For(new ChildProcessCommand(program, [argument], argument), OnWindows(program));
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, [argument], argument), OnWindows(program));
 
-        Assert.AreEqual(@"C:\Windows\System32\cmd.exe", start.FileName);
-        Assert.AreEqual($"/e:ON /v:OFF /d /c \"{expected}\"", start.Arguments);
-        Assert.IsEmpty(start.ArgumentList);
+        Assert.AreEqual(@"C:\Windows\System32\cmd.exe", start.Path);
+        Assert.AreEqual($"cmd.exe /e:ON /v:OFF /d /c \"{expected}\"", start.CommandLine);
     }
 
     [TestMethod]
@@ -37,9 +35,9 @@ public sealed class RipgrepProcessStartTests
     [DataRow(@"\\?\UNC\server\share\pre.bat", @"\\?\UNC\server\share\pre.bat")]
     public void For_BatchFileOnWindows_GivesCmdItsFullPath(string program, string expected)
     {
-        ProcessStartInfo start = RipgrepProcessStart.For(new ChildProcessCommand(program, [], null), OnWindows(program));
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, [], null), OnWindows(program));
 
-        Assert.AreEqual($"/e:ON /v:OFF /d /c \"\"{expected}\"\"", start.Arguments);
+        Assert.AreEqual($"cmd.exe /e:ON /v:OFF /d /c \"\"{expected}\"\"", start.CommandLine);
     }
 
     [TestMethod]
@@ -67,40 +65,75 @@ public sealed class RipgrepProcessStartTests
 
     [TestMethod]
     [DataRow(@"C:\t\pre.exe", @"C:\t\pre.exe")]
+    [DataRow(@"C:\t\pre", @"C:\t\pre.exe")]
     [DataRow(@"C:\t\my.tool", @"C:\t\my.tool.exe")]
     [DataRow(@"C:\t\pre%.bat", @"C:\t\pre%.bat.exe")]
-    [DataRow(@"sub\pre.exe", @"sub\pre.exe")]
-    public void For_ProgramOnWindows_StartsTheExeRustWouldWithTheArgumentsAsTheyAre(string program, string expected)
+    public void For_ProgramOnWindows_StartsTheExeRustWouldUnderTheNameAsGiven(string program, string expected)
     {
-        ProcessStartInfo start = RipgrepProcessStart.For(new ChildProcessCommand(program, ["d&ver&e.txt"], null), OnWindows(expected, @"C:\here\" + expected));
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, ["d&ver&e.txt", "a b"], null), OnWindows(expected));
 
-        Assert.AreEqual(expected, start.FileName);
-        CollectionAssert.AreEqual(new[] { "d&ver&e.txt" }, start.ArgumentList);
+        Assert.AreEqual(expected, start.Path);
+        Assert.AreEqual($"\"{program}\" d&ver&e.txt \"a b\"", start.CommandLine);
+    }
+
+    [TestMethod]
+    // Measured with rg 16.0.0: only a space or a tab puts an argument in quotes.
+    [DataRow("b c.txt", "\"b c.txt\"")]
+    [DataRow("d\u00A0e.txt", "d\u00A0e.txt")]
+    [DataRow("f&g%OS%.txt", "f&g%OS%.txt")]
+    public void For_ArgumentOnWindows_IsWrittenAsRgWritesIt(string argument, string written)
+    {
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(@"C:\a dir\pre.exe", [argument], null), OnWindows(@"C:\a dir\pre.exe"));
+
+        Assert.AreEqual($"\"C:\\a dir\\pre.exe\" {written}", start.CommandLine);
     }
 
     [TestMethod]
     public void For_RelativeProgramAlsoBesideSnip_StartsTheOneOfTheCurrentDirectory()
     {
-        ProcessStartInfo start = RipgrepProcessStart.For(
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(
             new ChildProcessCommand(@"sub\pre.exe", [], null), OnWindows(@"C:\here\sub\pre.exe", @"C:\app\sub\pre.exe"));
 
-        Assert.AreEqual(@"C:\here\sub\pre.exe", start.FileName);
+        Assert.AreEqual(@"C:\here\sub\pre.exe", start.Path);
+        Assert.AreEqual("\"sub\\pre.exe\"", start.CommandLine);
+    }
+
+    // rg starts nothing for these (measured on 16.0.0 with a configuration file); a shortened command line would run probe.
+    [TestMethod]
+    [DataRow("C:\\t\\probe\0x.exe", "strings passed to WinAPI cannot contain NULs")]
+    [DataRow("C:\\t\\probe\0.bat", "strings passed to WinAPI cannot contain NULs")]
+    public void For_NulInTheProgramOnWindows_IsRefused(string program, string message) => AssertRefused(message, program, OnWindows(@"C:\t\probe"));
+
+    [TestMethod]
+    [DataRow("C:\\t\\probe.exe\" x")]
+    [DataRow("C:\\t\\a\" & calc & \"b.exe")]
+    public void For_QuoteInTheProgramOnWindows_GivesTheSystemThePathAloneToRefuse(string program)
+    {
+        WindowsSpawnRequest start = RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, ["a.txt"], null), OnWindows(@"C:\t\probe.exe"));
+
+        Assert.AreEqual(program, start.Path);
+        Assert.AreEqual(string.Empty, start.CommandLine);
     }
 
     [TestMethod]
-    [DataRow("/bin:/usr/bin", "/usr/bin/gzip", "gzip")]
-    [DataRow("/bin:/usr/bin", "/usr/bin/gzip,/here/gzip", "/usr/bin/gzip")]
-    [DataRow("/bin:/usr/bin", "/usr/bin/gzip,/app/gzip", "/usr/bin/gzip")]
-    [DataRow("/text:/usr/bin", "/text/gzip,/usr/bin/gzip", "gzip")]
-    [DataRow(null, "/usr/bin/gzip,/here/gzip", "/usr/bin/gzip")]
-    [DataRow(".:/usr/bin", "./gzip,/here/gzip,/usr/bin/gzip", "/here/./gzip")]
-    [DataRow("/usr/bin:", "./gzip,/here/gzip", "/here/./gzip")]
-    public void For_NameOnUnix_StartsTheOneOfPathAndNotTheOneOfTheCurrentDirectory(string? searchPath, string existing, string expected)
-    {
-        ProcessStartInfo start = RipgrepProcessStart.For(new ChildProcessCommand("gzip", ["-d", "a\nb"], null), OnUnix(searchPath, existing.Split(',')));
+    [DataRow("probe")]
+    [DataRow("probe.bat")]
+    public void For_NameWithoutADirectoryOnWindows_StartsNothingFromTheCurrentDirectory(string program) =>
+        AssertRefused($"{new Win32Exception(2).Message} (os error 2)", program, OnWindows(program));
 
-        Assert.AreEqual(expected, start.FileName);
-        CollectionAssert.AreEqual(new[] { "-d", "a\nb" }, start.ArgumentList);
+    [TestMethod]
+    [DataRow("/bin:/usr/bin", "/usr/bin/gzip", "/usr/bin/gzip")]
+    [DataRow("/bin:/usr/bin", "/usr/bin/gzip,/here/gzip", "/usr/bin/gzip")]
+    [DataRow("/text:/usr/bin", "/text/gzip,/usr/bin/gzip", "/usr/bin/gzip")]
+    [DataRow(null, "/usr/bin/gzip,/here/gzip", "/usr/bin/gzip")]
+    [DataRow(".:/usr/bin", "./gzip,/here/gzip,/usr/bin/gzip", "./gzip")]
+    [DataRow("/usr/bin:", "gzip,/here/gzip", "gzip")]
+    public void ForUnix_Name_StartsTheOneOfPathUnderTheNameAsGiven(string? searchPath, string existing, string expected)
+    {
+        UnixSpawnRequest request = RipgrepProcessStart.ForUnix(new ChildProcessCommand("gzip", ["-d", "a\nb"], null), OnUnix(searchPath, existing.Split(',')));
+
+        Assert.AreEqual(expected, request.Path);
+        CollectionAssert.AreEqual(new[] { "gzip", "-d", "a\nb" }, request.Arguments.ToArray());
     }
 
     [TestMethod]
@@ -114,18 +147,20 @@ public sealed class RipgrepProcessStartTests
         AssertRefused($"{new Win32Exception(error).Message} (os error {error})", program, OnUnix("/text:/usr/bin", existing.Split(',')));
 
     [TestMethod]
-    public void For_ArgumentNotUtf8OnUnix_StartsTheShellWithItsBytesSpelled()
+    public void ForUnix_ArgumentNotUtf8_GivesItAsItIs()
     {
-        ProcessStartInfo start = RipgrepProcessStart.For(new ChildProcessCommand("cat", ["bad\uDCFF"], null), OnUnix("/usr/bin", ["/usr/bin/cat"]));
+        UnixSpawnRequest request = RipgrepProcessStart.ForUnix(new ChildProcessCommand("cat", ["bad\uDCFF"], null), OnUnix("/usr/bin", ["/usr/bin/cat"]));
 
-        Assert.AreEqual("/bin/sh", start.FileName);
-        Assert.AreEqual("bbad\\0377", start.ArgumentList[^1]);
+        Assert.AreEqual("/usr/bin/cat", request.Path);
+        Assert.AreEqual("bad\uDCFF", request.Arguments[^1]);
     }
 
     private static void AssertRefused(string message, string program, ProgramFileSystem files, params string[] arguments)
     {
         ChildProcessStartException exception = Assert.ThrowsExactly<ChildProcessStartException>(
-            () => RipgrepProcessStart.For(new ChildProcessCommand(program, arguments, null), files));
+            () => files.IsWindows
+                ? (object)RipgrepProcessStart.ForWindows(new ChildProcessCommand(program, arguments, null), files)
+                : RipgrepProcessStart.ForUnix(new ChildProcessCommand(program, arguments, null), files));
 
         Assert.AreEqual(message, exception.Message);
     }

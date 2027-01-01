@@ -30,7 +30,7 @@ internal sealed class GduTuiRun(
     Func<MountedDisk, IReadOnlyList<MountedDisk>, Func<IReadOnlyList<string>, ScanTreeLoad>> newScansOfDisk,
     ScanDatabase? database)
 {
-    private const string OpenFailurePrefix = "opening input file: ";
+
     private const string ReadFailurePrefix = "reading analysis: ";
 
     /// <summary>Scans and lists the roots.</summary>
@@ -48,20 +48,15 @@ internal sealed class GduTuiRun(
         return Show(ui => ui.Scan(newScan(roots), invocation.Cancellation));
     }
 
-    /// <summary>Lists an imported export; one that could not be read is an error shown in the UI, one that could not be opened is not.</summary>
-    /// <param name="imported">What reading the export gave.</param>
+    /// <summary>
+    /// Reads an export while the UI says so, and lists it; one that could not be read is an error shown in the UI, one that
+    /// could not be opened is not.
+    /// </summary>
+    /// <param name="input">The export.</param>
     /// <returns>gdu's exit code.</returns>
-    public int Browse(JsonImportOutcome imported)
-    {
-        string? error = imported.ErrorMessage;
-        if (error is not null && error.StartsWith(OpenFailurePrefix, StringComparison.Ordinal))
-        {
-            return GduExit.Failure(environment, invocation, error);
-        }
-
-        string? shown = error is null ? null : "Error reading file: " + error.Replace(ReadFailurePrefix, string.Empty, StringComparison.Ordinal);
-        return Show(ui => ui.Browse(new TreeLoadResult(imported.Root, shown), invocation.Cancellation));
-    }
+    public int Browse(JsonAnalysisInput input) => input.IsOpened
+        ? Show(ui => ui.Read(() => Loaded(input.Read()), invocation.Cancellation))
+        : GduExit.Failure(environment, invocation, input.Read().ErrorMessage!);
 
     /// <summary>Lists the scan the database holds (<c>--read-from-storage</c>). As in gdu, one that cannot be read is an error before the UI starts.</summary>
     /// <param name="stored">What reading the database gave.</param>
@@ -131,6 +126,10 @@ internal sealed class GduTuiRun(
     // surrogate pair here and which reading the text as runes gives as U+FFFD (gdu's sanitizePathForDisplay).
     private static string WithoutControls(string line) =>
         string.Concat(line.EnumerateRunes().Select(character => (Rune.IsControl(character) ? Rune.ReplacementChar : character).ToString()));
+
+    private static TreeLoadResult Loaded(JsonImportOutcome imported) => new(
+        imported.Root,
+        imported.ErrorMessage is string error ? "Error reading file: " + error.Replace(ReadFailurePrefix, string.Empty, StringComparison.Ordinal) : null);
 
     private TuiDisks Disks() => new(environment.MountedDisks.Read, newScansOfDisk)
     {

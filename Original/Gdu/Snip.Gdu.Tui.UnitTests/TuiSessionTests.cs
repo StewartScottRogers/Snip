@@ -116,7 +116,7 @@ public sealed class TuiSessionTests
     }
 
     [TestMethod]
-    public void Press_QuestionMark_ShowsTheHelpAndMarksWhatIsNotPorted()
+    public void Press_QuestionMark_ShowsTheHelp()
     {
         SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t").Type("?");
 
@@ -125,7 +125,7 @@ public sealed class TuiSessionTests
         Assert.Contains("═ gdu help ═", help);
         Assert.Contains("     up/down, k/j    Move cursor up/down   ", help);
         Assert.Contains(" a     Toggle between showing disk usage and apparent size  ", help);
-        Assert.Contains(" E     Export analysis data to file as JSON (not ported)", help);
+        Assert.Contains(" tab     Preview results found so far", help);
     }
 
     [TestMethod]
@@ -148,14 +148,15 @@ public sealed class TuiSessionTests
     }
 
     [TestMethod]
-    public void Press_KeyNotYetPorted_SaysSoForTwoSeconds()
+    public void ShowMessage_IsInTheHeaderForTwoSeconds()
     {
-        SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t").Type("E");
+        SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t");
+        driver.Session.ShowMessage(" Deletion is disabled!");
 
         string shown = driver.Rows()[0];
         driver.Clock.Advance(TimeSpan.FromSeconds(2));
 
-        Assert.AreEqual(" Export analysis data to file as JSON: not yet ported from gdu", shown);
+        Assert.AreEqual(" Deletion is disabled!", shown);
         Assert.AreEqual(ListingView.HeaderText.TrimEnd(), driver.Rows()[0]);
         Assert.AreEqual(ListingView.HeaderText.TrimEnd(), driver.Type("x").Rows()[0]);
     }
@@ -268,11 +269,10 @@ public sealed class TuiSessionTests
         SessionDriver driver = new();
         driver.Session.Scan(FixtureTree.Load("/work/t"), driver.Session.List);
 
-        string before = driver.Press(KeyKind.Tab).Type("s").All(rows: 20);
+        string before = driver.Type("s").All(rows: 20);
         string stopping = driver.Press(KeyKind.Escape, KeyKind.Escape).All(rows: 20);
         driver.FinishWork();
 
-        Assert.Contains(" Preview results found so far: not yet ported from gdu", before);
         Assert.Contains("─ Scanning... ─", before);
         Assert.Contains("─ Stopping scan... ─", stopping);
         Assert.AreEqual(" --- /work/t ---", driver.Rows()[1]);

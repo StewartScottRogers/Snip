@@ -108,6 +108,23 @@ public sealed class SnipMcpServerTests
         Assert.AreEqual(0, exitCode);
     }
 
+    // ADR-0580: with no heap limit on the server, which its workers would start with, only the call's own limit ends this.
+    [TestMethod]
+    [TestCategory("Integration")]
+    [Timeout(300_000, CooperativeCancellation = true)]
+    public async Task SnipMcp_CallThatHoldsTooMuchMemoryOfAServerWithNoHeapLimit_IsAnError()
+    {
+        using McpServerProcess server = McpServerProcess.Start(TestContext.CancellationToken);
+
+        JsonElement stopped = await server.RequestAsync(McpServerProcess.CreateJsonCall(1, """{"arguments":["-n","[range(1000000000)]|length"]}"""));
+        int exitCode = await server.EndInputAsync();
+
+        Assert.IsTrue(stopped.GetProperty("isError").GetBoolean(), StandardErrorOf(stopped));
+        StringAssert.StartsWith(StandardErrorOf(stopped), "snip_json: stopped, because the ");
+        StringAssert.Contains(StandardErrorOf(stopped), " MB this call was allowed");
+        Assert.AreEqual(0, exitCode);
+    }
+
     // Indented, the text grows with the square of the depth: some 200 MB from 40 KB. On one line it is short, and must be whole.
     [TestMethod]
     [TestCategory("Integration")]
@@ -210,15 +227,17 @@ public sealed class SnipMcpServerTests
     [TestMethod]
     [TestCategory("Integration")]
     [Timeout(120_000, CooperativeCancellation = true)]
-    [DataRow(null, "[null,null]")]
-    [DataRow("DOTNET_GCgen0size", "[\"10000000\",null]")]
-    [DataRow("DOTNET_GCgen0MaxBudget", "[null,\"10000000\"]")]
+    [DataRow(null, "[null,null,null,null]")]
+    [DataRow("DOTNET_GCgen0size", "[\"10000000\",null,null,null]")]
+    [DataRow("DOTNET_GCgen0MaxBudget", "[null,\"10000000\",null,null]")]
+    [DataRow("DOTNET_GCBreakOnOOM", "[null,null,\"10000000\",null]")]
+    [DataRow("DOTNET_GCHeapHardLimit", "[null,null,null,\"10000000\"]")]
     public async Task SnipMcp_CommandThatPrintsTheEnvironment_ShowsTheServersOwn(string? usersVariable, string expected)
     {
         (string, string)[] settings = usersVariable is null ? [] : [(usersVariable, "10000000")];
         using McpServerProcess server = McpServerProcess.Start(TestContext.CancellationToken, settings);
 
-        JsonElement result = await server.RequestAsync(McpServerProcess.CreateJsonCall(1, """{"arguments":["-n","-c","[$ENV.DOTNET_GCgen0size, $ENV.DOTNET_GCgen0MaxBudget]"]}"""));
+        JsonElement result = await server.RequestAsync(McpServerProcess.CreateJsonCall(1, """{"arguments":["-n","-c","[$ENV.DOTNET_GCgen0size, $ENV.DOTNET_GCgen0MaxBudget, $ENV.DOTNET_GCBreakOnOOM, $ENV.DOTNET_GCHeapHardLimit]"]}"""));
 
         Assert.IsFalse(result.GetProperty("isError").GetBoolean(), result.GetRawText());
         Assert.AreEqual(expected, result.GetProperty("structuredContent").GetProperty("standardOutput").GetString()?.TrimEnd(), result.GetRawText());

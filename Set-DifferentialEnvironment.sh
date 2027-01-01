@@ -9,7 +9,7 @@
 # Running it ("./Set-DifferentialEnvironment.sh") would set them in a child process that ends at once, so
 # it refuses with a message and changes nothing. Errors are reported on stderr and the script RETURNS (it
 # never calls exit, which would close your shell). It sets no shell option and leaves no variable or
-# function behind but the ten below.
+# function behind but the variables below.
 #
 # For each upstream in UpstreamVersions.json it looks for the upstream's executable, runs its version
 # option, and compares the version it reports with the pinned one. When they match it exports:
@@ -20,10 +20,12 @@
 #   SNIP_UPSTREAM_DUFF     duff
 #   SNIP_UPSTREAM_GDU      gdu (or gdu-go, as some distributions name it)
 #   SNIP_UPSTREAM_EZA      eza
+#   SNIP_UPSTREAM_EZA_GNU  eza-gnu, the glibc build of eza, on Linux x86_64 only (ADR-0572)
 #   SNIP_UPSTREAM_BAT      bat (or batcat, as Debian and Ubuntu name it)
 #   SNIP_UPSTREAM_CSVKIT   the directory holding csvkit's tools (csvcut, csvgrep, csvjson, ...), found by csvcut
 #   SNIP_UPSTREAM_JQ       jq
 #   SNIP_UPSTREAM_MILLER   mlr
+#   SNIP_UPSTREAM_DIFFUTILS  GNU diff (diff), pinned under "oracles"
 #
 # Each holds an absolute path with forward slashes. A variable whose upstream is missing, or reports
 # another version, is unset, so a differential test never compares Snip with the wrong release; such a
@@ -33,7 +35,8 @@
 #
 # OPTIONS
 #   --upstream-directory <dir>   A folder holding the pinned upstream binaries, searched before PATH.
-#                                Its csvkit tools may sit in it or in its "csvkit" subfolder.
+#                                Its csvkit tools may sit in it or in its "csvkit" subfolder, and diff
+#                                in its "diffutils" subfolder.
 #   --require-all                Return 1 when any upstream is missing or reports another version,
 #                                after setting the rest.
 #   -h, --help                   Print this help (the lines of this header) and return.
@@ -77,7 +80,7 @@ _sde_pin() {
 # Prints, one per line, the folders to search: --upstream-directory first, then PATH.
 _sde_folders() {
     local rest="${PATH:-}" entry
-    if [ -n "$_sde_directory" ]; then echo "$_sde_directory"; echo "$_sde_directory/csvkit"; fi
+    if [ -n "$_sde_directory" ]; then echo "$_sde_directory"; echo "$_sde_directory/csvkit"; echo "$_sde_directory/diffutils"; fi
     while [ -n "$rest" ]; do
         entry="${rest%%:*}"
         if [ "$entry" = "$rest" ]; then rest=""; else rest="${rest#*:}"; fi
@@ -130,7 +133,11 @@ EOF
     else
         printf 'missing  %-8s %-9s %s unset: no %s on PATH%s\n' "$key" "$version" "$variable" "$(printf '%s\n' "$@" | paste -sd '|' - | sed 's/|/ or /g')" "${_sde_directory:+ or in --upstream-directory}"
     fi
-    printf '         install the pinned release from %s/releases/tag/%s and put it on PATH or in --upstream-directory\n' "$repository" "$version"
+    if [ "$key" = diffutils ]; then
+        printf '         install the pinned release from its pinned address with Get-UpstreamBinaries.ps1 and put it on PATH or in --upstream-directory\n'
+    else
+        printf '         install the pinned release from %s/releases/tag/%s and put it on PATH or in --upstream-directory\n' "$repository" "$version"
+    fi
     return 1
 }
 
@@ -158,10 +165,15 @@ _sde_main() {
     _sde_locate duff    SNIP_UPSTREAM_DUFF    -v        0 duff       || failures="$failures duff"
     _sde_locate gdu     SNIP_UPSTREAM_GDU     --version 0 gdu gdu-go || failures="$failures gdu"
     _sde_locate eza     SNIP_UPSTREAM_EZA     --version 0 eza        || failures="$failures eza"
+    # The pinned Linux x86_64 eza is built with musl, which shows no time a file was made (ADR-0572).
+    if [ "$(uname -sm)" = "Linux x86_64" ]; then
+        _sde_locate eza SNIP_UPSTREAM_EZA_GNU --version 0 eza-gnu    || failures="$failures eza-gnu"
+    fi
     _sde_locate bat     SNIP_UPSTREAM_BAT     --version 0 bat batcat || failures="$failures bat"
     _sde_locate csvkit  SNIP_UPSTREAM_CSVKIT  --version 1 csvcut     || failures="$failures csvkit"
     _sde_locate jq      SNIP_UPSTREAM_JQ      --version 0 jq         || failures="$failures jq"
     _sde_locate Miller  SNIP_UPSTREAM_MILLER  --version 0 mlr        || failures="$failures Miller"
+    _sde_locate diffutils SNIP_UPSTREAM_DIFFUTILS --version 0 diff   || failures="$failures diffutils"
 
     if [ "$require_all" = 1 ] && [ -n "$failures" ]; then
         _sde_fail "not at the pinned version:$failures."

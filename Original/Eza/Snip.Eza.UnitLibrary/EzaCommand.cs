@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Eza.Listing;
 using Snip.Eza.Options;
@@ -75,9 +76,11 @@ public sealed class EzaCommand : ISnipCommand
             return built.ExitCode;
         }
 
+        // A cancelled run stops at its next read of standard input or of an entry, and --code at its next file or line (ADR-0587, ADR-0589).
+        using CancellableCalls calls = new(invocation.Cancellation);
         IReadOnlyList<string>? paths = options.Files.Count > 0
             ? FilesByTheirBytes(options.Files, invocation.Arguments)
-            : EzaStandardInputNames.Read(options.Stdin || !host.InputIsTerminal(invocation), invocation.Input, settings.StdinSeparator);
+            : EzaStandardInputNames.Read(options.Stdin || !NothingIsPiped(invocation), calls.Watch(invocation.Input), settings.StdinSeparator);
         if (paths is null)
         {
             invocation.Error.Write(EzaStandardInputNames.NotUtf8Text);
@@ -86,6 +89,10 @@ public sealed class EzaCommand : ISnipCommand
 
         return new EzaListingWriter(settings, host, invocation).Write(paths);
     }
+
+    // Without a FILE eza reads names unless standard input is a terminal; a host given no standard input counts as one (ADR-0583).
+    private bool NothingIsPiped(SnipInvocation invocation) =>
+        invocation.Input is NoStandardInputReader || host.InputIsTerminal(invocation);
 
     // A usage error quotes arguments and variables, which a glob fills with file names (ADR-0415). Its line feeds stay.
     private string ForStandardError(string message, SnipInvocation invocation) =>
