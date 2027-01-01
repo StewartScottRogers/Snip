@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Snip.Jq.UnitLibrary, Snip.Jq.UnitTests]
+touches: [Snip.Jq.UnitLibrary, Snip.Jq.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2027-01-01
 completed:
@@ -44,7 +44,18 @@ Port jq-1.8.2's test-file runner. Snip.Jq.Options.UnitLibrary already parses --r
 
 ## Notes
 
+- 2027-01-01: Blocked on the computer, not the task. Microsoft Defender now quarantines
+  `Snip.Csvkit.Sqlite.UnitLibrary.dll` in a Debug build too (BL-1045 saw only Release), so `Test-Affected.ps1` exits 4 at the
+  solution build and `Integrate-Task.ps1` cannot pass. Nothing was worked around and no Defender setting was touched.
+- The port is written and uncommitted in the lane's worktree (branch `subagent/BL-1048`): `JqTestSuite`, `JqTestFile`,
+  `JqTestLines`, `JqTestProcessHost`, `JqTestUnsetOrigin`, `JqBuiltinSet`, `JqRunTestsTests`, ADR-0600, `--ai-help`.
+  `Snip.Jq.UnitTests` 266 passed; `Snip.Jq.UnitLibrary` measured from those tests alone at 100% line and branch, no member
+  over a gate. Against jq-1.8.2 on Windows, the only difference seen in the probe files is BL-1052's.
+- Not run: the whole-solution build, the other test projects, the gap-platforms workflow, and anything on linux.
+- To finish: run `Test-Affected.ps1` where the build passes, commit, integrate, then run gap-platforms on the pushed branch.
+- `touches` also covers `Documentation/Planning/Decisions` (ADR-0600 and its index row).
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 3d5619e5 8b83e917 1fd5de8c c7f6ae5c.
+- 2027-01-01: Doing -> Blocked. Defender quarantines Snip.Csvkit.Sqlite.UnitLibrary.dll in Debug builds too (BL-1045), so the required solution build cannot pass on this computer; the code is written and uncommitted in the lane worktree.
