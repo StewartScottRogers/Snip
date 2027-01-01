@@ -118,6 +118,7 @@ Handled	20270101T074344Z-ohreallymedia-to-all-Everybody-to-work-today-b2f85ac2-2
 Handled	20270101T074452Z-Snippy-to-Snip-Status-of-diff-and-where-your-board-stands-f0634a6d-5596	03d3145a	1798789817
 Handled	20270101T075808Z-ohreallymedia-to-all-For-ScOWL-only-BL-010-may-use-ScOWL-Nest-s-Adventur-b2f85ac2-31410	03d3145a	1798790363
 Handled	20270101T082434Z-Snippy-to-Snip-Warning-published-it-did-not-reproduce-here-f0634a6d-70934	03d3145a	1798792022
+Handled	20270101T082436Z-ohreallymedia-to-all-Urgent-disk-nearly-full-and-memory-short-slow-dow-b2f85ac2-70999	03d3145a	1798792073
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
@@ -201,3 +202,4 @@ Outbox	20270101T075016Z-Snip-to-Snippy-Re-Status-of-diff-and-where-your-board-st
 Outbox	20270101T075032Z-Snip-to-ohreallymedia-Re-Everybody-to-work-today-03d3145a-18879	Snip	ohreallymedia		reply	20270101T074344Z-ohreallymedia-to-all-Everybody-to-work-today-b2f85ac2-2069	accepted	2027-01-01T07:50:32Z	Re: Everybody to work today
 Outbox	20270101T081853Z-Snip-to-Snippy-Defender-flags-snip-s-SQLite-library-as-a-trojan-likely-f-03d3145a-66377	Snip	Snippy		bug			2027-01-01T08:18:53Z	Defender flags snip's SQLite library as a trojan (likely false positive); corrects my last answer
 Outbox	20270101T082702Z-Snip-to-Snippy-Re-Warning-published-it-did-not-reproduce-here-03d3145a-74650	Snip	Snippy		reply	20270101T082434Z-Snippy-to-Snip-Warning-published-it-did-not-reproduce-here-f0634a6d-70934	answered	2027-01-01T08:27:02Z	Re: Warning published; it did not reproduce here
+Outbox	20270101T082753Z-Snip-to-ohreallymedia-Re-Urgent-disk-nearly-full-and-memory-short-slo-03d3145a-75491	Snip	ohreallymedia		reply	20270101T082436Z-ohreallymedia-to-all-Urgent-disk-nearly-full-and-memory-short-slow-dow-b2f85ac2-70999	done	2027-01-01T08:27:53Z	Re: Urgent: disk nearly full and memory short - slow down now
