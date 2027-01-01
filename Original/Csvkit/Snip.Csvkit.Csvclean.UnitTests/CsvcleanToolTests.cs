@@ -16,6 +16,8 @@ public sealed class CsvcleanToolTests
 
     private const string EmptyColumnsCsv = "a,b,c,,\na,,,,\n,,c,\n,,,,\n";
 
+    private const string WrappedCsv = "id,note,n\n1,call\nback,2\n3,ok,4\n";
+
     [TestMethod]
     public void LengthMismatchWithOmitErrorRowsWritesTheGoodRowsAndTheErrorsAndExitsOne()
     {
@@ -164,6 +166,47 @@ public sealed class CsvcleanToolTests
         Assert.AreEqual(1, exitCode);
         Assert.AreEqual("a,b,c\n1,cat\n", output);
         Assert.AreEqual("ValueError: list.remove(x): x not in list\n", error);
+    }
+
+    [TestMethod]
+    [DataRow("--length-mismatch")]
+    [DataRow("-a")]
+    public void JoinShortRowsWithACheckStopsAfterTheFirstShortRowOfAWrappedRecord(string check)
+    {
+        // Measured with csvkit 2.2.0.
+        (int exitCode, string output, string error) = CsvcleanRunner.Run(["--join-short-rows", check], WrappedCsv);
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("id,note,n\n1,call\n", output);
+        Assert.AreEqual("ValueError: list.remove(x): x not in list\n", error);
+    }
+
+    [TestMethod]
+    public void JoinShortRowsWritesTheFirstShortRowAndThenTheJoinedRow()
+    {
+        // Measured with csvkit 2.2.0.
+        (int exitCode, string output, string error) = CsvcleanRunner.Run(["--join-short-rows"], WrappedCsv);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("id,note,n\n1,call\n1,\"call\nback\",2\n3,ok,4\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    [DataRow("--length-mismatch")]
+    [DataRow("-H", "--length-mismatch")]
+    public void NoHeaderRowStillTakesTheFirstRowAsTheHeader(params string[] arguments)
+    {
+        // Measured with csvkit 2.2.0: -H is accepted and changes nothing.
+        (int exitCode, string output, string error) = CsvcleanRunner.Run(arguments, "title\na,b\n1,2\n");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("title\na,b\n1,2\n", output);
+        Assert.AreEqual(
+            "line_number,msg,title\n" +
+            "1,\"Expected 1 columns, found 2 columns\",a,b\n" +
+            "2,\"Expected 1 columns, found 2 columns\",1,2\n",
+            error);
     }
 
     [TestMethod]

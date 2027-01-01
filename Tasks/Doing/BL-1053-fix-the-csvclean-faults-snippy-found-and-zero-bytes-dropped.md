@@ -33,11 +33,30 @@ same, that is the behaviour to keep (ADR-0002): record it and tell Snippy.
 
 ## Acceptance criteria
 
-- [ ] For each of the four, Notes record what csvkit 2.2.0 answers and how that was found.
-- [ ] A test pins each of the four to csvkit 2.2.0's answer.
+- [x] For each of the four, Notes record what csvkit 2.2.0 answers and how that was found.
+- [x] A test pins each of the four to csvkit 2.2.0's answer.
 - [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) are green.
 
 ## Notes
+
+All four are what csvkit 2.2.0 does, so no production code changed (ADR-0002). Measured by running a pip-installed
+`csvkit==2.2.0` (agate 1.14.2, CPython 3.15.3, Windows) in a virtual environment in the task's scratch folder, and
+read in its source. Snippy still has to be told.
+
+1. `--join-short-rows` with `--length-mismatch` (or `-a`) on `wrapped.csv`: csvkit writes `id,note,n` and `1,call`, then
+   `ValueError: list.remove(x): x not in list`, exit 1. `cleanup.py` removes the errors of the joined rows before the
+   current row's error has been added.
+2. `--join-short-rows` on `wrapped.csv`: csvkit writes `1,call` and then the joined row, exit 0. Its generator yields the
+   first short row before it has seen the next. `--omit-error-rows` leaves the first one out.
+3. `-H --length-mismatch` on `h.csv`: csvkit answers as without `-H`, exit 1. `RowChecker` always takes the first row as
+   the header.
+4. Zero bytes: csvkit drops them too, from a named file, in the reader (`LazyFile.__next__`, `cli.py` line 64), which every
+   csv tool that opens a file shares; `csvcut`, `csvformat`, `csvgrep`, `csvjson`, `csvlook`, `csvsort`, `csvstack` and
+   `csvclean` were each run on such a file and all dropped them. From standard input csvkit keeps them (`cli.py` line
+   277). Snip does both already: `CsvkitInputFile` (ADR-0091).
+
+Not run on this computer: the whole-solution build and fast tests, because Microsoft Defender quarantines
+`Snip.Csvkit.Sqlite.UnitLibrary.dll` (BL-1045). The third criterion waits for CI on the branch.
 
 ## Log
 
