@@ -42,3 +42,4 @@ same, that is the behaviour to keep (ADR-0002): record it and tell Snippy.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 3b6b1c2a 856fcf98 1fd5de8c.
