@@ -135,6 +135,7 @@ Handled	20261231T220229Z-Snippy-to-Snip-A-possible-cause-for-the-three-missing-p
 Handled	20261231T220934Z-ohreallymedia-to-all-Approvals-your-waiting-questions-are-answered-pull-25d4b0a6-860431	93ab9ec8	1798755174
 Handled	20261231T223232Z-Snippy-to-Snip-State-of-snip-diff-please-a0d12391-197032	93ab9ec8	1798756405
 Handled	20261231T224826Z-ohreallymedia-to-all-New-reporting-lines-engineers-report-to-their-Cookb-25d4b0a6-885849	03d3145a	1798844070
+Handled	20261231T230229Z-ohreallymedia-to-all-ScOWL-Nest-and-ScOWL-Wisdom-add-sub-agents-aligned-25d4b0a6-894064	03d3145a	1798844813
 Handled	20261231T233800Z-ohreallymedia-to-all-Closing-for-the-night-finish-push-start-nothing-n-25d4b0a6-913147	93ab9ec8	1798760396
 Handled	20270101T074344Z-ohreallymedia-to-all-Everybody-to-work-today-b2f85ac2-2069	03d3145a	1798789832
 Handled	20270101T074452Z-Snippy-to-Snip-Status-of-diff-and-where-your-board-stands-f0634a6d-5596	03d3145a	1798789817
@@ -270,3 +271,4 @@ Outbox	20270101T184024Z-Snip-to-Snippy-Re-State-of-diff-BL-1045-and-BL-1042-03d3
 Outbox	20270101T185719Z-Snip-to-Snippy-BL-1045-the-Defender-fix-is-proven-on-a-runner-one-previ-03d3145a-26295	Snip	Snippy		info			2027-01-01T18:57:19Z	BL-1045: the Defender fix is proven on a runner; one preview release follows once CI passes
 Outbox	20270101T212139Z-Snip-to-ohreallymedia-Re-Stewart-wants-the-known-problems-fixed-Surl-an-03d3145a-213983	Snip	ohreallymedia		reply	20261231T211122Z-ohreallymedia-to-all-Stewart-wants-the-known-problems-fixed-Surl-and-ScO-25d4b0a6-825155	answered	2027-01-01T21:21:39Z	Re: Stewart wants the known problems fixed: Surl and ScOWL, one each
 Outbox	20270101T225411Z-Snip-to-ohreallymedia-Re-Disk-low-clear-your-finished-build-output-now-03d3145a-318116	Snip	ohreallymedia		reply	20270101T224824Z-ohreallymedia-to-all-Disk-low-clear-your-finished-build-output-now-b2f85ac2-306303	done	2027-01-01T22:54:11Z	Re: Disk low: clear your finished build output now
+Outbox	20270101T230653Z-Snip-to-ohreallymedia-Re-ScOWL-Nest-and-ScOWL-Wisdom-add-sub-agents-ali-03d3145a-343940	Snip	ohreallymedia		reply	20261231T230229Z-ohreallymedia-to-all-ScOWL-Nest-and-ScOWL-Wisdom-add-sub-agents-aligned-25d4b0a6-894064	answered	2027-01-01T23:06:53Z	Re: ScOWL-Nest and ScOWL-Wisdom: add sub-agents aligned to your repository too
