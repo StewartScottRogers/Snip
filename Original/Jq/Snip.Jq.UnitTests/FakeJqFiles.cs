@@ -11,6 +11,7 @@ internal sealed class FakeJqFiles : IJqFiles
 
     private readonly Dictionary<string, byte[]> files = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Stream> streams = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> unopenable = new(StringComparer.Ordinal);
     private readonly HashSet<string> directories = new(StringComparer.Ordinal);
 
     public FakeJqFiles WithFile(string path, string text)
@@ -37,6 +38,12 @@ internal sealed class FakeJqFiles : IJqFiles
         return this;
     }
 
+    public FakeJqFiles WithUnopenable(string path, string reason)
+    {
+        unopenable[path] = reason;
+        return this;
+    }
+
     public bool Exists(string path) => files.ContainsKey(path) || directories.Contains(path);
 
     public string ResolvePath(string path) => path == "." ? WorkingDirectory : path.StartsWith('/') ? path : WorkingDirectory + "/" + path;
@@ -45,6 +52,11 @@ internal sealed class FakeJqFiles : IJqFiles
 
     public JqInputFile OpenInput(string path)
     {
+        if (unopenable.TryGetValue(path, out string? reason))
+        {
+            return new JqInputFile(null, reason);
+        }
+
         if (streams.TryGetValue(path, out Stream? stream))
         {
             return new JqInputFile(stream, null);

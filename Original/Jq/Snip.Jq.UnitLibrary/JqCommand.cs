@@ -92,9 +92,9 @@ public sealed class JqCommand : ISnipCommand
             case JqParseOutcome.ShowBuildConfiguration:
                 return WriteText(streams, JqUsageText.BuildConfiguration(system.RuntimeIdentifier));
             case JqParseOutcome.RunTests:
-                return NotYetPorted(streams, "--run-tests");
+                return RunProgram(system, commandLine, invocation, streams, parsed.TestArguments);
             default:
-                return RunProgram(system, commandLine, invocation, streams);
+                return RunProgram(system, commandLine, invocation, streams, testArguments: null);
         }
     }
 
@@ -110,7 +110,7 @@ public sealed class JqCommand : ISnipCommand
         return UsageError;
     }
 
-    private static int RunProgram(JqSystem system, JqCommandLine commandLine, SnipInvocation invocation, JqStreams streams)
+    private static int RunProgram(JqSystem system, JqCommandLine commandLine, SnipInvocation invocation, JqStreams streams, IReadOnlyList<string>? testArguments)
     {
         if (commandLine.DumpDisassembly || commandLine.DebugTrace || commandLine.DebugTraceAll)
         {
@@ -119,7 +119,9 @@ public sealed class JqCommand : ISnipCommand
 
         try
         {
-            return JqDeepStackRunner.Run(() => new JqRun(system, commandLine, invocation.Input, streams, invocation.Cancellation).Run());
+            return JqDeepStackRunner.Run(() => testArguments is null
+                ? new JqRun(system, commandLine, invocation.Input, streams, invocation.Cancellation).Run()
+                : new JqTestSuite(system, commandLine, invocation.Input, streams, invocation.Cancellation).Run(testArguments));
         }
         catch (OutputReaderGoneException)
         {

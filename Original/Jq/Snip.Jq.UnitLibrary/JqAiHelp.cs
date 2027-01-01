@@ -28,8 +28,13 @@ internal static class JqAiHelp
         - `-h`, `--help`; `-V`, `--version`; `--build-configuration`; `--` ends the options.
         - Environment: `JQ_COLORS`; `HOME` (and on Windows `USERPROFILE`) for `~/.jq`; `env` and `$ENV`.
 
-        Not yet ported (exit 2, "not yet ported from jq"): `--run-tests`, `--debug-dump-disasm` and
-        `--debug-trace`.
+        - `snip json --run-tests [--skip 1] [--take 1] [<file>]...`: jq's test runner, over test files
+          or standard input: blocks of a program, its input and its expected outputs, or `%%FAIL`, a
+          program and its compile error. Exit 0 when all pass, 1 when one fails or a file cannot be
+          opened, 2 when the skip passes the end. Only `-L` and `-b` before it change anything; arguments after it are
+          the runner's. The closing `Test jq...` headings are jq's; no test of Snip runs under them.
+
+        Not yet ported (exit 2, "not yet ported from jq"): `--debug-dump-disasm` and `--debug-trace`.
 
         Exit codes:
         - 0: success; with `-e`, the last output was neither `false` nor `null`.

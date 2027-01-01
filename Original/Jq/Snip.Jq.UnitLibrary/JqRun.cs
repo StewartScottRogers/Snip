@@ -1,8 +1,3 @@
-using Snip.Jq.Builtins.Dates;
-using Snip.Jq.Builtins.Math;
-using Snip.Jq.Builtins.Paths;
-using Snip.Jq.Builtins.Strings;
-using Snip.Jq.Evaluator.Catalogue;
 using Snip.Jq.Evaluator.Core;
 using Snip.Jq.Evaluator.Engine;
 using Snip.Jq.Evaluator.Modules;
@@ -119,7 +114,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         JqModuleSettings modules = ModuleSettings(programOrigin);
         JqProcessHost host = new(environment, inputs, output.Dump, streams, cancellation);
         Dictionary<string, JqValue> variables = GlobalVariables();
-        JqCompilation compilation = new JqCompiler(Catalogue(modules, host), modules).Compile(program, variables.Keys);
+        JqCompilation compilation = new JqCompiler(JqBuiltinSet.Catalogue(system, modules, host), modules).Compile(program, variables.Keys);
         if (!compilation.Succeeded)
         {
             streams.WriteError(compilation.RenderErrors("\n"));
@@ -243,24 +238,6 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         streams.WriteError($"jq: error (at {inputs.Position}){kind}: {error.Describe(cancellation)}\n");
         return UnknownError;
     }
-
-    private JqBuiltinCatalogue Catalogue(JqModuleSettings modules, JqProcessHost host)
-    {
-        JqBuiltinCatalogue catalogue = new();
-        JqCoreBuiltins.Register(catalogue, host);
-        JqStringBuiltins.Register(catalogue);
-        JqMathBuiltins.Register(catalogue);
-        JqPathBuiltins.Register(catalogue);
-        JqDateBuiltins.Register(
-            catalogue, system.Clock, JqDatePlatforms.FromRuntimeIdentifier(system.RuntimeIdentifier), system.ReadVariable("TZ"), ZoneSource(), TimeLocale());
-        JqModuleBuiltins.Register(catalogue, modules, host);
-        return catalogue;
-    }
-
-    private string? TimeLocale() =>
-        JqTimeLocale.FromVariables(system.ReadVariable("LC_ALL"), system.ReadVariable("LC_TIME"), system.ReadVariable("LANG"));
-
-    private JqZoneSource? ZoneSource() => system.ReadZoneFile is { } read ? new JqZoneSource(read, system.ReadVariable("TZDIR")) : null;
 
     /// <summary>The named arguments, then <c>$ARGS</c>, then <c>$JQ_BUILD_CONFIGURATION</c> unless one was named so.</summary>
     private Dictionary<string, JqValue> GlobalVariables()
