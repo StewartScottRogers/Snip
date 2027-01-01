@@ -37,6 +37,13 @@ helps building here and no user.
 
 ## Notes
 
+- 2027-01-01, scans (`MpCmdRun.exe -Scan -ScanType 3 -File <folder> -DisableRemediation`, signatures 1.469.66.0) of the
+  library from each package. Detected: `Snippy.Snip.Api` preview.6, .7, .10 (preview.6: 117248 bytes, SHA-256
+  `5EA7B44EA2E208B1BDF28B2FF98ED858B2EA462E62E94E377083C3FD73E39AB7`) and `Snippy.Snip.win-x64` preview.10 (286720 bytes,
+  `A9D128059FF62A9B333587DFA6AB62A48A34000E40F2E4531BF2C423D3063731`). Clean, here and in Snippy's scan:
+  `Snippy.Snip.win-x64` preview.6 (`21B04BDA45D9A466B859577119707280CC8E1FA107EC1AADC4F564F3FC6A20ED`). So the Goal's
+  'three packages' was seen for preview.10; `win-arm64`'s file was not scanned on its own. Put these in the submission.
+
 ## Log
 
 - 2027-01-01: Created.
