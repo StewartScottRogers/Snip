@@ -1,0 +1,77 @@
+# A throwaway probe for BL-1045 and BL-1042, on its own factory/ branch only. It changes settings of the runner it runs on,
+# which is discarded afterwards, and of no other computer.
+name: BL-1045 proof
+
+on:
+  push:
+    branches: [factory/bl-1045-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  defender:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Pack the packages that carry the library, with the fix
+        shell: pwsh
+        run: |
+          $managed = '-p:PublishAot=false', '-p:SelfContained=false', '-p:UseAppHost=false', '-p:RollForward=Major'
+          dotnet pack Hosts/Api/Snip.Api -c Release -p:Version=0.1.0-preview.11 -p:BundledProjectReferencesPrivateAssets=all -o out
+          dotnet pack Hosts/Snip/Snip.Console -c Release -r win-x64 -p:Version=0.1.0-preview.11 @managed -o out
+          dotnet pack Hosts/Snip/Snip.Console -c Release -r win-arm64 -p:Version=0.1.0-preview.11 @managed -o out
+
+      - name: Turn Defender on in this runner
+        shell: pwsh
+        run: |
+          Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false -DisableBehaviorMonitoring $false -DisableArchiveScanning $false -MAPSReporting Advanced
+          foreach ($path in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $path }
+          Update-MpSignature
+          Get-MpComputerStatus | Format-List AMServiceEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion
+          Get-MpPreference | Format-List ExclusionPath, MAPSReporting
+
+      - name: Scan the published preview.10 library (the control) and the fixed ones
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0-preview.10 --dir published --pattern 'Snippy.Snip.Api.0.1.0-preview.10.nupkg'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          foreach ($package in @(Get-ChildItem published/*.nupkg) + @(Get-ChildItem out/*.nupkg)) {
+              $zip = [IO.Compression.ZipFile]::OpenRead($package.FullName)
+              foreach ($entry in $zip.Entries | Where-Object Name -like '*Csvkit.Sqlite.UnitLibrary.dll') {
+                  $folder = New-Item -ItemType Directory -Force -Path (Join-Path "$PWD/scan" $package.BaseName)
+                  [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $folder 'library.dll'), $true)
+              }
+              $zip.Dispose()
+          }
+          Start-Sleep -Seconds 30
+          foreach ($folder in Get-ChildItem scan -Directory) {
+              "=== $($folder.Name): file present $(Test-Path (Join-Path $folder.FullName 'library.dll'))"
+              & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $folder.FullName -DisableRemediation
+          }
+          exit 0
+
+      - name: Install preview.10 from nuget.org and run it
+        if: always()
+        shell: pwsh
+        run: |
+          $tool = Join-Path $env:RUNNER_TEMP 'snip'
+          dotnet tool install Snippy.Snip --version 0.1.0-preview.10 --tool-path $tool
+          "install exit $LASTEXITCODE"
+          Set-Content -Path t.csv -Value "a,b`n1,2"
+          & "$tool/snip.exe" --version
+          "version exit $LASTEXITCODE"
+          & "$tool/snip.exe" csv csvsql --query "select a, b from t" t.csv
+          "csvsql exit $LASTEXITCODE"
+          Start-Sleep -Seconds 30
+          Get-MpThreatDetection | ForEach-Object { "$($_.InitialDetectionTime) $($_.Resources -join '; ')" }
+          Get-MpThreat | ForEach-Object { "$($_.ThreatName) active=$($_.IsActive) ran=$($_.DidThreatExecute)" }
+          exit 0
