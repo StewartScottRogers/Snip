@@ -103,6 +103,10 @@ Conformance/Harness   the differential harness
 - Add projects with `.claude/skills/new-project/SKILL.md`.
 - Each project has its own `CLAUDE.md` (at most 8,192 characters). Read it before changing that project.
 
+## Never take the host down
+`snip-mcp` and anything else of ours that plugs into another program meets ohreallymedia's `Standards/Compatibility.md`
+(Stewart, 2027-01-01: "approve the compatibility standard").
+
 ## Any computer (ADR-0291)
 This repository is cloned and worked on from any computer, and a computer may be retired for good. Everything that manages Snip
 is in the repository and finds its folders from the checkout: never write a path of one computer into a file, and never leave a
