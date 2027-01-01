@@ -114,3 +114,21 @@ jobs:
           }
           Get-MpThreatDetection | ForEach-Object Resources
           exit 0
+
+      - name: preview.6 tool, which the book recommends
+        if: always()
+        shell: pwsh
+        run: |
+          $tool = Join-Path $env:RUNNER_TEMP 'snip6'
+          dotnet tool install Snippy.Snip --version 0.1.0-preview.6 --tool-path $tool --source https://api.nuget.org/v3/index.json
+          "install exit $LASTEXITCODE"
+          Set-Content -Path t.csv -Value "a,b`n1,2"
+          foreach ($round in 1..3) {
+              & "$tool/snip.exe" csv csvsql --query "select a, b from t" t.csv
+              "csvsql exit $LASTEXITCODE"
+              Start-Sleep -Seconds 60
+          }
+          "library present: $(@(Get-ChildItem $tool -Recurse -Filter '*Csvkit.Sqlite.UnitLibrary.dll').Count)"
+          'detections naming preview.6:'
+          Get-MpThreatDetection | ForEach-Object Resources | Where-Object { $_ -match 'snip6|preview\.6' }
+          exit 0
