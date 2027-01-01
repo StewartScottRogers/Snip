@@ -33,6 +33,7 @@ Register the four in FzfOptionTable (Snip.Fzf.Options.UnitLibrary), following fz
 ## Measurements
 
 - 2027-01-01_0049: 4 of 4 items are gaps.
+- 2027-01-01_0119: 4 of 4 items are gaps.
 
 ## Log
 

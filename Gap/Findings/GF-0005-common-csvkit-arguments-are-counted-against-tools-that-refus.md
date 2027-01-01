@@ -33,6 +33,7 @@ Change nothing in Snip: refusing these matches csvkit 2.2.0, and Snip's tool tes
 ## Measurements
 
 - 2027-01-01_0049: 39 of 39 items are gaps.
+- 2027-01-01_0119: 39 of 39 items are gaps.
 
 ## Log
 
