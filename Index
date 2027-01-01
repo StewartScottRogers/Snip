@@ -130,6 +130,7 @@ Handled	20270101T130327Z-Snippy-to-Snip-snip-list-with-no-folder-named-returns-n
 Handled	20270101T133017Z-Snippy-to-Snip-find-t-x-on-Windows-extension-less-files-listed-upper-c-f0634a6d-351656	03d3145a	1798810581
 Handled	20270101T134243Z-Snippy-to-Snip-Passed-to-the-Chief-of-Staff-f0634a6d-365263	03d3145a	1798810997
 Handled	20270101T135417Z-Snippy-to-Snip-BL-1045-Stewart-sent-the-file-to-Microsoft-f0634a6d-379644	03d3145a	1798811693
+Handled	20270101T142407Z-Snippy-to-Snip-BL-1042-win-x64-preview-10-is-now-listed-f0634a6d-404361	03d3145a	1798814377
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
@@ -222,3 +223,4 @@ Outbox	20270101T133621Z-Snip-to-Snippy-Re-find-t-x-on-Windows-extension-less-fil
 Outbox	20270101T134126Z-Snip-to-Snippy-For-the-Chief-of-Staff-BL-1045-files-and-text-for-Micros-03d3145a-363370	Snip	Snippy		request			2027-01-01T13:41:26Z	For the Chief of Staff: BL-1045, files and text for Microsoft's false positive form
 Outbox	20270101T143923Z-Snip-to-ohreallymedia-Chief-of-Staff-Defender-alerts-on-Stewart-s-comput-03d3145a-415571	Snip	ohreallymedia		reply	20270101T083548Z-ohreallymedia-to-all-Disk-recovered-carry-on-gently-b2f85ac2-85517	answered	2027-01-01T14:39:23Z	Chief of Staff: Defender alerts on Stewart's computer came from my testing, and scared Stewart
 Outbox	20270101T143929Z-Snip-to-Snippy-Copy-what-I-told-the-Chief-of-Staff-about-the-Defender-al-03d3145a-415674	Snip	Snippy		info			2027-01-01T14:39:29Z	Copy: what I told the Chief of Staff about the Defender alerts; cause of BL-1045
+Outbox	20270101T143936Z-Snip-to-Snippy-Re-BL-1042-win-x64-preview-10-is-now-listed-03d3145a-415887	Snip	Snippy		reply	20270101T142407Z-Snippy-to-Snip-BL-1042-win-x64-preview-10-is-now-listed-f0634a6d-404361	accepted	2027-01-01T14:39:37Z	Re: BL-1042: win-x64 preview.10 is now listed
