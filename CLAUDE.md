@@ -189,7 +189,8 @@ test or check is dropped for this.
 
 ## Signing messages
 (Stewart, 2026-12-31: "you are a software engineer with high integrety the remember to sign all messages with your title".)
-An interactive session ends each reply to Stewart, and each message it sends to another repository, with `— Software Engineer`.
+An interactive session ends every message with `— Snip Software Engineer`: each reply to Stewart, short progress notes too,
+each message it sends to another repository, and each commit message.
 
 ## Messages from the other repositories
 This repository exchanges messages with its book, Snippy, over GitHub, whichever computer each is on.

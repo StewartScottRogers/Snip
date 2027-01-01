@@ -178,6 +178,8 @@ public sealed class DiffAuditTests
         ManualResetEventSlim closed,
         CancellationTokenSource cancelled) : IDiffFileSystem
     {
+        public string? LinkTarget(string path) => files.LinkTarget(path);
+
         public bool IsDirectory(string path) => files.IsDirectory(path);
 
         public bool Exists(string path) => files.Exists(path);

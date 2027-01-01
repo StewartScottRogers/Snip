@@ -12,6 +12,8 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
 {
     private const string StandardInput = "-";
 
+    private readonly LinkComparison links = new(session, files, windows);
+
     private IDiffFileSystem FileSystem => session.FileSystem;
 
     /// <summary>Compares the operands.</summary>
@@ -44,13 +46,30 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
     // The same words name the same thing, which diff does not read.
     private void CompareWithItself(string path)
     {
-        if (!FileSystem.IsDirectory(path))
+        if (IsUnfollowedLink(path))
+        {
+            // A link's lines are not read, so none are written, whatever the format.
+            files.ReportIdentical(path, path);
+        }
+        else if (!FileSystem.IsDirectory(path))
         {
             files.CompareWithItself(path);
         }
         else if (session.Options.Format == DiffFormat.Grouped)
         {
             RefuseDirectories();
+        }
+    }
+
+    private bool IsUnfollowedLink(string path) =>
+        session.Options.NoDereference && path != StandardInput && FileSystem.LinkTarget(path) is not null;
+
+    // Two names that are not directories: links under --no-dereference, else files.
+    private void CompareNonDirectories(DiffSide old, DiffSide @new)
+    {
+        if (!links.TryCompare(old, @new))
+        {
+            files.Compare(old, @new, inDirectory: false);
         }
     }
 
@@ -74,7 +93,7 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
         DiffOptions options = session.Options;
         bool oldAbsent = (options.NewFile || options.UnidirectionalNewFile) && IsMissing(old) && !IsMissing(@new);
         bool newAbsent = options.NewFile && IsMissing(@new) && !IsMissing(old);
-        files.Compare(new DiffSide(old, oldAbsent), new DiffSide(@new, newAbsent), inDirectory: false);
+        CompareNonDirectories(new DiffSide(old, oldAbsent), new DiffSide(@new, newAbsent));
     }
 
     private bool IsMissing(string path) =>
@@ -111,7 +130,7 @@ internal sealed class DiffOperands(DiffSession session, FileComparison files, Di
         }
         else
         {
-            files.Compare(first, second, inDirectory: false);
+            CompareNonDirectories(first, second);
         }
     }
 

@@ -14,6 +14,19 @@ public sealed class RealDescriptorTests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
     public void Write_ReaderOfThePipeGoneOffWindows_Throws() => AssertAGoneReaderIsReported();
 
+    // Linux alone has a device that is always full.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
+    public void Write_DiskFull_ThrowsWithTheSystemsNumber()
+    {
+        using FileStream full = new("/dev/full", FileMode.Open, FileAccess.Write);
+        using DescriptorStream stream = new(OpenDescriptor(full.SafeFileHandle.DangerousGetHandle()), FileAccess.Write, reportsGoneReader: true);
+
+        OutputWriteFailedException failure = Assert.ThrowsExactly<OutputWriteFailedException>(() => stream.Write("a"u8));
+
+        Assert.AreEqual(28, failure.HResult);
+    }
+
     // As when a command appends to a file that a child process also writes to: each write goes where the last one ended.
     [TestMethod]
     public void Write_FileSharedWithAnotherWriter_WritesWhereTheOtherEnded()

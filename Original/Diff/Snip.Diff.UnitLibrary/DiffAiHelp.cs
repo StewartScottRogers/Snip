@@ -7,7 +7,7 @@ internal static class DiffAiHelp
     public static string Text { get; } = """
         ## snip diff (GNU diff 3.12)
 
-        `snip diff [OPTION]... OLD NEW` compares two files or two directories and writes what GNU diff writes. It only reads.
+        `snip diff [OPTION]... OLD NEW` compares two files or two directories and writes what GNU diff writes. It writes no file.
 
         - No option, or `--normal`: the normal format (`2c2`, then `<` and `>` lines).
         - `-u`, `-U NUM`, `--unified[=NUM]`: the unified format; `-c`, `-C NUM`, `--context[=NUM]`: the context format; with 3 or
@@ -23,6 +23,10 @@ internal static class DiffAiHelp
         - `-S FILE`, `--starting-file=FILE`: start a directory comparison at that name. `--ignore-file-name-case`,
           `--no-ignore-file-name-case`: whether names that differ in case are the same.
         - `--from-file=FILE`: compare FILE to every operand. `--to-file=FILE`: every operand to FILE.
+        - `--no-dereference`: compare symbolic links by the words they hold, not the files they lead to. Standard input beside a
+          link ends with exit code 2.
+        - `-l`, `--paginate`: pass each comparison's output through `/usr/bin/pr`, headed by its command line. Windows has none, so
+          there a run with something to paginate ends with exit code 2. The MCP server refuses it: it starts a program.
         - `-L LABEL`, `--label=LABEL`: the name to show for a file, once for each.
         - `-i`, `--ignore-case`: ignore the case of letters. `-w`, `--ignore-all-space`: ignore white space.
         - `-b`, `--ignore-space-change`: ignore how much white space. `-Z`, `--ignore-trailing-space`: at line ends.
@@ -48,7 +52,7 @@ internal static class DiffAiHelp
         - `--help`: the options taken. `-v`, `--version`: one line, "snip diff, following GNU diff 3.12". Both exit 0.
         - Exit codes: 0 the same, 1 different, 2 trouble (also an option not yet ported).
         - Files with a NUL byte near their start are binary unless `-a`: only whether they differ is said.
-        - Not yet ported: `-l`, `--no-dereference` and `--speed-large-files`.
+        - Not yet ported: `--speed-large-files` (`-H`).
 
         Examples:
 

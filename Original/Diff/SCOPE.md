@@ -35,14 +35,14 @@ GNU's `getopt_long`.
 | `-T`, `--initial-tab` | Yes | |
 | `--tabsize=NUM` | In part | A value over 2147483647 is refused (ADR-0594). |
 | `--suppress-blank-empty` | Yes | |
-| `-l`, `--paginate` | No | It runs `pr`, another program, which the pinned Windows build does not come with, so `-l` fails there too. Porting it means starting a program behind `SideEffectGate` or writing a `pr`. Deferred in BL-1035. |
+| `-l`, `--paginate` | In part | It runs `/usr/bin/pr`, another program, behind `SideEffectGate`, so the MCP server refuses it. On Windows, where the pinned diff comes with no `pr`, it says so with exit code 2 and starts nothing (ADR-0597). |
 
 ## Directories and operands
 
 | Option | Taken | Limit or reason |
 |---|---|---|
 | `-r`, `--recursive` | In part | Names are listed in character order in every locale (ADR-0592). |
-| `--no-dereference` | No | It compares links themselves: a second kind of entry in the walk and in operands, and the Windows build writes link targets as MSYS does. Without it links are followed, as in GNU diff's default, and asking for it is refused, not ignored. Deferred in BL-1035. |
+| `--no-dereference` | In part | A link beside standard input ends with exit code 2, as do two targets that read alike and are not UTF-8. On Windows targets are written as the pinned MSYS build writes them (ADR-0597). |
 | `-N`, `--new-file` | In part | The time of a missing file under `-u`, in one case (ADR-0592). |
 | `--unidirectional-new-file` (also `-P`) | Yes | |
 | `--ignore-file-name-case` | Yes | |
@@ -92,7 +92,7 @@ and the MCP server 100,000,000 padded columns in a run.
 |---|---|---|
 | `-d`, `--minimal` | Yes | |
 | `--horizon-lines=NUM` | Yes | |
-| `--speed-large-files` | No | It changes which changes are chosen in large files, a rule that would have to be measured from the binary as ADR-0591's were. Accepting it and doing nothing could write other bytes than diff. Deferred in BL-1035. |
+| `--speed-large-files` | No | It changes which changes are chosen in large files, a rule that would have to be measured from the binary as ADR-0591's were. It was seen to change the output of one of 80 measured pairs, so accepting it and doing nothing could write other bytes than diff (ADR-0597). |
 | `--color[=WHEN]` | Yes | |
 | `--palette=PALETTE` | In part | With `--color` given as anything but `never`, a palette over 4096 characters ends with exit code 2, also when `auto` colours nothing (ADR-0595). |
 | `--help` | In part | It writes Snip's own help, not GNU's text, which is part of a GPL-3.0 program (ADR-0596). |
@@ -104,7 +104,7 @@ and the MCP server 100,000,000 padded columns in a run.
 |---|---|---|
 | `-NUM` (as `-5`) | Yes | The old way to give the lines of context. |
 | `-h` | No | GNU diff takes it for old scripts and was seen to change nothing. Not ordinary use. |
-| `-H` | No | The short form of `--speed-large-files`. Deferred in BL-1035. |
+| `-H` | No | The short form of `--speed-large-files`. |
 | `--inhibit-hunk-merge` | No | Not in the help, and what it changes has not been measured. |
 | `--sdiff-merge-assist` | No | It is how `sdiff` talks to `diff`, and Snip has no `sdiff`. |
 | `--` | Yes | What follows is an operand. |
@@ -134,6 +134,12 @@ Every `diff:` line of
 | A format's width or precision past `INT_MAX` on Windows | `-D`, group and line formats | ADR-0595 |
 | The bounds on padding, nesting and palettes | `-D`, group and line formats, `--palette` | ADR-0595 |
 | `-h`, `--inhibit-hunk-merge` and `--sdiff-merge-assist` are refused | those options | This document |
+| `--speed-large-files` and `-H` are refused | those options | ADR-0597 |
+| Windows never ends with 3328 and no message | `-l` | ADR-0597 |
+| The status of a `pr` a signal ended | `-l` | ADR-0597 |
+| Standard input beside a link | `--no-dereference` | ADR-0597 |
+| Link targets that are not UTF-8 | `--no-dereference` | ADR-0597 |
+| Dangling links of one name on both sides are both complained of | directories | BL-1035 |
 | `--help` and `--version` write Snip's own words | `--help`, `-v`, `--version` | ADR-0596 |
 | A missing `-X` file before `--help` | `-X` with `--help` or `--version` | ADR-0596 |
 | Standard input used more than once, past one input against several files | `-`, `--from-file`, `--to-file` | BL-1041 |

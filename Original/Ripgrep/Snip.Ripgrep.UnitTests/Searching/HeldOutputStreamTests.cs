@@ -1,4 +1,5 @@
 using Snip.Ripgrep.Options.Flags;
+using Snip.StandardStreams;
 
 namespace Snip.Ripgrep.Searching;
 
@@ -75,6 +76,20 @@ public sealed class HeldOutputStreamTests
     }
 
     [TestMethod]
+    public void Write_DiskFull_ThrowsAndKeepsWhatIsHeld()
+    {
+        using HeldOutputStream stream = new(new FullDisk(), RipgrepBufferMode.Auto);
+        stream.Write(new byte[HeldOutputStream.Capacity - 1]);
+
+        stream.SendBeforeWaiting();
+        OutputUnwritableException first = Assert.ThrowsExactly<OutputUnwritableException>(() => stream.Write([1, 2]));
+        stream.Write([1]);
+        OutputUnwritableException second = Assert.ThrowsExactly<OutputUnwritableException>(() => stream.Write([2]));
+
+        Assert.AreEqual((28, 28), (first.Cause.HResult, second.Cause.HResult));
+    }
+
+    [TestMethod]
     public void OnlyWrites()
     {
         using HeldOutputStream stream = new(written, RipgrepBufferMode.Block);
@@ -88,5 +103,10 @@ public sealed class HeldOutputStreamTests
         Assert.ThrowsExactly<NotSupportedException>(() => stream.Position = 0);
         Assert.ThrowsExactly<NotSupportedException>(() => stream.Seek(0, SeekOrigin.Begin));
         Assert.ThrowsExactly<NotSupportedException>(() => stream.SetLength(0));
+    }
+
+    private sealed class FullDisk : MemoryStream
+    {
+        public override void Write(ReadOnlySpan<byte> buffer) => throw new OutputWriteFailedException("No space left on device", 28);
     }
 }

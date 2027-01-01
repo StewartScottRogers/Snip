@@ -68,7 +68,7 @@ candidate, so long as the cut is local and the source is left as it was:
 
 - **More formats:** YAML, TOML, XML and HTML, cut by query the way `snip json` cuts JSON
 - **Archives:** the files inside a zip or tar, listed and read without unpacking them all
-- **More of diff:** GNU diff's remaining options, `-l`, `--no-dereference` and `--speed-large-files`
+- **More of diff:** GNU diff's remaining option, `--speed-large-files`
 - **Code:** the functions, symbols or line counts inside a source tree
 - **Bytes:** the exact range of a binary file, shown as hex
 

@@ -1,0 +1,41 @@
+---
+id: BL-1042
+title: Get nuget.org to list Snippy.Snip.Api and the two Windows snip packages
+priority: High
+assignee: Stewart
+pipeline: direct
+depends-on: []
+touches: []
+requirement: none
+created: 2026-12-31
+completed:
+---
+# BL-1042 — Get nuget.org to list Snippy.Snip.Api and the two Windows snip packages
+
+## Goal
+
+nuget.org lists all 15 packages of a release.
+
+## Context
+
+Seen on 2026-12-31. Each upload was accepted ('Your package was pushed'), yet nuget.org does not list:
+`Snippy.Snip.Api` preview.7 to .9, `Snippy.Snip.win-x64` preview.7 to .9, `Snippy.Snip.win-arm64` preview.8 and .9.
+These are the three packages pushed with a `.snupkg` (the managed builds). A pattern, not a proven cause.
+Only the package owner can see why: nuget.org, Manage Packages (a version validating or failed), or NuGet's email;
+then nuget.org support. Installing the snip tool on Windows is expected to fail for these versions (not tried).
+
+## Acceptance criteria
+
+- [ ] The reason nuget.org gives, or support's answer, is recorded in Notes.
+- [ ] All 15 packages of the next release are listed.
+
+## Notes
+
+- 2026-12-31: preview.9's push run again: all 15 packages answered 'already exists', the three unlisted ones too, so
+  nuget.org holds them and is not publishing them. Pushing again cannot help.
+- 2026-12-31: preview.10, over two hours after its release: `Snippy.Snip` and `Snippy.Snip.Mcp` list it;
+  `Snippy.Snip.Api` still stops at preview.6, `win-x64` at preview.6 and `win-arm64` at preview.7.
+
+## Log
+
+- 2026-12-31: Created.

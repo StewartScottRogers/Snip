@@ -1,10 +1,12 @@
 using Snip.Ripgrep.Options.Flags;
+using Snip.StandardStreams;
 
 namespace Snip.Ripgrep.Searching;
 
 /// <summary>
 /// Holds output back as rg 16.0.0 does: until the next write does not fit in 8 KiB, or line by line. What a run prints and
-/// how it exits when the reader of a pipe has gone depend on it, because ripgrep only then notices (ADR-0317).
+/// how it exits when the reader of a pipe has gone or the disk is full depend on it, because ripgrep only then notices (ADR-0317,
+/// ADR-0599). What could not be written for another reason than a gone reader stays held, as in Rust's <c>BufWriter</c>.
 /// </summary>
 /// <param name="inner">Standard output; it is left open.</param>
 /// <param name="mode">When to write; <see cref="RipgrepBufferMode.Auto"/> holds back blocks, but not while standard input is waited for.</param>
@@ -38,7 +40,8 @@ internal sealed class HeldOutputStream(Stream inner, RipgrepBufferMode mode) : S
     }
 
     /// <inheritdoc/>
-    /// <exception cref="OutputGoneException">Standard output cannot be written to.</exception>
+    /// <exception cref="OutputGoneException">The reader of standard output has gone.</exception>
+    /// <exception cref="OutputUnwritableException">Standard output cannot be written to, as on a full disk.</exception>
     public override void Write(ReadOnlySpan<byte> buffer)
     {
         int lines = mode == RipgrepBufferMode.Line ? buffer.LastIndexOf((byte)'\n') + 1 : 0;
@@ -69,6 +72,10 @@ internal sealed class HeldOutputStream(Stream inner, RipgrepBufferMode mode) : S
         {
             SendHeld();
         }
+        catch (OutputWriteFailedException)
+        {
+            // It stays held, and the write that ripgrep would have made tells of it.
+        }
         catch (IOException gone)
         {
             readerGone = gone;
@@ -76,7 +83,8 @@ internal sealed class HeldOutputStream(Stream inner, RipgrepBufferMode mode) : S
     }
 
     /// <inheritdoc/>
-    /// <exception cref="OutputGoneException">Standard output cannot be written to.</exception>
+    /// <exception cref="OutputGoneException">The reader of standard output has gone.</exception>
+    /// <exception cref="OutputUnwritableException">Standard output cannot be written to, as on a full disk.</exception>
     public override void Flush()
     {
         WriteOrThrow([]);
@@ -123,6 +131,10 @@ internal sealed class HeldOutputStream(Stream inner, RipgrepBufferMode mode) : S
         {
             SendHeld();
             Send(bytes);
+        }
+        catch (OutputWriteFailedException failure)
+        {
+            throw new OutputUnwritableException(failure);
         }
         catch (IOException gone)
         {

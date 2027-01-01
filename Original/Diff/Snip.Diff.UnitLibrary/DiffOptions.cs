@@ -137,6 +137,12 @@ internal sealed record DiffOptions
     /// <summary>Gets a value indicating whether names in directories are matched ignoring the case of letters.</summary>
     public bool IgnoreFileNameCase { get; init; }
 
+    /// <summary>Gets a value indicating whether each comparison's output goes through <c>pr</c>, as <c>-l</c>.</summary>
+    public bool Paginate { get; init; }
+
+    /// <summary>Gets a value indicating whether a symbolic link is compared as itself, as <c>--no-dereference</c>.</summary>
+    public bool NoDereference { get; init; }
+
     /// <summary>Gets the name the compared directories' names start at, as <c>-S</c>.</summary>
     public string? StartingFile { get; init; }
 
