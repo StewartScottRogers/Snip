@@ -69,6 +69,13 @@ helps building here and no user.
 - 2027-01-01: Stewart, asked through the Chief of Staff, approved releasing one new preview carrying this fix, once it is
   merged, CI passes on all platforms and the built packages scan clean. Nothing else.
 
+- 2027-01-01, proof, on windows-latest runners with real-time protection on (signatures 1.469.72.0; runs 53159391517 and
+  53161723869 of `factory/bl-1045-proof`): installed from nuget.org, preview.10 has its SQLite library removed and
+  `snip csv csvsql` crashes; installed from packages built with the fix (versioned preview.11, win-x64), `csvsql` ran three
+  times with nothing detected and the library stayed. preview.6 also ran cleanly. A program built on the fixed `Api` package
+  kept the library for 60 s (no control: preview.10's `Api` is not on nuget.org). An on-demand scan is no test: on the runner
+  it passed the flagged preview.10 library. Not proven: win-arm64 run, and later definitions or cloud verdicts.
+
 ## Log
 
 - 2027-01-01: Created.
