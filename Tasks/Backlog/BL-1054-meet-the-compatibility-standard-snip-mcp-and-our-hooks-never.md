@@ -28,6 +28,9 @@ Stewart approved ohreallymedia's `Standards/Compatibility.md` (commit 4c9629c) o
 
 ## Notes
 
+- 2027-01-01, from the Chief of Staff (broadcast): point 3 names the off switch, `%LOCALAPPDATA%\darkfactory\tools-off`
+  (without LOCALAPPDATA, `~/.local/share/darkfactory/tools-off`). Every tool of ours reads it.
+
 ## Log
 
 - 2027-01-01: Created.
