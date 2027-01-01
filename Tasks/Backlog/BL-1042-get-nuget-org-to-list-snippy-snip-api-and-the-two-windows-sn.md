@@ -33,6 +33,8 @@ then nuget.org support. Installing the snip tool on Windows is expected to fail 
 
 - 2026-12-31: preview.9's push run again: all 15 packages answered 'already exists', the three unlisted ones too, so
   nuget.org holds them and is not publishing them. Pushing again cannot help.
+- 2026-12-31: preview.10, over two hours after its release: `Snippy.Snip` and `Snippy.Snip.Mcp` list it;
+  `Snippy.Snip.Api` still stops at preview.6, `win-x64` at preview.6 and `win-arm64` at preview.7.
 
 ## Log
 
