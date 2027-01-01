@@ -141,6 +141,7 @@ Handled	20270101T153418Z-Snippy-to-Snip-Warning-stays-one-question-f0634a6d-4734
 Handled	20270101T153535Z-ohreallymedia-to-all-Disk-cause-found-35-GB-free-one-full-build-at-a-t-b2f85ac2-475535	03d3145a	1798817786
 Handled	20270101T155155Z-Snippy-to-Snip-Chain-of-command-I-approve-your-routine-matters-Stewart-f0634a6d-490304	03d3145a	1798818753
 Handled	20270101T155327Z-Snippy-to-Snip-Passed-up-f0634a6d-496401	03d3145a	1798818841
+Handled	20270101T160417Z-ohreallymedia-to-all-Change-rule-1-of-Messages-README-md-to-match-the-cha-b2f85ac2-506887	03d3145a	1798819499
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
