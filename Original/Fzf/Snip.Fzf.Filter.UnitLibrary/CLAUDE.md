@@ -20,4 +20,6 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   under `--ansi` (`FzfAnsiCodes.StripAndTrimEnd`). The colours left open at the end of one line run on into the next
   (`FzfCarriedColour`, ADR-0336), so items are built in input order: the filter's by `FzfFilterItem.CreateAll`, the finder's by `CreateNext`. An empty query with `--tail` skips the header
   count from the first record kept (`FzfCandidateReader.SelectCandidates`).
-- `--no-sort` without `--tac` or `--sync` ignores `--tail`: fzf streams there (`FzfStreamingFilter.Handles`).
+- `--bench` (`FzfBench`) reads the whole input, repeats the ranked search and prints timings; it keeps only totals, so a long duration
+  takes no memory. `--threads` spreads the ranked search over at most as many threads as there are processors (ADR-0601).
+- `--no-sort` without `--tac`, `--sync` or `--bench` ignores `--tail`: fzf streams there (`FzfStreamingFilter.Handles`).

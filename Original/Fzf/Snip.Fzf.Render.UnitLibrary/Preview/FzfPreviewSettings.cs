@@ -75,7 +75,7 @@ public sealed record FzfPreviewSettings
             Unicode = signs.Unicode,
             Tabstop = tabstop,
             WrapSign = FzfPreviewTabs.Expand(SettingOr(options, "preview-wrap-sign", SettingOr(options, "wrap-sign", signs.WrapSign)), 0, tabstop).Text,
-            Scrollbar = FzfSeparatorAndScrollbar.From(options).Scrollbar is string bars ? string.Concat(bars.EnumerateRunes().Take(2).TakeLast(1)) : signs.Scrollbar,
+            Scrollbar = FzfSeparatorAndScrollbar.From(options).Scrollbar is string bars ? string.Concat(bars.EnumerateRunes().Take(2).TakeLast(1)) : FzfDisplayWidth.BorderGlyphColumns == 1 ? signs.Scrollbar : AsciiScrollbar,
             Label = SettingOr(options, "preview-label", string.Empty),
             LabelPosition = FzfLabelPosition.Parse(Setting(options, "preview-label-pos")),
             Ellipsis = SettingOr(options, "ellipsis", signs.Ellipsis),

@@ -110,7 +110,7 @@ public sealed record FzfAdvancedListSettings
     {
         WrapSign = WithoutTabs(SettingOr(options, "wrap-sign", defaults.WrapSign), tabstop),
         GapLine = options.InteractiveOrder.Aggregate((string?)null, ApplyGapLine) ?? defaults.GapLine,
-        Scrollbar = options.InteractiveOrder.Aggregate((string?)null, ApplyScrollbar) ?? defaults.Scrollbar,
+        Scrollbar = options.InteractiveOrder.Aggregate((string?)null, ApplyScrollbar) ?? (FzfDisplayWidth.BorderGlyphColumns == 1 ? defaults.Scrollbar : "|"), // fzf's ASCII bar when a box-drawing one takes two columns.
         JumpLabels = SettingOr(options, "jump-labels", defaults.JumpLabels),
         RawGutter = SettingOr(options, "gutter-raw", defaults.RawGutter),
     };

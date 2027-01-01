@@ -13,9 +13,6 @@ internal static class SqliteRecord
 {
     private const int FirstBlobType = 12;
 
-    // The content lengths of serial types 0 to 9 in 2.1's table.
-    private static ReadOnlySpan<byte> FixedLengths => [0, 1, 2, 3, 4, 6, 8, 8, 0, 0];
-
     /// <summary>Decodes every value of a record.</summary>
     /// <exception cref="SqlException">The record is malformed, or its text is not in the file's encoding.</exception>
     internal static SqlValue[] Decode(ReadOnlySpan<byte> record, Encoding textEncoding)
@@ -46,15 +43,32 @@ internal static class SqliteRecord
         return [.. values];
     }
 
-    // Types 10 and 11 are reserved and never in a well-formed file.
-    private static long ContentLength(long serialType)
+    private static long ContentLength(long serialType) =>
+        serialType >= FirstBlobType ? (serialType - FirstBlobType) / 2 : FixedLength(serialType);
+
+    // 2.1's table for the types below a blob's; 10 and 11 are reserved and never in a well-formed file. Written as
+    // comparisons, not as a constant array: Microsoft Defender detected the library by the name the compiler gave that
+    // array (BL-1045).
+    private static long FixedLength(long serialType)
     {
-        if (serialType >= FirstBlobType)
+        if (serialType is < 0 or > 9)
         {
-            return (serialType - FirstBlobType) / 2;
+            throw SqliteErrors.Malformed();
         }
 
-        return serialType >= 0 && serialType < FixedLengths.Length ? FixedLengths[(int)serialType] : throw SqliteErrors.Malformed();
+        // 0 to 4 hold as many bytes as their number.
+        return serialType < 5 ? serialType : LongLength(serialType);
+    }
+
+    // 5 is six bytes; 6 is an eight byte integer and 7 a float; 8 and 9 are the integers 0 and 1 themselves.
+    private static long LongLength(long serialType)
+    {
+        if (serialType >= 8)
+        {
+            return 0;
+        }
+
+        return serialType == 5 ? 6 : 8;
     }
 
     private static SqlValue ValueOf(long serialType, ReadOnlySpan<byte> content, Encoding textEncoding) => serialType switch

@@ -22,7 +22,7 @@ internal sealed class FzfLayoutRules(FzfLayoutSettings settings, FzfSectionShape
     public const int MinimumHeight = 3;
 
     /// <summary>The columns a left or right border side takes, fzf's <c>1 + borderWidth</c>.</summary>
-    public const int SideColumns = FzfBorderEdges.SideColumns;
+    public static int SideColumns => FzfBorderEdges.SideColumns;
 
     /// <summary>The settings.</summary>
     public FzfLayoutSettings Settings => settings;

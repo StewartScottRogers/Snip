@@ -472,3 +472,4 @@ as one line.
 | [0598](ADR-0598-output-that-cannot-be-written-ends-each-command-as-its-upstream-ends.md) | Standard output that cannot be written ends each command as its upstream ends | Accepted | 2026-12-31 |
 
 | [0599](ADR-0599-snip-search-reports-output-it-cannot-write-against-the-file-as-rg-does.md) | snip search reports output it cannot write against the file, as rg does | Accepted | 2026-12-31 |
+| [0601](ADR-0601-snip-fuzzy-s-threads-bench-ambidouble-and-tty-options.md) | snip fuzzy's --threads, --bench, --ambidouble and tty options | Accepted | 2027-01-01 |

@@ -345,6 +345,28 @@ public sealed class CsvformatToolTests
     }
 
     [TestMethod]
+    public void ZeroBytesAreDroppedFromAFileAsCsvkitDrops()
+    {
+        // LazyFile.__next__ (cli.py line 64); measured with csvkit 2.2.0.
+        (int exitCode, string output, string error) = CsvformatRunner.Run(["zero-bytes.csv"]);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("a,b\nxy,2\n,z\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void ZeroBytesFromStandardInputAreKeptAsCsvkitKeeps()
+    {
+        // cli.py line 277 reads sys.stdin without LazyFile; measured with csvkit 2.2.0.
+        (int exitCode, string output, string error) = CsvformatRunner.Run([], CsvformatRunner.ZeroBytesCsv);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(CsvformatRunner.ZeroBytesCsv, output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
     public void TheProcessOverloadRunsInTheProcessSurroundings()
     {
         using StringWriter output = new();

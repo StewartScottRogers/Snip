@@ -13,12 +13,26 @@ public static class SystemTerminalDevice
     /// <returns>The device; dispose it to close the terminal.</returns>
     /// <exception cref="IOException">There is no terminal to open, or the terminal is refused here (ADR-0213).</exception>
     /// <exception cref="UnauthorizedAccessException">The terminal may not be opened.</exception>
-    public static ITerminalDevice Open()
+    public static ITerminalDevice Open() => Open(UnixTtyChoice.DevTty);
+
+    /// <summary>Opens the terminal as <see cref="Open()"/> does, but off Windows the one <paramref name="ttyDevice"/> leads to.</summary>
+    /// <param name="ttyDevice">
+    /// A terminal device, or empty for the terminal standard error is on. A name that is no terminal leads to that one too, and then
+    /// to <c>/dev/tty</c> (<see cref="UnixTtyChoice"/>). Windows ignores it.
+    /// </param>
+    /// <returns>The device; dispose it to close the terminal.</returns>
+    /// <exception cref="IOException">There is no terminal to open, or the terminal is refused here (ADR-0213).</exception>
+    /// <exception cref="UnauthorizedAccessException">The terminal may not be opened.</exception>
+    public static ITerminalDevice Open(string ttyDevice)
     {
         SideEffectGate.ThrowIfTerminalRefused();
-        return OperatingSystem.IsWindows()
-            ? new WindowsTerminalDevice(new Kernel32Console(), TimeProvider.System)
-            : new UnixTerminalDevice(new ShellStty(), () => new DevTty(), WindowSizeSignal.Watch);
+        if (OperatingSystem.IsWindows())
+        {
+            return new WindowsTerminalDevice(new Kernel32Console(), TimeProvider.System);
+        }
+
+        string path = UnixTtyChoice.Choose(ttyDevice, TtyNames.IsTerminal, TtyNames.OfStandardError);
+        return new UnixTerminalDevice(new ShellStty(path), () => new DevTty(path), WindowSizeSignal.Watch);
     }
 
     /// <summary>Asks <c>tput colors</c> how many colours a Unix terminal has.</summary>

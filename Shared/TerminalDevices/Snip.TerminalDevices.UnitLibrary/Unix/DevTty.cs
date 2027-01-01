@@ -3,16 +3,17 @@ using System.Runtime.InteropServices;
 
 namespace Snip.TerminalDevices.Unix;
 
-/// <summary>The real <c>/dev/tty</c>, open for reading and writing.</summary>
+/// <summary>The real terminal device, <c>/dev/tty</c> unless another was chosen, open for reading and writing.</summary>
+/// <param name="path">The terminal device.</param>
 [ExcludeFromCodeCoverage(Justification = "Reads and writes the real controlling terminal; UnixTerminalDeviceTests use a fake.")]
-internal sealed class DevTty : ITtyStream
+internal sealed class DevTty(string path) : ITtyStream
 {
     private const int DescriptorsInSet = 1024;
     private const int BitsPerWord = 32;
     private const int InterruptedSystemCall = 4;
 
     // Shared for reading and writing, so .NET does not lock the terminal; unbuffered, so select sees every byte unread.
-    private readonly FileStream stream = new("/dev/tty", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite, bufferSize: 0);
+    private readonly FileStream stream = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite, bufferSize: 0);
 
     /// <inheritdoc/>
     public bool WaitReadable(TimeSpan timeout)

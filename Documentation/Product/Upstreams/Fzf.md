@@ -20,7 +20,8 @@ fzf measures columns with `github.com/rivo/uniseg`, which `go.mod` at tag v0.76.
 confirmed on 2026-12-23 (BL-643): **MIT**, "Copyright (c) 2019 Oliver Kuederle", from `LICENSE.txt` in
 <https://proxy.golang.org/github.com/rivo/uniseg/@v/v0.4.7.zip>.
 
-None of its code or tables was found in Snip: `FzfDisplayWidth` splits text with .NET's `StringInfo` and holds a short list of wide
+One table is taken from it: the characters of ambiguous East Asian width (`FzfAmbiguousWidthRanges`, the `prA` ranges of
+`eastasianwidth.go`, for `--ambidouble`). Otherwise none of its code or tables was found in Snip: `FzfDisplayWidth` splits text with .NET's `StringInfo` and holds a short list of wide
 ranges, where uniseg has its own segmentation and Unicode's whole width table. Where that list came from is **not known**, so uniseg's
 notice is in `THIRD-PARTY-NOTICES.txt`, with that of the Unicode data the ranges follow (`Miller.md`, "Unicode's width data").
 

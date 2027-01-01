@@ -70,7 +70,7 @@ internal static class JqValueOrder
 
     private static int CompareSameKind(JqValue left, JqValue right, Stack<IEnumerator<Step>> open) => left switch
     {
-        JqNumber a => CompareNumbers(a.Value, ((JqNumber)right).Value),
+        JqNumber a => CompareNumbers(a, (JqNumber)right),
         JqString a => CompareStrings(a.Value, ((JqString)right).Value),
         JqArray a => OpenArrays(a.Elements, ((JqArray)right).Elements, open),
         JqObject a => CompareKeysAndOpen(a, (JqObject)right, open),
@@ -78,14 +78,14 @@ internal static class JqValueOrder
     };
 
     // jq-1.8.2 orders not-a-number as null when it meets a number, so NaN on the left sorts first and is never equal.
-    private static int CompareNumbers(double left, double right)
+    private static int CompareNumbers(JqNumber left, JqNumber right)
     {
-        if (double.IsNaN(left))
+        if (double.IsNaN(left.Value))
         {
             return -1;
         }
 
-        return double.IsNaN(right) ? 1 : left.CompareTo(right);
+        return double.IsNaN(right.Value) ? 1 : JqNumberComparison.Compare(left, right);
     }
 
     private static int CompareStrings(string left, string right)

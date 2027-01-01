@@ -13,9 +13,10 @@ public static class FzfTerminalFactory
     /// VT sequences. Its mode is restored when the result is disposed, or when the process exits or is ended by a
     /// signal it can catch.
     /// </summary>
+    /// <param name="ttyDevice">Off Windows, the terminal device to open (<c>--tty-default</c>), empty for the one standard error is on.</param>
     /// <returns><see cref="FzfTerminalOpened"/>, or <see cref="FzfTerminalUnavailable"/> when there is no terminal to open.</returns>
-    public static FzfTerminalOpening Open() =>
-        ControllingTerminal.Open(SystemTerminalDevice.Open, ProcessExitWatch.Start, ColourDepth, Environment.GetEnvironmentVariable, TimeProvider.System);
+    public static FzfTerminalOpening Open(string ttyDevice) =>
+        ControllingTerminal.Open(() => SystemTerminalDevice.Open(ttyDevice), ProcessExitWatch.Start, ColourDepth, Environment.GetEnvironmentVariable, TimeProvider.System);
 
     /// <summary>Finds how many colours the terminal shows, from the environment and, off Windows, <c>tput</c>, without opening it.</summary>
     /// <returns>The colour depth.</returns>

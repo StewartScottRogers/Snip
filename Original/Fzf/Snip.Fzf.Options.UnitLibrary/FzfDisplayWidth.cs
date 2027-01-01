@@ -8,7 +8,8 @@ namespace Snip.Fzf.Options;
 /// The terminal columns text takes, as fzf's uniseg counts them for its signs: each grapheme cluster
 /// counts as its first visible character, two for East Asian wide and fullwidth characters and emoji
 /// shown as pictures, none for control, combining and format characters and the line and paragraph
-/// separators, one for the rest.
+/// separators, one for the rest. Inside <see cref="CountAmbiguousAsWide"/> a character of ambiguous East Asian
+/// width takes two.
 /// </summary>
 public static class FzfDisplayWidth
 {
@@ -34,6 +35,26 @@ public static class FzfDisplayWidth
         (0x1F300, 0x1F64F), (0x1F680, 0x1F6FF), (0x1F7E0, 0x1F7EB), (0x1F90C, 0x1F9FF), (0x1FA70, 0x1FAFF),
         (0x20000, 0x2FFFD), (0x30000, 0x3FFFD),
     ];
+
+    // fzf keeps this in a global of uniseg. Here it follows one run's own calls, so that runs in one process do not share it.
+    private static readonly AsyncLocal<(bool Text, bool Borders)> Ambiguous = new();
+
+    /// <summary>The columns a vertical box-drawing border character takes: two under <c>--ambidouble</c> with Unicode, else one.</summary>
+    public static int BorderGlyphColumns => Ambiguous.Value.Borders ? 2 : 1;
+
+    /// <summary>
+    /// Sets how wide ambiguous-width characters are for what the caller runs until the result is disposed, as fzf's
+    /// <c>--ambidouble</c> does. It does not reach other callers' work.
+    /// </summary>
+    /// <param name="wide">Whether they take two columns.</param>
+    /// <param name="unicode">Whether borders are drawn with box-drawing characters (<c>--unicode</c>), which are ambiguous.</param>
+    /// <returns>Restores what held before.</returns>
+    public static IDisposable CountAmbiguousAsWide(bool wide, bool unicode)
+    {
+        (bool Text, bool Borders) before = Ambiguous.Value;
+        Ambiguous.Value = (wide, wide && unicode);
+        return new Restore(before);
+    }
 
     /// <summary>The grapheme clusters of <paramref name="text"/>, in order.</summary>
     public static IEnumerable<string> Graphemes(string text)
@@ -64,6 +85,14 @@ public static class FzfDisplayWidth
             return 0;
         }
 
-        return WideRanges.Any(range => rune.Value >= range.First && rune.Value <= range.Last) ? 2 : 1;
+        return IsIn(WideRanges, rune) || (Ambiguous.Value.Text && IsIn(FzfAmbiguousWidthRanges.All, rune)) ? 2 : 1;
+    }
+
+    private static bool IsIn((int First, int Last)[] ranges, Rune rune) =>
+        Array.Exists(ranges, range => rune.Value >= range.First && rune.Value <= range.Last);
+
+    private sealed class Restore((bool Text, bool Borders) before) : IDisposable
+    {
+        public void Dispose() => Ambiguous.Value = before;
     }
 }
