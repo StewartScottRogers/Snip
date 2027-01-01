@@ -222,6 +222,15 @@ public sealed class EzaOptionsParserTests
             $"error: unexpected argument '--colorscale' found\n\n  tip: a similar argument exists: '--color-scale'\n\nUsage: eza.exe --color-scale [<FIELDS>...] [FILE]...\n\n{Footer}",
             "--colorscale=x");
 
+    // eza's man page lists these spellings, but the 0.23.5 Windows binary refuses them, and the binary is the oracle.
+    [TestMethod]
+    [DataRow("--colour-scale", "--color-scale", "--color-scale [<FIELDS>...]")]
+    [DataRow("--colour-scale-mode", "--color-scale-mode", "--color-scale-mode <MODE>")]
+    public void Parse_ColourScaleSpellingsTheBinaryRefuses_AreUnexpectedAndSuggestColor(string argument, string suggestion, string usage) =>
+        AssertError(
+            $"error: unexpected argument '{argument}' found\n\n  tip: a similar argument exists: '{suggestion}'\n\nUsage: eza.exe {usage} [FILE]...\n\n{Footer}",
+            argument, "a.txt");
+
     [TestMethod]
     public void Parse_UnknownLongWithNothingSimilar_TipsToPassItAsValue() =>
         AssertError(

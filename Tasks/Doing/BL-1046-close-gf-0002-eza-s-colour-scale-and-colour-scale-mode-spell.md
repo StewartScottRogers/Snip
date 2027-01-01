@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Snip.Eza.Options.UnitLibrary, Snip.Eza.Options.UnitTests]
+touches: [Snip.Eza.Options.UnitLibrary, Snip.Eza.Options.UnitTests, Conformance/Eza/Snip.Conformance.Eza.IntegrationTests/EzaDifferentialTests.cs]
 requirement: none
 created: 2027-01-01
 completed:
@@ -44,6 +44,16 @@ In Snip.Eza.Options.UnitLibrary, add 'colour-scale' -> 'color-scale' and 'colour
 - [ ] When an option is added or changed, `snip --ai-help` is kept right (CLAUDE.md).
 
 ## Notes
+
+- 2027-01-01: Measured on the pinned eza v0.23.5 **Windows** binary: it refuses `--colour-scale` and `--colour-scale-mode`
+  (with and without `=value`) with exit 2, "unexpected argument ... a similar argument exists: '--color-scale'", although
+  man/eza.1.md lists them. snip's message is the same, so the aliases the finding suggests were not added: they would make
+  snip differ from the binary, which is the oracle. The finding compared with the documentation, not the binary.
+- The Linux binary is not yet measured. `ColourScaleSpellings_AreAnsweredAsTheBinaryAnswers_MatchesEza` measures it in the
+  Integration tests run on ubuntu (those failures do not fail the run: read the job summary). If it passes, the finding is
+  false on Linux too; if it fails, add the aliases for the Linux rules only.
+- `touches` widened for that differential test; no other task in Doing names the file.
+- The full build was not run: this computer must not build the SQLite library Microsoft Defender detects (BL-1045).
 
 ## Log
 
