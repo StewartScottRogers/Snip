@@ -29,8 +29,9 @@ public static class FzfFilter
     /// <param name="queryText">The query as given, printed by <see cref="FzfFilterSettings.PrintQuery"/>.</param>
     /// <param name="settings">How candidates are read, ranked and printed.</param>
     /// <param name="cancellationToken">Cancels reading, matching and writing.</param>
-    /// <returns><see cref="MatchedExitCode"/> when anything matched, otherwise <see cref="NoMatchExitCode"/>.</returns>
-    public static async Task<int> RunAsync(Stream input, TextWriter output, FzfQuery query, string queryText, FzfFilterSettings settings, CancellationToken cancellationToken)
+    /// <param name="clock">Times <see cref="FzfFilterSettings.Bench"/>; the system's when left out.</param>
+    /// <returns><see cref="MatchedExitCode"/> when anything matched, otherwise <see cref="NoMatchExitCode"/>. With a positive <see cref="FzfFilterSettings.Bench"/>, <see cref="MatchedExitCode"/>.</returns>
+    public static async Task<int> RunAsync(Stream input, TextWriter output, FzfQuery query, string queryText, FzfFilterSettings settings, CancellationToken cancellationToken, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
@@ -44,7 +45,7 @@ public static class FzfFilter
 
         bool matched = FzfStreamingFilter.Handles(settings)
             ? await PrintMatchesAsReadAsync(input, output, query, settings, cancellationToken).ConfigureAwait(false)
-            : await PrintRankedMatchesAsync(input, output, query, settings, cancellationToken).ConfigureAwait(false);
+            : await PrintRankedMatchesAsync(input, output, query, settings, clock ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
         return matched ? MatchedExitCode : NoMatchExitCode;
     }
 
@@ -66,15 +67,31 @@ public static class FzfFilter
         return matched;
     }
 
-    private static async Task<bool> PrintRankedMatchesAsync(Stream input, TextWriter output, FzfQuery query, FzfFilterSettings settings, CancellationToken cancellationToken)
+    private static async Task<bool> PrintRankedMatchesAsync(Stream input, TextWriter output, FzfQuery query, FzfFilterSettings settings, TimeProvider clock, CancellationToken cancellationToken)
     {
+        long started = clock.GetTimestamp();
         using MemoryStream buffer = new();
         await input.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<byte[]> records = FzfCandidateReader.Split(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), settings.Read0, OperatingSystem.IsWindows());
         FzfCarriedColour carried = FzfCarriedColour.None;
         IReadOnlyList<FzfFilterItem> items = FzfFilterItem.CreateAll(records, settings, firstIndex: 0, ref carried);
         IReadOnlyList<FzfFilterItem> candidates = FzfCandidateReader.SelectCandidates(items, settings.HeaderLines, settings.Tail, query.IsEmpty);
-        IReadOnlyList<FzfFilterItem> matches = FzfMatchOrder.Select(candidates, query, settings);
+        if (settings.Bench > TimeSpan.Zero)
+        {
+            // fzf counts every record it kept, header lines included, and reports success whether or not one matched.
+            string timings = FzfBench.Run(
+                () => FzfMatchOrder.Select(candidates, query, settings, cancellationToken).Count,
+                Math.Min(items.Count, settings.Tail ?? items.Count),
+                settings.Bench,
+                clock.GetElapsedTime(started),
+                clock,
+                cancellationToken);
+            await output.WriteAsync(timings.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+
+        IReadOnlyList<FzfFilterItem> matches = FzfMatchOrder.Select(candidates, query, settings, cancellationToken);
         await PrintAsync(output, matches.Select(match => match.Printed), settings, cancellationToken).ConfigureAwait(false);
         return matches.Count > 0;
     }

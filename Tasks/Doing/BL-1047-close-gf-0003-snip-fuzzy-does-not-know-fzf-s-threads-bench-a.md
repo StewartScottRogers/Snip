@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Snip.Fzf.Options.UnitLibrary, Snip.Fzf.Options.UnitTests, Snip.Fzf.Filter.UnitLibrary, Snip.Fzf.Filter.UnitTests, Snip.Fzf.Render.UnitLibrary, Snip.Fzf.Render.UnitTests, Snip.Fzf.Terminal.UnitLibrary, Snip.Fzf.Terminal.UnitTests, Snip.Fzf.UnitLibrary, Snip.Fzf.UnitTests]
+touches: [Snip.Fzf.Options.UnitLibrary, Snip.Fzf.Options.UnitTests, Snip.Fzf.Filter.UnitLibrary, Snip.Fzf.Filter.UnitTests, Snip.Fzf.Render.UnitLibrary, Snip.Fzf.Render.UnitTests, Snip.Fzf.Terminal.UnitLibrary, Snip.Fzf.Terminal.UnitTests, Snip.Fzf.UnitLibrary, Snip.Fzf.UnitTests, Shared/TerminalDevices/Snip.TerminalDevices.UnitLibrary, Shared/TerminalDevices/Snip.TerminalDevices.UnitTests, Documentation/Planning/Decisions/ADR-0601-snip-fuzzy-s-threads-bench-ambidouble-and-tty-options.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Upstreams/Fzf.md, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, THIRD-PARTY-NOTICES.txt]
 requirement: none
 created: 2027-01-01
 completed:
@@ -26,12 +26,20 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] A test per option shows `snip fuzzy` accepts it and that it does what fzf 0.76.0's manual says; each fails if the option does nothing.
-- [ ] A missing or invalid value of `--threads` and `--bench` gives fzf 0.76.0's message and exit code, measured from the binary.
+- [x] A test per option shows `snip fuzzy` accepts it and that it does what fzf 0.76.0's manual says; each fails if the option does nothing.
+- [x] A missing or invalid value of `--threads` and `--bench` gives fzf 0.76.0's message and exit code, measured from the binary.
 - [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) are green.
-- [ ] `snip --ai-help` is kept right (CLAUDE.md).
+- [x] `snip --ai-help` is kept right (CLAUDE.md).
 
 ## Notes
+
+- Touches widened (no other task in Doing names these): `--tty-default`/`--no-tty-default` open the device in `Shared/TerminalDevices`; ADR-0601; the notice line for uniseg's table.
+- `--tty-default=DEVICE` was refused too and is included.
+- Windows, pinned fzf 0.76.0: 28 command lines of values and messages give the same output and exit code in both; `--bench` gives the same items, matches and share.
+- Not compared: the `--ambidouble` screen and opening another tty (need Linux or macOS).
+- Microsoft Defender quarantines `Snip.Csvkit.Sqlite.UnitLibrary` in Debug builds too (2027-01-01), so the solution does not build on this computer and `Test-Affected.ps1` exits 4. No Defender setting was touched.
+
+- Project by project: 13 Fzf and TerminalDevices test projects and Bat's pass (Windows, fast tests); the six changed libraries pass the quality gates. Left: a clean solution build and the whole fast test run (criterion 3), in CI on the branch `subagent/BL-1047`, then integration. `snip --ai-help` was edited and read in source; `Snip.Console` could not be built to print it.
 
 ## Log
 

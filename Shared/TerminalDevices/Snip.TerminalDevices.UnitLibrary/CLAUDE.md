@@ -12,6 +12,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `SystemTerminalDevice.Open` gives the real `ITerminalDevice`: `/dev/tty` on Unix (`UnixTerminalDevice` over `IStty` and
   `ITtyStream`), `CONIN$` and `CONOUT$` on Windows (`WindowsTerminalDevice` over `IWindowsConsole`), so it works
   whatever the standard streams are. Input is VT bytes on both; Ctrl+C arrives as byte 3 (ADR-0169).
+- `SystemTerminalDevice.Open(device)` is fzf's `--tty-default`: `UnixTtyChoice` picks the device, and a name that is no terminal is never
+  written to (ADR-0601). Windows ignores it.
 - `ProcessExitWatch` calls back before the process ends, so a program can restore the terminal. A program that ends by itself on a
   signal gives it `takesSignal` (ADR-0524); what a signal does is `ProcessExitSignal`'s.
 - `ITerminalDevice.ReadSize` gives a height in pixels on Linux and macOS, by `TIOCGWINSZ` (`WindowSizeRequest`, ADR-0543), since `stty` says none; 0 elsewhere.
