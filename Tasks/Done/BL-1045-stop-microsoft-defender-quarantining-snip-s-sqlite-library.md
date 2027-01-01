@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-1045 — Stop Microsoft Defender quarantining snip's SQLite library
 
@@ -32,8 +32,8 @@ helps building here and no user.
 
 ## Acceptance criteria
 
-- [ ] A Defender scan of the library from a Release build finds no threat.
-- [ ] Microsoft's answer, or the change that cleared the detection, is recorded in Notes.
+- [x] A Defender scan of the library from a Release build finds no threat.
+- [x] Microsoft's answer, or the change that cleared the detection, is recorded in Notes.
 
 ## Notes
 
@@ -82,7 +82,14 @@ helps building here and no user.
   (`factory/bl-1045-proof` has the workflow; 71221fb7 is a later form of the table than the one proven there, so run it
   again), then the one approved preview release.
 
+- 2027-01-01, proof of the final form (run 53181893701, signatures 1.469.74.0, real-time protection on): the preview.10 control
+  tool had its library removed (`Trojan:Win32/Wacatac.C!ml`) and `csvsql` crashed; the fixed tool (win-x64, built as
+  preview.11) ran `csvsql` three times, nothing detected, library present; an on-demand scan of the fixed Api, win-x64 and
+  win-arm64 libraries found nothing. Merged into `work/dark-factory`. win-arm64 was not run. Still to come: the approved
+  preview release, after CI passes on all three platforms.
+
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 82f71f02 d4478f00.
+- 2027-01-01: Doing -> Done. Defender no longer detects the library as shipped, proven on a runner with run 53181893701.
