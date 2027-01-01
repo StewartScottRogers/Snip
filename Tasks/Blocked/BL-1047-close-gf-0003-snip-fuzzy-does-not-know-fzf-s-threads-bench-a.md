@@ -37,3 +37,4 @@ completed:
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 674739d6 23bc9b16 1fd5de8c 7ef644b8.
+- 2027-01-01: Doing -> Blocked. Stewart: approve one THIRD-PARTY-NOTICES.txt line (uniseg table now in Snip). Code is on subagent/BL-1047 (4e106cc0); its CI and Integration tests passed and the logs hold no failed test.
