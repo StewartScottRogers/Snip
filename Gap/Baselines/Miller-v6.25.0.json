@@ -1,0 +1,7 @@
+{
+  "upstream": "Miller",
+  "version": "v6.25.0",
+  "url": "https://github.com/johnkerl/miller/archive/refs/tags/v6.25.0.tar.gz",
+  "sha256": "e506c39a8c89cb3225893ece9b9e249fda1177299d06b9e09d2faa3ad60fc65c",
+  "fetched": "2026-12-28"
+}

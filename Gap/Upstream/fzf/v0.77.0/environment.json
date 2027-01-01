@@ -1,0 +1,27 @@
+{
+  "area": "environment",
+  "upstream": "fzf",
+  "version": "v0.77.0",
+  "items": [
+    {
+      "key": "environment:fzf:FZF_API_KEY",
+      "upstream": "fzf",
+      "name": "FZF_API_KEY"
+    },
+    {
+      "key": "environment:fzf:FZF_DEFAULT_COMMAND",
+      "upstream": "fzf",
+      "name": "FZF_DEFAULT_COMMAND"
+    },
+    {
+      "key": "environment:fzf:FZF_DEFAULT_OPTS",
+      "upstream": "fzf",
+      "name": "FZF_DEFAULT_OPTS"
+    },
+    {
+      "key": "environment:fzf:FZF_DEFAULT_OPTS_FILE",
+      "upstream": "fzf",
+      "name": "FZF_DEFAULT_OPTS_FILE"
+    }
+  ]
+}

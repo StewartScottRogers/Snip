@@ -44,6 +44,15 @@ then nuget.org support. Installing the snip tool on Windows is expected to fail 
   `Snip.Csvkit.Sqlite.UnitLibrary.dll`, which Defender detects as a trojan (BL-1045); the listed Mcp win-x64 package does
   not hold it. Likely, not proven, why nuget.org does not list them.
 
+- 2027-01-01, later (seen by Snippy, checked): nuget.org now lists `Snippy.Snip.win-x64` preview.10. preview.7 to .9 of it,
+  `Snippy.Snip.Api` after preview.6 and `win-arm64` after preview.7 are still missing. Nobody has tried installing preview.10
+  with Defender on.
+
+- 2027-01-01, tried on a windows-latest runner with Defender on (run 53155729897, signatures 1.469.72.0): `dotnet tool
+  install Snippy.Snip` preview.10 succeeds and `--version` runs; Defender removes the SQLite library (BL-1045), and
+  `snip csv csvsql` crashes with FileNotFoundException. An on-demand scan of the `Api` package's library found nothing
+  there, so a clean scan on a runner proves nothing.
+
 ## Log
 
 - 2026-12-31: Created.

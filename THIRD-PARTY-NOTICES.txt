@@ -2285,7 +2285,7 @@ SOFTWARE.
 uniseg v0.4.7
 ================================================================================
 
-In Snip: snip data and snip fuzzy (columns a character takes), with none of its code or tables found in Snip. No record says whether its source was read; its notice is here in case it was.
+In Snip: snip fuzzy holds its table of characters of ambiguous East Asian width (for --ambidouble). Otherwise, in snip data and snip fuzzy (columns a character takes), none of its code or tables were found in Snip; no record says whether its source was read for that.
 Text from: LICENSE.txt in https://proxy.golang.org/github.com/rivo/uniseg/@v/v0.4.7.zip
 
 MIT License

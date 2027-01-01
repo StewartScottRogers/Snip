@@ -169,6 +169,14 @@ public sealed class EzaDifferentialTests
     [OSCondition(OperatingSystems.Windows)]
     public async Task SortByInodeOnWindows_IsRefusedWithExitTwo_MatchesEza() => await AssertMatchesEzaAsync("-1", "-s", "inode", ".");
 
+    // eza's man page lists these spellings beside the color ones; the binary decides what it takes.
+    [TestMethod]
+    [DataRow("-1", "--colour-scale", ".")]
+    [DataRow("-1", "--colour-scale=size", ".")]
+    [DataRow("-1", "--colour-scale-mode=fixed", ".")]
+    public async Task ColourScaleSpellings_AreAnsweredAsTheBinaryAnswers_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
     [TestMethod]
     [DataRow("-1D", ".")]
     [DataRow("-1f", ".")]

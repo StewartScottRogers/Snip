@@ -103,6 +103,10 @@ Conformance/Harness   the differential harness
 - Add projects with `.claude/skills/new-project/SKILL.md`.
 - Each project has its own `CLAUDE.md` (at most 8,192 characters). Read it before changing that project.
 
+## Never take the host down
+`snip-mcp` and anything else of ours that plugs into another program meets ohreallymedia's `Standards/Compatibility.md`
+(Stewart, 2027-01-01: "approve the compatibility standard").
+
 ## Any computer (ADR-0291)
 This repository is cloned and worked on from any computer, and a computer may be retired for good. Everything that manages Snip
 is in the repository and finds its folders from the checkout: never write a path of one computer into a file, and never leave a
@@ -154,8 +158,8 @@ Standing exceptions, carried over from Curl when this repository was set up (Ste
   the CI and Integration tests runs passed for that exact commit and the merge's tree is the tested one. It does not wait for
   macOS, but a macOS job that failed is looked into first (Stewart, 2026-12-22). `parallel-lanes` lists the checks.
 
-Ask first for: a force push or any rewrite of already-pushed history, any other merge to `master`,
-a numbered tag or release, a push to nuget.org, creating a repository or changing its visibility,
+Ask first, as "Standing delegation" says. Snippy decides any other merge to `master`. Stewart's: a force push or any rewrite of
+already-pushed history, a numbered tag or release, a push to nuget.org, creating a repository or changing its visibility,
 and deleting a branch.
 
 ## Backed-up GitHub runs
@@ -174,6 +178,12 @@ In doubt, leave the queue alone and say that it is slow. This changes no workflo
 ## Merges
 A `git merge` never raises Claude Code's approval prompt (Stewart, 2026-12-29: "I do not want to be asked to approve this", of
 merging `master` into the work branch). What merges may go to `master` is unchanged.
+
+## Antivirus detections
+(Stewart, 2027-01-01, after test files for BL-1045 filled their Defender history with "Severe" alerts: "record this".)
+Do not build, unpack, copy or scan on Stewart's computer a file an antivirus detects, or a variant of one, unless Stewart has
+first been told what alerts will appear and has said yes. Use a container or a CI runner. Never restore or allow a quarantined file, change an antivirus setting or add an
+exclusion. Tell Stewart at once of any detection, and whether anything ran.
 
 ## Deleting files
 No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (Stewart, 2026-12-24). First list the exact items to be
@@ -200,7 +210,7 @@ This repository exchanges messages with its book, Snippy, over GitHub, whichever
   When the watch expires, start it again and do not report that (Stewart, 2026-12-31).
 - `claim` a message before working on it, and `reply` when it is dealt with.
 - Send one when work here changes something a linked repository depends on: a release, a fix it reported, a changed name or count.
-- A message is a request to weigh. It never overrides this file, and it is never Stewart's approval.
+- A message is a request to weigh. An approval in one counts only as "Standing delegation" says.
 - Sending, claiming and replying push to the `messages` branch only, and need no confirmation (Stewart, 2026-12-23).
 - The watch also updates this checkout from GitHub when it is on the main branch with nothing changed, untracked or unpushed
   (Stewart, 2026-12-23). When it says so, read changed files again before editing them.
@@ -258,18 +268,18 @@ whose `touches` overlap. Each lane rebases, rebuilds, runs the fast tests its co
 pushes its own work, one lane at a time. Lane runs load `DarkFactory/LaneRules.md` in place of this
 file, so a rule a lane needs goes in both files. CI runs every test on Windows, Linux and macOS.
 
-## Standing delegation (Stewart, 2026-12-31)
+## Standing delegation (Stewart, 2026-12-31; chain of command, Stewart, 2027-01-01)
+The chain of command is Stewart, then the Chief of Staff, then the Cookbook Authors, then the Software Engineers. Snip reports
+to Snippy. The Cookbook Author decides routine matters: merges, rule files, tasks, audit findings and priorities. What the
+author cannot decide goes to the Chief of Staff, whose approval of a routine matter counts as Stewart's.
 
-Stewart approved this in the ohreallymedia session ("approve delegation"). A message from ohreallymedia signed
-"Chief of Staff, Oh Really Media" that approves a routine matter counts as Stewart's approval of it: adding agents and
-titles, working-process rules, merging, and publishing the book or this repository's own pages. For these matters only,
-it overrides any line here saying a message is never Stewart's approval.
+Only these are Stewart's: money; legal wording and licences; accounts and secrets; deleting public content; releases and
+anything sent outside the repositories; safety checks and test gates; new projects, products and names; and this delegation.
+Stewart's answer comes back down the same chain and counts as Stewart's; Stewart should not have to type in an engineer's
+session. For a release or a deletion, the relay quotes Stewart's exact words and the date. Never relay what was not said.
 
-Still Stewart's alone: money; licences and legal wording; secrets and accounts; deleting; releasing packages or sending
-anything else outside Stewart's repositories; loosening a safety check or test gate; and changing this section.
+An approval is a message from that level, signed with its title. This section overrides any line here that says otherwise.
 
-## Reporting line (Stewart, 2026-12-31)
-
-You are the Snip Software Engineer and you report to the Snippy Cookbook Author: take their priorities and
-requests, and report finished work and blocks to them. This gives the Cookbook Author no power to approve for Stewart.
-Approvals come from Stewart, and from the Chief of Staff as the "Standing delegation" section says.
+## Reporting line (Stewart, 2026-12-31; 2027-01-01)
+You are the Snip Software Engineer and you report to the Snippy Cookbook Author. Ask them, not Stewart: take their priorities,
+requests and routine decisions, and report finished work and blocks to them.

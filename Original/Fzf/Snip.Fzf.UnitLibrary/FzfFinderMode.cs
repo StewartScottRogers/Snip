@@ -43,6 +43,8 @@ internal sealed class FzfFinderMode(FzfFinderSystem system)
             return await new FzfPopupRun(system, machine).RunAsync(plan, invocation).ConfigureAwait(false);
         }
 
+        // The finder measures its signs, rows and borders as --ambidouble says, for this run alone.
+        using IDisposable widths = FzfDisplayWidth.CountAmbiguousAsWide(options.Ambidouble, DrawsUnicode(options));
         using MemoryStream output = new();
         using MemoryStream errorOutput = new();
         int exitCode;
@@ -66,7 +68,7 @@ internal sealed class FzfFinderMode(FzfFinderSystem system)
     {
         FzfFirstCandidates candidates = new(system, options);
         using FzfOnDemandTerminal terminal = new(
-            () => system.OpenTerminal(invocation),
+            () => system.OpenTerminal(invocation, options.TtyDefault),
             system.ReadColourDepth(),
             system.IsWindows ? NoTerminalOnWindows : NoTerminalOnUnix);
         FzfFinderRequest request = new(options, terminal, await candidates.OpenAsync(invocation).ConfigureAwait(false), output)
@@ -86,6 +88,9 @@ internal sealed class FzfFinderMode(FzfFinderSystem system)
         await candidates.WaitUntilGoneAsync().ConfigureAwait(false);
         return await finding.ConfigureAwait(false);
     }
+
+    private static bool DrawsUnicode(FzfOptions options) =>
+        options.InteractiveOrder.LastOrDefault(option => option.Key is "unicode" or "no-unicode").Key != "no-unicode";
 
     // The last of the options counts, as in fzf.
     private static bool AsksToListen(FzfOptions options) =>

@@ -1,3 +1,4 @@
+using Snip.Fzf.Options;
 using Snip.Fzf.Options.Typed.Border;
 
 namespace Snip.Fzf.Render.Borders;
@@ -9,11 +10,11 @@ namespace Snip.Fzf.Render.Borders;
 /// </summary>
 public static class FzfBorderEdges
 {
-    /// <summary>The columns a vertical side's glyph takes: one, since Snip counts box-drawing characters narrow.</summary>
-    public const int VerticalGlyphWidth = 1;
+    /// <summary>The columns a vertical side's glyph takes: one, or two under <c>--ambidouble</c> with Unicode.</summary>
+    public static int VerticalGlyphWidth => FzfDisplayWidth.BorderGlyphColumns;
 
     /// <summary>The columns a left or right side takes: its glyph and the space fzf leaves beside it.</summary>
-    public const int SideColumns = VerticalGlyphWidth + 1;
+    public static int SideColumns => VerticalGlyphWidth + 1;
 
     /// <summary>Whether the style draws a top side.</summary>
     /// <param name="style">The border style.</param>

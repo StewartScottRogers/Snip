@@ -44,6 +44,17 @@ internal static class FzfOptionSetters
     /// <summary>Sets <c>--bash</c>, <c>--zsh</c>, <c>--fish</c> or <c>--nushell</c>; the last show request wins.</summary>
     public static FzfOptions ShellIntegration(FzfOptions o, FzfShellIntegration shell) => WithoutShowRequests(o) with { ShellIntegration = shell };
 
+    public static FzfOptions Ambidouble(FzfOptions o, bool on) => o with { Ambidouble = on };
+
+    public static FzfOptions NoTtyDefault(FzfOptions o, bool on) => o with { TtyDefault = string.Empty };
+
+    public static FzfOptions TtyDefault(FzfOptions o, string? v) => o with { TtyDefault = v! };
+
+    public static FzfOptions Threads(FzfOptions o, string? v) => o with { Threads = FzfValueChecks.ParseThreads(v!) };
+
+    public static FzfOptions Bench(FzfOptions o, string? v) =>
+        o with { Bench = FzfDuration.Parse(v!) ?? throw new FzfOptionsException($"invalid duration for --bench: {v}") };
+
     public static FzfOptions NoSort(FzfOptions o, bool on) => o with { Sort = !on };
 
     public static FzfOptions NoTail(FzfOptions o, bool on) => o with { Tail = null };

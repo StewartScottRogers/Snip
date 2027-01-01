@@ -211,6 +211,10 @@ uncommitted for the shift to stash. The lane prompt says what a lane may do beyo
 (it never pushes, pulls, rebases, merges or switches branches itself). Never force-push,
 tag, release, delete a branch or merge to `master`.
 
+## Antivirus detections
+Never write, build or scan a file an antivirus detects, or a variant of one, on this computer (Stewart, 2027-01-01). Never restore or
+allow a quarantined file, change an antivirus setting or add an exclusion. A detection: stop and report it.
+
 ## Deleting files
 No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (Stewart, 2026-12-24).
 First list the exact items to be removed and check that each is safe to remove. Then delete only

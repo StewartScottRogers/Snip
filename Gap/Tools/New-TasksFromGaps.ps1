@@ -243,7 +243,9 @@ function Get-UpstreamSources([string] $Upstream, [string] $Area) {
     $version = (Get-PinnedUpstreams)[$Upstream]
     $path = Join-Path (Join-Path (Join-Path $UpstreamDirectory $Upstream) $version) "$Area.json"
     if (Test-Path -LiteralPath $path) {
-        $sources = @(([IO.File]::ReadAllText($path) | ConvertFrom-Json).sources)
+        # 'sources' is optional (Gap-Format.md), and strict mode refuses a property that is not there.
+        $property = ([IO.File]::ReadAllText($path) | ConvertFrom-Json).PSObject.Properties['sources']
+        $sources = @(if ($property) { $property.Value })
         if ($sources.Count -gt 0) { return (($sources | ForEach-Object { "``$_``" }) -join ', ') + " in the $Upstream $version release tarball" }
     }
     return "the $Upstream $version release tarball (no $Area inventory names its documents yet)"
