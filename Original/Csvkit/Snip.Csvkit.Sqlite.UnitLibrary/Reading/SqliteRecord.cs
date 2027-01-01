@@ -13,9 +13,6 @@ internal static class SqliteRecord
 {
     private const int FirstBlobType = 12;
 
-    // The content lengths of serial types 0 to 9 in 2.1's table.
-    private static ReadOnlySpan<byte> FixedLengths => [0, 1, 2, 3, 4, 6, 8, 8, 0, 0];
-
     /// <summary>Decodes every value of a record.</summary>
     /// <exception cref="SqlException">The record is malformed, or its text is not in the file's encoding.</exception>
     internal static SqlValue[] Decode(ReadOnlySpan<byte> record, Encoding textEncoding)
@@ -46,16 +43,17 @@ internal static class SqliteRecord
         return [.. values];
     }
 
-    // Types 10 and 11 are reserved and never in a well-formed file.
-    private static long ContentLength(long serialType)
+    // 2.1's table. Types 10 and 11 are reserved and never in a well-formed file. Written as a switch, not as a constant
+    // array: Microsoft Defender detected the library by the name the compiler gave that array (BL-1045).
+    private static long ContentLength(long serialType) => serialType switch
     {
-        if (serialType >= FirstBlobType)
-        {
-            return (serialType - FirstBlobType) / 2;
-        }
-
-        return serialType >= 0 && serialType < FixedLengths.Length ? FixedLengths[(int)serialType] : throw SqliteErrors.Malformed();
-    }
+        >= FirstBlobType => (serialType - FirstBlobType) / 2,
+        5 => 6,
+        6 or 7 => 8,
+        8 or 9 => 0,
+        >= 0 and <= 4 => serialType,
+        _ => throw SqliteErrors.Malformed(),
+    };
 
     private static SqlValue ValueOf(long serialType, ReadOnlySpan<byte> content, Encoding textEncoding) => serialType switch
     {
