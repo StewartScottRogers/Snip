@@ -26,13 +26,16 @@ Start at `Engine/JqValueEquality.cs` (`AreEqualScalars` compares `JqNumber.Value
 
 ## Acceptance criteria
 
-- [ ] The command above, and the same with `<`, `index` and array subtraction, give jq-1.8.2's output, pinned by tests in `Snip.Jq.Evaluator.UnitTests`.
+- [x] The command above, and the same with `<`, `index` and array subtraction, give jq-1.8.2's output, pinned by tests in `Snip.Jq.Evaluator.UnitTests`.
 
 ## Notes
 
-- Stopped here, 2027-01-01. Fixed on `subagent/BL-1052` (4cbf1c2d), not merged; CI not yet finished. Next: merge when it
-  passes, tick and close.
-
+- 2027-01-01: merged into `work/dark-factory`; every Windows and Linux job of its CI and Integration runs passed.
+- Fixed in `Engine/JqNumberComparison.cs`: two literals compare as exact decimals, a computed number as a double, as
+  measured with jq-1.8.2. Equality and ordering both use it.
+- The full build, `Test-Affected.ps1`, `Measure-CodeQuality.ps1` and the differential tests were not run on the lane's
+  computer: they build the library an antivirus detects (BL-1045). Only the Jq projects were built and tested there;
+  CI on the branch verifies the rest. Integrate and move to Done once it passes.
 ## Log
 
 - 2027-01-01: Created.
