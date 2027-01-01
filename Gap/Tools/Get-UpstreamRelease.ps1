@@ -25,7 +25,9 @@
 
     Extraction uses Windows' own System32\tar.exe (a Git Bash GNU tar earlier on PATH reads
     "C:\..." as a remote host), and plain tar off Windows. Runs under Windows PowerShell 5.1,
-    PowerShell 7 and pwsh on Linux and macOS.
+    PowerShell 7 and pwsh on Linux and macOS. On Windows the archive's symbolic links are left
+    out: tar cannot create them without a privilege (ripgrep's HomebrewFormula is one), and the
+    inventories are read from the files they point to.
 
 .PARAMETER Upstream
     The UpstreamVersions.json key. When omitted, -Version must equal exactly one upstream's
@@ -92,6 +94,17 @@ function Get-TarPath {
     return 'tar'
 }
 
+# The --exclude options that keep Windows tar from failing on the archive's symbolic links.
+function Get-LinkExclusions([string] $Tar, [string] $Archive) {
+    if (-not (Test-OnWindows)) { return }
+    foreach ($line in (& $Tar -tvzf $Archive)) {
+        if ($line -match '^l.*?\s(?:\d{1,2}:\d{2}|\d{4})\s(.+?) -> ') {
+            '--exclude'
+            $Matches[1]
+        }
+    }
+}
+
 function Get-DefaultCacheRoot {
     if (Test-OnWindows) {
         return Join-Path $env:LOCALAPPDATA (Join-Path 'Snip' (Join-Path 'gap' 'upstream'))
@@ -155,6 +168,20 @@ function Invoke-SelfTest {
             ((Get-Content -LiteralPath (Join-Path $versionFolder '.complete') -Raw) -eq $completeBefore) -and
             (Test-Path -LiteralPath $sentinel)
         Report ($threw -and $unchanged) 'an archive whose hash differs from the manifest throws and changes nothing'
+
+        if (Test-OnWindows) {
+            # An mtree listing makes an archive with a link without needing the right to create one.
+            $spec = Join-Path $work 'link.mtree'
+            Write-Utf8File $spec "#mtree`nfd-9.9.9 type=dir`nfd-9.9.9/LICENSE-MIT type=file content=source/fd-9.9.9/LICENSE-MIT`nfd-9.9.9/Formula type=link link=doc`n"
+            $linkArchive = Join-Path $work 'link.tar.gz'
+            Push-Location $work
+            try { & $tar -czf $linkArchive '@link.mtree' | Out-Null } finally { Pop-Location }
+            if ($LASTEXITCODE -ne 0) { throw "tar could not build $linkArchive." }
+            $linkCache = Join-Path $work 'link-cache'
+            & $PSCommandPath -Upstream fd -Version v9.9.9 -ArchivePath $linkArchive -CacheRoot $linkCache -BaselinesDirectory (Join-Path $work 'link-baselines') | Out-Null
+            $linkFolder = Join-Path $linkCache (Join-Path 'fd' 'v9.9.9')
+            Report ((Test-Path -LiteralPath (Join-Path $linkFolder 'LICENSE-MIT')) -and -not (Test-Path -LiteralPath (Join-Path $linkFolder 'Formula'))) 'on Windows an archive''s symbolic link is left out and its files are extracted'
+        }
 
         $threw = $false
         try { & $PSCommandPath -Version 'v0.0.0-none' -ArchivePath $archive -CacheRoot $cache -BaselinesDirectory $baselines | Out-Null } catch { $threw = $_.Exception.Message -match 'Upstream' }
@@ -252,7 +279,8 @@ try {
     if (Test-Path -LiteralPath $versionFolder) { Remove-Item -LiteralPath $versionFolder -Recurse -Force }
     New-Item -ItemType Directory -Path $versionFolder -Force | Out-Null
     $tar = Get-TarPath
-    & $tar -xzf $archive -C $versionFolder --strip-components 1 | Out-Null
+    $exclusions = @(Get-LinkExclusions $tar $archive)
+    & $tar -xzf $archive -C $versionFolder --strip-components 1 @exclusions | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "tar could not extract $archive." }
     Write-Utf8File $completePath $hash
     Write-Output (Resolve-Path -LiteralPath $versionFolder).Path

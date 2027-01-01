@@ -1,0 +1,853 @@
+{
+  "area": "options",
+  "upstream": "fzf",
+  "version": "v0.77.0",
+  "items": [
+    {
+      "key": "options:fzf:--accept-nth",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--accept-nth"
+    },
+    {
+      "key": "options:fzf:--algo",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--algo"
+    },
+    {
+      "key": "options:fzf:--ambidouble",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--ambidouble"
+    },
+    {
+      "key": "options:fzf:--ansi",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--ansi"
+    },
+    {
+      "key": "options:fzf:--bash",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--bash"
+    },
+    {
+      "key": "options:fzf:--bench",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--bench"
+    },
+    {
+      "key": "options:fzf:--bind",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--bind"
+    },
+    {
+      "key": "options:fzf:--black",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--black"
+    },
+    {
+      "key": "options:fzf:--border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--border"
+    },
+    {
+      "key": "options:fzf:--border-label",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--border-label"
+    },
+    {
+      "key": "options:fzf:--border-label-pos",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--border-label-pos"
+    },
+    {
+      "key": "options:fzf:--brief",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--brief"
+    },
+    {
+      "key": "options:fzf:--color",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--color"
+    },
+    {
+      "key": "options:fzf:--column",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--column"
+    },
+    {
+      "key": "options:fzf:--cycle",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--cycle"
+    },
+    {
+      "key": "options:fzf:--delimiter",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--delimiter"
+    },
+    {
+      "key": "options:fzf:--disabled",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--disabled"
+    },
+    {
+      "key": "options:fzf:--ellipsis",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--ellipsis"
+    },
+    {
+      "key": "options:fzf:--exact",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--exact"
+    },
+    {
+      "key": "options:fzf:--exit-0",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--exit-0"
+    },
+    {
+      "key": "options:fzf:--expect",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--expect"
+    },
+    {
+      "key": "options:fzf:--extended",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--extended"
+    },
+    {
+      "key": "options:fzf:--filepath-word",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--filepath-word"
+    },
+    {
+      "key": "options:fzf:--filter",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--filter"
+    },
+    {
+      "key": "options:fzf:--fish",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--fish"
+    },
+    {
+      "key": "options:fzf:--footer",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--footer"
+    },
+    {
+      "key": "options:fzf:--footer-border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--footer-border"
+    },
+    {
+      "key": "options:fzf:--footer-label",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--footer-label"
+    },
+    {
+      "key": "options:fzf:--footer-label-pos",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--footer-label-pos"
+    },
+    {
+      "key": "options:fzf:--freeze-left",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--freeze-left"
+    },
+    {
+      "key": "options:fzf:--freeze-right",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--freeze-right"
+    },
+    {
+      "key": "options:fzf:--gap",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--gap"
+    },
+    {
+      "key": "options:fzf:--gap-line",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--gap-line"
+    },
+    {
+      "key": "options:fzf:--ghost",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--ghost"
+    },
+    {
+      "key": "options:fzf:--graph",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--graph"
+    },
+    {
+      "key": "options:fzf:--gutter",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--gutter"
+    },
+    {
+      "key": "options:fzf:--gutter-raw",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--gutter-raw"
+    },
+    {
+      "key": "options:fzf:--header",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--header"
+    },
+    {
+      "key": "options:fzf:--header-border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--header-border"
+    },
+    {
+      "key": "options:fzf:--header-first",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--header-first"
+    },
+    {
+      "key": "options:fzf:--header-label",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--header-label"
+    },
+    {
+      "key": "options:fzf:--header-label-pos",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--header-label-pos"
+    },
+    {
+      "key": "options:fzf:--header-lines",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--header-lines"
+    },
+    {
+      "key": "options:fzf:--header-lines-border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--header-lines-border"
+    },
+    {
+      "key": "options:fzf:--height",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--height"
+    },
+    {
+      "key": "options:fzf:--help",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--help"
+    },
+    {
+      "key": "options:fzf:--highlight-line",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--highlight-line"
+    },
+    {
+      "key": "options:fzf:--history",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--history"
+    },
+    {
+      "key": "options:fzf:--history-size",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--history-size"
+    },
+    {
+      "key": "options:fzf:--hscroll-off",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--hscroll-off"
+    },
+    {
+      "key": "options:fzf:--id-nth",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--id-nth"
+    },
+    {
+      "key": "options:fzf:--ignore-case",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--ignore-case"
+    },
+    {
+      "key": "options:fzf:--info",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--info"
+    },
+    {
+      "key": "options:fzf:--info-command",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--info-command"
+    },
+    {
+      "key": "options:fzf:--input-border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--input-border"
+    },
+    {
+      "key": "options:fzf:--input-label",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--input-label"
+    },
+    {
+      "key": "options:fzf:--input-label-pos",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--input-label-pos"
+    },
+    {
+      "key": "options:fzf:--jump-labels",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--jump-labels"
+    },
+    {
+      "key": "options:fzf:--keep-right",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--keep-right"
+    },
+    {
+      "key": "options:fzf:--layout",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--layout"
+    },
+    {
+      "key": "options:fzf:--line-number",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--line-number"
+    },
+    {
+      "key": "options:fzf:--list-border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--list-border"
+    },
+    {
+      "key": "options:fzf:--list-label",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--list-label"
+    },
+    {
+      "key": "options:fzf:--list-label-pos",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--list-label-pos"
+    },
+    {
+      "key": "options:fzf:--listen",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--listen"
+    },
+    {
+      "key": "options:fzf:--listen-unsafe",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--listen-unsafe"
+    },
+    {
+      "key": "options:fzf:--literal",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--literal"
+    },
+    {
+      "key": "options:fzf:--man",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--man"
+    },
+    {
+      "key": "options:fzf:--margin",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--margin"
+    },
+    {
+      "key": "options:fzf:--marker",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--marker"
+    },
+    {
+      "key": "options:fzf:--marker-multi-line",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--marker-multi-line"
+    },
+    {
+      "key": "options:fzf:--min-height",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--min-height"
+    },
+    {
+      "key": "options:fzf:--multi",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--multi"
+    },
+    {
+      "key": "options:fzf:--no-bold",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-bold"
+    },
+    {
+      "key": "options:fzf:--no-clear",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-clear"
+    },
+    {
+      "key": "options:fzf:--no-color",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-color"
+    },
+    {
+      "key": "options:fzf:--no-heading",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-heading"
+    },
+    {
+      "key": "options:fzf:--no-hscroll",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-hscroll"
+    },
+    {
+      "key": "options:fzf:--no-ignore-case",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-ignore-case"
+    },
+    {
+      "key": "options:fzf:--no-info",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-info"
+    },
+    {
+      "key": "options:fzf:--no-input",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-input"
+    },
+    {
+      "key": "options:fzf:--no-list-border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-list-border"
+    },
+    {
+      "key": "options:fzf:--no-mouse",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-mouse"
+    },
+    {
+      "key": "options:fzf:--no-multi",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-multi"
+    },
+    {
+      "key": "options:fzf:--no-multi-line",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-multi-line"
+    },
+    {
+      "key": "options:fzf:--no-scrollbar",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-scrollbar"
+    },
+    {
+      "key": "options:fzf:--no-separator",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-separator"
+    },
+    {
+      "key": "options:fzf:--no-sort",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-sort"
+    },
+    {
+      "key": "options:fzf:--no-spinner",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-spinner"
+    },
+    {
+      "key": "options:fzf:--no-tty-default",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-tty-default"
+    },
+    {
+      "key": "options:fzf:--no-unicode",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--no-unicode"
+    },
+    {
+      "key": "options:fzf:--nth",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--nth"
+    },
+    {
+      "key": "options:fzf:--nushell",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--nushell"
+    },
+    {
+      "key": "options:fzf:--oneline",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--oneline"
+    },
+    {
+      "key": "options:fzf:--padding",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--padding"
+    },
+    {
+      "key": "options:fzf:--pointer",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--pointer"
+    },
+    {
+      "key": "options:fzf:--popup",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--popup"
+    },
+    {
+      "key": "options:fzf:--preview",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview"
+    },
+    {
+      "key": "options:fzf:--preview-border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview-border"
+    },
+    {
+      "key": "options:fzf:--preview-label",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview-label"
+    },
+    {
+      "key": "options:fzf:--preview-label-pos",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview-label-pos"
+    },
+    {
+      "key": "options:fzf:--preview-window",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview-window"
+    },
+    {
+      "key": "options:fzf:--preview-wrap-sign",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview-wrap-sign"
+    },
+    {
+      "key": "options:fzf:--preview2",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview2"
+    },
+    {
+      "key": "options:fzf:--preview2-border",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview2-border"
+    },
+    {
+      "key": "options:fzf:--preview2-label",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview2-label"
+    },
+    {
+      "key": "options:fzf:--preview2-label-pos",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview2-label-pos"
+    },
+    {
+      "key": "options:fzf:--preview2-window",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview2-window"
+    },
+    {
+      "key": "options:fzf:--preview2-wrap-sign",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--preview2-wrap-sign"
+    },
+    {
+      "key": "options:fzf:--print-query",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--print-query"
+    },
+    {
+      "key": "options:fzf:--print0",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--print0"
+    },
+    {
+      "key": "options:fzf:--prompt",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--prompt"
+    },
+    {
+      "key": "options:fzf:--query",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--query"
+    },
+    {
+      "key": "options:fzf:--raw",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--raw"
+    },
+    {
+      "key": "options:fzf:--read0",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--read0"
+    },
+    {
+      "key": "options:fzf:--reverse",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--reverse"
+    },
+    {
+      "key": "options:fzf:--scheme",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--scheme"
+    },
+    {
+      "key": "options:fzf:--scroll-off",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--scroll-off"
+    },
+    {
+      "key": "options:fzf:--scrollbar",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--scrollbar"
+    },
+    {
+      "key": "options:fzf:--select-1",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--select-1"
+    },
+    {
+      "key": "options:fzf:--separator",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--separator"
+    },
+    {
+      "key": "options:fzf:--smart-case",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--smart-case"
+    },
+    {
+      "key": "options:fzf:--spinner",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--spinner"
+    },
+    {
+      "key": "options:fzf:--style",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--style"
+    },
+    {
+      "key": "options:fzf:--sync",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--sync"
+    },
+    {
+      "key": "options:fzf:--tabstop",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--tabstop"
+    },
+    {
+      "key": "options:fzf:--tac",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--tac"
+    },
+    {
+      "key": "options:fzf:--tail",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--tail"
+    },
+    {
+      "key": "options:fzf:--threads",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--threads"
+    },
+    {
+      "key": "options:fzf:--tiebreak",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--tiebreak"
+    },
+    {
+      "key": "options:fzf:--track",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--track"
+    },
+    {
+      "key": "options:fzf:--unix-socket",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--unix-socket"
+    },
+    {
+      "key": "options:fzf:--version",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--version"
+    },
+    {
+      "key": "options:fzf:--walker",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--walker"
+    },
+    {
+      "key": "options:fzf:--walker-root",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--walker-root"
+    },
+    {
+      "key": "options:fzf:--walker-skip",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--walker-skip"
+    },
+    {
+      "key": "options:fzf:--with-nth",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--with-nth"
+    },
+    {
+      "key": "options:fzf:--with-shell",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--with-shell"
+    },
+    {
+      "key": "options:fzf:--wrap",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--wrap"
+    },
+    {
+      "key": "options:fzf:--wrap-sign",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--wrap-sign"
+    },
+    {
+      "key": "options:fzf:--zsh",
+      "upstream": "fzf",
+      "program": "fzf",
+      "name": "--zsh"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "upstream": "duff",
+  "version": "0.5.2",
+  "url": "https://github.com/elmindreda/duff/archive/refs/tags/0.5.2.tar.gz",
+  "sha256": "149dd80f9758085ed199c37aa32ad869409fa5e2c8da8a51294bd64ca886e058",
+  "fetched": "2027-01-01"
+}
