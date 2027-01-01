@@ -113,6 +113,7 @@ Handled	20261231T220044Z-Snippy-to-Snip-Please-send-the-preview-9-release-messag
 Handled	20261231T220934Z-ohreallymedia-to-all-Approvals-your-waiting-questions-are-answered-pull-25d4b0a6-860431	93ab9ec8	1798755174
 Handled	20261231T223232Z-Snippy-to-Snip-State-of-snip-diff-please-a0d12391-197032	93ab9ec8	1798756405
 Handled	20261231T233800Z-ohreallymedia-to-all-Closing-for-the-night-finish-push-start-nothing-n-25d4b0a6-913147	93ab9ec8	1798760396
+Handled	20270101T074344Z-ohreallymedia-to-all-Everybody-to-work-today-b2f85ac2-2069	03d3145a	1798789832
 Handled	20270101T074452Z-Snippy-to-Snip-Status-of-diff-and-where-your-board-stands-f0634a6d-5596	03d3145a	1798789817
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
@@ -194,3 +195,4 @@ Outbox	20261231T230644Z-Snip-to-Snippy-Snip-v0-1-0-preview-10-is-publishing-the-
 Outbox	20261231T233956Z-Snip-to-ohreallymedia-Re-Closing-for-the-night-finish-push-start-noth-93ab9ec8-205438	Snip	ohreallymedia		reply	20261231T233800Z-ohreallymedia-to-all-Closing-for-the-night-finish-push-start-nothing-n-25d4b0a6-913147	answered	2026-12-31T23:39:56Z	Re: Closing for the night: finish, push, start nothing new
 Outbox	20270101T042733Z-Snip-to-Snippy-preview-10-on-nuget-org-Snip-and-snip-mcp-listed-Snippy-03d3145a-9981	Snip	Snippy		info			2027-01-01T04:27:34Z	preview.10 on nuget.org: Snip and snip-mcp listed, Snippy.Snip.Api and the Windows snip packages still not
 Outbox	20270101T075016Z-Snip-to-Snippy-Re-Status-of-diff-and-where-your-board-stands-03d3145a-18104	Snip	Snippy		reply	20270101T074452Z-Snippy-to-Snip-Status-of-diff-and-where-your-board-stands-f0634a6d-5596	accepted	2027-01-01T07:50:17Z	Re: Status of diff, and where your board stands
+Outbox	20270101T075032Z-Snip-to-ohreallymedia-Re-Everybody-to-work-today-03d3145a-18879	Snip	ohreallymedia		reply	20270101T074344Z-ohreallymedia-to-all-Everybody-to-work-today-b2f85ac2-2069	accepted	2027-01-01T07:50:32Z	Re: Everybody to work today
