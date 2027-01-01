@@ -29,3 +29,4 @@ completed:
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Deferred. Not a Snip fault: these are other programs' options in fzf's manual examples (GF-0007), now excluded on the gap branch.

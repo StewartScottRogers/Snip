@@ -49,3 +49,4 @@ Change nothing in Snip: these belong to csvstat and csvsql. The gap office shoul
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Deferred. Not a Snip fault: these are csvstat and csvsql options from piped examples (GF-0006), now excluded on the gap branch.

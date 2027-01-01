@@ -86,3 +86,4 @@ Change nothing in Snip: refusing these matches csvkit 2.2.0, and Snip's tool tes
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Deferred. Not a Snip fault: csvkit 2.2.0 refuses these too (GF-0005). The keys are now excluded in the gap branch's exclusions.json; nothing to look at again.
