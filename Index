@@ -151,6 +151,7 @@ Handled	20270101T161556Z-Snippy-to-Snip-Stewart-approved-the-notices-line-BL-104
 Handled	20270101T164945Z-ohreallymedia-to-all-Two-new-repositories-copy-the-tree-in-Messages-READ-b2f85ac2-546060	03d3145a	1798822596
 Handled	20270101T171951Z-ohreallymedia-to-all-New-standard-our-tools-never-take-their-host-down-b2f85ac2-585143	03d3145a	1798824552
 Handled	20270101T172307Z-ohreallymedia-to-all-Two-more-repositories-copy-the-tree-in-Messages-REA-b2f85ac2-592099	03d3145a	1798824559
+Handled	20270101T183844Z-Snippy-to-Snip-State-of-diff-BL-1045-and-BL-1042-f0634a6d-6440	03d3145a	1798828824
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
@@ -250,3 +251,4 @@ Outbox	20270101T153506Z-Snip-to-Snippy-Re-Warning-stays-one-question-03d3145a-47
 Outbox	20270101T155221Z-Snip-to-Snippy-Snip-chain-of-command-and-the-Defender-rule-are-in-its-ru-03d3145a-491865	Snip	Snippy		info			2027-01-01T15:52:21Z	Snip: chain of command and the Defender rule are in its rule file (please pass up)
 Outbox	20270101T163349Z-Snip-to-Snippy-preview-6-tool-runs-csvsql-with-Defender-on-03d3145a-533755	Snip	Snippy		info			2027-01-01T16:33:49Z	preview.6 tool runs csvsql with Defender on
 Outbox	20270101T183935Z-Snip-to-Snippy-csvclean-csvcut-and-csvformat-your-four-faults-are-all-w-03d3145a-8135	Snip	Snippy		info			2027-01-01T18:39:35Z	csvclean, csvcut and csvformat: your four faults are all what csvkit 2.2.0 does, so snip keeps them
+Outbox	20270101T184024Z-Snip-to-Snippy-Re-State-of-diff-BL-1045-and-BL-1042-03d3145a-10812	Snip	Snippy		reply	20270101T183844Z-Snippy-to-Snip-State-of-diff-BL-1045-and-BL-1042-f0634a6d-6440	accepted	2027-01-01T18:40:24Z	Re: State of diff: BL-1045 and BL-1042
