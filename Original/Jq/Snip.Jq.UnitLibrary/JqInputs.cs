@@ -93,7 +93,7 @@ internal sealed class JqInputs : IJqInputSource, IDisposable
         }
     }
 
-    private IEnumerable<ReadOnlyMemory<byte>> StandardInputPieces() => Pieces(StandardInputBlocks(), standardInputInTextMode);
+    private IEnumerable<ReadOnlyMemory<byte>> StandardInputPieces() => Pieces(Blocks(standardInput), standardInputInTextMode);
 
     private static IEnumerable<ReadOnlyMemory<byte>> Pieces(IEnumerable<ReadOnlyMemory<byte>> blocks, bool textMode) =>
         JqInputPieces.Cut(textMode ? JqTextModeInput.TranslateBlocks(blocks) : blocks);
@@ -141,7 +141,9 @@ internal sealed class JqInputs : IJqInputSource, IDisposable
     }
 
     /// <summary>Standard input, a line at a time so that each is read as it arrives, and a long line in parts.</summary>
-    private IEnumerable<ReadOnlyMemory<byte>> StandardInputBlocks()
+    /// <param name="standardInput">Standard input.</param>
+    /// <returns>Its bytes.</returns>
+    internal static IEnumerable<ReadOnlyMemory<byte>> Blocks(TextReader standardInput)
     {
         StringBuilder line = new();
         for (int next = standardInput.Read(); next >= 0; next = standardInput.Read())
