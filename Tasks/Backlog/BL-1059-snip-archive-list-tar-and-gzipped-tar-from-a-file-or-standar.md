@@ -1,7 +1,7 @@
 ---
 id: BL-1059
 title: snip archive: list tar and gzipped tar from a file or standard input, in all three hosts
-priority: Normal
+priority: High
 assignee: Claude
 pipeline: direct
 depends-on: [BL-1058]
@@ -31,3 +31,4 @@ Scope: Snippy ADR-0014 (Documentation/Planning/Decisions/ADR-0014-add-snip-archi
 ## Log
 
 - 2027-01-02: Created.
+- 2027-01-02: Priority High: the Cookbook Author put it before the audit's tasks.
