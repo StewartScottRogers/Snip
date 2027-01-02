@@ -269,6 +269,9 @@ function Invoke-Agent([string]$Name, [string]$Model, [string]$Prompt, [string]$W
     $psi.RedirectStandardInput = $true
     $psi.EnvironmentVariables['BASH_DEFAULT_TIMEOUT_MS'] = '1800000'
     $psi.EnvironmentVariables['BASH_MAX_TIMEOUT_MS'] = '3600000'
+    # The computer is shared: no MSBuild nodes or compiler server left holding memory.
+    $psi.EnvironmentVariables['MSBUILDDISABLENODEREUSE'] = '1'
+    $psi.EnvironmentVariables['UseSharedCompilation'] = 'false'
     $since = Get-Date
     $p = [System.Diagnostics.Process]::Start($psi)
     $p.StandardInput.Write($Prompt)
