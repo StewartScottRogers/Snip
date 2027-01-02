@@ -1,0 +1,36 @@
+# Injects faults into the Claude Code hooks of this repository (Standards/Compatibility.md, point 6).
+# The MCP server's fault tests are unit tests and run in ci.yml.
+name: Hook fault tests
+
+on:
+  push:
+    paths:
+      - '.claude/**'
+      - '.github/workflows/hook-tests.yml'
+  pull_request:
+    paths:
+      - '.claude/**'
+      - '.github/workflows/hook-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hook-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hooks:
+    name: Hooks (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inject faults into the hooks
+        shell: pwsh
+        run: ./.claude/hooks/Test-HookCompatibility.ps1
