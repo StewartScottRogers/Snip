@@ -49,3 +49,4 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 ## Log
 
 - 2027-01-02: Created.
+- 2027-01-02: Backlog -> Deferred. Low priority (CLAUDE.md, task board rules); take it when no Normal or High work is ready.
