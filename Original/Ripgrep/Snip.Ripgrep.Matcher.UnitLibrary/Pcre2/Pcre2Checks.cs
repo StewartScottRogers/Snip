@@ -184,7 +184,7 @@ internal sealed class Pcre2Checks(Pcre2Cursor cursor, Pcre2GroupTable table)
     private Pcre2Fault? RefuseLength(Pcre2Node branch, int index)
     {
         (long least, long? most) = lengths.Of(branch);
-        string? reason = most > least && most > LongestVariableLookBehind
+        string? reason = most > least || most > LongestVariableLookBehind
             ? "branch too long in variable-length lookbehind assertion"
             : most > LongestLookBehind ? "lookbehind assertion is too long" : null;
         return reason is null ? null : new Pcre2Fault(cursor.Pattern, index, reason);
