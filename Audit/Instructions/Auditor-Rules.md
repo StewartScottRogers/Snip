@@ -41,7 +41,8 @@ checkable by someone else. The office itself is described in [Audit/README.md](.
    standard input given or closed (`< /dev/null`), a time limit (`timeout 60 <command>` in Git Bash) and a
    memory limit of 2 GB. The audit runner stops any such process over 2 GB or older than 10 minutes, and
    `Invoke-DifferentialConformance.ps1` bounds its own runs; a run stopped so tells you nothing about memory,
-   which is not audited. Make inputs only as large as the behaviour needs.
+   which is not audited. Make inputs only as large as the behaviour needs. Run one build, test or mutation
+   run at a time, never two side by side: the computer is shared.
 
 ## What the rules mean in practice
 
