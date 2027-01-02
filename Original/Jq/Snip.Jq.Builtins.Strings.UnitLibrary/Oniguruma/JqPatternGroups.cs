@@ -138,7 +138,7 @@ internal sealed class JqPatternGroups
     private void OpenOptions(char end, string on, string off)
     {
         string options = on + (off.Length > 0 ? "-" + off : string.Empty);
-        if (end == ':')
+        if (end != ':')
         {
             writer.OpenGroup($"(?{options}:", true);
             return;
