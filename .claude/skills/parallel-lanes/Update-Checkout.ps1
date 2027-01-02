@@ -3,6 +3,8 @@
 # connection it changes no file, says why, and leaves the decision to the session.
 # Exit codes: 0 up to date (or only ahead, with commits to push), 1 could not fetch, 2 not updated: the message says why.
 $ErrorActionPreference = 'Continue'
+. "$PSScriptRoot/../../hooks/ToolsOff.ps1"
+if (Test-ToolsOff) { "NOT UPDATED: our tools are switched off by the file $(Get-ToolsOffPath); pull by hand."; exit 0 }
 . "$PSScriptRoot/LanePaths.ps1"
 Set-Location -LiteralPath $MainCheckout
 $branch = "$(git branch --show-current)"

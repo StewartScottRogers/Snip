@@ -52,6 +52,8 @@ $ErrorActionPreference = 'Stop'
 # at once. Delete it to turn the whispers back on.
 if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) { exit 0 }
 if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Snip\audio-off')) { exit 0 }
+. "$PSScriptRoot/ToolsOff.ps1"
+if (Test-ToolsOff) { exit 0 }
 
 function Invoke-Whisper([string[]] $Phrases, [int] $PauseSeconds = 0) {
     # "BL-199" reads as "B L 199"; slashes, dashes and colons as pauses.
