@@ -31,3 +31,4 @@ after three failures, and no release records the Claude Code versions the hooks 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 37d447d5 fec58d76.
