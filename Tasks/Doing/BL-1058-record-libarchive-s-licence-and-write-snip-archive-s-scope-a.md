@@ -30,3 +30,4 @@ Scope: Snippy ADR-0014 (Documentation/Planning/Decisions/ADR-0014-add-snip-archi
 ## Log
 
 - 2027-01-02: Created.
+- 2027-01-02: Backlog -> Doing. Criteria at claim: 42e56ef0 24abe54e.
