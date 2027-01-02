@@ -216,6 +216,7 @@ Handled	20270102T090143Z-ohreallymedia-to-all-Copy-Messages-README-md-once-more-
 Handled	20270102T093817Z-Snippy-to-Snip-Your-mlr-reference-run-took-12-7-GB-and-starved-the-comput-f0634a6d-1082816	03d3145a	1798883072
 Handled	20270102T100427Z-Snippy-to-Snip-Stewart-snip-diff-is-complete-start-archive-scope-to-fo-f0634a6d-1109020	03d3145a	1798884314
 Handled	20270102T100556Z-Snippy-to-Snip-archive-stage-2-the-scope-is-ADR-0014-build-it-f0634a6d-1110503	03d3145a	1798884434
+Handled	20270102T100809Z-Snippy-to-Snip-archive-options-decided-the-CI-download-is-passed-up-f0634a6d-1113078	03d3145a	1798884526
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
