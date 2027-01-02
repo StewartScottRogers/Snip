@@ -118,7 +118,8 @@ public sealed class DiffPaginateTests
         DiffRun run = Two();
         using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
 
-        Assert.AreEqual((2, string.Empty, "snip diff: running '/usr/bin/pr' is not allowed here.\n"), run.Run("-l", "x", "y"));
+        // Whoever refused reports it, once (SideEffectRefusingCommand), so diff writes no line of its own.
+        Assert.AreEqual((2, string.Empty, string.Empty), run.Run("-l", "x", "y"));
         Assert.IsEmpty(run.Pager.Started);
         Assert.AreEqual("running '/usr/bin/pr' is not allowed here", scope.FirstRefusal);
     }
