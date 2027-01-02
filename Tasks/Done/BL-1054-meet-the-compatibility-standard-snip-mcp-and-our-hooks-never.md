@@ -46,6 +46,9 @@ Stewart approved ohreallymedia's `Standards/Compatibility.md` (commit 4c9629c) o
 - Faults: `CallWorkerRunnerTests` (crash, hang, no worker), `Test-HookCompatibility.ps1` (garbage input, missing program, switch).
   A hang of a hook is covered by its time limit, which the test requires; no test starts Claude Code with a hung hook (BL-1057).
 
+- 2027-01-01, correction: the time limit added to `.claude/settings.json` was refused by CI's audit guard (that file reaches
+  `master` only through the audit branch) and was taken back. The format hook now keeps a 60 s limit itself.
+
 ## Log
 
 - 2027-01-01: Created.

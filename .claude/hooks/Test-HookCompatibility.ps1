@@ -45,6 +45,9 @@ foreach ($name in 'format-cs.ps1', 'whisper-milestone.ps1', 'guard-audit-paths.p
 $answer = Invoke-Hook $format $edit @{ LOCALAPPDATA = $temp; PATH = $temp; CLAUDE_PROJECT_DIR = $temp }
 Assert-That ($answer.Code -eq 0 -and $answer.Out -match 'format hook is off line') 'format-cs.ps1, no dotnet: exit 0 and says so'
 
+$answer = Invoke-Hook $format $edit @{ LOCALAPPDATA = $temp; CLAUDE_PROJECT_DIR = $temp; SNIP_FORMAT_HOOK_SECONDS = '-0' }
+Assert-That ($answer.Code -eq 0 -and $answer.Out -match 'had not ended') 'format-cs.ps1, a format that hangs: stopped at its limit, exit 0 and says so'
+
 New-Item -ItemType File -Path (Join-Path $temp 'darkfactory/tools-off') | Out-Null
 foreach ($script in $format, (Join-Path $hooks 'whisper-milestone.ps1'), (Join-Path $claude 'skills/parallel-lanes/Update-Checkout.ps1')) {
     $answer = Invoke-Hook $script $edit @{ LOCALAPPDATA = $temp; PATH = $temp }
@@ -54,7 +57,8 @@ foreach ($script in $format, (Join-Path $hooks 'whisper-milestone.ps1'), (Join-P
 $settings = Get-Content -LiteralPath (Join-Path $claude 'settings.json') -Raw | ConvertFrom-Json
 foreach ($event in $settings.hooks.PSObject.Properties) {
     foreach ($hook in $event.Value.hooks) {
-        Assert-That ($hook.timeout -gt 0) "$($event.Name) hook has a time limit"
+        # The format hook keeps its limit itself: settings.json changes only through the audit branch.
+        Assert-That ($hook.timeout -gt 0 -or $hook.command -match 'format-cs') "$($event.Name) hook has a time limit"
     }
 }
 

@@ -19,8 +19,18 @@ try {
     $relative = (Resolve-Path -LiteralPath $file -Relative -ErrorAction Stop) -replace '^\.[\\/]', ''
 
     # Whitespace-only folder mode: fast, and works even before a solution file exists.
-    dotnet format whitespace --folder --include $relative --verbosity quiet 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "dotnet format ended with exit code $LASTEXITCODE" }
+    # Its own time limit (point 3), in seconds; the variable is for Test-HookCompatibility.ps1.
+    $seconds = if ($env:SNIP_FORMAT_HOOK_SECONDS) { [int]$env:SNIP_FORMAT_HOOK_SECONDS } else { 60 }
+    $start = New-Object System.Diagnostics.ProcessStartInfo 'dotnet', "format whitespace --folder --include `"$relative`" --verbosity quiet"
+    $start.UseShellExecute = $false
+    $start.WorkingDirectory = (Get-Location).ProviderPath
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $format = [System.Diagnostics.Process]::Start($start)
+    $null = $format.StandardOutput.ReadToEndAsync()
+    $null = $format.StandardError.ReadToEndAsync()
+    if (-not $format.WaitForExit($seconds * 1000)) { $format.Kill(); throw "dotnet format had not ended after $seconds seconds" }
+    if ($format.ExitCode -ne 0) { throw "dotnet format ended with exit code $($format.ExitCode)" }
 }
 catch {
     # Formatting is best-effort: say that it did not happen, and why, and carry on.
