@@ -48,6 +48,27 @@ Assert-That ($answer.Code -eq 0 -and $answer.Out -match 'format hook is off line
 $answer = Invoke-Hook $format $edit @{ LOCALAPPDATA = $temp; CLAUDE_PROJECT_DIR = $temp; SNIP_FORMAT_HOOK_SECONDS = '-0' }
 Assert-That ($answer.Code -eq 0 -and $answer.Out -match 'had not ended') 'format-cs.ps1, a format that hangs: stopped at its limit, exit 0 and says so'
 
+# Three failures in a row (the two above and one more) turn a helper off until it changes.
+$faulty = @{ LOCALAPPDATA = $temp; PATH = $temp; CLAUDE_PROJECT_DIR = $temp }
+$failures = Join-Path $temp 'darkfactory/failures'
+$count = Join-Path $failures 'snip-format-cs.ps1'
+$whisperCount = Join-Path $failures 'snip-whisper-milestone.ps1'
+# The faults above counted; start again from none.
+Remove-Item -LiteralPath $count
+$answer = Invoke-Hook $format $edit $faulty
+Assert-That ($answer.Out -notmatch 'three times') 'format-cs.ps1, first failure: still on'
+$answer = Invoke-Hook $format $edit $faulty
+$answer = Invoke-Hook $format $edit $faulty
+Assert-That ($answer.Out -match 'three times in a row') 'format-cs.ps1, third failure: says it is now off'
+$answer = Invoke-Hook $format $edit $faulty
+Assert-That ($answer.Code -eq 0 -and -not $answer.Out.Trim()) 'format-cs.ps1, after three failures: does nothing'
+Set-Content -LiteralPath $count -Value 'another-version 3'
+$answer = Invoke-Hook $format $edit $faulty
+Assert-That ($answer.Out -match 'off line') 'format-cs.ps1, changed since it failed: runs again'
+# Each file by name: removing a folder that holds one would wait for a confirmation nobody gives.
+foreach ($file in $count, $whisperCount) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file } }
+Remove-Item -LiteralPath $failures
+
 New-Item -ItemType File -Path (Join-Path $temp 'darkfactory/tools-off') | Out-Null
 foreach ($script in $format, (Join-Path $hooks 'whisper-milestone.ps1'), (Join-Path $claude 'skills/parallel-lanes/Update-Checkout.ps1')) {
     $answer = Invoke-Hook $script $edit @{ LOCALAPPDATA = $temp; PATH = $temp }

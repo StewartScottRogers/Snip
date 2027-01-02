@@ -5,7 +5,7 @@
 # The file that turns all our tools off (Standards/Compatibility.md, point 3) turns it off too.
 
 . "$PSScriptRoot/ToolsOff.ps1"
-if (Test-ToolsOff) { exit 0 }
+if ((Test-ToolsOff) -or (Test-HookOffLine $PSCommandPath)) { exit 0 }
 
 try {
     $raw = [Console]::In.ReadToEnd() -replace '^[\uFEFF\u00EF\u00BB\u00BF\u2229\u2557\u2510]+', ''  # strip any byte-order mark
@@ -31,10 +31,15 @@ try {
     $null = $format.StandardError.ReadToEndAsync()
     if (-not $format.WaitForExit($seconds * 1000)) { $format.Kill(); throw "dotnet format had not ended after $seconds seconds" }
     if ($format.ExitCode -ne 0) { throw "dotnet format ended with exit code $($format.ExitCode)" }
+    Reset-HookFailure $PSCommandPath
 }
 catch {
     # Formatting is best-effort: say that it did not happen, and why, and carry on.
     $why = "Snip's format hook is off line: $($_.Exception.Message). Claude works as normal; run dotnet format yourself, or create $(Get-ToolsOffPath) to turn our tools off."
+    Add-HookFailure $PSCommandPath
+    if (Test-HookOffLine $PSCommandPath) {
+        $why += " That is three times in a row: it stays off until it changes or you delete $(Get-HookFailurePath $PSCommandPath)."
+    }
     @{ systemMessage = $why } | ConvertTo-Json -Compress
 }
 exit 0

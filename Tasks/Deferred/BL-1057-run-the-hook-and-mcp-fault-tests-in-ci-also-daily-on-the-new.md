@@ -2,7 +2,7 @@
 id: BL-1057
 title: Run the hook and MCP fault tests in CI, also daily on the newest Claude Code
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: []
 touches: [.github/workflows]
@@ -32,8 +32,13 @@ still starts is argued from exit codes and time limits, not shown. The shared te
   starts Claude Code needs an account key as a repository secret and spends on it each day (Stewart's: secrets, money). A
   schedule also runs only from `master`. Recommended: do not add it until AgentJig.Claude's test kit exists.
 
+- 2027-01-02, Chief of Staff (their decision, not Stewart's words), relayed by Snippy: "yes, leave the daily run out until
+  AgentJig.Claude's shared test kit covers it. This spends nothing, adds no secret and removes no check. Adding it later with a
+  key or a cost goes to Stewart then." **Point 6 of the compatibility standard is not yet met for the daily real start.**
+
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: dab4c689 b58c5592.
 - 2027-01-01: Doing -> Blocked. Stewart: the daily run needs a Claude account key as a secret, and spends on it.
+- 2027-01-01: Blocked -> Deferred. Daily real start left out until AgentJig.Claude's test kit (Chief of Staff).
