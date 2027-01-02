@@ -1,157 +1,165 @@
 # Snip
 
-> **Snip: cut what you need out of files and data, and leave the rest as it was.**
+**Snip cuts what you need out of files and data, and leaves the rest as it was.** Part of [Oh Really Media](https://www.ohreallymedia.com/).
+
+[![CI](https://github.com/StewartScottRogers/Snip/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/StewartScottRogers/Snip/actions/workflows/ci.yml?query=branch%3Amaster) [![Integration tests: passed out of run on each platform](https://github.com/StewartScottRogers/Snip/raw/gource/integration/badge.svg)](https://github.com/StewartScottRogers/Snip/actions/workflows/integration.yml?query=branch%3Awork%2Fdark-factory) [![Code coverage: lines and branches](https://github.com/StewartScottRogers/Snip/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/Snip/coverage/)
+
+## What it is
+
+Snip is one command line, written in C# on .NET 10, for finding one thing in something large: a file in a deep folder
+tree, a line in a long log, a value in a JSON document, a column in a wide spreadsheet. Its commands take the options of
+tools people already trust and aim to give the same output and exit codes. It never touches the network.
+
+It is for people at a terminal, .NET code and AI agents, and it is the tool the
+[Snippy cookbook](https://snippy.ohreallymedia.com/) teaches. Its sibling is Surly, which teaches surl and Curl.
+
+It is early: every release so far is a preview, and some parts of the ported tools are still missing. A missing part
+says so, mostly with `not yet ported` and exit code 2.
+
+## What's in it
+
+| Name | What it does | State |
+| --- | --- | --- |
+| `snip find` | Finds files and folders (as fd) | released (preview) |
+| `snip search` | Searches file contents (as ripgrep) | released (preview) |
+| `snip fuzzy` | Ranks lines by fuzzy match (as fzf) | released (preview) |
+| `snip duplicates` | Reports identical files (as duff) | released (preview) |
+| `snip disk` | Shows disk usage (as gdu) | released (preview) |
+| `snip list` | Lists folders (as eza) | released (preview) |
+| `snip view` | Shows files with highlighting (as bat) | released (preview) |
+| `snip csv` | Filters and converts CSV (as csvkit) | released (preview) |
+| `snip json` | Queries JSON (as jq) | released (preview) |
+| `snip data` | Transforms records (as Miller) | released (preview) |
+| `snip diff` | Compares files and folders (as GNU diff) | released (preview) |
+| `snip archive` | Reads the files inside tar and zip archives | design only |
+| `Snippy.Snip` | The command line, as a .NET tool | released (preview) |
+| `Snippy.Snip.Api` | Runs Snip commands inside .NET code | released (preview) |
+| `Snippy.Snip.Mcp` | `snip-mcp`, an MCP server for AI agents | released (preview) |
+
+## Install and use
+
+With the .NET 10 SDK:
+
+```sh
+dotnet tool install Snippy.Snip --prerelease --tool-path tools
+./tools/snip --version
+```
+
+Add `tools` to your `PATH`, or use `--global` in place of `--tool-path tools`, to type `snip` alone. Builds for Windows,
+Linux and macOS are on the [releases page](https://github.com/StewartScottRogers/Snip/releases).
+
+```sh
+snip find -e json             # every .json file below here
+snip json -r .name d.json     # one value out of a JSON file
+snip csv csvcut -c two c.csv  # one column out of a CSV file
+```
+
+## For AI agents
+
+Start at [`llms.txt`](https://stewartscottrogers.github.io/Snip/llms.txt), a short map of every resource. It leads to:
+
+- [`resources.json`](https://github.com/StewartScottRogers/Snip/releases/download/preview/resources.json): every file of the rolling preview with `url`, `sha256`, `size`, `kind`, `platform` and how to use it.
+- [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/): configuration for each MCP client. `snip-mcp` serves one tool per command over stdio.
+- `snip --ai-help`, built into the program: lists the commands and says which are ported.
+
+```sh
+snip --ai-help        # lists the commands
+snip --ai-help find   # one command, as Markdown
+```
+
+## Watch and track
+
+### History video
 
 <a href="https://stewartscottrogers.github.io/Snip/" target="_blank"><img src="https://github.com/StewartScottRogers/Snip/raw/gource/gource.gif" alt="Gource animation of Snip's commit history across every branch - click to watch in 4K, full screen" width="800"></a>
 
-### [▶ Watch in 4K, full screen](https://stewartscottrogers.github.io/Snip/)
-
-*Every commit on every branch, human and AI, drawn by [Gource](https://gource.io) at
-3840 × 2160 and re-rendered after new commits, at most every three hours. The viewer plays
-the best quality your screen can show (4K or HD), with a 4K MP4 and a 4K still to
-download. Ctrl-click (⌘-click on a Mac) to open it in its own tab.*
+[▶ Watch in 4K, full screen](https://stewartscottrogers.github.io/Snip/). Every commit on every branch, human and AI,
+drawn by [Gource](https://gource.io) and re-rendered after new commits, at most every three hours.
 
 ### Code coverage
 
 [![Code coverage: lines and branches covered across every production library - click for the full report](https://github.com/StewartScottRogers/Snip/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/Snip/coverage/)
 
-*Every production library is held to 100% line and branch coverage, cyclomatic complexity
-of at most 10 and a CRAP score of at most 30. The [full report](https://stewartscottrogers.github.io/Snip/coverage/)
-shows each library against those gates and every member that misses one. It is measured on
-Windows and regenerated on the same schedule as the video above.*
+Every production library is held to 100% line and branch coverage, cyclomatic complexity of at most 10 and a CRAP score
+of at most 30. The [full report](https://stewartscottrogers.github.io/Snip/coverage/) shows each library against those
+gates and every member that misses one. It is measured on Windows.
 
-### Integration tests
+### Tests
 
 [![Integration tests: passed out of run on each platform - click for the runs](https://github.com/StewartScottRogers/Snip/raw/gource/integration/badge.svg)](https://github.com/StewartScottRogers/Snip/actions/workflows/integration.yml?query=branch%3Awork%2Fdark-factory)
 
-*The tests marked `TestCategory("Integration")` touch the real disk, the OS or a pinned upstream
-binary. They run in CI on Windows, Linux and macOS in their own
-[Integration tests](.github/workflows/integration.yml) workflow, beside the fast tests' CI. The
-badge shows each platform's passed-out-of-run count from the newest run on `work/dark-factory` that has published it.*
+The fast tests run in [CI](https://github.com/StewartScottRogers/Snip/actions/workflows/ci.yml) on Windows, Linux and
+macOS. The tests that touch the real disk, the operating system or a pinned upstream program run on all three in their
+own [Integration tests](.github/workflows/integration.yml) workflow; the badge shows each platform's passed-out-of-run
+count from the newest run on `work/dark-factory` that published it.
 
-### [▦ Live task board](https://stewartscottrogers.github.io/Snip/board/)
+### Live task board
 
-*The [live task board](https://stewartscottrogers.github.io/Snip/board/) shows every task by state
-and one card per dark factory lane, and refreshes itself every few minutes. The
-[gap dashboard](https://stewartscottrogers.github.io/Snip/gaps/) shows what each port still lacks
-against its pinned upstream.*
+[▦ Live task board](https://stewartscottrogers.github.io/Snip/board/): every task by state, and one card per dark factory
+lane. The [gap dashboard](https://stewartscottrogers.github.io/Snip/gaps/) shows what each port still lacks against its
+upstream.
 
-### [▦ Live message board](https://www.ohreallymedia.com/messages/?repo=Snip)
+### Live message board
 
-*The [live message board](https://www.ohreallymedia.com/messages/?repo=Snip) shows what Snip and the other Oh Really Media repositories tell and ask each other, and how far each message has got. It refreshes itself every few minutes.*
+[▦ Live message board](https://www.ohreallymedia.com/messages/?repo=Snip): what Snip and the other Oh Really Media
+repositories tell and ask each other, and how far each message has got.
 
-## What Snip is
+## Use it in your own work
 
-**Snip cuts what you need out of files and data, and leaves the rest as it was.**
+From .NET code, add the package:
 
-Every day you go looking for something small in something large: one file in a deep folder tree,
-one line in a long log, one value in a heavy JSON document, a few columns in a wide spreadsheet.
-Snip is a single command line, written in C# on .NET 10, for making that cut cleanly. Point it at
-a folder, a file or a stream of data, and it snips out exactly the part you asked for. The source
-is never changed, split or sent anywhere: Snip reads, cuts and prints, and it never touches the
-network.
+```sh
+dotnet add package Snippy.Snip.Api --prerelease
+```
 
-Snip doesn't invent a new way of doing this. Each subcommand ports a tool people already trust,
-with the same options, the same output bytes and the same exit codes, so a script can't tell the
-difference:
+```csharp
+using Snip.Api;
 
-- **Find it:** `snip find` (fd), `snip search` (ripgrep), `snip fuzzy` (fzf)
-- **See it:** `snip list` (eza), `snip view` (bat), `snip disk` (gdu), `snip duplicates` (duff)
-- **Reshape it:** `snip csv` (csvkit), `snip json` (jq), `snip data` (Miller)
-- **Compare it:** `snip diff` (GNU diff): two files or two folders, in the normal, context or unified format, side by side, or as an editor script
+SnipClient client = SnipClients.CreateDefault();
+SnipResult result = await client.RunAsync(["json", "-r", ".name"], "{\"name\":\"snip\"}");
+Console.Write(result.StandardOutput);   // snip
+return result.ExitCode;
+```
 
-The same snips are there for people at a terminal, for .NET code through `Snip.Api`, and for AI
-agents through the `snip-mcp` server.
+[More about the package](Hosts/Api/Snip.Api/README.md).
 
-**What Snip could snip next.** Anything that holds what you need inside something larger is a
-candidate, so long as the cut is local and the source is left as it was:
+For an AI agent, an MCP client starts the server with this command ([more about the server](Hosts/Mcp/Snip.Mcp/README.md)):
 
-- **More formats:** YAML, TOML, XML and HTML, cut by query the way `snip json` cuts JSON
-- **Archives:** the files inside a zip or tar, listed and read without unpacking them all
-- **More of diff:** GNU diff's remaining option, `--speed-large-files`
-- **Code:** the functions, symbols or line counts inside a source tree
-- **Bytes:** the exact range of a binary file, shown as hex
+```sh
+dnx Snippy.Snip.Mcp --prerelease --yes
+```
 
-Each new snip would follow the same rules: port a trusted tool, match it byte for byte, keep the
-source untouched, and stay off the network, which is the job of Snip's sibling, Surly.
+## Built by a dark factory
 
-Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, from
-[Oh Really Media](https://www.ohreallymedia.com/). Its sibling is Surly, which teaches surl and Curl.
+Snip is written by a *dark factory*, set up like [Curl](https://github.com/StewartScottRogers/Curl): Claude Code agents
+built for this one job. The Snip Software Engineer runs it and reports to the Snippy Cookbook Author.
 
-> **Status: early.** Every subcommand runs its port, some with parts still missing. A missing part says so,
-> mostly with `not yet ported` and exit code 2; `snip --ai-help <command>` lists what each one takes.
+1. **Plan.** Work is split into small tasks on the [task board](Tasks/README.md), one Markdown file each, with
+   dependencies and checkable acceptance criteria.
+2. **Run.** Lanes work side by side, each in its own git worktree, on tasks whose files do not overlap. Every upstream is
+   its own set of libraries under `Original/<Upstream>/` that never references another (ADR-0004).
+3. **Specialise.** Agents in `.claude/agents` plan, implement, test, review and compare against the pinned upstream
+   program.
+4. **Gate.** Nothing lands unless it builds with warnings as errors and holds the coverage and complexity limits above.
+5. **Escalate.** A task that needs a decision is moved to `Blocked` with the question written down.
 
-| Command | Ports | Upstream | Library package |
-| --- | --- | --- | --- |
-| `snip find` | fd | [sharkdp/fd](https://github.com/sharkdp/fd) | `Snippy.Fd` |
-| `snip search` | ripgrep | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) | `Snippy.Ripgrep` |
-| `snip fuzzy` | fzf | [junegunn/fzf](https://github.com/junegunn/fzf) | `Snippy.Fzf` |
-| `snip duplicates` | duff | [elmindreda/duff](https://github.com/elmindreda/duff) | `Snippy.Duff` |
-| `snip disk` | gdu | [dundee/gdu](https://github.com/dundee/gdu) | `Snippy.Gdu` |
-| `snip list` | eza | [eza-community/eza](https://github.com/eza-community/eza) | `Snippy.Eza` |
-| `snip view` | bat | [sharkdp/bat](https://github.com/sharkdp/bat) | `Snippy.Bat` |
-| `snip csv` | csvkit | [wireservice/csvkit](https://github.com/wireservice/csvkit) | `Snippy.Csvkit` |
-| `snip json` | jq | [jqlang/jq](https://github.com/jqlang/jq) | `Snippy.Jq` |
-| `snip data` | Miller | [johnkerl/miller](https://github.com/johnkerl/miller) | `Snippy.Miller` |
-| `snip diff` | GNU diff | [GNU diffutils](https://www.gnu.org/software/diffutils/), independently implemented: its source is not used | `Snippy.Diff` |
+A person sets direction. See [CLAUDE.md](CLAUDE.md) for the rules and
+[Documentation/Planning/Decisions](Documentation/Planning/Decisions/README.md) for the decisions.
 
-The versions each port is measured against are pinned in [`UpstreamVersions.json`](UpstreamVersions.json).
+## Build and test
 
-## Three ways in
-
-| Resource | What it is | Package |
-| --- | --- | --- |
-| `snip` | The command line, one native executable per platform | `Snippy.Snip` (.NET tool) |
-| `Snip.Api` | Run Snip commands in-process from .NET code and tests | `Snippy.Snip.Api` |
-| `snip-mcp` | MCP server for AI agents | `Snippy.Snip.Mcp` |
-
-## Build
+Install the .NET 10 SDK, then:
 
 ```sh
 dotnet build
 dotnet test --filter "TestCategory!=Integration"
 ```
 
-## For AI agents
+## Read more
 
-Start from one address and find everything:
-
-- [`llms.txt`](https://stewartscottrogers.github.io/Snip/llms.txt): a short map of every resource, for a language model.
-- [`resources.json`](https://github.com/StewartScottRogers/Snip/releases/download/preview/resources.json): every file in the release with `url`, `sha256`, `size`, `kind`, `platform` and how to use it. Pick by `kind` and `platform`.
-- [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/): configuration for each MCP client. `snip-mcp` serves one tool per subcommand over stdio.
-- `snip --ai-help`: Markdown help for agents, built into the binary. It lists each subcommand with its upstream and whether it is ported yet.
-
-```sh
-snip --ai-help        # lists the subcommands and which are ported
-snip --ai-help find   # one subcommand, as Markdown
-```
-
-## Built by a dark factory
-
-Snip is being written by a *dark factory*, set up like
-[Curl](https://github.com/StewartScottRogers/Curl): an unattended production line of Claude Code
-agents built for this one job, porting ten utilities, not a general-purpose coding bot.
-
-1. **Plan.** The work is decomposed into small tasks on the [task board](Tasks/README.md),
-   one Markdown file per task, each with dependencies and checkable acceptance criteria.
-2. **Run.** `RunDarkFactory.cmd` runs several lanes at once, each in its own git worktree. Each
-   lane takes the next ready task whose files no other lane is touching and hands it to a headless
-   Claude Code run that is not allowed to ask a question. Every upstream is its own set of
-   libraries under `Original/<Upstream>/` that never references another (ADR-0004), so lanes
-   rarely collide.
-3. **Specialise.** Each run uses agents shaped for a Snip port, in `.claude/agents`: a port
-   architect and implementer, a test writer, a build fixer, a code reviewer, a coverage auditor,
-   and a conformance auditor that checks options, exit codes and output bytes against the pinned
-   upstream binary.
-4. **Gate.** Nothing lands unless it builds with warnings as errors and holds every library to
-   100% line and branch coverage, cyclomatic complexity of at most 10 and a CRAP score of at
-   most 30.
-5. **Escalate.** Anything that needs a human decision is moved to `Blocked` with the question
-   written down, and the shift sounds an alarm until someone answers it.
-
-The lights stay off; a person sets direction and answers blocked questions. See
-[CLAUDE.md](CLAUDE.md) for the rules and
-[Documentation/Planning/Decisions](Documentation/Planning/Decisions/README.md) for the decisions.
+- [What Snip is, at more length](Documentation/Overview.md): what each command ports and what could come next.
+- [Documentation](Documentation/README.md): the product brief, roadmap, decisions and wiki.
+- [Pinned upstream versions](UpstreamVersions.json).
 
 ## Licence
 

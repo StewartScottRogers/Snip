@@ -37,3 +37,4 @@ Stewart's). Found on the way: `Audit/RunAudit.ps1 -NewTab` fails when started fr
 
 - 2027-01-02: Created.
 - 2027-01-02: Backlog -> Doing. Criteria at claim: 620fdbe5 43b8561f 938cd95f.
+- 2027-01-02: Doing -> Blocked. Waiting for audit run 20270102-093813 to reach its scorecard; only the run can clear it.
