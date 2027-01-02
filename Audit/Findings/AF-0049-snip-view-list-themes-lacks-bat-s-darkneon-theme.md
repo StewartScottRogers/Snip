@@ -3,8 +3,8 @@ id: AF-0049
 title: snip view --list-themes lacks bat's DarkNeon theme
 auditor: conformance
 severity: Medium
-status: proposed
-reason:
+status: deferred
+reason: Stewart, 2027-01-02: "approve dashboard step 3 and keep those out of Snip"; the 16 languages and DarkNeon stay left out
 key: conformance:view:--list-themes:stdout
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Stewart, 2027-01-02: "approve dashboard step 3 and keep those out of Snip"; the 16 languages and DarkNeon stay left out (relayed by the Chief of Staff and the Snippy Cookbook Author).
