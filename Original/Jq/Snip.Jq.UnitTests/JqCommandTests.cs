@@ -532,15 +532,6 @@ public sealed class JqCommandTests
     }
 
     [TestMethod]
-    public void Run_RunTests_IsNotYetPorted_Exit2()
-    {
-        (int exitCode, _, string error) = JqRunner.Run(["--run-tests"]);
-
-        Assert.AreEqual(2, exitCode);
-        Assert.AreEqual("snip json: --run-tests is not yet ported from jq.\n", error);
-    }
-
-    [TestMethod]
     [DataRow("--debug-dump-disasm")]
     [DataRow("--debug-trace")]
     [DataRow("--debug-trace=all")]

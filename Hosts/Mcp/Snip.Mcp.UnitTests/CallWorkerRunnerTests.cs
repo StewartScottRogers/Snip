@@ -251,6 +251,55 @@ public sealed class CallWorkerRunnerTests
         }
     }
 
+    [TestMethod]
+    public async Task CallAsync_ToolsAreSwitchedOff_StartsNothingAndSaysHowToTurnThemOn()
+    {
+        ToolsOffSwitch offSwitch = new(_ => "local", "home", _ => true);
+        CallWorkerRunner runner = new(_budget, new ReadyCallWorkers(() => throw new AssertFailedException("A worker was started.")), TimeProvider.System, offSwitch);
+
+        CallWorkerAnswer answer = await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+
+        AssertError($"snip_sample: not run, because snip-mcp is switched off by the file {offSwitch.FilePath}. Everything else works as before, and so does snip at the command line. Delete the file to turn it on again.", answer);
+        AssertShareIsFree();
+    }
+
+    [TestMethod]
+    public async Task CallAsync_NoWorkerThreeTimesInARow_GoesOffLineAndTriesNoMore()
+    {
+        int starts = 0;
+        CallWorkerRunner runner = new(_budget, new ReadyCallWorkers(() => { starts++; throw new IOException("Gone."); }), TimeProvider.System, new ToolsOffSwitch(_ => null, "home", _ => false));
+        for (int call = 0; call < CallWorkerRunner.FailuresBeforeOffLine; call++)
+        {
+            await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+        }
+
+        int startsBefore = starts;
+
+        CallWorkerAnswer answer = await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+
+        AssertError("snip_sample: not run, because snip-mcp is off line: the process that runs a command could not be started 3 times in a row. Everything else works as before, and so does snip at the command line. Update Snippy.Snip.Mcp or start the server again to try again.", answer);
+        Assert.AreEqual(startsBefore, starts);
+    }
+
+    [TestMethod]
+    public async Task CallAsync_AWorkerStartsBetweenFailures_CountsAnew()
+    {
+        SnipToolCatalogue catalogue = CreateCatalogue();
+        bool fails = true;
+        using InProcessCallWorker worker = InProcessCallWorker.Serving(catalogue);
+        CallWorkerRunner runner = new(_budget, new ReadyCallWorkers(_ => fails ? throw new IOException("Gone.") : worker), TimeProvider.System);
+        await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+        await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+        fails = false;
+        await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+        fails = true;
+        await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+
+        CallWorkerAnswer answer = await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
+
+        AssertError("snip_sample: not started, because the process that runs the command could not be: Gone.", answer);
+    }
+
     private static SnipToolCatalogue CreateCatalogue() => new(
     [
         new FakeCommand((_, invocation) =>

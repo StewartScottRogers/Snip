@@ -8,7 +8,7 @@ depends-on: []
 touches: [Snip.Jq.UnitLibrary, Snip.Jq.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-1048 — Close GF-0004: snip json answers jq's --run-tests with 'not yet ported' (on linux)
 
@@ -37,10 +37,10 @@ Port jq-1.8.2's test-file runner. Snip.Jq.Options.UnitLibrary already parses --r
 
 ## Acceptance criteria
 
-- [ ] `options:jq:--run-tests`: Snip answers what jq jq-1.8.2 answers on linux, `docs: a known option`, so the item measures `match`.
-- [ ] The gap-platforms workflow run on the branch (or the CI job on linux) passes for the named items; lanes test only on Windows, so a green Windows run alone does not close this task.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) are green.
-- [ ] When an option is added or changed, `snip --ai-help` is kept right (CLAUDE.md).
+- [x] `options:jq:--run-tests`: Snip answers what jq jq-1.8.2 answers on linux, `docs: a known option`, so the item measures `match`.
+- [x] The gap-platforms workflow run on the branch (or the CI job on linux) passes for the named items; lanes test only on Windows, so a green Windows run alone does not close this task.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) are green.
+- [x] When an option is added or changed, `snip --ai-help` is kept right (CLAUDE.md).
 
 ## Notes
 
@@ -57,9 +57,13 @@ Port jq-1.8.2's test-file runner. Snip.Jq.Options.UnitLibrary already parses --r
 - Stopped here, 2027-01-01. Code on `subagent/BL-1048` (2239d051), not merged; Integration passed, CI not yet seen to
   pass. The Defender fault that blocks it is BL-1045.
 
+- 2027-01-01: merged. CI run 53182236545 (Windows, Linux, macOS) and Integration 53182236573 passed on the branch with the
+  BL-1045 fix; gap-platforms run 53196266332 measures `options:jq:--run-tests` as `match` on linux.
+
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 3d5619e5 8b83e917 1fd5de8c c7f6ae5c.
 - 2027-01-01: Doing -> Blocked. Defender quarantines Snip.Csvkit.Sqlite.UnitLibrary.dll in Debug builds too (BL-1045), so the required solution build cannot pass on this computer; the code is written and uncommitted in the lane worktree.
 - 2027-01-01: Blocked -> Doing. Criteria at claim: 3d5619e5 8b83e917 1fd5de8c c7f6ae5c.
+- 2027-01-01: Doing -> Done. snip json --run-tests runs jq's test files; measured match on linux.

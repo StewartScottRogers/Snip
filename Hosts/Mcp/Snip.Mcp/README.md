@@ -48,6 +48,15 @@ A call whose command does nothing but wait for 30 seconds is stopped with a tool
 writes to. A call that has not been answered after 2 hours is stopped too, whatever its command is doing. `snip` at the command
 line has neither limit, as the upstream tools have none.
 
+## Turn it off
+
+Create the file `%LOCALAPPDATA%\darkfactory\tools-off` (on Linux and macOS, `~/.local/share/darkfactory/tools-off`). The server
+goes on running and lists its tools, and every call answers that it is switched off. Delete the file to turn it on. The same
+file turns off Oh Really Media's other tools.
+
+When no process can be started to run a command three calls in a row, the server starts no more until it is started again, and
+says so.
+
 ## A call reads its arguments, not the user's settings
 
 A call takes options from its arguments alone, so it means the same on every computer. The upstream tools' configuration files and

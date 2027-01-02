@@ -94,9 +94,10 @@ internal sealed class DiffPage(
             throw Failure("not found");
         }
 
-        if (SideEffects.SideEffectGate.FindProgramRefusal(Program) is { } refusal)
+        // Who refused says so (SideEffectRefusingCommand), as for the other commands: a line here would say it twice.
+        if (SideEffects.SideEffectGate.FindProgramRefusal(Program) is not null)
         {
-            throw new DiffFatalException($"snip diff: {refusal}.\n");
+            throw new DiffFatalException(string.Empty);
         }
 
         try

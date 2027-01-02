@@ -3,6 +3,11 @@
 # connection it changes no file, says why, and leaves the decision to the session.
 # Exit codes: 0 up to date (or only ahead, with commits to push), 1 could not fetch, 2 not updated: the message says why.
 $ErrorActionPreference = 'Continue'
+. "$PSScriptRoot/../../hooks/ToolsOff.ps1"
+if (Test-ToolsOff) { "NOT UPDATED: our tools are switched off by the file $(Get-ToolsOffPath); pull by hand."; exit 0 }
+if (Test-HookOffLine $PSCommandPath) { "NOT UPDATED: this script failed three times in a row and stays off until it changes or you delete $(Get-HookFailurePath $PSCommandPath); pull by hand."; exit 0 }
+# Only a fault of the script counts: no connection or a checkout it must not move is an answer.
+trap { Add-HookFailure $PSCommandPath; "NOT UPDATED: this script failed: $($_.Exception.Message)"; exit 0 }
 . "$PSScriptRoot/LanePaths.ps1"
 Set-Location -LiteralPath $MainCheckout
 $branch = "$(git branch --show-current)"
@@ -24,5 +29,6 @@ if ($behind) {
 }
 else { "$branch is up to date with GitHub." }
 if ($ahead) { "$ahead commit(s) here are not on GitHub yet: push them." }
+Reset-HookFailure $PSCommandPath
 if ($branch -ne $LaneBranch) { "The task board and the lanes use $LaneBranch, not ${branch}: git switch $LaneBranch." }
 exit 0
