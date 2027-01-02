@@ -202,6 +202,13 @@ exception and deleting Curl's merged branches"); it removes only git-ignored, un
 `UseSharedCompilation=false` set (`.claude/settings.json` sets them), run one build, test or mutation run at a time per
 session, start no new lane while free memory is under 8 GB, and never stop another session's processes.
 
+## Token use
+(Stewart, 2027-01-02: "1,2,3,4".) ohreallymedia's `Standards/Token-Use.md`: any scheduled message check is every two hours and the
+watcher stays; no reply that needs no action; start fresh between pieces of work, writing the handoff note and saying that the
+session can be cleared; Sonnet by default, Haiku for routine sub-agent checks, a larger model only where Sonnet has failed or a
+design is hard to undo; below 30% of the weekly allowance pause audits, mutation runs and extra lanes, below 10% do only what
+Stewart asked for (`tools/Get-Usage.ps1` in ohreallymedia).
+
 ## Shell commands
 Write every shell command so that Claude Code can read it with certainty: it asks Stewart about one it cannot, even when nothing is
 deleted (Stewart, 2026-12-26). Use short, plain commands, and send independent ones side by side in one step. Use no nested `$( )`, no
