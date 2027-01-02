@@ -28,6 +28,11 @@ Scope: Snippy ADR-0014 (Documentation/Planning/Decisions/ADR-0014-add-snip-archi
 
 ## Notes
 
+- 2027-01-02, Stewart to the Chief of Staff, exact words, relayed by Snippy: "approve both bsdtar sources". As asked: bsdtar 3.8
+  from MSYS2's packages on Windows and from Debian's `libarchive-tools` and `libarchive13` on snapshot.debian.org on Linux,
+  each pinned by SHA-256, none on macOS, downloaded and run by Snip's CI. Record the exact files and versions in ADR-0015
+  before the first download. Any other source is a new question.
+
 ## Log
 
 - 2027-01-02: Created.
