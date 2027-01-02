@@ -1,7 +1,7 @@
 # Rules every auditor follows
 
 Read this file first, before your own instructions (`Audit/Instructions/<Auditor>.md`).
-These seven rules apply to every auditor - quality, security, conformance, truthfulness and
+These eight rules apply to every auditor - quality, security, conformance, truthfulness and
 process - and your own instructions add to them, never relax them. They
 keep each audit independent of the dark factory it audits and make every finding
 checkable by someone else. The office itself is described in [Audit/README.md](../README.md).
@@ -37,6 +37,12 @@ checkable by someone else. The office itself is described in [Audit/README.md](.
    [Report-Format.md](Report-Format.md).
 7. **No Python, no network.** PowerShell or C# file-based apps only; no network beyond
    loopback.
+8. **Bound every reference run.** Each run of an upstream binary or of `snip` that you start yourself has its
+   standard input given or closed (`< /dev/null`), a time limit (`timeout 60 <command>` in Git Bash) and a
+   memory limit of 2 GB. The audit runner stops any such process over 2 GB or older than 10 minutes, and
+   `Invoke-DifferentialConformance.ps1` bounds its own runs; a run stopped so tells you nothing about memory,
+   which is not audited. Make inputs only as large as the behaviour needs. Run one build, test or mutation
+   run at a time, never two side by side: the computer is shared.
 
 ## What the rules mean in practice
 

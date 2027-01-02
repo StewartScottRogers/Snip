@@ -91,6 +91,11 @@
     The limit for one run. Default 30. A run over it is killed and its exit code recorded as
     "timeout".
 
+.PARAMETER MemoryLimitMB
+    The memory limit for one run. Default 2048. A run over it is killed and its exit code recorded
+    as "memory". A run that writes more than 64 MiB is killed the same way, recorded as "output".
+    Standard input is always written and closed, so no run waits on a terminal.
+
 .PARAMETER ListOnly
     Print the generated argument lists, one case per line, and exit without running anything.
 
@@ -117,6 +122,7 @@ param(
     [string[]]$Options = @(),
     [string]$OutDirectory,
     [int]$TimeoutSeconds = 30,
+    [int]$MemoryLimitMB = 2048,
     [switch]$ListOnly,
     [switch]$NoSweep,
     [switch]$ListExcluded,
@@ -375,7 +381,7 @@ function New-Fixture([string]$Folder) {
     foreach ($item in @(Get-ChildItem -LiteralPath $Folder -Recurse -Force) + @(Get-Item -LiteralPath $Folder)) { $item.LastWriteTimeUtc = $date }
 }
 
-function Invoke-Run([string]$Exe, [string[]]$Arguments, [string]$Folder, [int]$Seconds) {
+function Invoke-Run([string]$Exe, [string[]]$Arguments, [string]$Folder, [int]$Seconds, [int]$MemoryMB) {
     # Runs $Exe with $Arguments in a fresh fixture under $Folder\fixture, standard input
     # $StandardInput; writes stdout.bin, stderr.bin and exitcode.txt into $Folder.
     $fixture = Join-Path $Folder 'fixture'
@@ -401,12 +407,21 @@ function Invoke-Run([string]$Exe, [string[]]$Arguments, [string]$Folder, [int]$S
         $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
         $process.StandardInput.Close()
     } catch { }
-    $exit = 'timeout'
-    if ($process.WaitForExit($Seconds * 1000)) {
+    $exit = ''
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    while (-not $process.WaitForExit(50)) {
+        $process.Refresh()
+        if ([Math]::Max($process.WorkingSet64, $process.PrivateMemorySize64) -gt $MemoryMB * 1MB) { $exit = 'memory' }
+        elseif ($stdout.Length + $stderr.Length -gt 64MB) { $exit = 'output' }
+        elseif ($clock.Elapsed.TotalSeconds -ge $Seconds) { $exit = 'timeout' }
+        if ($exit) {
+            if ($OnWindows) { & taskkill /PID $process.Id /T /F 2>&1 | Out-Null } else { try { $process.Kill() } catch { } }
+            break
+        }
+    }
+    if (-not $exit) {
         $process.WaitForExit()
         $exit = "$($process.ExitCode)"
-    } else {
-        if ($OnWindows) { & taskkill /PID $process.Id /T /F 2>&1 | Out-Null } else { try { $process.Kill() } catch { } }
     }
     [void]$outTask.Wait(5000); [void]$errTask.Wait(5000)
     [IO.File]::WriteAllBytes((Join-Path $Folder 'stdout.bin'), $stdout.ToArray())
@@ -524,6 +539,14 @@ if ($SelfTest) {
         New-Fixture $fixture
         $dates = @(Get-ChildItem -LiteralPath $fixture -Recurse -Force | Where-Object { $_.LastWriteTimeUtc -ne [datetime]::new(2026, 1, 1, 0, 0, 0, [DateTimeKind]::Utc) })
         Check 'the fixture holds every file, each dated 2026-01-01' (@(Get-ChildItem -LiteralPath $fixture -Recurse -Force -File).Count -eq $FixtureFiles.Count -and $dates.Count -eq 0) "$($dates.Count) misdated"
+        foreach ($limit in @(
+                @{ name = 'memory'; code = '$a = New-Object byte[] 400MB; for ($i = 0; $i -lt $a.Length; $i += 4096) { $a[$i] = 1 }; Start-Sleep 60'; seconds = 60; mb = 200 },
+                @{ name = 'timeout'; code = 'Start-Sleep 60'; seconds = 2; mb = 2048 })) {
+            $folder = Join-Path $work "limit-$($limit.name)"
+            $null = Invoke-Run (Get-Process -Id $PID).Path @('-NoProfile', '-Command', $limit.code) $folder $limit.seconds $limit.mb
+            $code = [IO.File]::ReadAllText((Join-Path $folder 'exitcode.txt'))
+            Check "a run over the $($limit.name) limit is killed and recorded as such" ($code -eq $limit.name) $code
+        }
     } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
     $quoted = @('a', '', 'a b', 'say "hi"', 'c:\dir\', '$z = $size * 2' | ForEach-Object { ConvertTo-CommandLineArgument $_ }) -join ' '
     Check 'arguments are quoted for the C runtime' ($quoted -ceq 'a "" "a b" "say \"hi\"" c:\dir\ "$z = $size * 2"') $quoted
@@ -589,8 +612,8 @@ foreach ($case in $cases) {
     $caseDir = Join-Path $OutDirectory "case-$n"
     $upstreamDir = Join-Path $caseDir 'upstream'
     $snipDir = Join-Path $caseDir 'snip'
-    $upstreamFixture = Invoke-Run $upstreamExe $arguments $upstreamDir $TimeoutSeconds
-    $snipFixture = Invoke-Run $SnipPath (@($snipPrefix) + $arguments) $snipDir $TimeoutSeconds
+    $upstreamFixture = Invoke-Run $upstreamExe $arguments $upstreamDir $TimeoutSeconds $MemoryLimitMB
+    $snipFixture = Invoke-Run $SnipPath (@($snipPrefix) + $arguments) $snipDir $TimeoutSeconds $MemoryLimitMB
 
     $differences = @()
     foreach ($pair in @(@('exitcode', 'exitcode.txt'), @('stdout', 'stdout.bin'), @('stderr', 'stderr.bin'))) {
