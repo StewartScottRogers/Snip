@@ -130,7 +130,7 @@ internal sealed class Pcre2PatternReader
     {
         if (!cursor.Take("#"))
         {
-            return cursor.TakeWhile(character => IsPatternSpace(character, flags)).Length > 0;
+            return cursor.TakeWhile(character => IsPatternSpace(character, flags)).Length >= 0;
         }
 
         cursor.TakeWhile(character => character != '\n' && !(flags.EndsLinesWithCarriageReturn && character == '\r'));
