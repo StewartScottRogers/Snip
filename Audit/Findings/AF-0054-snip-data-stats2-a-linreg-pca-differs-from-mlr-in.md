@@ -3,8 +3,8 @@ id: AF-0054
 title: snip data stats2 -a linreg-pca differs from mlr in the last digits
 auditor: conformance
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Stewart's own decision (ADR-0276) (Snippy Cookbook Author)
 key: conformance:data:stats2-linreg-pca:stdout
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Stewart's own decision (ADR-0276). Decided by the Snippy Cookbook Author.

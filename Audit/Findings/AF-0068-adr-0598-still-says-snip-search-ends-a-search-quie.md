@@ -3,12 +3,12 @@ id: AF-0068
 title: ADR-0598 still says snip search ends a search quietly when output cannot be written; since ADR-0599 it reports the error and exits 2
 auditor: truthfulness
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: truthfulness:Documentation/Planning/Decisions/ADR-0598-output-that-cannot-be-written-ends-each-command-as-its-upstream-ends.md:search-ends-quietly:stale-adr
 reproduction: none
-task: none
-tasks:
+task: BL-1118
+tasks: BL-1118
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Select-String -Path Documentation/Planning/Decisions/ADR-0598*.md -Pattern 'ends
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

@@ -3,12 +3,12 @@ id: AF-0063
 title: RunDarkFactory.ps1 -TestLaneFlags 'proves the flags', but without a Z: drive it checks nothing and still exits 0
 auditor: truthfulness
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: truthfulness:RunDarkFactory.ps1:TestLaneFlags:false-help
 reproduction: none
-task: none
-tasks:
+task: BL-1113
+tasks: BL-1113
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File RunDarkFactory.ps1 -TestLane
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

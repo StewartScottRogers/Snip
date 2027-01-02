@@ -3,8 +3,8 @@ id: AF-0055
 title: snip find -j1 -1 keeps another entry than fd -j1 -1
 auditor: conformance
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: As ADR-0500 decided (Snippy Cookbook Author)
 key: conformance:find:--max-results:stdout
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. As ADR-0500 decided. Decided by the Snippy Cookbook Author.

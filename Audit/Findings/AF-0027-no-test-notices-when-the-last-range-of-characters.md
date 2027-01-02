@@ -3,12 +3,12 @@ id: AF-0027
 title: No test notices when the last range of characters gets no Unicode category
 auditor: quality
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: quality:Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary/Pcre2/Pcre2Characters.cs:ScanCategories-le:surviving-mutant
 reproduction: mutation Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary/Pcre2/Pcre2Characters.cs:154:<=
-task: none
-tasks:
+task: BL-1094
+tasks: BL-1094
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ powershell -NoProfile -File Audit/Tools/Invoke-MutationTest.ps1 -Site Original/R
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

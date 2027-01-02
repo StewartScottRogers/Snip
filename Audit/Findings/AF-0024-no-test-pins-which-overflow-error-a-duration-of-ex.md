@@ -3,12 +3,12 @@ id: AF-0024
 title: No test pins which overflow error a duration of exactly 2147483647 days gives
 auditor: quality
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: quality:Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/Inference/PythonTimeDeltaSeconds.cs:ToDelta-gt:surviving-mutant
 reproduction: mutation Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/Inference/PythonTimeDeltaSeconds.cs:89:>
-task: none
-tasks:
+task: BL-1091
+tasks: BL-1091
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ powershell -NoProfile -File Audit/Tools/Invoke-MutationTest.ps1 -Site Original/C
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

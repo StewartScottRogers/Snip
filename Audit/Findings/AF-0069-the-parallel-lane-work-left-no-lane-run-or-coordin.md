@@ -3,8 +3,8 @@ id: AF-0069
 title: The parallel-lane work left no lane, run or coordinator logs, so five of the six process rules cannot be measured
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Record of a past run (Snippy Cookbook Author)
 key: process:logs:lane-logs:unmeasured
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ Get-ChildItem ..\logs; powershell -NoProfile -File Audit/Tools/Measure-FactoryPr
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Record of a past run. Decided by the Snippy Cookbook Author.

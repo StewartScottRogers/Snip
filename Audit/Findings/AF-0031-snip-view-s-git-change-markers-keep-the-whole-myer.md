@@ -3,12 +3,12 @@ id: AF-0031
 title: snip view's Git change markers keep the whole Myers trace and run out of memory on a rewritten file
 auditor: security
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: security:Original/Bat/Snip.Bat.Decorations.UnitLibrary/Changes/MyersDiff.cs:Search:resource-blowup
 reproduction: none
-task: none
-tasks:
+task: BL-1098
+tasks: BL-1098
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ $env:DOTNET_GCHeapHardLimit='0x80000000'; $d="$env:TEMP\snipmyers"; git init -q 
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

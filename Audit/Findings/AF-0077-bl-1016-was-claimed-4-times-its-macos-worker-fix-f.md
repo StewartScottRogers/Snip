@@ -3,8 +3,8 @@ id: AF-0077
 title: BL-1016 was claimed 4 times: its macOS worker fix failed in CI and could only be tried on hosted runners
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Record of a past run (Snippy Cookbook Author)
 key: process:BL-1016:claims:redone-work
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ Select-String -Path Tasks\Done\2026-12-29\BL-1016-*.md -Pattern '-> Doing|Doing 
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Record of a past run. Decided by the Snippy Cookbook Author.

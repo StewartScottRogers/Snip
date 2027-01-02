@@ -3,8 +3,8 @@ id: AF-0070
 title: CI on work/dark-factory stayed red for 47 hours (12-28 00:18Z to 12-29 23:18Z), with a failure filed over 3 hours late
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Record of a past run (Snippy Cookbook Author)
 key: process:logs:run-52184822466:ci-red
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ powershell -NoProfile -File Audit/Tools/Measure-FactoryProcess.ps1 -Since 2026-1
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Record of a past run. Decided by the Snippy Cookbook Author.

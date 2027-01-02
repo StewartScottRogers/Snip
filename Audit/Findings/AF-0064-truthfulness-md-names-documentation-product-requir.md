@@ -3,12 +3,12 @@ id: AF-0064
 title: Truthfulness.md names Documentation/Product/Requirements.md as a source of statements, and no such file exists
 auditor: truthfulness
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: truthfulness:Audit/Instructions/Truthfulness.md:Requirements.md:false-statement
 reproduction: none
-task: none
-tasks:
+task: BL-1114
+tasks: BL-1114
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Test-Path Documentation/Product/Requirements.md; Get-ChildItem Documentation/Pro
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

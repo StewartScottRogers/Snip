@@ -3,12 +3,12 @@ id: AF-0005
 title: RunAsync_BordersAndLabels_AreDrawnAroundTheSections looks for only one corner and one label
 auditor: quality
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: quality:Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderScreenTests.cs:RunAsync_BordersAndLabels_AreDrawnAroundTheSections:weak-assertion
 reproduction: none
-task: none
-tasks:
+task: BL-1072
+tasks: BL-1072
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Select-String -Path Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderScreenT
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

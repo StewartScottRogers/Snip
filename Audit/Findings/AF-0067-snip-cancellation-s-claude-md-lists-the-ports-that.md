@@ -3,12 +3,12 @@ id: AF-0067
 title: Snip.Cancellation's CLAUDE.md lists the ports that use it and leaves out diff
 auditor: truthfulness
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: truthfulness:Shared/Cancellation/Snip.Cancellation.UnitLibrary/CLAUDE.md:ports-that-use-it:false-statement
 reproduction: none
-task: none
-tasks:
+task: BL-1117
+tasks: BL-1117
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Select-String -Path Shared/Cancellation/Snip.Cancellation.UnitLibrary/CLAUDE.md 
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

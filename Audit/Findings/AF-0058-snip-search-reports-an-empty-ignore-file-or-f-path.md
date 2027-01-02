@@ -3,8 +3,8 @@ id: AF-0058
 title: snip search reports an empty --ignore-file or -f path as os error 5 where rg says os error 3
 auditor: conformance
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Low difference in a rare case or wording; look again after archive (Snippy Cookbook Author)
 key: conformance:search:empty-file-name:stderr
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Low difference in a rare case or wording; look again after archive. Decided by the Snippy Cookbook Author.

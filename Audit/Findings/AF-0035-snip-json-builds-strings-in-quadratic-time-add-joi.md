@@ -3,12 +3,12 @@ id: AF-0035
 title: snip json builds strings in quadratic time: add, join and reduce over many strings do not finish where jq does at once
 auditor: conformance
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: conformance:json:string-concatenation:hang
 reproduction: none
-task: none
-tasks:
+task: BL-1100
+tasks: BL-1100
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

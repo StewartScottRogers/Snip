@@ -3,12 +3,12 @@ id: AF-0001
 title: Abort_ExitsWithCode130_AndStopsTheList never asserts exit code 130
 auditor: quality
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: quality:Original/Fzf/Snip.Fzf.Actions.UnitTests/Selection/AbortActionTests.cs:Abort_ExitsWithCode130_AndStopsTheList:name-lies
 reproduction: none
-task: none
-tasks:
+task: BL-1068
+tasks: BL-1068
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Select-String -Path Original/Fzf/Snip.Fzf.Actions.UnitTests/Selection/AbortActio
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

@@ -3,12 +3,12 @@ id: AF-0029
 title: snip json crashes out of memory on a huge string repeat that jq refuses
 auditor: security
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: security:Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Engine/JqArithmetic.cs:Repeat:crash
 reproduction: none
-task: none
-tasks:
+task: BL-1096
+tasks: BL-1096
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ $env:DOTNET_GCHeapHardLimit='0x80000000'; Set-Content -Encoding ascii "$env:TEMP
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

@@ -71,17 +71,17 @@ given kind of finding gets; they apply these definitions and never replace them.
 | Status | Meaning | Who sets it |
 | --- | --- | --- |
 | `proposed` | Reported by an auditor and not yet triaged. | `Write-AuditFindings.ps1`, when it files the finding. |
-| `accepted` | Stewart agrees it is a defect; triage turns it into a task. | Stewart only. |
-| `deferred` | Stewart has not decided yet and parked it, for example to understand it first. | Stewart only. |
-| `blocked` | Stewart cannot decide until something else happens; `reason` names it. | Stewart only. |
-| `rejected` | Stewart does not agree it is a defect, or does not want it fixed. | Stewart only. |
+| `accepted` | The decider agrees it is a defect; triage turns it into a task. | Whoever decides the finding: the Cookbook Author, or Stewart for his matters. |
+| `deferred` | Not decided yet, or parked, for example to understand it first. | Whoever decides the finding: the Cookbook Author, or Stewart for his matters. |
+| `blocked` | It cannot be decided until something else happens; `reason` names it. | Whoever decides the finding: the Cookbook Author, or Stewart for his matters. |
+| `rejected` | The decider does not agree it is a defect, or does not want it fixed. | Whoever decides the finding: the Cookbook Author, or Stewart for his matters. |
 | `closed` | Evidence showed the reproduction no longer reproduces, it duplicates another finding, it records a past run's cost and its tasks are Done, or Stewart closed it ([Closing](#closing)). | `Write-AuditFindings.ps1` under the closure rule, a session marking a duplicate, or Stewart. |
 
 A finding is **open** while it is `proposed`, `accepted`, `deferred` or `blocked`.
 
 ### Moves
 
-Stewart's moves are exactly these. Rejecting is only from `deferred`, so nothing is rejected straight from a first read.
+The decider's moves are exactly these. Rejecting is only from `deferred`, so nothing is rejected straight from a first read.
 
 | From | To |
 | --- | --- |
@@ -105,7 +105,7 @@ The date, the old and new status, and the reason.
 ## Rules
 
 1. A finding arrives `proposed`.
-2. Only Stewart sets `accepted`, `deferred`, `blocked`, `rejected` or `proposed` again, by the moves above:
+2. Only whoever decides the finding sets `accepted`, `deferred`, `blocked`, `rejected` or `proposed` again, by the moves above:
    in the audit pull request, on the board page's Audit tab, or by telling a session.
 3. A finding becomes `closed` only on evidence, by one of the paths in [Closing](#closing) -
    never because its task reached Done, except a finding about one past run's cost

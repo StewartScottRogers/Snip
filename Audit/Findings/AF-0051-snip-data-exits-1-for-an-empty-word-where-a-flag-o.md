@@ -3,8 +3,8 @@ id: AF-0051
 title: snip data exits 1 for an empty word where a flag or verb may stand, where mlr panics with exit 2
 auditor: conformance
 severity: Medium
-status: proposed
-reason:
+status: deferred
+reason: Deliberate difference (ADR-0124) (Snippy Cookbook Author)
 key: conformance:data:empty-main-word:exit-code
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Deliberate difference (ADR-0124). Decided by the Snippy Cookbook Author.

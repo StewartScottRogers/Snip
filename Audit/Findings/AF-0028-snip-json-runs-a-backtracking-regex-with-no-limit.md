@@ -3,12 +3,12 @@ id: AF-0028
 title: snip json runs a backtracking regex with no limit at the command line and hangs where jq gives up
 auditor: security
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: security:Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary/Oniguruma/JqRegexPatience.cs:FirstLimit:backtracking-regex
 reproduction: none
-task: none
-tasks:
+task: BL-1095
+tasks: BL-1095
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Set-Content -Encoding ascii "$env:TEMP\redos.jq" '"a"*50 + "!" | test("(a+)+$")'
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

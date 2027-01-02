@@ -3,8 +3,8 @@ id: AF-0078
 title: BL-883 was claimed 3 times while waiting for a macOS runner to show its rows
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Record of a past run (Snippy Cookbook Author)
 key: process:BL-883:claims:redone-work
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ Select-String -Path Tasks\Done\2026-12-29\BL-883-*.md -Pattern '-> Doing|Doing -
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Record of a past run. Decided by the Snippy Cookbook Author.

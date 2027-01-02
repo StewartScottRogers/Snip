@@ -3,8 +3,8 @@ id: AF-0046
 title: snip disk refuses --enable-profiling, --web and --self-update with exit 2 where gdu runs
 auditor: conformance
 severity: High
-status: proposed
-reason:
+status: deferred
+reason: Deliberate difference (ADR-0188) (Snippy Cookbook Author)
 key: conformance:disk:--enable-profiling:refused-option
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Deliberate difference (ADR-0188). Decided by the Snippy Cookbook Author.

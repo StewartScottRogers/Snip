@@ -3,12 +3,12 @@ id: AF-0019
 title: No test notices when @urid accepts an escape with one bad hex digit
 auditor: quality
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: quality:Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary/Formats/JqUriFormat.cs:Escaped-or:surviving-mutant
 reproduction: mutation Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary/Formats/JqUriFormat.cs:55:||
-task: none
-tasks:
+task: BL-1086
+tasks: BL-1086
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ powershell -NoProfile -File Audit/Tools/Invoke-MutationTest.ps1 -Site Original/J
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

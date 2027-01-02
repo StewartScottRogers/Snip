@@ -3,8 +3,8 @@ id: AF-0074
 title: BL-972 was claimed 4 times: a session restart, then two waits on macOS CI and an approval
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Record of a past run (Snippy Cookbook Author)
 key: process:BL-972:claims:redone-work
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ Select-String -Path Tasks\Done\2026-12-27\BL-972-*.md -Pattern '-> Doing|Doing -
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Record of a past run. Decided by the Snippy Cookbook Author.

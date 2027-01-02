@@ -3,12 +3,12 @@ id: AF-0021
 title: No test notices when a \Q quotation ends at any character before a capital E
 auditor: quality
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: quality:Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary/Oniguruma/JqPatternEscapes.cs:Quote-and:surviving-mutant
 reproduction: none
-task: none
-tasks:
+task: BL-1088
+tasks: BL-1088
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ powershell -NoProfile -File Audit/Tools/Invoke-MutationTest.ps1 -Library Snip.Jq
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

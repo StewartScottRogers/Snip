@@ -3,12 +3,12 @@ id: AF-0012
 title: StoreScan_NothingCanBeWritten_ShowsTheScanAllTheSame checks only that some root is shown
 auditor: quality
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: quality:Original/Gdu/Snip.Gdu.Storage.UnitTests/Badger/BadgerScanStoreTests.cs:StoreScan_NothingCanBeWritten_ShowsTheScanAllTheSame:weak-assertion
 reproduction: none
-task: none
-tasks:
+task: BL-1079
+tasks: BL-1079
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Select-String -Path Original/Gdu/Snip.Gdu.Storage.UnitTests/Badger/BadgerScanSto
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

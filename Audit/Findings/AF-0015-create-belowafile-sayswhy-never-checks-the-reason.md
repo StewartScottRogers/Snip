@@ -3,12 +3,12 @@ id: AF-0015
 title: Create_BelowAFile_SaysWhy never checks the reason given
 auditor: quality
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: quality:Original/Gdu/Snip.Gdu.Storage.UnitTests/Badger/BadgerDirectoryTests.cs:Create_BelowAFile_SaysWhy:weak-assertion
 reproduction: none
-task: none
-tasks:
+task: BL-1082
+tasks: BL-1082
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Select-String -Path Original/Gdu/Snip.Gdu.Storage.UnitTests/Badger/BadgerDirecto
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

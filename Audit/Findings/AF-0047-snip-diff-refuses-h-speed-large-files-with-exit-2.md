@@ -3,8 +3,8 @@ id: AF-0047
 title: snip diff refuses -H / --speed-large-files with exit 2 where GNU diff compares the files
 auditor: conformance
 severity: High
-status: proposed
-reason:
+status: deferred
+reason: Deliberate difference (ADR-0597) (Snippy Cookbook Author)
 key: conformance:diff:--speed-large-files:refused-option
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Deliberate difference (ADR-0597). Decided by the Snippy Cookbook Author.

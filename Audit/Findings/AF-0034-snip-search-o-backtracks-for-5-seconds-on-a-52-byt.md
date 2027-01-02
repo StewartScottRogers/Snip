@@ -3,8 +3,8 @@ id: AF-0034
 title: snip search -o backtracks for 5 seconds on a 52-byte file before falling back to the linear engine
 auditor: security
 severity: Medium
-status: proposed
-reason:
+status: deferred
+reason: Bounded, and as ADR-0301 decided (Snippy Cookbook Author)
 key: security:Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary/MatcherOptions.cs:LinearFallbackLimit:resource-blowup
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ Run from the repository root:
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Bounded, and as ADR-0301 decided. Decided by the Snippy Cookbook Author.

@@ -3,12 +3,12 @@ id: AF-0062
 title: Tasks/README.md says /task-archive without days archives tasks 7 days old; the command archives all of Done once it holds more than 20 and otherwise nothing
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: truthfulness:Tasks/README.md:task-archive-default:false-statement
 reproduction: none
-task: none
-tasks:
+task: BL-1112
+tasks: BL-1112
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Select-String -Path Tasks/README.md,.claude/commands/task-archive.md -Pattern 'd
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

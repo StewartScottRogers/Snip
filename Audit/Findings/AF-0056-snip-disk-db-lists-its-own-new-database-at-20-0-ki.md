@@ -3,8 +3,8 @@ id: AF-0056
 title: snip disk --db lists its own new database at 20.0 KiB where gdu lists it at 0 B
 auditor: conformance
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Low difference in a rare case or wording; look again after archive (Snippy Cookbook Author)
 key: conformance:disk:--db:stdout
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Low difference in a rare case or wording; look again after archive. Decided by the Snippy Cookbook Author.

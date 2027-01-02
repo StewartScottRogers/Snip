@@ -3,12 +3,12 @@ id: AF-0061
 title: Tasks/README.md says each archive run makes its own Done/<yyyy-MM-dd_HHmm>/ folder; the script makes one Done/<yyyy-MM-dd>/ folder per day
 auditor: truthfulness
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: A defect to fix (Snippy Cookbook Author)
 key: truthfulness:Tasks/README.md:Done-archive-folder:false-statement
 reproduction: none
-task: none
-tasks:
+task: BL-1111
+tasks: BL-1111
 found: 2027-01-02
 found-at: e2b3543b9b66c2ed6f0f86f6e0e67fe8a099d696
 scorecard: 2027-01-02_0938.md
@@ -45,3 +45,4 @@ Select-String -Path Tasks/README.md,.claude/skills/task-board/task-board.ps1 -Pa
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> accepted. A defect to fix. Decided by the Snippy Cookbook Author.

@@ -3,8 +3,8 @@ id: AF-0073
 title: BL-814 was claimed 3 times and requeued once (session restart, then a wait for a macOS job)
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Record of a past run (Snippy Cookbook Author)
 key: process:BL-814:claims:redone-work
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ Select-String -Path Tasks\Done\2026-12-27\BL-814-*.md -Pattern '-> Doing|Doing -
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Record of a past run. Decided by the Snippy Cookbook Author.

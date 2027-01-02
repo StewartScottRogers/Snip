@@ -3,8 +3,8 @@ id: AF-0075
 title: BL-920 was claimed 3 times: split for size, then claimed before its last part had landed
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Record of a past run (Snippy Cookbook Author)
 key: process:BL-920:claims:redone-work
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ Select-String -Path Tasks\Done\2026-12-28\BL-920-*.md -Pattern '-> Doing|Doing -
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Record of a past run. Decided by the Snippy Cookbook Author.

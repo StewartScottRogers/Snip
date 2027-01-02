@@ -3,8 +3,8 @@ id: AF-0052
 title: snip data --bz2in on a file that is not bzip2 prints nothing where mlr prints an empty record
 auditor: conformance
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Low difference in a rare case or wording; look again after archive (Snippy Cookbook Author)
 key: conformance:data:--bz2in:stdout
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Low difference in a rare case or wording; look again after archive. Decided by the Snippy Cookbook Author.

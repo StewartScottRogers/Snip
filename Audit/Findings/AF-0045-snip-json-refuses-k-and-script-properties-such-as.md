@@ -3,8 +3,8 @@ id: AF-0045
 title: snip json refuses \K and script properties such as \p{Greek} in regular expressions that jq accepts
 auditor: conformance
 severity: High
-status: proposed
-reason:
+status: deferred
+reason: Deliberate difference (ADR-0147) (Snippy Cookbook Author)
 key: conformance:json:regex-syntax:refused-option
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Deliberate difference (ADR-0147). Decided by the Snippy Cookbook Author.

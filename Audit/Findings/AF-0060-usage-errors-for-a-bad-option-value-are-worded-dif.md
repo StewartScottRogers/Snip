@@ -3,8 +3,8 @@ id: AF-0060
 title: Usage errors for a bad option value are worded differently in snip view, find and list
 auditor: conformance
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Partly worded for licence reasons (ADR-0275); look again after archive (Snippy Cookbook Author)
 key: conformance:view:option-value-errors:stderr
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Partly worded for licence reasons (ADR-0275); look again after archive. Decided by the Snippy Cookbook Author.

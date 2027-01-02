@@ -3,8 +3,8 @@ id: AF-0053
 title: snip data accepts --cpuprofile and --traceprofile but writes none of mlr's messages or profile
 auditor: conformance
 severity: Low
-status: proposed
-reason:
+status: deferred
+reason: Low difference in a rare case or wording; look again after archive (Snippy Cookbook Author)
 key: conformance:data:--cpuprofile:stderr
 reproduction: none
 task: none
@@ -45,3 +45,4 @@ $s=(Resolve-Path Hosts/Snip/Snip.Console/bin/Release/net10.0/snip.exe).Path; $b=
 ## Log
 
 - 2027-01-02: filed proposed.
+- 2027-01-02: proposed -> deferred. Low difference in a rare case or wording; look again after archive. Decided by the Snippy Cookbook Author.
