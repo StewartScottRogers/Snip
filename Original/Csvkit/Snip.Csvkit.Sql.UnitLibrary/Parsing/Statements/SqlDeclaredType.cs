@@ -32,7 +32,7 @@ public static class SqlDeclaredType
     {
         ArgumentNullException.ThrowIfNull(typeName);
         string type = WithoutGeneratedAlways(typeName);
-        if (type.Length >= 2 && IsQuote(type[0]) && type.AsSpan(1, type.Length - 2).IndexOfAny(Quotes) < 0)
+        if (type.Length > 2 && IsQuote(type[0]) && type.AsSpan(1, type.Length - 2).IndexOfAny(Quotes) < 0)
         {
             type = type[1..^1];
         }
