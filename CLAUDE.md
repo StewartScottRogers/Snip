@@ -190,6 +190,11 @@ No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (
 removed, so that Claude can check that each is safe to remove. Then delete only those, each written as a full literal path. Never give
 `rm`, or `Remove-Item -Recurse`, a variable, a wildcard, a command substitution, `..` or the root of a checkout or shared folder.
 
+## Build output
+(Chief of Staff, 2027-01-02.) When a lane or a task that built something is finished, clear its build output with
+`pwsh -NoProfile -File <repositories folder>/ohreallymedia/tools/Clear-BuildOutput.ps1 -Root <folder name>`, where the
+folder name is the checkout's or `<checkout>.lanes`. Never run it while something is building there.
+
 ## Shell commands
 Write every shell command so that Claude Code can read it with certainty: it asks Stewart about one it cannot, even when nothing is
 deleted (Stewart, 2026-12-26). Use short, plain commands, and send independent ones side by side in one step. Use no nested `$( )`, no

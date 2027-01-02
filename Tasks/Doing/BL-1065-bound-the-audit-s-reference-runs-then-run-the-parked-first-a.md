@@ -36,3 +36,4 @@ Stewart's). Found on the way: `Audit/RunAudit.ps1 -NewTab` fails when started fr
 ## Log
 
 - 2027-01-02: Created.
+- 2027-01-02: Backlog -> Doing. Criteria at claim: 620fdbe5 43b8561f 938cd95f.
