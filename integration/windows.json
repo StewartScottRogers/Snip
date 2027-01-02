@@ -1,0 +1,12 @@
+{
+  "platform": "Windows",
+  "commit": "815e4a66d42bdf6a3c3a73f749c2e43794ab4ffe",
+  "runUrl": "https://github.com/StewartScottRogers/Snip/actions/runs/53344788374",
+  "measuredAt": "2027-01-02T19:30:35Z",
+  "resultFiles": 298,
+  "projects": 23,
+  "passed": 712,
+  "failed": 0,
+  "notRun": 6711,
+  "failedTests": []
+}

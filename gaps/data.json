@@ -1,0 +1,340 @@
+{
+  "generated": "2027-01-01T09:01:03Z",
+  "target": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+  "newest": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+  "latest": {
+    "stamp": "2027-01-01_0049",
+    "commit": "1def761a701ec64a1dedcf8437484463fcd399d8",
+    "platform": "macos",
+    "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+    "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+    "areas": {
+      "options": {
+        "x": 1139,
+        "y": 1196
+      },
+      "features": {
+        "x": 237,
+        "y": 242
+      },
+      "exitcodes": {
+        "x": 4,
+        "y": 30
+      },
+      "environment": {
+        "x": 0,
+        "y": 43
+      },
+      "behaviour": {
+        "x": 6,
+        "y": 35
+      }
+    },
+    "overall": {
+      "x": 1386,
+      "y": 1546
+    },
+    "newest": {
+      "x": 1386,
+      "y": 1546
+    }
+  },
+  "platforms": {
+    "linux": {
+      "stamp": "2027-01-01_0049",
+      "commit": "1def761a701ec64a1dedcf8437484463fcd399d8",
+      "platform": "linux",
+      "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+      "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+      "areas": {
+        "options": {
+          "x": 1138,
+          "y": 1196
+        },
+        "features": {
+          "x": 11,
+          "y": 17
+        },
+        "exitcodes": {
+          "x": 0,
+          "y": 30
+        },
+        "environment": {
+          "x": 0,
+          "y": 43
+        },
+        "behaviour": {
+          "x": 0,
+          "y": 35
+        }
+      },
+      "overall": {
+        "x": 1149,
+        "y": 1321
+      },
+      "newest": {
+        "x": 1149,
+        "y": 1321
+      }
+    },
+    "macos": {
+      "stamp": "2027-01-01_0049",
+      "commit": "1def761a701ec64a1dedcf8437484463fcd399d8",
+      "platform": "macos",
+      "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+      "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+      "areas": {
+        "options": {
+          "x": 1139,
+          "y": 1196
+        },
+        "features": {
+          "x": 237,
+          "y": 242
+        },
+        "exitcodes": {
+          "x": 4,
+          "y": 30
+        },
+        "environment": {
+          "x": 0,
+          "y": 43
+        },
+        "behaviour": {
+          "x": 6,
+          "y": 35
+        }
+      },
+      "overall": {
+        "x": 1386,
+        "y": 1546
+      },
+      "newest": {
+        "x": 1386,
+        "y": 1546
+      }
+    }
+  },
+  "lowest": {
+    "platform": "linux",
+    "stamp": "2027-01-01_0049",
+    "x": 1149,
+    "y": 1321
+  },
+  "history": [
+    {
+      "stamp": "2027-01-01_0049",
+      "commit": "1def761a701ec64a1dedcf8437484463fcd399d8",
+      "platform": "linux",
+      "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+      "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+      "areas": {
+        "options": {
+          "x": 1138,
+          "y": 1196
+        },
+        "features": {
+          "x": 11,
+          "y": 17
+        },
+        "exitcodes": {
+          "x": 0,
+          "y": 30
+        },
+        "environment": {
+          "x": 0,
+          "y": 43
+        },
+        "behaviour": {
+          "x": 0,
+          "y": 35
+        }
+      },
+      "overall": {
+        "x": 1149,
+        "y": 1321
+      },
+      "newest": {
+        "x": 1149,
+        "y": 1321
+      }
+    },
+    {
+      "stamp": "2027-01-01_0049",
+      "commit": "1def761a701ec64a1dedcf8437484463fcd399d8",
+      "platform": "macos",
+      "targetVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.76.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.24.0",
+      "newestVersion": "fd v10.5.2, ripgrep 16.0.0, fzf v0.77.0, duff 0.5.2, gdu v6.0.0, eza v0.23.5, bat v0.27.0, csvkit 2.2.0, jq jq-1.8.2, Miller v6.25.0",
+      "areas": {
+        "options": {
+          "x": 1139,
+          "y": 1196
+        },
+        "features": {
+          "x": 237,
+          "y": 242
+        },
+        "exitcodes": {
+          "x": 4,
+          "y": 30
+        },
+        "environment": {
+          "x": 0,
+          "y": 43
+        },
+        "behaviour": {
+          "x": 6,
+          "y": 35
+        }
+      },
+      "overall": {
+        "x": 1386,
+        "y": 1546
+      },
+      "newest": {
+        "x": 1386,
+        "y": 1546
+      }
+    }
+  ],
+  "open": [
+    {
+      "id": "GF-0003",
+      "title": "snip fuzzy does not know fzf's --threads, --bench, --ambidouble and --no-tty-default",
+      "area": "options",
+      "platform": "linux",
+      "severity": "High",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Register the four in FzfOptionTable (Snip.Fzf.Options.UnitLibrary), following fzf 0.76.0's src/options.go and man page. --threads=N takes an integer ('number of threads required'; a negative one gives '--threads must be a positive integer') and sets the number of matcher threads. --bench=DURATION ('duration required (e.g. 3s, 500ms)', 'invalid duration for --bench: X') runs --filter repeatedly for that long and prints timing statistics. --ambidouble, with --no-ambidouble, counts ambiguous-width characters as two columns. --no-tty-default finds the TTY through standard error instead of /dev/tty; check how --tty-default is handled at the same time. Measure the real binary before pinning any output. Keep --ai-help right for the options this changes (CLAUDE.md).",
+      "items": 4,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0003-snip-fuzzy-does-not-know-fzf-s-threads-bench-ambidouble-and.md"
+    },
+    {
+      "id": "GF-0004",
+      "title": "snip json answers jq's --run-tests with 'not yet ported'",
+      "area": "options",
+      "platform": "linux",
+      "severity": "High",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Port jq-1.8.2's test-file runner. Snip.Jq.Options.UnitLibrary already parses --run-tests and hands over the remaining arguments, so replace the NotYetPorted answer for JqParseOutcome.RunTests in Snip.Jq.UnitLibrary's JqCommand. The manual's --run-tests entry gives the input format. Measure the real binary before pinning its report text and exit code. Update JqAiHelp, which lists it as not yet ported, and keep --ai-help right for the options this changes (CLAUDE.md).",
+      "items": 1,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0004-snip-json-answers-jq-s-run-tests-with-not-yet-ported.md"
+    },
+    {
+      "id": "GF-0001",
+      "title": "Upstream fzf v0.77.0 changed options items",
+      "area": "options",
+      "platform": "windows",
+      "severity": "High",
+      "scope": "newest",
+      "introducedIn": "fzf v0.77.0",
+      "suggestion": "Bring these items to Snip when UpstreamVersions.json moves to fzf v0.77.0.",
+      "items": 6,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0001-upstream-fzf-v0-77-0-changed-options-items.md"
+    },
+    {
+      "id": "GF-0002",
+      "title": "eza's --colour-scale and --colour-scale-mode spellings are unknown to snip list",
+      "area": "options",
+      "platform": "linux",
+      "severity": "Medium",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "In Snip.Eza.Options.UnitLibrary, add 'colour-scale' -> 'color-scale' and 'colour-scale-mode' -> 'color-scale-mode' to EzaOptionTable.HiddenAliases, which already maps 'colour' to 'color' (man/eza.1.md, the display options). Test that each spelling behaves as the 'color' one does. Keep --ai-help right for the options this changes (CLAUDE.md).",
+      "items": 2,
+      "tasks": [
+        "BL-1046"
+      ],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0002-eza-s-colour-scale-and-colour-scale-mode-spellings-are-unkno.md"
+    },
+    {
+      "id": "GF-0005",
+      "title": "Common csvkit arguments are counted against tools that refuse them upstream",
+      "area": "options",
+      "platform": "linux",
+      "severity": "Low",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Change nothing in Snip: refusing these matches csvkit 2.2.0, and Snip's tool tests already assert some of these refusals. The gap office should list these 39 keys as not-an-option in its exclusions, or build each csvkit tool's inventory from the arguments that tool accepts.",
+      "items": 39,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0005-common-csvkit-arguments-are-counted-against-tools-that-refus.md"
+    },
+    {
+      "id": "GF-0006",
+      "title": "Options of other csvkit tools in example commands are read as csvclean and csvcut options",
+      "area": "options",
+      "platform": "linux",
+      "severity": "Low",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Change nothing in Snip: these belong to csvstat and csvsql. The gap office should list both keys as not-an-option in its exclusions.",
+      "items": 2,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0006-options-of-other-csvkit-tools-in-example-commands-are-read-a.md"
+    },
+    {
+      "id": "GF-0007",
+      "title": "Options of other programs in fzf's manual examples are read as fzf options",
+      "area": "options",
+      "platform": "linux",
+      "severity": "Low",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Change nothing in Snip. The gap office should list these seven keys as not-an-option in its exclusions.",
+      "items": 7,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0007-options-of-other-programs-in-fzf-s-manual-examples-are-read.md"
+    },
+    {
+      "id": "GF-0008",
+      "title": "A date in eza's time-style example is read as the option --09-30",
+      "area": "options",
+      "platform": "linux",
+      "severity": "Low",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Change nothing in Snip. The gap office should list this key as not-an-option in its exclusions.",
+      "items": 1,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0008-a-date-in-eza-s-time-style-example-is-read-as-the-option-09.md"
+    },
+    {
+      "id": "GF-0009",
+      "title": "trash-put's --trash-dir in gdu's --trash-command example is read as a gdu option",
+      "area": "options",
+      "platform": "linux",
+      "severity": "Low",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Change nothing in Snip. The gap office should list this key as not-an-option in its exclusions.",
+      "items": 1,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0009-trash-put-s-trash-dir-in-gdu-s-trash-command-example-is-read.md"
+    },
+    {
+      "id": "GF-0010",
+      "title": "jq's build configuration switch --disable-decnum is read as a command-line option",
+      "area": "options",
+      "platform": "linux",
+      "severity": "Low",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Change nothing in Snip. The gap office should list this key as not-an-option in its exclusions.",
+      "items": 1,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0010-jq-s-build-configuration-switch-disable-decnum-is-read-as-a.md"
+    }
+  ],
+  "closed": [],
+  "regressions": [],
+  "release": {
+    "version": "fzf v0.77.0, Miller v6.25.0",
+    "newGaps": 1
+  }
+}

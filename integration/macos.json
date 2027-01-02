@@ -1,0 +1,12 @@
+{
+  "platform": "macOS",
+  "commit": "f8185c0f1e12c7acae01837744be443ea459a029",
+  "runUrl": "https://github.com/StewartScottRogers/Snip/actions/runs/53333187682",
+  "measuredAt": "2027-01-02T18:41:05Z",
+  "resultFiles": 298,
+  "projects": 23,
+  "passed": 1451,
+  "failed": 0,
+  "notRun": 5965,
+  "failedTests": []
+}

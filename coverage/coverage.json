@@ -1,0 +1,2446 @@
+{
+    "measuredAt":  "2027-01-02T20:01:28Z",
+    "thresholds":  {
+                       "linePercent":  100,
+                       "branchPercent":  100,
+                       "complexity":  10,
+                       "crap":  30
+                   },
+    "totals":  {
+                   "linePercent":  100,
+                   "branchPercent":  100,
+                   "linesCovered":  158038,
+                   "linesTotal":  158038,
+                   "branchesCovered":  65674,
+                   "branchesTotal":  65674,
+                   "libraries":  128,
+                   "librariesAtGate":  128,
+                   "failingMembers":  0
+               },
+    "libraries":  [
+                      {
+                          "name":  "Snip.Api",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1,
+                          "linesTotal":  1,
+                          "branchesCovered":  0,
+                          "branchesTotal":  0,
+                          "members":  1,
+                          "failingMembers":  0,
+                          "worstCrap":  1
+                      },
+                      {
+                          "name":  "Snip.Api.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  44,
+                          "linesTotal":  44,
+                          "branchesCovered":  16,
+                          "branchesTotal":  16,
+                          "members":  9,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Bat.Decorations.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1101,
+                          "linesTotal":  1101,
+                          "branchesCovered":  499,
+                          "branchesTotal":  499,
+                          "members":  169,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Bat.Options.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  740,
+                          "linesTotal":  740,
+                          "branchesCovered":  341,
+                          "branchesTotal":  341,
+                          "members":  188,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Bat.Paging.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  839,
+                          "linesTotal":  839,
+                          "branchesCovered":  408,
+                          "branchesTotal":  408,
+                          "members":  123,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Bat.Syntax.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2488,
+                          "linesTotal":  2488,
+                          "branchesCovered":  1117,
+                          "branchesTotal":  1117,
+                          "members":  413,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Bat.Themes.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  626,
+                          "linesTotal":  626,
+                          "branchesCovered":  332,
+                          "branchesTotal":  332,
+                          "members":  124,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Bat.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3355,
+                          "linesTotal":  3355,
+                          "branchesCovered":  1787,
+                          "branchesTotal":  1787,
+                          "members":  683,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Cancellation.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  236,
+                          "linesTotal":  236,
+                          "branchesCovered":  64,
+                          "branchesTotal":  64,
+                          "members":  57,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Snip.Cli.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  178,
+                          "linesTotal":  178,
+                          "branchesCovered":  38,
+                          "branchesTotal":  38,
+                          "members":  22,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Command.Abstractions.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  15,
+                          "linesTotal":  15,
+                          "branchesCovered":  0,
+                          "branchesTotal":  0,
+                          "members":  7,
+                          "failingMembers":  0,
+                          "worstCrap":  1
+                      },
+                      {
+                          "name":  "Snip.Composition.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  58,
+                          "linesTotal":  58,
+                          "branchesCovered":  6,
+                          "branchesTotal":  6,
+                          "members":  30,
+                          "failingMembers":  0,
+                          "worstCrap":  2
+                      },
+                      {
+                          "name":  "Snip.Conformance.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  282,
+                          "linesTotal":  282,
+                          "branchesCovered":  92,
+                          "branchesTotal":  92,
+                          "members":  48,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Console",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  130,
+                          "linesTotal":  130,
+                          "branchesCovered":  78,
+                          "branchesTotal":  78,
+                          "members":  44,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Agate.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  8757,
+                          "linesTotal":  8757,
+                          "branchesCovered":  2814,
+                          "branchesTotal":  2814,
+                          "members":  959,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Agatesql.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  804,
+                          "linesTotal":  804,
+                          "branchesCovered":  316,
+                          "branchesTotal":  316,
+                          "members":  183,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Arguments.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1948,
+                          "linesTotal":  1948,
+                          "branchesCovered":  983,
+                          "branchesTotal":  983,
+                          "members":  373,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvclean.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  247,
+                          "linesTotal":  247,
+                          "branchesCovered":  90,
+                          "branchesTotal":  90,
+                          "members":  32,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvcut.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  69,
+                          "linesTotal":  69,
+                          "branchesCovered":  20,
+                          "branchesTotal":  20,
+                          "members":  10,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvformat.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  112,
+                          "linesTotal":  112,
+                          "branchesCovered":  32,
+                          "branchesTotal":  32,
+                          "members":  12,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvgrep.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  843,
+                          "linesTotal":  843,
+                          "branchesCovered":  393,
+                          "branchesTotal":  393,
+                          "members":  107,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvjoin.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  174,
+                          "linesTotal":  174,
+                          "branchesCovered":  60,
+                          "branchesTotal":  60,
+                          "members":  32,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvjson.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  529,
+                          "linesTotal":  529,
+                          "branchesCovered":  298,
+                          "branchesTotal":  298,
+                          "members":  75,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvlook.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  78,
+                          "linesTotal":  78,
+                          "branchesCovered":  12,
+                          "branchesTotal":  12,
+                          "members":  10,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvpy.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  109,
+                          "linesTotal":  109,
+                          "branchesCovered":  16,
+                          "branchesTotal":  16,
+                          "members":  16,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvsort.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  81,
+                          "linesTotal":  81,
+                          "branchesCovered":  12,
+                          "branchesTotal":  12,
+                          "members":  10,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvsql.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  321,
+                          "linesTotal":  321,
+                          "branchesCovered":  72,
+                          "branchesTotal":  72,
+                          "members":  55,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvstack.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  276,
+                          "linesTotal":  276,
+                          "branchesCovered":  96,
+                          "branchesTotal":  96,
+                          "members":  44,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Csvstat.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  850,
+                          "linesTotal":  850,
+                          "branchesCovered":  426,
+                          "branchesTotal":  426,
+                          "members":  135,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.In2csv.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3035,
+                          "linesTotal":  3035,
+                          "branchesCovered":  1435,
+                          "branchesTotal":  1435,
+                          "members":  551,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Sql.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  9829,
+                          "linesTotal":  9829,
+                          "branchesCovered":  4939,
+                          "branchesTotal":  4939,
+                          "members":  2368,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Sql2csv.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  90,
+                          "linesTotal":  90,
+                          "branchesCovered":  24,
+                          "branchesTotal":  24,
+                          "members":  18,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Csvkit.Sqlite.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1747,
+                          "linesTotal":  1747,
+                          "branchesCovered":  793,
+                          "branchesTotal":  793,
+                          "members":  324,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Csvkit.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  88,
+                          "linesTotal":  88,
+                          "branchesCovered":  12,
+                          "branchesTotal":  12,
+                          "members":  30,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Snip.Decompression.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1817,
+                          "linesTotal":  1817,
+                          "branchesCovered":  634,
+                          "branchesTotal":  634,
+                          "members":  242,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Diff.Comparison.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  896,
+                          "linesTotal":  896,
+                          "branchesCovered":  382,
+                          "branchesTotal":  382,
+                          "members":  147,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Diff.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2867,
+                          "linesTotal":  2867,
+                          "branchesCovered":  1378,
+                          "branchesTotal":  1378,
+                          "members":  494,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.DotNetRegex.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  234,
+                          "linesTotal":  234,
+                          "branchesCovered":  120,
+                          "branchesTotal":  120,
+                          "members":  48,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Duff.Grouping.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  212,
+                          "linesTotal":  212,
+                          "branchesCovered":  95,
+                          "branchesTotal":  95,
+                          "members":  35,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Duff.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  513,
+                          "linesTotal":  513,
+                          "branchesCovered":  244,
+                          "branchesTotal":  244,
+                          "members":  95,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Duff.Verification.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  219,
+                          "linesTotal":  219,
+                          "branchesCovered":  94,
+                          "branchesTotal":  94,
+                          "members":  29,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Eza.Code.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  443,
+                          "linesTotal":  443,
+                          "branchesCovered":  164,
+                          "branchesTotal":  164,
+                          "members":  93,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Eza.Git.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1630,
+                          "linesTotal":  1630,
+                          "branchesCovered":  925,
+                          "branchesTotal":  925,
+                          "members":  309,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Eza.Metadata.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  556,
+                          "linesTotal":  556,
+                          "branchesCovered":  289,
+                          "branchesTotal":  289,
+                          "members":  146,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Eza.Options.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  721,
+                          "linesTotal":  721,
+                          "branchesCovered":  204,
+                          "branchesTotal":  204,
+                          "members":  157,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Eza.Render.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1965,
+                          "linesTotal":  1965,
+                          "branchesCovered":  741,
+                          "branchesTotal":  741,
+                          "members":  285,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Eza.Sorting.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  288,
+                          "linesTotal":  288,
+                          "branchesCovered":  186,
+                          "branchesTotal":  186,
+                          "members":  66,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Eza.Tree.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  158,
+                          "linesTotal":  158,
+                          "branchesCovered":  92,
+                          "branchesTotal":  92,
+                          "members":  42,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Eza.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1220,
+                          "linesTotal":  1220,
+                          "branchesCovered":  658,
+                          "branchesTotal":  658,
+                          "members":  232,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fd.Exec.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  467,
+                          "linesTotal":  467,
+                          "branchesCovered":  211,
+                          "branchesTotal":  211,
+                          "members":  101,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fd.Filters.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  501,
+                          "linesTotal":  501,
+                          "branchesCovered":  252,
+                          "branchesTotal":  252,
+                          "members":  88,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fd.Options.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  613,
+                          "linesTotal":  613,
+                          "branchesCovered":  262,
+                          "branchesTotal":  262,
+                          "members":  146,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fd.Output.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  598,
+                          "linesTotal":  598,
+                          "branchesCovered":  371,
+                          "branchesTotal":  371,
+                          "members":  106,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fd.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1419,
+                          "linesTotal":  1419,
+                          "branchesCovered":  645,
+                          "branchesTotal":  645,
+                          "members":  225,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Actions.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2690,
+                          "linesTotal":  2690,
+                          "branchesCovered":  970,
+                          "branchesTotal":  970,
+                          "members":  671,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Algorithm.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1151,
+                          "linesTotal":  1151,
+                          "branchesCovered":  312,
+                          "branchesTotal":  312,
+                          "members":  73,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Filter.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  441,
+                          "linesTotal":  441,
+                          "branchesCovered":  216,
+                          "branchesTotal":  216,
+                          "members":  83,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Finder.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2558,
+                          "linesTotal":  2558,
+                          "branchesCovered":  842,
+                          "branchesTotal":  842,
+                          "members":  556,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Options.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2040,
+                          "linesTotal":  2040,
+                          "branchesCovered":  887,
+                          "branchesTotal":  887,
+                          "members":  413,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Process.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  692,
+                          "linesTotal":  692,
+                          "branchesCovered":  332,
+                          "branchesTotal":  332,
+                          "members":  123,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Query.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  903,
+                          "linesTotal":  903,
+                          "branchesCovered":  272,
+                          "branchesTotal":  272,
+                          "members":  79,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Render.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3434,
+                          "linesTotal":  3434,
+                          "branchesCovered":  1728,
+                          "branchesTotal":  1728,
+                          "members":  628,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Session.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  798,
+                          "linesTotal":  798,
+                          "branchesCovered":  336,
+                          "branchesTotal":  336,
+                          "members":  184,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Source.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  528,
+                          "linesTotal":  528,
+                          "branchesCovered":  202,
+                          "branchesTotal":  202,
+                          "members":  100,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.Terminal.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2051,
+                          "linesTotal":  2051,
+                          "branchesCovered":  923,
+                          "branchesTotal":  923,
+                          "members":  345,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Fzf.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  6107,
+                          "linesTotal":  6107,
+                          "branchesCovered":  249,
+                          "branchesTotal":  249,
+                          "members":  107,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Gdu.Analysis.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  202,
+                          "linesTotal":  202,
+                          "branchesCovered":  108,
+                          "branchesTotal":  108,
+                          "members":  40,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Gdu.Options.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1922,
+                          "linesTotal":  1922,
+                          "branchesCovered":  968,
+                          "branchesTotal":  968,
+                          "members":  401,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Gdu.Report.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1177,
+                          "linesTotal":  1177,
+                          "branchesCovered":  608,
+                          "branchesTotal":  608,
+                          "members":  226,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Gdu.Scanner.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2643,
+                          "linesTotal":  2643,
+                          "branchesCovered":  1257,
+                          "branchesTotal":  1257,
+                          "members":  491,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Gdu.Storage.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1845,
+                          "linesTotal":  1845,
+                          "branchesCovered":  824,
+                          "branchesTotal":  824,
+                          "members":  290,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Gdu.Tui.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  4776,
+                          "linesTotal":  4776,
+                          "branchesCovered":  2153,
+                          "branchesTotal":  2153,
+                          "members":  892,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Gdu.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1591,
+                          "linesTotal":  1591,
+                          "branchesCovered":  715,
+                          "branchesTotal":  715,
+                          "members":  297,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Globset.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  428,
+                          "linesTotal":  428,
+                          "branchesCovered":  166,
+                          "branchesTotal":  166,
+                          "members":  64,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.GoRegex.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1538,
+                          "linesTotal":  1538,
+                          "branchesCovered":  626,
+                          "branchesTotal":  626,
+                          "members":  201,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Ignore.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  422,
+                          "linesTotal":  422,
+                          "branchesCovered":  226,
+                          "branchesTotal":  226,
+                          "members":  83,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.Builtins.Dates.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2435,
+                          "linesTotal":  2435,
+                          "branchesCovered":  1250,
+                          "branchesTotal":  1250,
+                          "members":  687,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.Builtins.Math.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  680,
+                          "linesTotal":  680,
+                          "branchesCovered":  254,
+                          "branchesTotal":  254,
+                          "members":  166,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.Builtins.Paths.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  15,
+                          "linesTotal":  15,
+                          "branchesCovered":  0,
+                          "branchesTotal":  0,
+                          "members":  7,
+                          "failingMembers":  0,
+                          "worstCrap":  1
+                      },
+                      {
+                          "name":  "Snip.Jq.Builtins.Strings.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1089,
+                          "linesTotal":  1089,
+                          "branchesCovered":  544,
+                          "branchesTotal":  544,
+                          "members":  259,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.Evaluator.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3038,
+                          "linesTotal":  3038,
+                          "branchesCovered":  1115,
+                          "branchesTotal":  1115,
+                          "members":  914,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.Json.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1473,
+                          "linesTotal":  1473,
+                          "branchesCovered":  692,
+                          "branchesTotal":  692,
+                          "members":  200,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.Lexer.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  437,
+                          "linesTotal":  437,
+                          "branchesCovered":  193,
+                          "branchesTotal":  193,
+                          "members":  53,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.Options.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  374,
+                          "linesTotal":  374,
+                          "branchesCovered":  102,
+                          "branchesTotal":  102,
+                          "members":  85,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.Parser.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  994,
+                          "linesTotal":  994,
+                          "branchesCovered":  162,
+                          "branchesTotal":  162,
+                          "members":  325,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Jq.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  805,
+                          "linesTotal":  805,
+                          "branchesCovered":  350,
+                          "branchesTotal":  350,
+                          "members":  134,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Mcp",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  26,
+                          "linesTotal":  26,
+                          "branchesCovered":  0,
+                          "branchesTotal":  0,
+                          "members":  8,
+                          "failingMembers":  0,
+                          "worstCrap":  1
+                      },
+                      {
+                          "name":  "Snip.Mcp.Protocol.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  288,
+                          "linesTotal":  288,
+                          "branchesCovered":  94,
+                          "branchesTotal":  94,
+                          "members":  58,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Mcp.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  389,
+                          "linesTotal":  389,
+                          "branchesCovered":  90,
+                          "branchesTotal":  90,
+                          "members":  71,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Miller.Decompression.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  426,
+                          "linesTotal":  426,
+                          "branchesCovered":  138,
+                          "branchesTotal":  138,
+                          "members":  50,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Dsl.Evaluator.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2915,
+                          "linesTotal":  2915,
+                          "branchesCovered":  1094,
+                          "branchesTotal":  1094,
+                          "members":  571,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Dsl.Functions.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  5885,
+                          "linesTotal":  5885,
+                          "branchesCovered":  3121,
+                          "branchesTotal":  3121,
+                          "members":  1161,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Dsl.Parser.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1227,
+                          "linesTotal":  1227,
+                          "branchesCovered":  482,
+                          "branchesTotal":  482,
+                          "members":  188,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Formats.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  4447,
+                          "linesTotal":  4447,
+                          "branchesCovered":  2134,
+                          "branchesTotal":  2134,
+                          "members":  751,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Help.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  183,
+                          "linesTotal":  183,
+                          "branchesCovered":  72,
+                          "branchesTotal":  72,
+                          "members":  72,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Miller.Options.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1480,
+                          "linesTotal":  1480,
+                          "branchesCovered":  540,
+                          "branchesTotal":  540,
+                          "members":  315,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Records.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1128,
+                          "linesTotal":  1128,
+                          "branchesCovered":  479,
+                          "branchesTotal":  479,
+                          "members":  216,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  3641,
+                          "linesTotal":  3641,
+                          "branchesCovered":  1567,
+                          "branchesTotal":  1567,
+                          "members":  761,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Basic.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1282,
+                          "linesTotal":  1282,
+                          "branchesCovered":  438,
+                          "branchesTotal":  438,
+                          "members":  187,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.BootstrapCi.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  196,
+                          "linesTotal":  196,
+                          "branchesCovered":  66,
+                          "branchesTotal":  66,
+                          "members":  39,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Charts.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  371,
+                          "linesTotal":  371,
+                          "branchesCovered":  146,
+                          "branchesTotal":  146,
+                          "members":  96,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Contracts.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  136,
+                          "linesTotal":  136,
+                          "branchesCovered":  50,
+                          "branchesTotal":  50,
+                          "members":  36,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Fields.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1157,
+                          "linesTotal":  1157,
+                          "branchesCovered":  286,
+                          "branchesTotal":  286,
+                          "members":  153,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Join.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  535,
+                          "linesTotal":  535,
+                          "branchesCovered":  184,
+                          "branchesTotal":  184,
+                          "members":  84,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Nesting.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  108,
+                          "linesTotal":  108,
+                          "branchesCovered":  32,
+                          "branchesTotal":  32,
+                          "members":  43,
+                          "failingMembers":  0,
+                          "worstCrap":  4
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Output.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  420,
+                          "linesTotal":  420,
+                          "branchesCovered":  116,
+                          "branchesTotal":  116,
+                          "members":  92,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Records.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  352,
+                          "linesTotal":  352,
+                          "branchesCovered":  116,
+                          "branchesTotal":  116,
+                          "members":  130,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Reshape.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1114,
+                          "linesTotal":  1114,
+                          "branchesCovered":  392,
+                          "branchesTotal":  392,
+                          "members":  257,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Sampling.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  138,
+                          "linesTotal":  138,
+                          "branchesCovered":  42,
+                          "branchesTotal":  42,
+                          "members":  37,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Stats.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2317,
+                          "linesTotal":  2317,
+                          "branchesCovered":  760,
+                          "branchesTotal":  760,
+                          "members":  413,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Summaries.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  244,
+                          "linesTotal":  244,
+                          "branchesCovered":  70,
+                          "branchesTotal":  70,
+                          "members":  48,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Tallies.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  470,
+                          "linesTotal":  470,
+                          "branchesCovered":  162,
+                          "branchesTotal":  162,
+                          "members":  108,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Verbs.Values.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  408,
+                          "linesTotal":  408,
+                          "branchesCovered":  168,
+                          "branchesTotal":  168,
+                          "members":  102,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Miller.Yaml.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1565,
+                          "linesTotal":  1565,
+                          "branchesCovered":  666,
+                          "branchesTotal":  666,
+                          "members":  240,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Output.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  56,
+                          "linesTotal":  56,
+                          "branchesCovered":  40,
+                          "branchesTotal":  40,
+                          "members":  12,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.ProgramStart.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  287,
+                          "linesTotal":  287,
+                          "branchesCovered":  206,
+                          "branchesTotal":  206,
+                          "members":  68,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Ripgrep.Matcher.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  7565,
+                          "linesTotal":  7565,
+                          "branchesCovered":  2780,
+                          "branchesTotal":  2780,
+                          "members":  940,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Ripgrep.Options.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  800,
+                          "linesTotal":  800,
+                          "branchesCovered":  188,
+                          "branchesTotal":  188,
+                          "members":  238,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Ripgrep.Printer.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1240,
+                          "linesTotal":  1240,
+                          "branchesCovered":  555,
+                          "branchesTotal":  555,
+                          "members":  203,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Ripgrep.Searcher.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  1202,
+                          "linesTotal":  1202,
+                          "branchesCovered":  588,
+                          "branchesTotal":  588,
+                          "members":  250,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.Ripgrep.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2241,
+                          "linesTotal":  2241,
+                          "branchesCovered":  1100,
+                          "branchesTotal":  1100,
+                          "members":  481,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.RustRegex.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  2377,
+                          "linesTotal":  2377,
+                          "branchesCovered":  1218,
+                          "branchesTotal":  1218,
+                          "members":  437,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.SideEffects.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  29,
+                          "linesTotal":  29,
+                          "branchesCovered":  4,
+                          "branchesTotal":  4,
+                          "members":  16,
+                          "failingMembers":  0,
+                          "worstCrap":  2
+                      },
+                      {
+                          "name":  "Snip.StandardStreams.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  126,
+                          "linesTotal":  126,
+                          "branchesCovered":  34,
+                          "branchesTotal":  34,
+                          "members":  38,
+                          "failingMembers":  0,
+                          "worstCrap":  6
+                      },
+                      {
+                          "name":  "Snip.TerminalDevices.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  132,
+                          "linesTotal":  132,
+                          "branchesCovered":  68,
+                          "branchesTotal":  68,
+                          "members":  35,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      },
+                      {
+                          "name":  "Snip.UnixPaths.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  135,
+                          "linesTotal":  135,
+                          "branchesCovered":  80,
+                          "branchesTotal":  80,
+                          "members":  27,
+                          "failingMembers":  0,
+                          "worstCrap":  8
+                      },
+                      {
+                          "name":  "Snip.UserSettings.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  37,
+                          "linesTotal":  37,
+                          "branchesCovered":  8,
+                          "branchesTotal":  8,
+                          "members":  10,
+                          "failingMembers":  0,
+                          "worstCrap":  4
+                      },
+                      {
+                          "name":  "Snip.Walk.UnitLibrary",
+                          "linePercent":  100,
+                          "branchPercent":  100,
+                          "linesCovered":  269,
+                          "linesTotal":  269,
+                          "branchesCovered":  150,
+                          "branchesTotal":  150,
+                          "members":  75,
+                          "failingMembers":  0,
+                          "worstCrap":  10
+                      }
+                  ],
+    "failing":  [
+
+                ],
+    "exclusions":  [
+                       {
+                           "file":  "Conformance\\Harness\\Snip.Conformance.UnitLibrary\\ChildProcessRunner.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Needs a real child process; covered by Snip.Conformance.IntegrationTests (ADR-0008).\")]"
+                       },
+                       {
+                           "file":  "Hosts\\Mcp\\Snip.Mcp\\CallWorkerLimits.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Limits and ends the process it runs in; Snip.Mcp.IntegrationTests runs it.\")]"
+                       },
+                       {
+                           "file":  "Hosts\\Mcp\\Snip.Mcp\\CallWorkerProcess.cs",
+                           "line":  12,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts a real process; Snip.Mcp.IntegrationTests runs it.\")]"
+                       },
+                       {
+                           "file":  "Hosts\\Mcp\\Snip.Mcp\\ProcessTermination.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Ends the process it runs in; Snip.Mcp.IntegrationTests runs it.\")]"
+                       },
+                       {
+                           "file":  "Hosts\\Mcp\\Snip.Mcp\\Program.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Serves the process\u0027s real standard streams, which a unit test cannot replace; Snip.Mcp.IntegrationTests runs it (ADR-0010).\")]"
+                       },
+                       {
+                           "file":  "Hosts\\Mcp\\Snip.Mcp.Protocol.UnitLibrary\\McpJsonContext.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"The JSON source generator writes every member (ADR-0006).\")]"
+                       },
+                       {
+                           "file":  "Hosts\\Snip\\Snip.Console\\WindowsConsoleStreams.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Needs a real console; BatWindowsConsoleTextTests runs snip in one, and WindowsConsoleWriterTests cover the writer.\")]"
+                       },
+                       {
+                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\CanonicalPath.cs",
+                           "line":  18,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\CanonicalPath.cs",
+                           "line":  36,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\ColourSchemes\\SystemBatTerminal.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only connects the real terminal, which tests have none of; TerminalColourSchemeDetectorTests use a fake.\")]"
+                       },
+                       {
+                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\ColourSchemes\\UnixTerminalInput.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real terminal driver, which needs a terminal.\")]"
+                       },
+                       {
+                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\ColourSchemes\\WindowsConsoleInput.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console.\")]"
+                       },
+                       {
+                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\Diagnostics\\SystemBatPlatform.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Each platform runs only its own part; what is made of the values is BatPlatform\u0027s, which is tested.\")]"
+                       },
+                       {
+                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\Pager\\SystemPagerProcesses.cs",
+                           "line":  17,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Needs a real child process; covered by Snip.Conformance.Bat.IntegrationTests (ADR-0008).\")]"
+                       },
+                       {
+                           "file":  "Original\\Bat\\Snip.Bat.UnitLibrary\\Pager\\SystemPagerProcesses.cs",
+                           "line":  133,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Needs a real child process; covered by Snip.Conformance.Bat.IntegrationTests (ADR-0008).\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Arguments.UnitLibrary\\Input\\PythonFileOpening.cs",
+                           "line":  45,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Does its work only on Linux and macOS, where tests cover it; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Arguments.UnitLibrary\\Input\\PythonFileOpening.cs",
+                           "line":  68,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS, where tests cover it; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Arguments.UnitLibrary\\Input\\PythonFileOpening.cs",
+                           "line":  75,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS, where tests cover it; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Arguments.UnitLibrary\\Input\\PythonPathExistence.cs",
+                           "line":  27,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS, where tests cover it; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Arguments.UnitLibrary\\Input\\PythonPathExistence.cs",
+                           "line":  30,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Sqlite.UnitLibrary\\Writing\\DiskSqliteFileStore.cs",
+                           "line":  95,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs on Linux and macOS, where a test covers it; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Sqlite.UnitLibrary\\Writing\\DiskSqliteFileStore.cs",
+                           "line":  107,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Sqlite.UnitLibrary\\Writing\\DiskSqliteFileStore.cs",
+                           "line":  111,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.Sqlite.UnitLibrary\\Writing\\UnixNamedPipe.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS, where a test covers it; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Csvkit\\Snip.Csvkit.UnitLibrary\\CsvkitProcessEnvironment.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads the real console, environment and disk, which the test host redirects; the command\u0027s tests inject their own surroundings.\")]"
+                       },
+                       {
+                           "file":  "Original\\Diff\\Snip.Diff.UnitLibrary\\DiskDiffFileSystem.cs",
+                           "line":  108,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Diff\\Snip.Diff.UnitLibrary\\DiskDiffFileSystem.cs",
+                           "line":  113,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Diff\\Snip.Diff.UnitLibrary\\PrPager.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts a real child process; Snip.Conformance.Diff.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Diff\\Snip.Diff.UnitLibrary\\PrPager.cs",
+                           "line":  24,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Writes to, reads from and stops a real child process.\")]"
+                       },
+                       {
+                           "file":  "Original\\Duff\\Snip.Duff.UnitLibrary\\DiskDuffFileSystem.cs",
+                           "line":  65,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Duff\\Snip.Duff.UnitLibrary\\DiskDuffFileSystem.cs",
+                           "line":  69,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Duff\\Snip.Duff.UnitLibrary\\DiskDuffFileSystem.cs",
+                           "line":  74,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Duff\\Snip.Duff.UnitLibrary\\DuffNameInput.cs",
+                           "line":  53,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only off Windows, where a terminal gives bytes; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Duff\\Snip.Duff.UnitLibrary\\UnixDuffFileStatus.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Git.UnitLibrary\\Status\\GitIndexWorkTreeComparer.cs",
+                           "line":  99,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Git.UnitLibrary\\Status\\GitWorkTreeFolders.cs",
+                           "line":  108,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\MacOsMountPoints.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\SystemEntryMetadataReader.cs",
+                           "line":  19,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\SystemExtendedAttributeReader.cs",
+                           "line":  6,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\SystemLinkTargetMetadataReader.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\SystemMountPointReader.cs",
+                           "line":  6,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\SystemRegularFile.cs",
+                           "line":  22,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\SystemRegularFile.cs",
+                           "line":  26,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\SystemRunningUser.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\UnixAccountNames.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\UnixExtendedAttributes.cs",
+                           "line":  12,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Metadata.UnitLibrary\\Reading\\UnixFileStatus.cs",
+                           "line":  15,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Tree.UnitLibrary\\FileSystemDirectorySource.cs",
+                           "line":  88,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Tree.UnitLibrary\\FileSystemDirectorySource.cs",
+                           "line":  94,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.Tree.UnitLibrary\\FileSystemDirectorySource.cs",
+                           "line":  106,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Eza\\Snip.Eza.UnitLibrary\\EzaConsole.cs",
+                           "line":  12,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads the real console, which the test host redirects; the commands\u0027 tests inject their own answers.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.Exec.UnitLibrary\\ProcessCommandLauncher.cs",
+                           "line":  21,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Needs a real child process; covered by Snip.Fd.Exec.IntegrationTests (ADR-0008).\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.Filters.UnitLibrary\\UnixAccountLookup.cs",
+                           "line":  12,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\FdEntryInspector.cs",
+                           "line":  104,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\FdHostName.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\FdPathFiles.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\FdWalkedEntryForColour.cs",
+                           "line":  71,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\RegularFileCheck.cs",
+                           "line":  19,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\UnixFdEntryTypeReader.cs",
+                           "line":  15,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\UnixFdFileStatusReader.cs",
+                           "line":  13,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\UnixFdIgnoreFileSystem.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\UnixFdPathStatus.cs",
+                           "line":  21,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\UnixFdWalkFileSystem.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\UnixFileOwnerReader.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fd\\Snip.Fd.UnitLibrary\\Help\\StandardStreamsTerminalWidth.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the real terminal, which the test host does not have.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Finder.UnitLibrary\\History\\DiskHistoryFiles.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"The real disk edge: creating a file with a mode exists only off Windows, so no single platform\u0027s tests reach every branch. FzfHistoryErrorsTests cover the wording.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Finder.UnitLibrary\\Signals\\PosixEndSignals.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Registers for the real process\u0027s signals; FzfSignalPartTests use a fake.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Finder.UnitLibrary\\Suspend\\PosixJobControl.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Sends the real SIGTSTP, which stops the process, and registers for the real SIGCONT; FzfSuspendPartTests use a fake.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Process.UnitLibrary\\Running\\FzfStartedChild.cs",
+                           "line":  6,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Holds a real child process.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Process.UnitLibrary\\Running\\LibcProcessCalls.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Waits for and kills real processes; UnixProcessGroupTests use a fake and Snip.Fzf.Process.IntegrationTests run this one.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Process.UnitLibrary\\Running\\ProcessGroupChild.cs",
+                           "line":  13,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts a real child process; Snip.Fzf.Process.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Process.UnitLibrary\\Running\\SpawnedTreeChild.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Holds a real child process; Snip.Fzf.Process.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Process.UnitLibrary\\Running\\SpawnedWindowsChild.cs",
+                           "line":  16,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Holds a real child process; Snip.Fzf.Process.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Process.UnitLibrary\\Running\\SystemProcessRunner.cs",
+                           "line":  19,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts real child processes, which a unit test cannot; units use ScriptedProcessRunner, and Snip.Fzf.Process.IntegrationTests and the pty differential tests (ADR-0161) run this one.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Process.UnitLibrary\\Running\\TerminalStreams.cs",
+                           "line":  15,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Opens the real terminal for a real child process.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.Terminal.UnitLibrary\\Platform\\FzfTerminalFactory.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only connects the real operating system calls, which need a terminal, to ControllingTerminal; ControllingTerminalTests cover the opening with fakes.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.UnitLibrary\\FzfDiskDefaultOptionsFile.cs",
+                           "line":  15,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"The real disk edge: the error text differs by platform, so no single platform\u0027s tests reach every branch.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.UnitLibrary\\FzfFinderSystem.cs",
+                           "line":  46,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only names the real terminal, console, disk and processes; FzfFinderModeTests replace each.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.UnitLibrary\\FzfPopupFiles.cs",
+                           "line":  89,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.UnitLibrary\\FzfPopupMachine.cs",
+                           "line":  26,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only names the real process, environment, disk and signals; FzfPopupRunTests replace each.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.UnitLibrary\\FzfPopupMachine.cs",
+                           "line":  36,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Creates a directory in the machine\u0027s own temporary folder; FzfPopupRunTests make their own.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.UnitLibrary\\FzfPopupMachine.cs",
+                           "line":  53,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Registers real signal handlers; FzfPopupRunTests raise the signal through the seam.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.UnitLibrary\\FzfPopupMachine.cs",
+                           "line":  65,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Holds real signal handlers.\")]"
+                       },
+                       {
+                           "file":  "Original\\Fzf\\Snip.Fzf.UnitLibrary\\FzfTerminalInput.cs",
+                           "line":  24,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads the real console, which the test host redirects; FzfFinderModeTests inject the answer.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Report.UnitLibrary\\Devices\\LibcMounts.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Scanner.UnitLibrary\\EvaluatedLinkPath.cs",
+                           "line":  90,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Off Windows, where only a test\u0027s disk says that it is Windows, there is no such name to find.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Scanner.UnitLibrary\\SystemScanFileSystem.cs",
+                           "line":  90,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only one of the two ways is taken on any one system.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Scanner.UnitLibrary\\ExclusiveUsage\\SystemSharedUsageMeter.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Scanner.UnitLibrary\\Unix\\LibcDirectoryReader.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Scanner.UnitLibrary\\Unix\\LibcFileStatusReader.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Scanner.UnitLibrary\\Windows\\MountPoints.cs",
+                           "line":  48,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only one of the two answers is given on any one system.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Storage.UnitLibrary\\ReplacementFile.cs",
+                           "line":  48,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Windows has no such permissions, so no one system runs both ways.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Storage.UnitLibrary\\ReplacementFile.cs",
+                           "line":  111,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Does nothing on Windows, where coverage is measured; the tests check the mode elsewhere.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Storage.UnitLibrary\\ScanDatabase.cs",
+                           "line":  237,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only Windows has read-only files that cannot be removed, so no one system runs both ways.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Storage.UnitLibrary\\Badger\\BadgerDatabaseWriter.cs",
+                           "line":  117,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Its failure needs a disk that fails while a file is written.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Storage.UnitLibrary\\Badger\\BadgerDatabaseWriter.cs",
+                           "line":  133,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Does nothing on Windows, where coverage is measured.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Storage.UnitLibrary\\Badger\\BadgerDirectory.cs",
+                           "line":  177,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Windows has no such permissions, so no one system runs both ways.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\TuiMachine.cs",
+                           "line":  35,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only names the operating system\u0027s own functions; the tests give fakes.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Actions\\Deletion\\DeletionFiles.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only one of the two is made on any one system.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Actions\\Deletion\\Kernel32Entries.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only calls kernel32, whose fallback needs a file system without POSIX deletes; WindowsDeletionFilesTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Actions\\Deletion\\UnixDeletionFiles.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS, where UnixDeletionFilesTests run it; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Actions\\Launching\\PosixJobControl.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Stops the real process.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Actions\\Trash\\TrashChoice.cs",
+                           "line":  13,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only names the operating system\u0027s own functions; the tests give fakes.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Actions\\Trash\\UnixTrashFiles.cs",
+                           "line":  15,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only off Windows, where UnixTrashFilesTests run it on Linux; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Actions\\Viewing\\UnixViewedFiles.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS, where UnixViewedFilesTests run it; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Actions\\Viewing\\ViewedFiles.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only one of the two can be reached on any machine.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Processes\\SystemChildProcesses.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts real child processes, which a unit test may not; finding the program is GoProgramSearch in Snip.ProgramStart, which is tested.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.Tui.UnitLibrary\\Processes\\WorkingDirectory.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Moves the whole process, which would disturb the tests that run at the same time.\")]"
+                       },
+                       {
+                           "file":  "Original\\Gdu\\Snip.Gdu.UnitLibrary\\GduTruncatedFile.cs",
+                           "line":  60,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Does nothing on Windows, where coverage is measured; GduTruncatedFileTests check the mode elsewhere.\")]"
+                       },
+                       {
+                           "file":  "Original\\Jq\\Snip.Jq.Builtins.Math.UnitLibrary\\Libm\\LinuxCMath.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Jq\\Snip.Jq.Builtins.Math.UnitLibrary\\Libm\\MacOSCMath.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\LinuxPipeWriteStream.cs",
+                           "line":  12,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Writes to a real pipe through the C library, on Linux only; Snip.Conformance.Miller.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\MillerByteStreams.cs",
+                           "line":  38,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only off Windows, where a terminal takes bytes; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\MillerByteStreams.cs",
+                           "line":  42,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only off Windows, where a terminal takes bytes; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\MillerDiskFiles.cs",
+                           "line":  411,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\MillerDiskFiles.cs",
+                           "line":  425,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\MillerDiskFiles.cs",
+                           "line":  429,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\MillerDiskReplacementFile.cs",
+                           "line":  57,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\MillerProcesses.cs",
+                           "line":  24,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts real child processes, which a unit test cannot; the command\u0027s tests inject a fake.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\StandardHandles.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only a real child process is given these; Snip.Conformance.Miller.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\StartedCommandOutput.cs",
+                           "line":  17,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads from and stops a real child process; Snip.Conformance.Miller.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\StartedProgram.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only a real child process has one; Snip.Conformance.Miller.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\UnixCommandStart.cs",
+                           "line":  15,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts a real child process, off Windows only; Snip.Conformance.Miller.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\WindowsCommandStart.cs",
+                           "line":  19,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts a real child process, on Windows only; Snip.Conformance.Miller.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Miller\\Snip.Miller.UnitLibrary\\WindowsProcessJob.cs",
+                           "line":  12,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Holds a real child process, on Windows only; Snip.Conformance.Miller.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.Printer.UnitLibrary\\Standard\\HyperlinkTarget.cs",
+                           "line":  29,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.Printer.UnitLibrary\\Standard\\PrintedBytes.cs",
+                           "line":  15,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.Searcher.UnitLibrary\\Preprocessing\\RustDebugText.cs",
+                           "line":  56,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.Searcher.UnitLibrary\\Preprocessing\\SystemChildProcessStarter.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Needs a real child process; only an Integration test may start one (ADR-0008).\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.Searcher.UnitLibrary\\Preprocessing\\SystemChildProcessStarter.cs",
+                           "line":  68,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Needs a real child process; only an Integration test may start one (ADR-0008).\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.UnitLibrary\\ProcessFiles.cs",
+                           "line":  13,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the operating system about the real process; the command\u0027s tests inject their own answers.\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.UnitLibrary\\RipgrepPathFiles.cs",
+                           "line":  16,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.UnitLibrary\\UnixRipgrepIgnoreFileSystem.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.UnitLibrary\\UnixRipgrepPathStatus.cs",
+                           "line":  18,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Original\\Ripgrep\\Snip.Ripgrep.UnitLibrary\\UnixRipgrepWalkFileSystem.cs",
+                           "line":  13,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\AccountHomeDirectory.cs",
+                           "line":  24,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\AccountHomeDirectory.cs",
+                           "line":  31,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\AccountHomeDirectory.cs",
+                           "line":  59,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"An account without a home directory cannot be had in a test on Windows.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\OpenedFile.cs",
+                           "line":  28,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\OpenedFile.cs",
+                           "line":  34,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\OpenedFile.cs",
+                           "line":  69,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\OpenedFile.cs",
+                           "line":  72,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\RealPath.cs",
+                           "line":  25,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Ignore\\Snip.Ignore.UnitLibrary\\RealPath.cs",
+                           "line":  53,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\ChildExitSignal.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads and changes a signal setting of the whole process; ChildExitSignalTests in Snip.Conformance.IntegrationTests run snip with the signal ignored, and ProcessCommandLauncherIgnoredChildExitSignalTests in Snip.Fd.Exec.IntegrationTests ignores it around a refused start.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\ProgramFileSystem.cs",
+                           "line":  85,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the real operating system, each its own way.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\ProgramFileSystem.cs",
+                           "line":  94,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the real operating system, each its own way.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\RunningProgram.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only a real child process has one; Integration tests of this library and of the ports that start programs run it.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\SpawnedProgram.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Holds a real child process; Integration tests of this library and of the ports that start programs run it.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\UnixRunningProgram.cs",
+                           "line":  12,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Waits for and kills a real process; Snip.ProgramStart.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\UnixSpawn.cs",
+                           "line":  13,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts a real child process, off Windows only; Snip.ProgramStart.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\WindowsCommandLine.cs",
+                           "line":  14,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\ProgramStart\\Snip.ProgramStart.UnitLibrary\\WindowsSpawn.cs",
+                           "line":  19,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts a real child process, on Windows only; Snip.ProgramStart.IntegrationTests run it.\")]"
+                       },
+                       {
+                           "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\ProcessStandardStreams.cs",
+                           "line":  13,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only chooses the real standard streams by platform; DescriptorStreamTests cover the stream.\")]"
+                       },
+                       {
+                           "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\ProcessTerminalWidth.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the real terminal, which the test host does not have.\")]"
+                       },
+                       {
+                           "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\UnixStandardDescriptor.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads and writes real descriptors, off Windows only; RealDescriptorTests cover its writes there.\")]"
+                       },
+                       {
+                           "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\WindowsConsoleEscapes.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console; WindowsConsoleColourTests runs snip in one.\")]"
+                       },
+                       {
+                           "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\WindowsConsoleMode.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console; WindowsConsoleColourTests runs snip in one.\")]"
+                       },
+                       {
+                           "file":  "Shared\\StandardStreams\\Snip.StandardStreams.UnitLibrary\\WindowsStandardDescriptor.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Writes to a real handle, on Windows only; RealDescriptorTests cover it there.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\ProcessExitWatch.cs",
+                           "line":  7,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Registers for the real process\u0027s exit and signals; ProcessExitSignalTests cover what a signal does, and its users\u0027 tests call the callbacks.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\SystemTerminalDevice.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Only connects the real operating system calls, which need a terminal, to the devices; UnixTerminalDeviceTests and WindowsTerminalDeviceTests cover those with fakes.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\Unix\\DevTty.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Reads and writes the real controlling terminal; UnixTerminalDeviceTests use a fake.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\Unix\\ShellStty.cs",
+                           "line":  13,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs the real stty on the real terminal; UnixTerminalDeviceTests use a fake.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\Unix\\TtyNames.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Asks the real operating system about real terminals; UnixTtyChoiceTests pass fakes.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\Unix\\UnixCommand.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Starts real child processes that exist only on Unix.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\Unix\\WindowSizeRequest.cs",
+                           "line":  10,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"A real ioctl on a terminal; Snip.TerminalDevices.IntegrationTests make it on a pseudo-terminal.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\Unix\\WindowSizeSignal.cs",
+                           "line":  8,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Registers for the real SIGWINCH, which Windows does not have.\")]"
+                       },
+                       {
+                           "file":  "Shared\\TerminalDevices\\Snip.TerminalDevices.UnitLibrary\\Windows\\Kernel32Console.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Calls the real console functions, which need a console; WindowsTerminalDeviceTests use a fake.\")]"
+                       },
+                       {
+                           "file":  "Shared\\UnixPaths\\Snip.UnixPaths.UnitLibrary\\PathFiles.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\UnixPaths\\Snip.UnixPaths.UnitLibrary\\ProcessArguments.cs",
+                           "line":  48,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\UnixPaths\\Snip.UnixPaths.UnitLibrary\\ProcessArguments.cs",
+                           "line":  66,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\UnixPaths\\Snip.UnixPaths.UnitLibrary\\ProcessArguments.cs",
+                           "line":  79,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\UnixPaths\\Snip.UnixPaths.UnitLibrary\\UnixDirectoryStream.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\UnixPaths\\Snip.UnixPaths.UnitLibrary\\UnixFiles.cs",
+                           "line":  9,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Walk\\Snip.Walk.UnitLibrary\\DiskWalkFileSystem.cs",
+                           "line":  48,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"One arm per platform; coverage is measured on Windows only.\")]"
+                       },
+                       {
+                           "file":  "Shared\\Walk\\Snip.Walk.UnitLibrary\\UnixFollowedFile.cs",
+                           "line":  11,
+                           "text":  "[ExcludeFromCodeCoverage(Justification = \"Runs only on Linux and macOS; coverage is measured on Windows only.\")]"
+                       }
+                   ],
+    "missingLibraries":  [
+
+                         ]
+}
