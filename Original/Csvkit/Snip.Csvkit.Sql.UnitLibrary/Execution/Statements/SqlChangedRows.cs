@@ -90,7 +90,7 @@ internal sealed class SqlChangedRows
     // The rowid, which the relation has no column for, resolves in the outer scope.
     private SqlSelectFrame FrameOf(long rowId, SqlValue[] row, bool resolvesOnly)
     {
-        SqlTableRowScope rowIdScope = new(context, table, null, rowId, row) { AnswersToSchema = false };
+        SqlTableRowScope rowIdScope = new(context, table, null, rowId, row) { AnswersToSchema = true };
         return new SqlSelectFrame(new SqlFrameContext(context.Select, relation, rowIdScope) { ResolvesOnly = resolvesOnly }, row);
     }
 
