@@ -7,13 +7,22 @@ namespace Snip.Mcp;
 /// <summary>
 /// Runs each tool call in a worker process of its own, so that a call that runs out of memory or of stack ends its worker and
 /// nothing else, and no call sees what another left behind (ADR-0353). A call that only waits is ended too (ADR-0459), as is
-/// one that has not ended after <see cref="CallWait.LongestCallInHours"/> hours (ADR-0580).
+/// one that has not ended after <see cref="CallWait.LongestCallInHours"/> hours (ADR-0580). It answers no call while the
+/// tools are switched off, nor once no worker could be started <see cref="FailuresBeforeOffLine"/> times in a row.
 /// </summary>
 /// <param name="budget">Shares out the memory of the calls in progress.</param>
 /// <param name="workers">Gives each call its worker process.</param>
 /// <param name="clock">Tells how long a call has waited.</param>
-public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers workers, TimeProvider clock)
+/// <param name="offSwitch">The switch that turns all tools off, if there is one to look at.</param>
+public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers workers, TimeProvider clock, ToolsOffSwitch? offSwitch = null)
 {
+    /// <summary>After this many calls in a row without a worker to run them, the server stays off line until it is started again.</summary>
+    public const int FailuresBeforeOffLine = 3;
+
+    private const string HostWorks = "Everything else works as before, and so does snip at the command line.";
+
+    private int _startFailures;
+
     /// <summary>Runs a call to its end, or ends it when it is cancelled, when its command has waited too long for something outside its process, or when it has run too long.</summary>
     /// <param name="toolName">A tool of the catalogue the worker serves.</param>
     /// <param name="arguments">The call's arguments object.</param>
@@ -22,6 +31,16 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
     /// <exception cref="OperationCanceledException">The call was cancelled.</exception>
     public async Task<CallWorkerAnswer> CallAsync(string toolName, JsonElement arguments, CancellationToken cancellationToken)
     {
+        if (offSwitch is { IsOff: true })
+        {
+            return Fail(toolName, $"not run, because snip-mcp is switched off by the file {offSwitch.FilePath}. {HostWorks} Delete the file to turn it on again.");
+        }
+
+        if (Volatile.Read(ref _startFailures) >= FailuresBeforeOffLine)
+        {
+            return Fail(toolName, $"not run, because snip-mcp is off line: the process that runs a command could not be started {FailuresBeforeOffLine} times in a row. {HostWorks} Update Snippy.Snip.Mcp or start the server again to try again.");
+        }
+
         using CallMemoryShare? share = budget.TryTake();
         if (share is null)
         {
@@ -32,9 +51,11 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
         try
         {
             worker = await workers.TakeAsync(share.Bytes);
+            Volatile.Write(ref _startFailures, 0);
         }
         catch (Exception exception) when (exception is Win32Exception or IOException)
         {
+            Interlocked.Increment(ref _startFailures);
             return Fail(toolName, $"not started, because the process that runs the command could not be: {exception.Message}");
         }
 

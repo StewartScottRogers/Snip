@@ -29,6 +29,8 @@ public static class Program
             ? new(CallWorkerProcess.StartWithLimit)
             : new(CallWorkerProcess.Start);
         workers.Prepare();
-        return SnipMcpHost.RunAsync(input, output, System.Console.Error, new CallWorkerRunner(budget, workers, TimeProvider.System), CancellationToken.None);
+        ToolsOffSwitch offSwitch = new(Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), File.Exists);
+        CallWorkerRunner runner = new(budget, workers, TimeProvider.System, offSwitch);
+        return SnipMcpHost.RunAsync(input, output, System.Console.Error, runner, CancellationToken.None);
     }
 }

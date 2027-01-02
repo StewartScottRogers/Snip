@@ -474,3 +474,4 @@ as one line.
 | [0599](ADR-0599-snip-search-reports-output-it-cannot-write-against-the-file-as-rg-does.md) | snip search reports output it cannot write against the file, as rg does | Accepted | 2026-12-31 |
 | [0600](ADR-0600-snip-json-runs-jq-s-test-files-and-writes-its-self-test-headings-without-running-them.md) | snip json runs jq's test files, and writes its self-test headings without running them | Accepted | 2027-01-01 |
 | [0601](ADR-0601-snip-fuzzy-s-threads-bench-ambidouble-and-tty-options.md) | snip fuzzy's --threads, --bench, --ambidouble and tty options | Accepted | 2027-01-01 |
+| [0602](ADR-0602-snip-mcp-is-switched-off-by-one-file-and-goes-off-line-when-no-worker-starts.md) | snip-mcp is switched off by one file, and goes off line when no worker starts | Accepted | 2027-01-01 |
