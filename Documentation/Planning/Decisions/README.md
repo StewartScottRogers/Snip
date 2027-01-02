@@ -475,3 +475,4 @@ as one line.
 | [0600](ADR-0600-snip-json-runs-jq-s-test-files-and-writes-its-self-test-headings-without-running-them.md) | snip json runs jq's test files, and writes its self-test headings without running them | Accepted | 2027-01-01 |
 | [0601](ADR-0601-snip-fuzzy-s-threads-bench-ambidouble-and-tty-options.md) | snip fuzzy's --threads, --bench, --ambidouble and tty options | Accepted | 2027-01-01 |
 | [0602](ADR-0602-snip-mcp-is-switched-off-by-one-file-and-goes-off-line-when-no-worker-starts.md) | snip-mcp is switched off by one file, and goes off line when no worker starts | Accepted | 2027-01-01 |
+| [0603](ADR-0603-the-audit-guard-is-an-exception-to-the-compatibility-standard.md) | The audit guard is an exception to the compatibility standard | Accepted | 2027-01-01 |

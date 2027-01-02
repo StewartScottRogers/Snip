@@ -2,13 +2,13 @@
 id: BL-1055
 title: Decide how the audit guard meets the compatibility standard
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [.claude/hooks/guard-audit-paths.ps1]
+touches: [Documentation/Planning/Decisions]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-1055 — Decide how the audit guard meets the compatibility standard
 
@@ -25,10 +25,14 @@ lane has no user to override it.
 
 ## Acceptance criteria
 
-- [ ] Stewart's decision is recorded, and the guard or an ADR says it.
+- [x] Stewart's decision is recorded, and the guard or an ADR says it.
 
 ## Notes
+
+- 2027-01-01: Stewart approved the exception (ADR-0603). The guard is unchanged. Reassigned to Claude to record it.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 67e6555b.
+- 2027-01-01: Doing -> Done. Stewart approved the exception; ADR-0603 records it.
