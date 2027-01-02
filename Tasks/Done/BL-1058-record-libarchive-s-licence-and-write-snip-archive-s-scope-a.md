@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Archive/SCOPE.md, Documentation/Planning/Decisions]
 requirement: none
 created: 2027-01-02
-completed:
+completed: 2027-01-02
 ---
 # BL-1058 — Record libarchive's licence and write snip archive's scope and ADR
 
@@ -22,8 +22,8 @@ Scope: Snippy ADR-0014 (Documentation/Planning/Decisions/ADR-0014-add-snip-archi
 
 ## Acceptance criteria
 
-- [ ] `UpstreamVersions.json` or an ADR records libarchive's licence and the version ported.
-- [ ] `Original/Archive/SCOPE.md` says what is taken and each thing left out with why, including the manual's read-side options ADR-0014 does not name.
+- [x] `UpstreamVersions.json` or an ADR records libarchive's licence and the version ported.
+- [x] `Original/Archive/SCOPE.md` says what is taken and each thing left out with why, including the manual's read-side options ADR-0014 does not name.
 
 ## Notes
 
@@ -31,3 +31,4 @@ Scope: Snippy ADR-0014 (Documentation/Planning/Decisions/ADR-0014-add-snip-archi
 
 - 2027-01-02: Created.
 - 2027-01-02: Backlog -> Doing. Criteria at claim: 42e56ef0 24abe54e.
+- 2027-01-02: Doing -> Done. ADR-0604 and Original/Archive/SCOPE.md.
