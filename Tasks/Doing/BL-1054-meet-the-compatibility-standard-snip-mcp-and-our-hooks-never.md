@@ -34,3 +34,4 @@ Stewart approved ohreallymedia's `Standards/Compatibility.md` (commit 4c9629c) o
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 87963291 9caf0bfe.
