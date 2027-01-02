@@ -45,7 +45,7 @@ internal sealed class RustExpressions
         string ending = lineEnds.Rewrite(expression);
         plain = matchesBytes
             ? new TextPattern(new CompiledPattern(options.NoUnicode ? AsciiRewriter.Rewrite(ending) : ending, regexOptions, options))
-            : Compile(null, isForInvalid: false);
+            : Compile(null, isForInvalid: true);
         Lazy<SupplementaryStandIns?> standIns = new(() => SupplementaryStandIns.For(withWholeCharacters(), regexOptions));
         Lazy<SupplementaryStandIns?> standInsTellingWords = new(() =>
             WordRewriter.HasBoundary(expression, regexOptions) ? SupplementaryStandIns.For(withWholeCharacters(), regexOptions, tellsWords: true) : standIns.Value);
