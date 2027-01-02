@@ -476,3 +476,4 @@ as one line.
 | [0601](ADR-0601-snip-fuzzy-s-threads-bench-ambidouble-and-tty-options.md) | snip fuzzy's --threads, --bench, --ambidouble and tty options | Accepted | 2027-01-01 |
 | [0602](ADR-0602-snip-mcp-is-switched-off-by-one-file-and-goes-off-line-when-no-worker-starts.md) | snip-mcp is switched off by one file, and goes off line when no worker starts | Accepted | 2027-01-01 |
 | [0603](ADR-0603-the-audit-guard-is-an-exception-to-the-compatibility-standard.md) | The audit guard is an exception to the compatibility standard | Accepted | 2027-01-01 |
+| [0604](ADR-0604-snip-archive-is-ported-from-libarchive-3-8.md) | `snip archive` is ported from libarchive 3.8, which is BSD-licensed | Accepted | 2027-01-02 |

@@ -215,6 +215,10 @@ tag, release, delete a branch or merge to `master`.
 Never write, build or scan a file an antivirus detects, or a variant of one, on this computer (Stewart, 2027-01-01). Never restore or
 allow a quarantined file, change an antivirus setting or add an exclusion. A detection: stop and report it.
 
+## Memory
+(Chief of Staff, 2027-01-02.) The computer is shared. Build and test with `MSBUILDDISABLENODEREUSE=1` and `UseSharedCompilation=false`
+set, and run one build, test or mutation run at a time. Never stop another session's processes.
+
 ## Deleting files
 No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (Stewart, 2026-12-24).
 First list the exact items to be removed and check that each is safe to remove. Then delete only

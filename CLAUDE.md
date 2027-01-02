@@ -190,6 +190,18 @@ No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (
 removed, so that Claude can check that each is safe to remove. Then delete only those, each written as a full literal path. Never give
 `rm`, or `Remove-Item -Recurse`, a variable, a wildcard, a command substitution, `..` or the root of a checkout or shared folder.
 
+## Build output
+(Chief of Staff, 2027-01-02.) When a lane or a task that built something is finished, clear its build output with
+`pwsh -NoProfile -File <repositories folder>/ohreallymedia/tools/Clear-BuildOutput.ps1 -Root <folder name>`, where the
+folder name is the checkout's or `<checkout>.lanes`. Never run it while something is building there.
+The script is an exception to "Deleting files" (Stewart, 2027-01-02, relayed by the Chief of Staff: "approve the cleanup script
+exception and deleting Curl's merged branches"); it removes only git-ignored, untracked build output. Nothing else is excepted.
+
+## Memory
+(Chief of Staff, 2027-01-02.) The computer is shared and memory runs short. Build and test with `MSBUILDDISABLENODEREUSE=1` and
+`UseSharedCompilation=false` set (`.claude/settings.json` sets them), run one build, test or mutation run at a time per
+session, start no new lane while free memory is under 8 GB, and never stop another session's processes.
+
 ## Shell commands
 Write every shell command so that Claude Code can read it with certainty: it asks Stewart about one it cannot, even when nothing is
 deleted (Stewart, 2026-12-26). Use short, plain commands, and send independent ones side by side in one step. Use no nested `$( )`, no
@@ -234,8 +246,9 @@ Stewart's standing rules for the board:
 ## New commands go one at a time
 (Stewart, 2026-12-31: "Yes, adopt it", of Snippy's request; Snippy ADR-0012.) A new command goes through these stages: start,
 create, test, audit, release, recipes, recipe audit, Stewart's sign-off. No new command starts until the one before is signed off,
-and a later fault sends it back. `snip diff` is the first; it was tagged in `v0.1.0-preview.8` before its audit, so its audit is
-followed by another release. Snip's part, each a board task:
+and a later fault sends it back. `snip diff`, the first, is complete: Stewart, 2027-01-02, to the Chief of Staff, exact words,
+relayed by Snippy: "sign off snip diff and start archive". `archive` is the next; nothing of it is built before Snippy's scope
+(stage 1) arrives. Snip's part, each a board task:
 - **Scope:** what of the upstream it takes, and each thing left out with why.
 - **Test:** full line and branch coverage, every option with a test that would fail if the option did nothing, and output compared
   with the real upstream.
