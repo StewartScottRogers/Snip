@@ -2,8 +2,10 @@
 
 One file per finding an auditor reported: what is wrong, the evidence, a reproduction
 anyone can run, and every re-audit since. A finding is the audit office's claim about the
-audited code or process; it becomes Snip work only when Stewart accepts it and triage
-turns it into a task (../Triage.md).
+audited code or process; it becomes Snip work only when it is accepted and triage
+turns it into a task (../Triage.md). The Snippy Cookbook Author decides findings, except
+those that are Stewart's matters (CLAUDE.md, "Standing delegation"): below, "Stewart" in a
+move or its `closed-how` value means whoever decides that finding.
 
 `Audit/Tools/Write-AuditFindings.ps1` writes and updates these files
 from the auditors' report blocks ([Report-Format.md](../Instructions/Report-Format.md)).
