@@ -194,6 +194,8 @@ removed, so that Claude can check that each is safe to remove. Then delete only 
 (Chief of Staff, 2027-01-02.) When a lane or a task that built something is finished, clear its build output with
 `pwsh -NoProfile -File <repositories folder>/ohreallymedia/tools/Clear-BuildOutput.ps1 -Root <folder name>`, where the
 folder name is the checkout's or `<checkout>.lanes`. Never run it while something is building there.
+The script is an exception to "Deleting files" (Stewart, 2027-01-02, relayed by the Chief of Staff: "approve the cleanup script
+exception and deleting Curl's merged branches"); it removes only git-ignored, untracked build output. Nothing else is excepted.
 
 ## Memory
 (Chief of Staff, 2027-01-02.) The computer is shared and memory runs short. Build and test with `MSBUILDDISABLENODEREUSE=1` and
