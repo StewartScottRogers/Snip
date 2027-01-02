@@ -198,6 +198,7 @@ Handled	20270102T044119Z-Snippy-to-Snip-The-book-is-on-preview-11-and-published-
 Handled	20270102T045920Z-ohreallymedia-to-all-Copy-the-new-message-tree-the-two-handbooks-joined-b2f85ac2-803973	03d3145a	1798866004
 Handled	20270102T055115Z-Snippy-to-Snip-preview-11-snip-diff-l-over-MCP-prints-the-refusal-twice-f0634a6d-869767	03d3145a	1798869518
 Handled	20270102T062906Z-Snippy-to-Snip-BL-1057-passed-up-add-no-daily-run-or-key-meanwhile-f0634a6d-908734	03d3145a	1798871990
+Handled	20270102T063106Z-Snippy-to-Snip-BL-1057-leave-the-daily-run-out-for-now-Chief-of-Staff-s-f0634a6d-911300	03d3145a	1798872004
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
