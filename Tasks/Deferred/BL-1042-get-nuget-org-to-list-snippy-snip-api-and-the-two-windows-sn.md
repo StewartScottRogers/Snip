@@ -27,7 +27,7 @@ then nuget.org support. Installing the snip tool on Windows is expected to fail 
 ## Acceptance criteria
 
 - [ ] The reason nuget.org gives, or support's answer, is recorded in Notes.
-- [ ] All 15 packages of the next release are listed.
+- [x] All 15 packages of the next release are listed.
 
 ## Notes
 
@@ -53,6 +53,10 @@ then nuget.org support. Installing the snip tool on Windows is expected to fail 
   `snip csv csvsql` crashes with FileNotFoundException. An on-demand scan of the `Api` package's library found nothing
   there, so a clean scan on a runner proves nothing.
 
+- 2027-01-01, later: nuget.org lists all 15 packages of preview.11, so the second criterion is met. nuget.org never gave a reason
+  for the missing ones; the Defender detection (BL-1045) is the likely cause, not a proven one.
+
 ## Log
 
 - 2026-12-31: Created.
+- 2027-01-01: Backlog -> Deferred. All packages are listed from preview.11; nuget.org never gave a reason. Look again only if a package goes unlisted.
