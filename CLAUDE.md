@@ -195,6 +195,11 @@ removed, so that Claude can check that each is safe to remove. Then delete only 
 `pwsh -NoProfile -File <repositories folder>/ohreallymedia/tools/Clear-BuildOutput.ps1 -Root <folder name>`, where the
 folder name is the checkout's or `<checkout>.lanes`. Never run it while something is building there.
 
+## Memory
+(Chief of Staff, 2027-01-02.) The computer is shared and memory runs short. Build and test with `MSBUILDDISABLENODEREUSE=1` and
+`UseSharedCompilation=false` set (`.claude/settings.json` sets them), run one build, test or mutation run at a time per
+session, start no new lane while free memory is under 8 GB, and never stop another session's processes.
+
 ## Shell commands
 Write every shell command so that Claude Code can read it with certainty: it asks Stewart about one it cannot, even when nothing is
 deleted (Stewart, 2026-12-26). Use short, plain commands, and send independent ones side by side in one step. Use no nested `$( )`, no
