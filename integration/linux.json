@@ -1,12 +1,14 @@
 {
   "platform": "Linux",
-  "commit": "815e4a66d42bdf6a3c3a73f749c2e43794ab4ffe",
-  "runUrl": "https://github.com/StewartScottRogers/Snip/actions/runs/53344788374",
-  "measuredAt": "2027-01-02T19:49:31Z",
+  "commit": "c49106254902196076014024c4cb15c3979924fb",
+  "runUrl": "https://github.com/StewartScottRogers/Snip/actions/runs/53355186846",
+  "measuredAt": "2027-01-02T21:13:33Z",
   "resultFiles": 298,
   "projects": 23,
-  "passed": 6636,
-  "failed": 0,
+  "passed": 6635,
+  "failed": 1,
   "notRun": 780,
-  "failedTests": []
+  "failedTests": [
+    "snip.conformance.ripgrep.integrationtests: Search_NamesOfAnyBytes_MatchesRg (\u0022.\u0022,\u0022--sortr accessed -l . d\u0022)"
+  ]
 }
