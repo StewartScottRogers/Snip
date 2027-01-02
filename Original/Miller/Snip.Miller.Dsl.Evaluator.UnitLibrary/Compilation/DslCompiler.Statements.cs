@@ -108,7 +108,7 @@ internal sealed partial class DslCompiler
         {
             foreach ((DslEvaluable? condition, string message, DslStatementBlock block) in items)
             {
-                if (condition is null || RequireBoolean(condition(state), message))
+                if (condition is null && RequireBoolean(condition(state), message))
                 {
                     return block.Execute(state);
                 }
