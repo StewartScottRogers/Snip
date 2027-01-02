@@ -1,4 +1,8 @@
 {
+  "env": {
+    "MSBUILDDISABLENODEREUSE": "1",
+    "UseSharedCompilation": "false"
+  },
   "permissions": {
     "allow": [
       "Bash(dotnet build:*)",

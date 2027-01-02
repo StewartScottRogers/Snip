@@ -5,13 +5,14 @@ order:
 
 1. **Findings arrive `proposed`**, on the `audit` branch, in the audit pull request. Each is one
    file in `Audit/Findings/` ([README](Findings/README.md)).
-2. **Stewart decides each one.** He accepts it, defers it to decide later, or blocks it until
+2. **The Snippy Cookbook Author decides each one** (CLAUDE.md, "Standing delegation"); a finding about money,
+   legal wording or licences, accounts or secrets, deleting public content, a release, or a safety check or
+   test gate is Stewart's. Whoever decides accepts it, defers it to decide later, or blocks it until
    something else happens; a deferred finding goes back to `proposed` or is rejected, and a
    blocked one goes back to `proposed` ([Moves](Findings/README.md#moves)). Each move sets the
    finding's `status` and `reason` and adds a `## Log` line - on the board page's Audit tab,
-   in the pull request, or by telling an interactive session which to set. Only
-   Stewart makes these moves; Claude never makes one on its own judgement, however clear a
-   finding looks. A deferred or blocked finding is not turned into a task.
+   in the pull request, or by a message to an interactive session saying which to set. The
+   engineer's session never makes one on its own judgement, however clear a finding looks. A deferred or blocked finding is not turned into a task.
 3. **Accepted findings become tasks.** An interactive session sets the status on the `audit`
    branch, then runs the script from the audit branch's worktree against the factory's board:
 
@@ -53,11 +54,11 @@ order:
    hand included (found by its title naming the finding), gets nothing new. A set-aside or "not
    re-audited" latest line (a planted-defect overlap) reopens nothing, and a `cost-outlier`
    finding never reopens.
-6. **Stuck findings go to Stewart.** The scorecard's Attention section lists every accepted finding
+6. **Stuck findings go to the Cookbook Author.** The scorecard's Attention section lists every accepted finding
    still open after more than 3 audits that ran its auditor, and `Test-AuditDue.ps1` reports
    `reaudit-pending:<n>` (tasks Done, no re-audit since), `interactive-stuck:<n>` (held by a
    task no lane will take) and `close-pending:<n>` (`cost-outlier` findings with their tasks
-   Done, which the next audit closes). Stewart may close an accepted finding himself - `status: closed`,
+   Done, which the next audit closes). Whoever decides the finding may close an accepted finding himself - `status: closed`,
    `closed-how: stewart`, `closed-by: stewart`, a `reason` and a `## Log` line - in the pull
    request, on the board page, or by telling a session; Claude never does it on its own judgement.
 

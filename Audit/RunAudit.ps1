@@ -228,6 +228,28 @@ function Get-RefusalReason([object[]]$Processes, [string]$LaneMarker, [bool]$Alo
     return ''
 }
 
+# The reference runs the watchdog bounds: every upstream binary and snip, by process name.
+$ReferenceNames = @('fd', 'fdfind', 'rg', 'fzf', 'duff', 'gdu', 'gdu-go', 'eza', 'bat', 'batcat', 'jq', 'mlr', 'diff', 'snip')
+$ReferenceMemoryLimit = 2GB
+$ReferenceMinutes = 10
+
+function Get-RunawayReferences([object[]]$Processes, [datetime]$Since, [datetime]$Now) {
+    # The reference runs started during an agent's run that are over the memory or the time limit.
+    return @($Processes | Where-Object {
+            $_ -and $ReferenceNames -contains $_.ProcessName -and $_.StartTime -and $_.StartTime -ge $Since -and
+            ([Math]::Max($_.WorkingSet64, $_.PrivateMemorySize64) -gt $ReferenceMemoryLimit -or ($Now - $_.StartTime).TotalMinutes -ge $ReferenceMinutes)
+        })
+}
+
+function Stop-RunawayReferences([datetime]$Since) {
+    foreach ($r in @(Get-RunawayReferences @(Get-Process -Name $ReferenceNames -ErrorAction SilentlyContinue) $Since (Get-Date))) {
+        try {
+            $r.Kill()
+            Write-Step "watchdog stopped $($r.ProcessName) (pid $($r.Id)): over $($ReferenceMemoryLimit / 1GB) GB or $ReferenceMinutes minutes"
+        } catch { $null = $_ }
+    }
+}
+
 function Invoke-Agent([string]$Name, [string]$Model, [string]$Prompt, [string]$WorkingDirectory, [string]$ReplyPath) {
     # One headless agent run; writes its final reply to $ReplyPath and adds its cost.
     $stream = [IO.Path]::ChangeExtension($ReplyPath, '.jsonl')
@@ -247,10 +269,14 @@ function Invoke-Agent([string]$Name, [string]$Model, [string]$Prompt, [string]$W
     $psi.RedirectStandardInput = $true
     $psi.EnvironmentVariables['BASH_DEFAULT_TIMEOUT_MS'] = '1800000'
     $psi.EnvironmentVariables['BASH_MAX_TIMEOUT_MS'] = '3600000'
+    # The computer is shared: no MSBuild nodes or compiler server left holding memory.
+    $psi.EnvironmentVariables['MSBUILDDISABLENODEREUSE'] = '1'
+    $psi.EnvironmentVariables['UseSharedCompilation'] = 'false'
+    $since = Get-Date
     $p = [System.Diagnostics.Process]::Start($psi)
     $p.StandardInput.Write($Prompt)
     $p.StandardInput.Close()
-    $p.WaitForExit()
+    while (-not $p.WaitForExit(500)) { Stop-RunawayReferences $since }
     $result = $null
     foreach ($line in [IO.File]::ReadLines($stream)) { if ($line.Contains('"type":"result"')) { $result = $line | ConvertFrom-Json } }
     $text = if ($result -and $result.PSObject.Properties['result']) { "$($result.result)" } else { '' }
@@ -565,6 +591,12 @@ if ($SelfTest) {
     }
     finally { Remove-Item -Recurse -Force -LiteralPath $scratch -ErrorAction SilentlyContinue }
 
+    $t0 = [datetime]'2027-01-01T00:00:00'
+    $fake = { param($Name, $Bytes, $Start) [pscustomobject]@{ ProcessName = $Name; WorkingSet64 = $Bytes; PrivateMemorySize64 = 0; StartTime = $Start } }
+    $found = @(Get-RunawayReferences @((& $fake 'mlr' 3GB $t0.AddMinutes(1)), (& $fake 'jq' 1MB $t0), (& $fake 'snip' 1MB $t0.AddMinutes(11)), (& $fake 'mlr' 3GB $t0.AddMinutes(-1)), (& $fake 'node' 3GB $t0.AddMinutes(1))) $t0 $t0.AddMinutes(12))
+    $names = ($found | ForEach-Object { $_.ProcessName }) -join ','
+    Check 'the watchdog stops a reference run over the memory or time limit, not a young small one, an older one or another program' ($names -eq 'mlr,jq') $names
+
     # The last caption of a run that ends each way. Each child records captions to a file
     # (SNIP_RUNAUDIT_CAPTION_FILE) instead of renaming a tab, with the factory lane marker cleared.
     $hostExe = (Get-Process -Id $PID).Path
@@ -814,7 +846,7 @@ try {
     if (-not $openPr) {
         $table = ((Get-Content -LiteralPath $scorecard -Raw) -split '## Process')[0]
         $body = Join-Path $RunDir 'pr-body.md'
-        [IO.File]::WriteAllText($body, "Audit $Stamp of ``$auditedCommit`` ($Ref).`n`n$table`nAn interactive session merges this once CI is green on all three platforms (Stewart's standing exception, 2026-09-30); this runner never merges it. Stewart accepts or rejects each finding (Audit/Triage.md).`n", $Utf8)
+        [IO.File]::WriteAllText($body, "Audit $Stamp of ``$auditedCommit`` ($Ref).`n`n$table`nAn interactive session merges this once CI is green on all three platforms (Stewart's standing exception, 2026-09-30); this runner never merges it. The Cookbook Author decides each finding (Audit/Triage.md).`n", $Utf8)
         $openPr = "$(& gh pr create --base master --head audit --title "$(if ($ReauditOnly) { 'Re-audit' } else { 'Audit' }) $Stamp" --body-file $body 2>&1)".Trim()
     }
     Write-Step "pull request $openPr"

@@ -78,7 +78,7 @@
     The memory limit for one test run: its process tree is read about once a second, and the run
     is stopped once any process in it holds a working set past this many GB; a mutant stopped so
     is killed, with reason "memory limit", and an unmutated baseline stopped so fails. 0 turns the
-    watch off. Default 8.
+    watch off. Default 3. Only one mutation run works at a time on a computer: a second one waits.
 
 .PARAMETER OutFile
     Write the JSON result here as well as to standard output.
@@ -133,7 +133,7 @@ param(
     [int]$MaxMutants = 50,
     [int]$Seed = 0,
     [int]$TimeoutSeconds = 600,
-    [double]$MaxMemoryGB = 8,
+    [double]$MaxMemoryGB = 3,
     [string]$OutFile,
     [string]$Site,
     [string]$Member,
@@ -740,6 +740,10 @@ try {
     $testProject = Join-Path (Join-Path $worktree (Get-LibraryRelativePath $worktree $twin)) "$twin.csproj"
     if (-not (Test-Path $libraryDir)) { throw "$Library does not exist at $sha." }
     if (-not (Test-Path $testProject)) { throw "$twin\$twin.csproj does not exist at $sha." }
+
+    # One mutation run at a time: the computer is shared. A run that was killed leaves the mutex abandoned.
+    $oneAtATime = New-Object System.Threading.Mutex($false, 'SnipMutationTest')
+    try { [void]$oneAtATime.WaitOne() } catch [System.Threading.AbandonedMutexException] { $null = $_ }
 
     Write-Host "baseline: building and testing $twin unmutated ..."
     $baseline = Invoke-Baseline $testProject $worktree $TimeoutSeconds -Exclude:$ExcludeBaselineFailures
