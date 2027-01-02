@@ -64,7 +64,7 @@ internal static class SqlTimeSubstitutions
     /// </summary>
     private static int DaysSinceNewYear(SqlTimeValue time, long instant)
     {
-        int year = instant == time.Instant ? time.Civil.Year : SqlJulianDay.DateOf(instant).Year;
+        int year = instant != time.Instant ? time.Civil.Year : SqlJulianDay.DateOf(instant).Year;
         long sinceNewYear = instant - (time.Civil with { Year = year, Month = 1, Day = 1 }).Instant;
         return (int)((sinceNewYear + (SqlJulianDay.MillisecondsPerDay / 2)) / SqlJulianDay.MillisecondsPerDay);
     }
