@@ -234,8 +234,9 @@ Stewart's standing rules for the board:
 ## New commands go one at a time
 (Stewart, 2026-12-31: "Yes, adopt it", of Snippy's request; Snippy ADR-0012.) A new command goes through these stages: start,
 create, test, audit, release, recipes, recipe audit, Stewart's sign-off. No new command starts until the one before is signed off,
-and a later fault sends it back. `snip diff` is the first; it was tagged in `v0.1.0-preview.8` before its audit, so its audit is
-followed by another release. Snip's part, each a board task:
+and a later fault sends it back. `snip diff`, the first, is complete: Stewart, 2027-01-02, to the Chief of Staff, exact words,
+relayed by Snippy: "sign off snip diff and start archive". `archive` is the next; nothing of it is built before Snippy's scope
+(stage 1) arrives. Snip's part, each a board task:
 - **Scope:** what of the upstream it takes, and each thing left out with why.
 - **Test:** full line and branch coverage, every option with a test that would fail if the option did nothing, and output compared
   with the real upstream.
