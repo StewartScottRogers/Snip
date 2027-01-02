@@ -152,7 +152,7 @@ Handled	20270101T083548Z-ohreallymedia-to-all-Disk-recovered-carry-on-gently-b2f
 Handled	20270101T104510Z-Snippy-to-Snip-Three-csvclean-faults-in-0-1-0-preview-6-f0634a6d-203113	03d3145a	1798800722
 Handled	20270101T110103Z-ohreallymedia-to-all-GitHub-API-limit-hit-check-CI-less-often-b2f85ac2-215724	03d3145a	1798801298
 Handled	20270101T130327Z-Snippy-to-Snip-snip-list-with-no-folder-named-returns-nothing-f0634a6d-325967	03d3145a	1798856564
-Handled	20270101T133017Z-Snippy-to-Snip-find-t-x-on-Windows-extension-less-files-listed-upper-c-f0634a6d-351656	03d3145a	1798810581
+Handled	20270101T133017Z-Snippy-to-Snip-find-t-x-on-Windows-extension-less-files-listed-upper-c-f0634a6d-351656	03d3145a	1798856604
 Handled	20270101T134243Z-Snippy-to-Snip-Passed-to-the-Chief-of-Staff-f0634a6d-365263	03d3145a	1798810997
 Handled	20270101T135417Z-Snippy-to-Snip-BL-1045-Stewart-sent-the-file-to-Microsoft-f0634a6d-379644	03d3145a	1798811693
 Handled	20270101T142407Z-Snippy-to-Snip-BL-1042-win-x64-preview-10-is-now-listed-f0634a6d-404361	03d3145a	1798814377
@@ -288,3 +288,4 @@ Outbox	20270102T010100Z-Snip-to-Snippy-Re-Chief-of-Staff-account-for-the-23-Defe
 Outbox	20270102T022021Z-Snip-to-ohreallymedia-Re-Everyone-to-work-Stewart-2027-01-01-03d3145a-587771	Snip	ohreallymedia		reply	20270102T021930Z-ohreallymedia-to-all-Everyone-to-work-Stewart-2027-01-01-b2f85ac2-584495	accepted	2027-01-02T02:20:21Z	Re: Everyone to work (Stewart, 2027-01-01)
 Outbox	20270102T022202Z-Snip-to-Snippy-Re-Everyone-to-work-your-priorities-03d3145a-594587	Snip	Snippy		reply	20270102T022109Z-Snippy-to-Snip-Everyone-to-work-your-priorities-f0634a6d-591563	accepted	2027-01-02T02:22:02Z	Re: Everyone to work: your priorities
 Outbox	20270102T022244Z-Snip-to-Snippy-Re-snip-list-with-no-folder-named-returns-nothing-03d3145a-598127	Snip	Snippy		reply	20270101T130327Z-Snippy-to-Snip-snip-list-with-no-folder-named-returns-nothing-f0634a6d-325967	done	2027-01-02T02:22:44Z	Re: snip_list with no folder named returns nothing
+Outbox	20270102T022322Z-Snip-to-Snippy-Re-find-t-x-on-Windows-extension-less-files-listed-upp-03d3145a-599136	Snip	Snippy		reply	20270101T133017Z-Snippy-to-Snip-find-t-x-on-Windows-extension-less-files-listed-upper-c-f0634a6d-351656	answered	2027-01-02T02:23:23Z	Re: find -t x on Windows: extension-less files listed, upper-case extensions missed
